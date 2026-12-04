@@ -23,7 +23,7 @@ pnpm sync-playlists [--apply]            # dry run by default; see docs/08 (Smar
 pnpm test && pnpm typecheck
 ```
 
-Hourly runs: `scripts/register-task.ps1` registers a Windows Task Scheduler task running `scripts/run-hourly.ps1` (logs in `data/logs/`).
+Hourly runs: `scripts/register-task.ps1` registers a Windows Task Scheduler task running `scripts/run-hourly.ps1` through the windowless `run-hourly-hidden.vbs` launcher (logs in `data/logs/`). The launcher waits for completion and forwards the exit code, preserving failure reporting and overlap prevention. Re-run registration to update an existing installation.
 
 ## Starting points
 - [Project brief](intro.md) — onboarding context and original assignment.
