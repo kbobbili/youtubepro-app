@@ -1,6 +1,10 @@
-# SportsCenter
+# Media Center
 
-SportsCenter is a personalized, spoiler-free sports-highlight experience for Google TV.
+Media Center is a personal Google TV setup with two halves:
+- **Sports** (SportsCenter): personalized, spoiler-free sports highlights.
+- **Music**: curated Hindi and Telugu music-video playlists (`docs/11-music/plan.md`).
+
+Both are delivered as private YouTube playlists played in SmartTube (ADR-018).
 
 ## Read first
 - `docs/00-product-vision.md`
@@ -13,9 +17,10 @@ SportsCenter is a personalized, spoiler-free sports-highlight experience for Goo
 
 As relevant: `docs/06-data-model.md`, `docs/08-validation-plan.md`, `docs/09-roadmap.md`.
 
-Use `docs/10-sport-integrations/` when working on a sport.
+Use `docs/10-sport-integrations/` when working on a sport and `docs/11-music/` when working on music.
 
 ## Critical guardrails
+Sports (ADR-001 to ADR-017):
 - TV-first and D-pad-first.
 - React Native TV.
 - Official/authorized highlight sources only.
@@ -25,8 +30,14 @@ Use `docs/10-sport-integrations/` when working on a sport.
 - Rolling 7-day Home/Catch-Up experience.
 - Prefer “highlight unavailable” over questionable content.
 - Keep the TV client thin.
-- Do not turn SportsCenter into a general media center.
-- Shows/Movies/Live TV are out of V1 unless an explicit product decision changes this.
+- Scope is sports highlights and curated music only (ADR-018): no general media center; Shows/Movies/Live TV stay out unless an explicit product decision changes this.
+Music (ADR-019, ADR-020):
+- Official label channels only, trusted by channel ID.
+- Catalog-first: a Wikipedia film list anchors the release year; YouTube views rank; Claude parses and tags. No hand curation.
+- Weekly, never part of the hourly sports chain; sports has priority on the shared quota.
+- Never change the playlist ownership marker `[sportscenter install=…]`.
+
+Both:
 - Treat exact retry timings, vendor choices, and rights mappings as hypotheses/configuration until validated.
 
 ## Keep documentation aligned

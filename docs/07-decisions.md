@@ -1,4 +1,6 @@
-# SportsCenter — Decision Log (ADR-lite)
+# Media Center — Decision Log (ADR-lite)
+
+ADR-001 to ADR-017 were written for SportsCenter and still govern the sports half. ADR-018 onward cover the move to Media Center (sports + music).
 
 ## ADR-001 — Custom React Native TV client
 **Decision:** Build a purpose-built React Native TV app.  
@@ -27,7 +29,8 @@ Keep intelligence in SportsCenter Engine. Do not build media-server/transcoding 
 Cricket, tennis, soccer, US leagues, and F1 have materially different rules; implement adapters rather than one generic heuristic.
 
 ## ADR-009 — No Shows/Movies/Live TV in V1
-The earlier “personal TV hub” idea is deferred. First prove a focused sports-highlight product.
+The earlier “personal TV hub” idea is deferred. First prove a focused sports-highlight product.  
+**Partly superseded by ADR-018 (2026-12-04):** curated music videos are now in scope. Shows, movies and live TV stay out.
 
 ## ADR-010 — Catch Me Up is the primary action
 Quick/Standard/Everything queues support lean-back use; browsing is secondary.
@@ -41,7 +44,8 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 ## ADR-013 — SportsCenter application name
 **Decision:** The application is named SportsCenter.  
 **History:** Pulse / PulseTV were brainstorming names, superseded by the final name in `intro.md`. Existing product and architecture decisions remain unchanged.  
-**Note:** Private, sideloaded use only. "SportsCenter" is an existing ESPN brand; revisit the name if distribution is ever considered.
+**Note:** Private, sideloaded use only. "SportsCenter" is an existing ESPN brand; revisit the name if distribution is ever considered.  
+**Superseded by ADR-018 (2026-12-04):** the project is now Media Center. "SportsCenter" remains the name of the sports half and of its playlists.
 
 ## ADR-014 — Engine runs on the home laptop
 **Decision:** For now the SportsCenter Engine runs on the user's always-on home laptop and serves the TV over the LAN.  
@@ -63,6 +67,22 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 **Decision:** The engine is a TypeScript CLI on Node 24 (`tsx`, no build step) in a pnpm workspace, persisting to Node's built-in `node:sqlite` at `data/sportscenter.db`. The TV ↔ engine contract lives in `packages/contracts` (zod schema).
 **Why:** One language across engine and React Native client; no native database dependency; a single file is easy to inspect and back up on the laptop.
 **Note:** One YouTube API key (one Google Cloud project) is used. Keys are not rotated to stretch quota; measured usage is ~11 units per run.
+
+## ADR-018 — Media Center: sports and music
+**Decision (2026-12-04):** The project is renamed **Media Center** (folder `media-center`; the GitHub repository stays `youtubepro-app`). It now covers sports highlights **and** curated Hindi and Telugu music videos. Both are delivered as private YouTube playlists played in SmartTube.
+**Why:** Music needs the same machinery the sports engine already has: channel-uploads listing, the daily quota budget, playlist reconciliation, OAuth, and the scheduler on the laptop.
+**Preserves:** ADR-001 to ADR-017 still govern sports. Internal identifiers are deliberately unchanged: the playlist ownership marker `[sportscenter install=… collection=…]` (**must never change**, because existing playlists are recognized by it and would be recreated, breaking SmartTube pins), `data/sportscenter.db`, the `@sportscenter/*` packages, the scheduled task name, and the "SportsCenter · …" playlist titles.
+**Still out of scope:** shows, movies, live TV, and general YouTube browsing.
+
+## ADR-019 — Music is catalog-first, not event-first
+**Decision:** Songs have no event feed, so music does not use the sports adapters. Instead: mirror the uploads of official label channels, anchor each song's release year to Wikipedia's "List of <Hindi|Telugu> films of <year>", have Claude parse titles and assign one mood, and rank by YouTube views within the release year. The rolling last 12 months is ranked by views per day.
+**Why:** Upload dates are unreliable (labels re-upload old songs), and no affordable API offers curated Indian playlists (Spotify editorial and mood data are closed to new apps; JioSaavn has no official API).
+**Consequences:** Official label channels only, trusted by channel ID (same spirit as ADR-003/004). No hand curation. Adds an Anthropic API dependency (`ANTHROPIC_API_KEY` in `.env`). Details: `11-music/plan.md`.
+
+## ADR-020 — Music runs weekly, not hourly
+**Decision (user, 2026-12-04):** The hourly chain stays sports-only. Music runs on its own weekly schedule, and manually during the initial backfill.
+**Why:** New songs don't need hourly freshness; a weekly run keeps cost and log noise low.
+**Consequences:** Sports has priority on the shared daily YouTube quota: music only spends what is left after a fixed reserve for sports.
 
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
