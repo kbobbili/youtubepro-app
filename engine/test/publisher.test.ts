@@ -2,7 +2,7 @@ import { CATALOG_SCHEMA_VERSION, type CatalogCollection, type CatalogSnapshot } 
 import { describe, expect, it } from 'vitest';
 import { loadCollections, repoRoot, type Collection, type CollectionsConfig } from '../src/config.ts';
 import type { JsonResponse } from '../src/http.ts';
-import { planSync, playlistMarker, quotaDay, retirePlaylist, syncPlaylists, type RemoteItem, type SyncOptions } from '../src/publish/youtube-playlists.ts';
+import { planSync, playlistMarker, quotaDay, reconcilePlaylists, retirePlaylist, sportsDesiredCollections, syncPlaylists, type DesiredCollection, type ReconcileOptions, type RemoteItem, type SyncOptions } from '../src/publish/youtube-playlists.ts';
 import { quotaExhausted } from '../src/quota.ts';
 import { Store } from '../src/store.ts';
 import type { ApiRequest, ApiTransport } from '../src/youtube/oauth.ts';
@@ -449,5 +449,74 @@ describe('syncPlaylists', () => {
     r = await sync(store, yt, catalog(['a', 'b'], {}, '2026-10-11T07:30:00.000Z'), { now: '2026-10-11T07:30:00.000Z' }); // next Pacific day
     expect(r.status).toBe('ok');
     expect(yt.videos(tracked(store)!.playlistId!)).toEqual(['a', 'b']);
+  });
+});
+
+describe('reconcilePlaylists (shared core)', () => {
+  const desired = (id: string, videoIds: string[], over: Partial<DesiredCollection> = {}): DesiredCollection => ({ id, title: `Music · ${id}`, complete: true, videoIds, exclusions: {}, ...over });
+  let seq = 0;
+  const reconcile = (store: Store, yt: FakeYouTube, collections: DesiredCollection[], over: Partial<ReconcileOptions> = {}) =>
+    reconcilePlaylists({ store, transport: yt.transport, collections, budgetUnits: 10_000, writesPerCollectionPerRun: 100, apply: true, runId: `rec-${++seq}`, now: () => NOW, newInstallId: () => 'inst-1', ...over });
+
+  it('touches only the collections it is given: a music run never reads or edits a sports playlist', async () => {
+    const store = new Store(':memory:');
+    const yt = new FakeYouTube();
+    await sync(store, yt, catalog(['a', 'b']));
+    const sportsPlaylist = tracked(store)!.playlistId!;
+    const requestsBefore = yt.requests.length;
+
+    const r = await reconcile(store, yt, [desired('music-hindi-party', ['m1', 'm2'], { descriptionPrefix: 'Curated music.' })]);
+    expect(r.status).toBe('ok');
+    expect(r.collections.map((c) => [c.collectionId, c.outcome])).toEqual([['music-hindi-party', 'applied']]);
+    expect(yt.videos(sportsPlaylist)).toEqual(['a', 'b']);
+    expect(yt.requests.slice(requestsBefore).some((q) => q.url.searchParams.get('playlistId') === sportsPlaylist)).toBe(false);
+    // Same marker format and install ID as sports; the description prefix is the caller's.
+    const music = yt.playlists.get(store.publishPlaylist('music-hindi-party')!.playlistId!)!;
+    expect(music.description).toBe(`Curated music. ${playlistMarker('inst-1', 'music-hindi-party')}`);
+    expect(yt.videos(music.id)).toEqual(['m1', 'm2']);
+  });
+
+  it('keeps the last-known-good playlist for an incomplete collection and reports why', async () => {
+    const store = new Store(':memory:');
+    const yt = new FakeYouTube();
+    await reconcile(store, yt, [desired('music-x', ['m1', 'm2'])]);
+    const r = await reconcile(store, yt, [desired('music-x', [], { complete: false, skipReason: '2012 ranking incomplete' })]);
+    expect(r.collections[0]).toMatchObject({ outcome: 'skipped_incomplete_catalog', notes: ['2012 ranking incomplete'] });
+    expect(r.status).toBe('incomplete');
+    expect(yt.videos(store.publishPlaylist('music-x')!.playlistId!)).toEqual(['m1', 'm2']);
+  });
+
+  it("stops at the caller's own budget, below the daily quota (music budgets total − sports reserve)", async () => {
+    const store = new Store(':memory:');
+    const yt = new FakeYouTube();
+    store.recordQuotaUsage({ component: 'catalog', runId: 'c', quotaDay: '2026-10-10', units: 7000, at: NOW });
+    // 7,000 already used; cap 7,102 leaves room for channels 1 + create 50 + list 1 + one insert 50.
+    const r = await reconcile(store, yt, [desired('music-x', ['m1', 'm2', 'm3'])], { budgetUnits: 7102 });
+    expect(r).toMatchObject({ status: 'budget_limited', units: 102, budget: { daily: 7102, usedBefore: 7000, remainingAfter: 0 } });
+    expect(yt.videos(store.publishPlaylist('music-x')!.playlistId!)).toEqual(['m1']);
+  });
+
+  it('rejects duplicate collection ids before making any call', async () => {
+    const store = new Store(':memory:');
+    const yt = new FakeYouTube();
+    await expect(reconcile(store, yt, [desired('music-x', ['a']), desired('music-x', ['b'])])).rejects.toThrow(/Duplicate collection id/);
+    expect(yt.requests).toHaveLength(0);
+  });
+});
+
+describe('sportsDesiredCollections', () => {
+  it('maps published sports collections in config order, with staleness, exclusions and skip reasons', () => {
+    const cat = catalog(['a', 'a', 'b'], { exclusions: [{ eventId: 'e', reason: 'no_trusted_source' }, { eventId: 'f', reason: 'title_flagged:score' }, { eventId: 'g', reason: 'title_flagged:winner' }] });
+    const cfg = config({}, [NFL, { ...BILLS, publish: false }, { ...BILLS, id: 'missing' }]);
+    const fresh = sportsDesiredCollections(cat, cfg, NOW);
+    expect(fresh.issues).toEqual([]);
+    expect(fresh.collections).toEqual([
+      expect.objectContaining({ id: 'nfl', title: 'SportsCenter · NFL', complete: true, videoIds: ['a', 'b'], exclusions: { no_trusted_source: 1, title_flagged: 2 } }),
+      expect.objectContaining({ id: 'missing', complete: false, skipReason: 'collection missing from catalog', videoIds: [] }),
+    ]);
+    const later = new Date(Date.parse(NOW) + (cfg.publishing.maxMetadataAgeHours + 1) * 3_600_000).toISOString();
+    const stale = sportsDesiredCollections(cat, cfg, later);
+    expect(stale.issues[0]).toMatch(/catalog is .*h old/);
+    expect(stale.collections[0]).toMatchObject({ complete: false, skipReason: 'catalog stale' });
   });
 });

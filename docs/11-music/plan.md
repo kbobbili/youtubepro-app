@@ -6,8 +6,8 @@ ADR-018 (Media Center scope), ADR-019 (catalog-first, sources), ADR-020 (weekly,
 
 **Status (2026-12-04):** prototype done for Hindi 2012 (§7). The test playlist
 "Music TEST · Hindi 2012 · Top 100" is live in the user's account for review in SmartTube.
-Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slice 1 is done
-(live database at schema v4), Slice 2 is next. Feel-Good is merged into Soulful (user, 2026-12-04).
+Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1–2 are
+done (live database at schema v4, shared reconciler in place), Slice 3 is next. Feel-Good is merged into Soulful (user, 2026-12-04).
 
 ---
 
@@ -403,8 +403,8 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 | Slice | Delivers | Live cost | Status |
 |---|---|---|---|
 | 1 | Schema v4, quota ledger, lock wait | migrate only | ✓ 2026-12-04 (live DB at v4) |
-| 2 | Shared reconciler core (sports refactor) | ~30 read units | Next |
-| 3 | Music config, budget guard, resumable mirror | ~1,600 units | |
+| 2 | Shared reconciler core (sports refactor) | ~30 read units | ✓ 2026-12-04 (live dry run identical) |
+| 3 | Music config, budget guard, resumable mirror | ~1,600 units | Next |
 | 4 | TMDB films and JioSaavn track lists | none (YouTube) | |
 | 5 | Claude tagging and merge pass | ~$1 | |
 | 6 | Ranking, snapshots, music catalog | none | |
@@ -543,7 +543,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 |---|---|---|
 | 0 | Stopgap: hide SmartTube's Music section, pin a few official label playlists | User |
 | 1 | Prototype: Hindi 2012, compare ranking sources, publish a test playlist | ✓ Done |
-| 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slice 1 done, Slice 2 next |
+| 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slices 1–2 done, Slice 3 next |
 | 3 | Hindi backfill last year → 2005 (newest first), with the widened channel list; one review of the full catalog for systematic errors | |
 | 4 | Telugu backfill; check tagging of Telugu titles (mixed script, transliterated names) | |
 | 5 | Weekly automation: register the weekly task; run log of songs added/removed and quota | |

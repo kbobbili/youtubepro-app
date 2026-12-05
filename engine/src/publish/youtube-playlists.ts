@@ -182,7 +182,28 @@ async function readOwnedPlaylists(api: PublishApi): Promise<{ id: string; channe
   return out;
 }
 
-// ---- Sync ----------------------------------------------------------------------
+// ---- Reconciler core (shared by sports and music, ADR-021) ------------------------
+
+/**
+ * One playlist a caller wants to exist, in display order. The reconciler is source-agnostic: sports builds these from
+ * its catalog snapshot, music from its own catalog. Only collections passed in are ever touched.
+ */
+export interface DesiredCollection {
+  id: string;
+  title: string;
+  /** Incomplete input keeps the last-known-good remote playlist untouched (never read missing items as deletions). */
+  complete: boolean;
+  /** Why an incomplete collection is skipped (reported as a note). */
+  skipReason?: string;
+  /** Unique video IDs in display order. */
+  videoIds: string[];
+  /** Counts of excluded items by reason, for reporting only. */
+  exclusions: Record<string, number>;
+  /** Human-readable text placed before the ownership marker in a newly created playlist's description. */
+  descriptionPrefix?: string;
+}
+
+export const DEFAULT_DESCRIPTION_PREFIX = 'Managed by SportsCenter (personal experiment). Items are reconciled automatically; manual edits may be undone.';
 
 export type CollectionOutcome =
   | 'in_sync'
@@ -211,14 +232,12 @@ export interface CollectionReport {
   notes: string[];
 }
 
-export interface SyncReport {
+export interface ReconcileReport {
   runId: string;
   mode: 'dry-run' | 'apply';
   status: 'ok' | 'incomplete' | 'failed' | 'budget_limited';
   quotaDay: string;
   channelId?: string;
-  catalogGeneratedAt: string;
-  titleOverrides: CatalogSnapshot['titleOverrides'];
   collections: CollectionReport[];
   calls: Record<string, number>;
   units: number;
@@ -226,48 +245,58 @@ export interface SyncReport {
   issues: string[];
 }
 
-export interface SyncOptions {
+export interface ReconcileOptions {
   store: Store;
   transport: ApiTransport;
-  catalog: CatalogSnapshot;
-  config: CollectionsConfig;
+  collections: DesiredCollection[];
+  /** This caller's cap on the project's total units today (quota ledger). Sports: the full daily budget; music: budget − sports reserve. */
+  budgetUnits: number;
+  writesPerCollectionPerRun: number;
   apply: boolean;
   runId: string;
   now: () => string;
   newInstallId: () => string;
   /** Collections whose unresolved creation the user inspected and allows to be retried. */
   retryCreate?: string[];
+  /** Generation time of the caller's catalog, recorded on the publish run. */
+  sourceGeneratedAt?: string;
+  /** Run-level issues found by the caller before reconciling (e.g. a stale catalog); omitted if quota is already exhausted. */
+  issues?: string[];
 }
 
-export async function syncPlaylists(o: SyncOptions): Promise<SyncReport> {
-  const { store, config } = o;
-  const catalog = CatalogSnapshot.parse(o.catalog);
+/**
+ * Reconcile each desired collection with its engine-owned playlist. Every collection gets a report; a budget or quota
+ * stop ends the run cleanly (the next run continues from remote state).
+ */
+export async function reconcilePlaylists(o: ReconcileOptions): Promise<ReconcileReport> {
+  const { store } = o;
+  const seenIds = new Set<string>();
+  for (const c of o.collections) {
+    if (seenIds.has(c.id)) throw new Error(`Duplicate collection id ${c.id}`);
+    seenIds.add(c.id);
+  }
   const mode = o.apply ? 'apply' : 'dry-run';
   const startedAt = o.now();
   const day = quotaDay(startedAt);
   // The whole project's usage today (discovery, catalog, music, earlier publishes), not only publisher runs.
   const usedBefore = unitsUsedOn(store, day).total;
-  store.startPublishRun({ id: o.runId, startedAt, quotaDay: day, mode, catalogGeneratedAt: catalog.generatedAt });
-  const api = new PublishApi(o.transport, usedBefore, config.publishing.dailyBudgetUnits, (calls, units) => store.recordPublishCalls(o.runId, calls, units));
-  const issues: string[] = [];
+  store.startPublishRun({ id: o.runId, startedAt, quotaDay: day, mode, catalogGeneratedAt: o.sourceGeneratedAt });
+  const api = new PublishApi(o.transport, usedBefore, o.budgetUnits, (calls, units) => store.recordPublishCalls(o.runId, calls, units));
   const reports: CollectionReport[] = [];
-  let status: SyncReport['status'] = 'ok';
+  let status: ReconcileReport['status'] = 'ok';
   let channelId: string | undefined;
 
   const exhausted = quotaExhausted(store, startedAt);
   if (exhausted) {
-    const report: SyncReport = {
-      runId: o.runId, mode, status: 'budget_limited', quotaDay: day, catalogGeneratedAt: catalog.generatedAt, titleOverrides: catalog.titleOverrides, collections: [], calls: {}, units: 0,
-      budget: { daily: config.publishing.dailyBudgetUnits, usedBefore, remainingAfter: 0, remainingWrites: 0 },
+    const report: ReconcileReport = {
+      runId: o.runId, mode, status: 'budget_limited', quotaDay: day, collections: [], calls: {}, units: 0,
+      budget: { daily: o.budgetUnits, usedBefore, remainingAfter: 0, remainingWrites: 0 },
       issues: [`YouTube quota exhausted for ${exhausted.day} (by ${exhausted.source} at ${exhausted.at}); publishing resumes after midnight Pacific`],
     };
     store.finishPublishRun(o.runId, o.now(), 'budget_limited', report);
     return report;
   }
-
-  const catalogAgeH = (Date.parse(startedAt) - Date.parse(catalog.generatedAt)) / 3_600_000;
-  const catalogStale = catalogAgeH > config.publishing.maxMetadataAgeHours;
-  if (catalogStale) issues.push(`catalog is ${catalogAgeH.toFixed(1)}h old (max ${config.publishing.maxMetadataAgeHours}h): treated as incomplete`);
+  const issues = [...(o.issues ?? [])];
 
   try {
     const me = (await api.request('channels', 'GET', { part: 'id', mine: 'true' })) as { items?: { id: string }[] };
@@ -276,20 +305,14 @@ export async function syncPlaylists(o: SyncOptions): Promise<SyncReport> {
     // Durable before any remote creation can depend on it.
     const installId = store.installId(o.newInstallId);
 
-    const byId = new Map(catalog.collections.map((c) => [c.id, c]));
-    for (const col of config.collections.filter((c) => c.publish)) {
-      const entry = byId.get(col.id);
+    for (const col of o.collections) {
       const report: CollectionReport = {
-        collectionId: col.id, outcome: 'in_sync', desired: entry?.items.length ?? 0, planned: { deletes: 0, moves: 0, inserts: 0 },
-        applied: { creates: 0, deletes: 0, moves: 0, inserts: 0 }, backlog: 0, ops: [], exclusions: {}, notes: [],
+        collectionId: col.id, outcome: 'in_sync', desired: col.videoIds.length, planned: { deletes: 0, moves: 0, inserts: 0 },
+        applied: { creates: 0, deletes: 0, moves: 0, inserts: 0 }, backlog: 0, ops: [], exclusions: { ...col.exclusions }, notes: [],
       };
       reports.push(report);
-      for (const e of entry?.exclusions ?? []) {
-        const k = e.reason.split(':')[0]!;
-        report.exclusions[k] = (report.exclusions[k] ?? 0) + 1;
-      }
       try {
-        await syncCollection(api, store, o, col.title, entry, catalogStale, channelId, installId, report);
+        await syncCollection(api, store, o, col, channelId, installId, report);
       } catch (err) {
         if (err instanceof BudgetExceededError || err instanceof QuotaExceededError) throw err;
         report.outcome = 'failed';
@@ -314,33 +337,99 @@ export async function syncPlaylists(o: SyncOptions): Promise<SyncReport> {
   }
 
   const remainingAfter = Math.max(0, api.remaining);
-  const report: SyncReport = {
-    runId: o.runId, mode, status, quotaDay: day, channelId, catalogGeneratedAt: catalog.generatedAt, titleOverrides: catalog.titleOverrides,
-    collections: reports, calls: api.calls, units: api.units,
-    budget: { daily: config.publishing.dailyBudgetUnits, usedBefore, remainingAfter, remainingWrites: Math.floor(remainingAfter / COST.write) },
+  const report: ReconcileReport = {
+    runId: o.runId, mode, status, quotaDay: day, channelId, collections: reports, calls: api.calls, units: api.units,
+    budget: { daily: o.budgetUnits, usedBefore, remainingAfter, remainingWrites: Math.floor(remainingAfter / COST.write) },
     issues,
   };
   store.finishPublishRun(o.runId, o.now(), status, { ...report, collections: reports.map(({ ops: _ops, ...r }) => r) });
   return report;
 }
 
+// ---- Sports adapter -------------------------------------------------------------
+
+export interface SyncReport extends ReconcileReport {
+  catalogGeneratedAt: string;
+  titleOverrides: CatalogSnapshot['titleOverrides'];
+}
+
+export interface SyncOptions {
+  store: Store;
+  transport: ApiTransport;
+  catalog: CatalogSnapshot;
+  config: CollectionsConfig;
+  apply: boolean;
+  runId: string;
+  now: () => string;
+  newInstallId: () => string;
+  /** Collections whose unresolved creation the user inspected and allows to be retried. */
+  retryCreate?: string[];
+}
+
+/**
+ * Sports rules on top of the shared reconciler: published collections come from `config/collections.yaml` in listed
+ * order, a catalog older than `maxMetadataAgeHours` is treated as incomplete, and exclusions are counted by reason.
+ */
+export function sportsDesiredCollections(catalog: CatalogSnapshot, config: CollectionsConfig, now: string): { collections: DesiredCollection[]; issues: string[] } {
+  const ageH = (Date.parse(now) - Date.parse(catalog.generatedAt)) / 3_600_000;
+  const stale = ageH > config.publishing.maxMetadataAgeHours;
+  const issues = stale ? [`catalog is ${ageH.toFixed(1)}h old (max ${config.publishing.maxMetadataAgeHours}h): treated as incomplete`] : [];
+  const byId = new Map(catalog.collections.map((c) => [c.id, c]));
+  const collections = config.collections
+    .filter((c) => c.publish)
+    .map((col): DesiredCollection => {
+      const entry: CatalogCollection | undefined = byId.get(col.id);
+      const exclusions: Record<string, number> = {};
+      for (const e of entry?.exclusions ?? []) {
+        const k = e.reason.split(':')[0]!;
+        exclusions[k] = (exclusions[k] ?? 0) + 1;
+      }
+      const complete = !!entry && entry.status === 'complete' && !stale;
+      return {
+        id: col.id, title: col.title, complete, exclusions,
+        skipReason: complete ? undefined : entry ? entry.issues.join('; ') || 'catalog stale' : 'collection missing from catalog',
+        // Display length counts catalog items; the reconciler deduplicates video IDs.
+        videoIds: [...new Set(entry?.items.map((i) => i.video.videoId) ?? [])],
+        descriptionPrefix: DEFAULT_DESCRIPTION_PREFIX,
+      };
+    });
+  return { collections, issues };
+}
+
+export async function syncPlaylists(o: SyncOptions): Promise<SyncReport> {
+  const catalog = CatalogSnapshot.parse(o.catalog);
+  const { collections, issues } = sportsDesiredCollections(catalog, o.config, o.now());
+  const desiredCount = new Map(catalog.collections.map((c) => [c.id, c.items.length]));
+  const report = await reconcilePlaylists({
+    store: o.store, transport: o.transport, collections, issues, budgetUnits: o.config.publishing.dailyBudgetUnits,
+    writesPerCollectionPerRun: o.config.publishing.writesPerCollectionPerRun, apply: o.apply, runId: o.runId, now: o.now,
+    newInstallId: o.newInstallId, retryCreate: o.retryCreate, sourceGeneratedAt: catalog.generatedAt,
+  });
+  const { runId, mode, status, quotaDay: day, channelId, calls, units, budget, issues: runIssues } = report;
+  // Same field order as before the refactor, so `--json` output is unchanged.
+  return {
+    runId, mode, status, quotaDay: day, channelId, catalogGeneratedAt: catalog.generatedAt, titleOverrides: catalog.titleOverrides,
+    // Sports has always reported catalog item counts (before de-duplication).
+    collections: report.collections.map((c) => ({ ...c, desired: desiredCount.get(c.collectionId) ?? 0 })),
+    calls, units, budget, issues: runIssues,
+  };
+}
+
 async function syncCollection(
   api: PublishApi,
   store: Store,
-  o: SyncOptions,
-  title: string,
-  entry: CatalogCollection | undefined,
-  catalogStale: boolean,
+  o: ReconcileOptions,
+  col: DesiredCollection,
   channelId: string,
   installId: string,
   report: CollectionReport,
 ): Promise<void> {
   const at = o.now();
-  const id = report.collectionId;
+  const id = col.id;
   // Incomplete input preserves the last-known-good remote collection: never read missing items as deletions.
-  if (!entry || entry.status !== 'complete' || catalogStale) {
+  if (!col.complete) {
     report.outcome = 'skipped_incomplete_catalog';
-    report.notes.push(entry ? entry.issues.join('; ') || 'catalog stale' : 'collection missing from catalog');
+    report.notes.push(col.skipReason ?? 'collection incomplete');
     return;
   }
 
@@ -385,7 +474,7 @@ async function syncCollection(
     report.notes.push(`recovered playlist ${matches[0]!.id} by install marker`);
   }
 
-  const desired = [...new Set(entry.items.map((i) => i.video.videoId))];
+  const desired = [...new Set(col.videoIds)];
   if (!tracked) {
     const ops = planSync(desired, []);
     report.ops = ops;
@@ -395,7 +484,7 @@ async function syncCollection(
       report.backlog = ops.length;
       return;
     }
-    const cap = o.config.publishing.writesPerCollectionPerRun;
+    const cap = o.writesPerCollectionPerRun;
     if (cap < 1) {
       report.outcome = 'partial';
       report.backlog = ops.length + 1;
@@ -405,8 +494,8 @@ async function syncCollection(
     try {
       const created = (await api.request('playlists', 'POST', { part: 'snippet,status' }, {
         snippet: {
-          title,
-          description: `Managed by SportsCenter (personal experiment). Items are reconciled automatically; manual edits may be undone. ${playlistMarker(installId, id)}`,
+          title: col.title,
+          description: `${col.descriptionPrefix ?? DEFAULT_DESCRIPTION_PREFIX} ${playlistMarker(installId, id)}`,
         },
         status: { privacyStatus: 'private' },
       })) as { id?: string };
@@ -455,7 +544,7 @@ async function syncCollection(
     return;
   }
 
-  const cap = Math.max(0, o.config.publishing.writesPerCollectionPerRun - report.applied.creates);
+  const cap = Math.max(0, o.writesPerCollectionPerRun - report.applied.creates);
   let done = 0;
   for (const op of ops.slice(0, cap)) {
     try {
