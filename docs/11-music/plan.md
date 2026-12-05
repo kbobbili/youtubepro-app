@@ -36,7 +36,8 @@ hand-picked: good songs from 2005 to today, with the last 12 months refreshed ev
 still tags four moods; songs tagged Feel-Good (2 of 100 in the 2012 prototype) are published
 in **Soulful** (user decision 2026-12-04). The merge is a config mapping
 (`feel_good → soulful`), so it never requires re-tagging.
-Devotional songs, stage qawwali, jukeboxes and remixes are excluded.
+Standalone devotional releases, stage qawwali, jukeboxes and remixes are excluded; devotional songs from a film's
+soundtrack are kept and lean Soulful (user 2026-12-05).
 
 **Resulting sidebar** (per language, next to the sports playlists):
 
@@ -694,5 +695,5 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
 | ✓ | Cheaper tagging: Haiku 5.5 parses titles, Opus decides one mood per song | Resolved 2026-12-04 (ADR-023): $0.19 per language-year, mood agreement equal to Opus's own (89%) |
 | ⚠ | Haiku names ~7% of songs differently from the track list and tags a few clips as songs | Check the Hindi 2012 top 100 in Slice 6; widen the merge pass to films with track lists if duplicates appear |
-| ? | Devotional songs inside films (Deva Shree Ganesha, Agneepath): exclude, or keep when they are film songs? | Today the parse model decides per run, so it can flip. Decide the rule; then state it in the prompt |
+| ✓ | Devotional songs inside films (Deva Shree Ganesha, Agneepath) | Resolved 2026-12-05 (user): film devotional songs are kept and lean Soulful; only standalone devotional releases are excluded. Stated in the prompts (tag prompt v4) |
 | ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |

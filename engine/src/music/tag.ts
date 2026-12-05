@@ -25,9 +25,10 @@ import { norm } from './text.ts';
 /**
  * Bump when the parse or mood prompt, its schema or the configured models change: every video is then tagged again.
  * v1: one model tagged mood per video. v2: parse per video, mood per song. v3: the mood pass also confirms each song is
- * from its film (catches a cheap parse model matching an unrelated single to a same-name film).
+ * from its film (catches a cheap parse model matching an unrelated single to a same-name film). v4: devotional songs from a
+ * film are kept (they lean Soulful); only standalone devotional releases are excluded (user, 2026-12-05).
  */
-export const TAG_PROMPT_VERSION = 3;
+export const TAG_PROMPT_VERSION = 4;
 /** Bump when the merge prompt changes: films are merged again. */
 export const MERGE_PROMPT_VERSION = 1;
 
@@ -218,7 +219,7 @@ For each numbered video title, decide whether it is one song from one of the ${y
   audio = audio-only or still-image upload ("Full Audio", "Audio Song");
   other = anything else: teasers, scenes, dialogue, jukeboxes, remixes, mashups, covers, unplugged versions by other artists, behind-the-scenes, a song from a different film.
 - is_song: true only when film and song are both set and kind is not "other".
-- exclude (else null): devotional = a bhajan, aarti or prayer song; stage_qawwali = a qawwali performed on stage rather than a film song; remix = a remix or reprise remix; jukebox = several songs in one video.
+- exclude (else null): devotional = a standalone devotional release (a bhajan, aarti or prayer album track) that is not a song from the film; a devotional or prayer song that is part of the film's soundtrack is a normal song, not excluded; stage_qawwali = a qawwali performed on stage rather than a film song; remix = a remix or reprise remix; jukebox = several songs in one video.
 Return one item per input line, using its number as i.
 
 Films (${year}, ${lang}):
@@ -227,7 +228,7 @@ ${catalog}`;
 
 const MOOD_GUIDE = `party = dance numbers, item songs, wedding and club bangers;
 romantic = love songs and duets;
-soulful = sad, slow, melancholic, sufi;
+soulful = sad, slow, melancholic, sufi, devotional or prayer songs;
 feel_good = upbeat but not party: friendship, travel, celebration, motivational.`;
 
 /** Map one Claude item to the stored tag. Mood is decided later, per song (null until then). */
