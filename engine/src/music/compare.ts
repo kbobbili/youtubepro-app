@@ -151,6 +151,9 @@ export async function compareModels(d: CompareDeps): Promise<{ referenceModels: 
         setMood: (ids, m) => {
           for (const id of ids) out.set(id, { ...out.get(id)!, mood: m });
         },
+        exclude: (ids, reason) => {
+          for (const id of ids) out.set(id, { ...out.get(id)!, mood: null, excludedReason: reason });
+        },
         videos: new Map(sample.map((c) => [c.videoId, c])),
       });
       if (mood.skippedSongs) progress.issues.push(`${mood.skippedSongs} song(s) got no mood`);

@@ -37,7 +37,7 @@ function moodLines(req: Req): { k: number; song: string }[] {
 }
 
 function moodAll(req: Req, mood: (song: string) => string = () => 'romantic'): ClaudeParseResult<unknown> {
-  return { stop_reason: 'end_turn', usage: USAGE, parsed_output: { items: moodLines(req).map(({ k, song }) => ({ k, mood: mood(song) })) } };
+  return { stop_reason: 'end_turn', usage: USAGE, parsed_output: { items: moodLines(req).map(({ k, song }) => ({ k, from_film: !song.startsWith('Indie'), mood: mood(song) })) } };
 }
 
 /** Parse "i\tTitle (m:ss)" lines; a title "Film - Song" is tagged as film number `filmNo(Film)`, song Song. */
@@ -331,5 +331,19 @@ describe('mood per song', () => {
     expect(tagsFor(store, ['v1']).get('v1')!.mood).toBeNull();
     const next = new FakeClaude();
     expect((await tagYear(deps(store, next))).mood).toMatchObject({ decided: 2 });
+  });
+});
+
+describe('mood pass film check', () => {
+  it('excludes a song the mood model says is not from its film (a same-name single), and reports it', async () => {
+    const store = setup({ videos: [['a', 'Ghost - Tu Hi Hai'], ['x', 'Ghost - Indie Single']] });
+    const r = await tagYear(deps(store, new FakeClaude()));
+    expect(r.mood.notFilmSongs).toEqual(['Indie Single (Ghost)']);
+    expect(tagsFor(store, ['x']).get('x')).toMatchObject({ excludedReason: 'not_film_song', mood: null });
+    expect(tagsFor(store, ['a']).get('a')).toMatchObject({ excludedReason: null, mood: 'romantic' });
+    // Done: the next run neither re-tags nor re-asks.
+    const next = new FakeClaude();
+    await tagYear(deps(store, next));
+    expect(next.requests).toHaveLength(0);
   });
 });

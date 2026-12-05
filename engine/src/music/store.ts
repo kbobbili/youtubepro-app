@@ -328,6 +328,14 @@ export function saveTags(store: Store, tags: MusicTag[]): void {
   });
 }
 
+/** Exclude the given video tags (e.g. the mood pass found the song is not from its film). */
+export function excludeTags(store: Store, videoIds: string[], reason: string): void {
+  store.tx(() => {
+    const stmt = store.db.prepare('UPDATE music_tags SET mood = NULL, excluded_reason = ? WHERE video_id = ?');
+    for (const id of videoIds) stmt.run(reason, id);
+  });
+}
+
 /** Set the (per-song) mood on the given video tags. */
 export function setTagMoods(store: Store, videoIds: string[], mood: string): void {
   store.tx(() => {
@@ -380,4 +388,86 @@ export function tagYearStats(store: Store): TagYearStats[] {
     )
     .all() as { language: string; year: number; tagged: number; songs: number | null; films: number }[];
   return rows.map((r) => ({ language: r.language, year: r.year, tagged: r.tagged, songs: r.songs ?? 0, filmsWithSongs: r.films }));
+}
+
+// ---- Ranking snapshots ------------------------------------------------------------------
+
+export interface VideoState {
+  videoId: string;
+  channelId: string;
+  title: string;
+  publishedAt: string;
+  durationSeconds: number | null;
+  views: number | null;
+  playableUs: boolean;
+  available: boolean;
+}
+
+/** Current mirrored state of the given videos (missing ids are absent from the map). */
+export function videoStates(store: Store, ids: string[]): Map<string, VideoState> {
+  const out = new Map<string, VideoState>();
+  const stmt = store.db.prepare('SELECT video_id, channel_id, title, published_at, duration_seconds, view_count, playable_us, available FROM music_videos WHERE video_id = ?');
+  for (const id of ids) {
+    const r = stmt.get(id) as { video_id: string; channel_id: string; title: string; published_at: string; duration_seconds: number | null; view_count: number | null; playable_us: number; available: number } | undefined;
+    if (r) {
+      out.set(id, {
+        videoId: r.video_id, channelId: r.channel_id, title: r.title, publishedAt: r.published_at, durationSeconds: r.duration_seconds, views: r.view_count,
+        playableUs: r.playable_us === 1, available: r.available === 1,
+      });
+    }
+  }
+  return out;
+}
+
+export interface RankingSnapshot<S = unknown> {
+  language: string;
+  year: number;
+  version: number;
+  complete: boolean;
+  songs: S[];
+  issues: string[];
+  createdAt: string;
+}
+
+type RankingRow = { language: string; year: number; version: number; complete: number; songs_json: string; issues_json: string; created_at: string };
+const toRanking = <S>(r: RankingRow): RankingSnapshot<S> => ({
+  language: r.language, year: r.year, version: r.version, complete: r.complete === 1, songs: JSON.parse(r.songs_json), issues: JSON.parse(r.issues_json), createdAt: r.created_at,
+});
+
+/** Append a snapshot as the year's next version. Earlier snapshots are kept (last-known-good). */
+export function saveRanking<S>(store: Store, s: Omit<RankingSnapshot<S>, 'version'>): number {
+  return store.tx(() => {
+    const v = (store.db.prepare('SELECT COALESCE(MAX(version), 0) + 1 AS v FROM music_rankings WHERE language = ? AND year = ?').get(s.language, s.year) as { v: number }).v;
+    store.db
+      .prepare('INSERT INTO music_rankings (language, year, version, complete, songs_json, issues_json, created_at) VALUES (?,?,?,?,?,?,?)')
+      .run(s.language, s.year, v, s.complete ? 1 : 0, JSON.stringify(s.songs), JSON.stringify(s.issues), s.createdAt);
+    return v;
+  });
+}
+
+/** The latest complete snapshot of each year of a language (year-level last-known-good). */
+export function latestCompleteRankings<S>(store: Store, language: string): RankingSnapshot<S>[] {
+  const rows = store.db
+    .prepare(
+      `SELECT r.* FROM music_rankings r
+       JOIN (SELECT year, MAX(version) AS v FROM music_rankings WHERE language = ? AND complete = 1 GROUP BY year) m ON m.year = r.year AND m.v = r.version
+       WHERE r.language = ? ORDER BY r.year DESC`,
+    )
+    .all(language, language) as RankingRow[];
+  return rows.map((r) => toRanking<S>(r));
+}
+
+export interface RankingStatus { language: string; year: number; latestVersion: number; latestComplete: boolean; latestAt: string; completeVersion: number | null; songs: number }
+
+export function rankingStatus(store: Store): RankingStatus[] {
+  const rows = store.db
+    .prepare(
+      `SELECT r.language, r.year, r.version, r.complete, r.created_at, json_array_length(r.songs_json) AS songs,
+         (SELECT MAX(version) FROM music_rankings c WHERE c.language = r.language AND c.year = r.year AND c.complete = 1) AS complete_version
+       FROM music_rankings r
+       JOIN (SELECT language, year, MAX(version) AS v FROM music_rankings GROUP BY language, year) m ON m.language = r.language AND m.year = r.year AND m.v = r.version
+       ORDER BY r.language, r.year DESC`,
+    )
+    .all() as { language: string; year: number; version: number; complete: number; created_at: string; songs: number; complete_version: number | null }[];
+  return rows.map((r) => ({ language: r.language, year: r.year, latestVersion: r.version, latestComplete: r.complete === 1, latestAt: r.created_at, completeVersion: r.complete_version, songs: r.songs }));
 }

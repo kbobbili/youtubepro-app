@@ -12,8 +12,9 @@ import { loadMusicConfig, musicChannels, type MusicConfig } from './config.ts';
 import { refreshFilms, type FilmsReport } from './films.ts';
 import { mirrorChannels, type MirrorSummary } from './mirror.ts';
 import { TmdbAuthError } from './sources/tmdb.ts';
-import { channelProgress, channelVideoStats, claudeSpendSince, filmYearStats, finishMusicRun, recentMusicRuns, startMusicRun, tagYearStats, type MusicRunStatus } from './store.ts';
+import { channelProgress, channelVideoStats, claudeSpendSince, filmYearStats, finishMusicRun, rankingStatus, recentMusicRuns, startMusicRun, tagYearStats, type MusicRunStatus } from './store.ts';
 import { compareModels, formatAgreement } from './compare.ts';
+import { curateYear, writeCatalog } from './curate.ts';
 import { anthropicClaude, ClaudeNeedsUser, tagYear, type TagReport } from './tag.ts';
 
 /**
@@ -35,6 +36,11 @@ const USAGE = `Usage:
   pnpm music tag      --lang hindi|telugu --year YYYY
       Claude tags the year's candidate videos (film, song, kind, mood), then merges duplicate song names per film.
       Resumable; a video is never tagged twice for the same prompt version. No YouTube quota.
+  pnpm music curate   --lang hindi|telugu --year YYYY [--skip-tag]
+      tag → merge → mood → rank → ranking snapshot for one film year. --skip-tag only re-ranks (fresh views).
+      A snapshot is complete only when every candidate is tagged and every song has a mood.
+  pnpm music catalog
+      Builds data/music-catalog.json from each year's latest complete snapshot (mood playlists + This Year).
   pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5+claude-opus-5-5,claude-sonnet-5-5 [--limit N]
       Each entry is PARSE+MOOD models (one model = both).
       Tags the year's already-tagged videos with other models in memory and reports agreement with the stored tags
@@ -89,7 +95,7 @@ async function main(argv: string[]): Promise<number> {
     args: rest,
     options: {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
-      'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' },
+      'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       models: { type: 'string' }, limit: { type: 'string' },
     },
   });
@@ -125,6 +131,13 @@ async function main(argv: string[]): Promise<number> {
         if (tagged.length) {
           console.log('\nTags (Claude), by film release year:');
           for (const t of tagged) console.log(`  ${t.language.padEnd(6)} ${t.year}  ${String(t.tagged).padStart(5)} videos tagged to a film, ${String(t.songs).padStart(5)} usable song videos from ${t.filmsWithSongs} films`);
+        }
+        const ranked = rankingStatus(store);
+        if (ranked.length) {
+          console.log('\nRankings (snapshots per film year; the catalog uses the latest complete one):');
+          for (const r of ranked) {
+            console.log(`  ${r.language.padEnd(6)} ${r.year}  v${r.latestVersion} ${r.latestComplete ? 'complete' : 'INCOMPLETE'}, ${String(r.songs).padStart(4)} songs ranked (${day10(r.latestAt)})${r.latestComplete ? '' : `; catalog uses ${r.completeVersion ? `v${r.completeVersion}` : 'nothing yet'}`}`);
+          }
         }
         const runs = recentMusicRuns(store, 8);
         if (runs.length) {
@@ -188,42 +201,75 @@ async function main(argv: string[]): Promise<number> {
       }
     }
 
+    case 'catalog': {
+      const cfg = loadMusicConfig(root);
+      const store = new Store(dbFile);
+      try {
+        const file = path.join(dataDir, 'music-catalog.json');
+        const c = writeCatalog(store, cfg, file, now());
+        for (const [lang, ys] of Object.entries(c.years)) console.log(`${lang}: ${ys.length} curated year(s): ${ys.map((y) => `${y.year} (v${y.version})`).join(', ')}`);
+        for (const col of c.collections) {
+          console.log(`  ${col.id.padEnd(24)} ${String(col.songs.length).padStart(5)} songs${col.issues.length ? `  — ${col.issues.join('; ')}` : ''}`);
+        }
+        for (const i of c.issues) console.log(`ISSUE ${i}`);
+        console.log(`Wrote ${file}`);
+        return 0;
+      } finally {
+        store.close();
+      }
+    }
+
+    case 'curate':
     case 'tag': {
       const cfg = loadMusicConfig(root);
       const language = values.lang;
       const year = Number(values.year);
       if (!language || !cfg.languages[language]) throw new Error(`--lang is required (${Object.keys(cfg.languages).join('|')})`);
       if (!Number.isInteger(year) || year < 1950 || year > new Date(now()).getUTCFullYear() + 1) throw new Error('--year must be a release year, e.g. --year 2012');
-      if (!process.env.ANTHROPIC_API_KEY) {
+      if (!process.env.ANTHROPIC_API_KEY && !(command === 'curate' && values['skip-tag'])) {
         console.log('NEEDS USER: missing ANTHROPIC_API_KEY in .env');
         return exitFor.needs_user;
       }
       try {
         return await withLock(dataDir, 'music', async () => {
           const store = new Store(dbFile);
-          const id = runId('tag', now());
-          startMusicRun(store, { id, step: 'tag', language, year, startedAt: now(), quotaDay: quotaDay(now()) });
+          const id = runId(command, now());
+          startMusicRun(store, { id, step: command, language, year, startedAt: now(), quotaDay: quotaDay(now()) });
           let status: MusicRunStatus = 'ok';
           let report: TagReport | undefined;
+          let summary: unknown;
           const issues: string[] = [];
           try {
-            report = await tagYear({
+            const deps = {
               store, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }), runId: id, language, year,
               channelIds: musicChannels(cfg, language).map((c) => c.id), duration: cfg.ranking.durationSeconds,
               model: cfg.claude.parse.model, effort: cfg.claude.parse.effort, moodModel: cfg.claude.mood.model, moodEffort: cfg.claude.mood.effort,
-              now, log: (l) => console.log(l),
-            });
-            issues.push(...report.issues);
+              now, log: (l: string) => console.log(l),
+            };
+            if (command === 'curate') {
+              const c = await curateYear({ ...deps, cfg, skipTag: values['skip-tag'] });
+              report = c.tag;
+              summary = c;
+              if (report) issues.push(...report.issues);
+              console.log(`Ranking v${c.version} ${c.complete ? 'COMPLETE' : 'INCOMPLETE'}: ${c.songs} songs ranked (top ${c.topN} kept for past years)${c.droppedSongs ? `, ${c.droppedSongs} song(s) with no eligible video` : ''}`);
+              for (const i of c.incomplete) issues.push(`incomplete: ${i}; the catalog keeps this year's last complete snapshot`);
+            } else {
+              report = await tagYear(deps);
+              summary = report;
+              issues.push(...report.issues);
+            }
             if (issues.length) status = 'degraded';
-            const m = report.merge;
-            console.log(`Merge: ${m.calls} film(s) merged this run, ${m.namesMerged} alternate name(s)${m.skippedFilms ? `, ${m.skippedFilms} skipped` : ''}`);
-            console.log(`Models: parse ${cfg.claude.parse.model} (${cfg.claude.parse.effort}), mood and merge ${cfg.claude.mood.model} (${cfg.claude.mood.effort})`);
+            if (report) {
+              const m = report.merge;
+              console.log(`Merge: ${m.calls} film(s) merged this run, ${m.namesMerged} alternate name(s)${m.skippedFilms ? `, ${m.skippedFilms} skipped` : ''}`);
+              console.log(`Models: parse ${cfg.claude.parse.model} (${cfg.claude.parse.effort}), mood and merge ${cfg.claude.mood.model} (${cfg.claude.mood.effort})`);
+            }
           } catch (err) {
             status = err instanceof ClaudeNeedsUser ? 'needs_user' : 'failed';
             issues.push((err as Error).message);
           }
           for (const i of issues) console.log(`${status === 'needs_user' ? 'NEEDS USER' : 'ISSUE'} ${i}`);
-          finishMusicRun(store, id, now(), status, report ?? { issues });
+          finishMusicRun(store, id, now(), status, summary ?? { issues });
           const u = report?.usage;
           console.log(`Status ${status.toUpperCase()}${u ? `; Claude ${fmt(u.inputTokens)} input (${fmt(u.cacheReadTokens)} cache read, ${fmt(u.cacheWriteTokens)} cache write), ${fmt(u.outputTokens)} output ≈ $${u.costUsd.toFixed(2)}` : ''}`);
           store.close();

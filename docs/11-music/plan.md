@@ -6,8 +6,8 @@ ADR-018 (Media Center scope), ADR-019 (catalog-first, sources), ADR-020 (weekly,
 
 **Status (2026-12-04):** prototype done for Hindi 2012 (§7). The test playlist
 "Music TEST · Hindi 2012 · Top 100" is live in the user's account for review in SmartTube.
-Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1, 2, 4 and 5
-are done, Slice 3's code is done with the Hindi mirror partway, and Slice 6 is next. Tagging uses Haiku + Opus
+Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1, 2, 4, 5 and 6
+are done, Slice 3's code is done with the Hindi mirror partway, and Slice 8 (without publishing) is next. Tagging uses Haiku + Opus
 (ADR-023). **YouTube publishing is deferred (user, 2026-12-04):** the song collections and catalog are built first
 (Slices 6 and 8 without publishing); Slice 7 and the publishing part of Slice 8 wait for a YouTube quota increase. Feel-Good is merged into Soulful (user, 2026-12-04).
 
@@ -434,7 +434,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 | 3 | Music config, budget guard, resumable mirror | ~3,000 units | ◐ code done 2026-12-04; Hindi mirror 3 of 6 labels (resumes after quota reset) |
 | 4 | TMDB films and JioSaavn track lists | none (YouTube) | ✓ 2026-12-04 (Hindi 2012 identical to prototype) |
 | 5 | Claude tagging and merge pass | ~$1 | ✓ 2026-12-04 (Hindi 2012: $0.98, second run $0.00) |
-| 6 | Ranking, snapshots, music catalog | none | |
+| 6 | Ranking, snapshots, music catalog | none | ✓ 2026-12-05 (Hindi 2012: 71 of the prototype's top 100; the rest not mirrored yet) |
 | 7 | `music publish` through the shared reconciler | ~5,000 units per 100 songs | |
 | 8 | Backfill, This Year, roll-over, weekly command | daily budget | |
 
@@ -583,6 +583,25 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   partly tagged year falling back to its last complete snapshot.
 - Live: the Hindi 2012 top 100 broadly matches the prototype's (top 10 in §7).
 
+**As built (2026-12-05)**
+- `pnpm music curate --lang --year [--skip-tag]` (tag → merge → mood → rank → snapshot; `--skip-tag` re-ranks with
+  fresh views and needs no Claude) and `pnpm music catalog` (writes `data/music-catalog.json` atomically). Status shows
+  each year's latest snapshot and the one the catalog uses.
+- A snapshot stores every eligible song of the film year in rank order, not only the top N, so roll-over and This Year
+  compare against the whole year. It is complete only when every candidate is tagged at the current prompt version and
+  every song has a mood; incomplete snapshots are kept for status, and the catalog uses each year's latest complete one.
+- Catalog membership is computed at build time from the film anniversary, so roll-over needs no separate step. This Year
+  stays empty, with an issue, until `T` is tuned in Slice 8.
+- **Film check (tag prompt v3):** the Opus mood pass also answers `from_film`; a song that is clearly not from its
+  matched film is excluded (`not_film_song`). It caught "Jalpari", a recent independent single that Haiku matched to a
+  2012 film of the same name, and flagged nothing else.
+- Hindi 2012 (v2 snapshot): 220 songs ranked; 71 of the prototype's top 100 and 7 of its top 10 are in the top 100.
+  Of the 29 missing, 26 are T-Series uploads older than its 20,000-video listing (Hookah Bar, Fevicol Se, Balma) that
+  only its playlists reach (`pnpm music mirror --playlists`, after the next quota reset); 3 are name variants (male and
+  female versions merged by Haiku's naming). Catalog: Party 35, Romantic 39, Soulful 26.
+- Deva Shree Ganesha (Agneepath, prototype #10) is a Ganesh song inside a film: the parse model called it devotional in
+  one run and a film song in the next. See §8.
+
 #### Slice 7: `music publish`
 
 **Builds**
@@ -675,4 +694,5 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
 | ✓ | Cheaper tagging: Haiku 5.5 parses titles, Opus decides one mood per song | Resolved 2026-12-04 (ADR-023): $0.19 per language-year, mood agreement equal to Opus's own (89%) |
 | ⚠ | Haiku names ~7% of songs differently from the track list and tags a few clips as songs | Check the Hindi 2012 top 100 in Slice 6; widen the merge pass to films with track lists if duplicates appear |
+| ? | Devotional songs inside films (Deva Shree Ganesha, Agneepath): exclude, or keep when they are film songs? | Today the parse model decides per run, so it can flip. Decide the rule; then state it in the prompt |
 | ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |
