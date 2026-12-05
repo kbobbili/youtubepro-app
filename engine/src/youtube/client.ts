@@ -13,8 +13,11 @@ export class QuotaExceededError extends Error {}
 
 export class QuotaLedger {
   readonly calls: Record<string, number> = {};
+  /** `onRecord` receives the run's total units after each call is counted, before the request is sent. */
+  constructor(private readonly onRecord?: (units: number) => void) {}
   record(endpoint: string): void {
     this.calls[endpoint] = (this.calls[endpoint] ?? 0) + 1;
+    this.onRecord?.(this.units);
   }
   /** Estimated units: 1 per call for the endpoints this engine uses. */
   get units(): number {

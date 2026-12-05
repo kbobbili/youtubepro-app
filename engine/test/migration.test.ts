@@ -79,6 +79,29 @@ describe('store migrations', () => {
     expect(Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'later')).toEqual({ from: MIGRATIONS.length, to: MIGRATIONS.length });
   });
 
+  it('v3 → v4 only adds the music and quota tables: every existing table and row is unchanged', () => {
+    const file = legacyDb();
+    Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now', MIGRATIONS.slice(0, 3));
+    const tables = (db: DatabaseSync) => db.prepare("SELECT name, sql FROM sqlite_master WHERE type IN ('table','index') ORDER BY name").all() as { name: string; sql: string | null }[];
+    const v3 = new DatabaseSync(file, { readOnly: true });
+    const schemaBefore = tables(v3);
+    v3.close();
+    const before = dump(file);
+
+    const r = Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now2');
+    expect(r).toMatchObject({ from: 3, to: 4 });
+    expect(r.backup).toMatch(/-v3-/);
+    expect(dump(file)).toEqual(before);
+    const v4 = new DatabaseSync(file, { readOnly: true });
+    const schemaAfter = tables(v4);
+    v4.close();
+    expect(schemaAfter.filter((t) => schemaBefore.some((b) => b.name === t.name))).toEqual(schemaBefore);
+    expect(schemaAfter.filter((t) => !schemaBefore.some((b) => b.name === t.name)).map((t) => t.name).filter((n) => !n.startsWith('sqlite_autoindex'))).toEqual([
+      'music_aliases', 'music_films', 'music_films_year', 'music_mirror_progress', 'music_rankings', 'music_runs', 'music_runs_quota_day',
+      'music_tags', 'music_tags_film', 'music_tracklists', 'music_videos', 'music_videos_channel_published', 'quota_usage', 'quota_usage_day',
+    ]);
+  });
+
   it('an interrupted migration rolls back and leaves the previous version intact', () => {
     const file = legacyDb();
     Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now');

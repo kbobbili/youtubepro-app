@@ -1,7 +1,7 @@
 import { CatalogSnapshot, type CatalogCollection } from '@sportscenter/contracts';
 import type { CollectionsConfig } from '../config.ts';
 import { HttpError, sanitizeUrl } from '../http.ts';
-import { markQuotaExhausted, quotaDay, quotaExhausted } from '../quota.ts';
+import { markQuotaExhausted, quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
 import type { Store } from '../store.ts';
 import { QuotaExceededError } from '../youtube/client.ts';
 import type { ApiTransport } from '../youtube/oauth.ts';
@@ -115,7 +115,7 @@ class PublishApi {
 
   constructor(
     private readonly transport: ApiTransport,
-    /** Units already attempted on this quota day by earlier runs. */
+    /** Units already used on this quota day by every component (quota ledger), before this run. */
     private readonly usedBefore: number,
     private readonly budget: number,
     private readonly persist: (calls: Record<string, number>, units: number) => void,
@@ -245,7 +245,8 @@ export async function syncPlaylists(o: SyncOptions): Promise<SyncReport> {
   const mode = o.apply ? 'apply' : 'dry-run';
   const startedAt = o.now();
   const day = quotaDay(startedAt);
-  const usedBefore = store.publishUnitsOn(day);
+  // The whole project's usage today (discovery, catalog, music, earlier publishes), not only publisher runs.
+  const usedBefore = unitsUsedOn(store, day).total;
   store.startPublishRun({ id: o.runId, startedAt, quotaDay: day, mode, catalogGeneratedAt: catalog.generatedAt });
   const api = new PublishApi(o.transport, usedBefore, config.publishing.dailyBudgetUnits, (calls, units) => store.recordPublishCalls(o.runId, calls, units));
   const issues: string[] = [];
@@ -509,7 +510,7 @@ export async function retirePlaylist(o: { store: Store; transport: ApiTransport;
   const startedAt = o.now();
   const day = quotaDay(startedAt);
   store.startPublishRun({ id: o.runId, startedAt, quotaDay: day, mode: 'apply' });
-  const api = new PublishApi(o.transport, store.publishUnitsOn(day), o.config.publishing.dailyBudgetUnits, (calls, units) => store.recordPublishCalls(o.runId, calls, units));
+  const api = new PublishApi(o.transport, unitsUsedOn(store, day).total, o.config.publishing.dailyBudgetUnits, (calls, units) => store.recordPublishCalls(o.runId, calls, units));
   const done = (r: Omit<RetireReport, 'collectionId' | 'units'>): RetireReport => {
     const report = { collectionId: o.collectionId, units: api.units, ...r };
     store.finishPublishRun(o.runId, o.now(), r.outcome === 'refused' ? 'failed' : 'ok', { retire: report });

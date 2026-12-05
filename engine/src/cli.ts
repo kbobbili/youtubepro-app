@@ -6,15 +6,16 @@ import { CatalogSnapshot } from '@sportscenter/contracts';
 import { generateCatalog, writeCatalog } from './catalog.ts';
 import { configRevision, loadCollections, loadEnv, loadPreferences, loadSources, repoRoot, youtubeApiKey } from './config.ts';
 import type { Cohort, RunKind, Window } from './domain.ts';
+import { withLock } from './lock.ts';
 import { liveTransport, recordingTransport, replayTransport, type Transport } from './http.ts';
 import { adapterFor, ADAPTERS } from './adapters/index.ts';
 import { discover, type DiscoverResult } from './pipeline.ts';
 import { retirePlaylist, syncPlaylists, type SyncReport } from './publish/youtube-playlists.ts';
-import { quotaExhausted } from './quota.ts';
+import { quotaExhausted, quotaUsageRecorder } from './quota.ts';
 import { buildReport } from './report.ts';
 import { buildSnapshot, writeSnapshot } from './snapshot.ts';
 import { Store } from './store.ts';
-import { YouTubeClient } from './youtube/client.ts';
+import { QuotaLedger, YouTubeClient } from './youtube/client.ts';
 import { authorizedTransport, login, oauthClientFromEnv, TokenProvider } from './youtube/oauth.ts';
 
 const USAGE = `Usage:
@@ -49,25 +50,16 @@ function resolveWindow(v: { days?: string; from?: string; to?: string }, now: st
   return { start: new Date(Date.parse(now) - days * 86_400_000).toISOString(), end: now };
 }
 
-/** Exclusive lock so scheduled runs never overlap. Stale locks (dead PID) are reclaimed. */
-function withLock<T>(name: string, fn: () => Promise<T>): Promise<T> {
-  fs.mkdirSync(dataDir, { recursive: true });
-  const file = path.join(dataDir, `${name}.lock`);
-  const acquire = () => fs.writeFileSync(file, String(process.pid), { flag: 'wx' });
-  try {
-    acquire();
-  } catch {
-    const pid = Number(fs.readFileSync(file, 'utf8'));
-    let alive = false;
-    try {
-      process.kill(pid, 0);
-      alive = true;
-    } catch {}
-    if (alive) throw new Error(`Another ${name} run is in progress (pid ${pid}); exiting without running.`);
-    fs.rmSync(file);
-    acquire();
-  }
-  return fn().finally(() => fs.rmSync(file, { force: true }));
+/**
+ * Engine lock: serializes every engine writer. Waits up to ENGINE_LOCK_WAIT_MS for a live holder (ADR-021,
+ * decision 1) so a short music publish slice never fails an hourly sports step; two hourly runs still never overlap.
+ */
+const ENGINE_LOCK_WAIT_MS = 60_000;
+function withEngineLock<T>(fn: () => Promise<T>): Promise<T> {
+  return withLock(dataDir, ENGINE_LOCK, fn, {
+    waitMs: ENGINE_LOCK_WAIT_MS,
+    onWait: (pid) => console.log(`Engine lock held by pid ${pid}; waiting up to ${ENGINE_LOCK_WAIT_MS / 1000}s.`),
+  });
 }
 
 const pad = (s: string, n: number) => (s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length));
@@ -117,7 +109,7 @@ function printSync(r: SyncReport, catalog: CatalogSnapshot): void {
     for (const n of c.notes) console.log(`  note: ${n}`);
   }
   console.log('');
-  console.log(`Quota: ${JSON.stringify(r.calls)} = ${r.units} units this run; day ${r.quotaDay}: budget ${r.budget.daily}, used before ${r.budget.usedBefore}, remaining ${r.budget.remainingAfter} (~${r.budget.remainingWrites} writes)`);
+  console.log(`Quota: ${JSON.stringify(r.calls)} = ${r.units} units this run; day ${r.quotaDay}: budget ${r.budget.daily}, used before ${r.budget.usedBefore} (all components), remaining ${r.budget.remainingAfter} (~${r.budget.remainingWrites} writes)`);
   if (r.mode === 'dry-run') console.log('Dry run: no remote changes were made. Re-run with --apply to publish (writes capped per collection per run).');
   for (const i of r.issues) console.log(`ISSUE ${i}`);
 }
@@ -156,7 +148,7 @@ async function main(argv: string[]): Promise<number> {
         transport = values.record ? recordingTransport(liveTransport(), path.resolve(values.record)) : liveTransport();
       }
       const window = resolveWindow(values, now());
-      return withLock(ENGINE_LOCK, async () => {
+      return withEngineLock(async () => {
         const store = new Store(dbFile);
         try {
           const exhausted = !values.replay && quotaExhausted(store, now());
@@ -211,7 +203,7 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
       }
     }
     case 'migrate': {
-      return withLock(ENGINE_LOCK, async () => {
+      return withEngineLock(async () => {
         const r = Store.migrateFile(dbFile, path.join(path.dirname(dbFile), 'backups'), now());
         if (r.from === r.to) console.log(`Schema already at v${r.to}; nothing to do.`);
         else console.log(`Migrated v${r.from} → v${r.to}; integrity and foreign keys verified.${r.backup ? ` Backup: ${path.relative(root, r.backup)}` : ''}`);
@@ -219,12 +211,14 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
       });
     }
     case 'catalog': {
-      return withLock(ENGINE_LOCK, async () => {
+      return withEngineLock(async () => {
         const store = new Store(dbFile);
         try {
           const exhausted = quotaExhausted(store, now());
           if (exhausted) console.log(`YouTube quota exhausted for ${exhausted.day}: rebuilding the catalog locally (no metadata refresh).`);
-          const youtube = values.offline || exhausted ? undefined : new YouTubeClient(liveTransport(), youtubeApiKey());
+          // Revalidation units go to the quota ledger as each call is made (catalog has no run table of its own).
+          const ledger = new QuotaLedger(quotaUsageRecorder(store, 'catalog', `catalog-${now().slice(0, 19).replace(/[:T]/g, '')}-${randomUUID().slice(0, 8)}`, now));
+          const youtube = values.offline || exhausted ? undefined : new YouTubeClient(liveTransport(), youtubeApiKey(), ledger);
           const { catalog, revalidation } = await generateCatalog(store, youtube, {
             prefs: loadPreferences(root), sources: loadSources(root), collections: loadCollections(root), now: now(), configRevision: configRevision(root),
           });
@@ -249,7 +243,7 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
       return 0;
     }
     case 'sync-playlists': {
-      return withLock(ENGINE_LOCK, async () => {
+      return withEngineLock(async () => {
         const catalogFile = values.catalog ?? path.join(dataDir, 'catalog.json');
         const catalog = CatalogSnapshot.parse(JSON.parse(fs.readFileSync(catalogFile, 'utf8')));
         const store = new Store(dbFile);
@@ -270,7 +264,7 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
     case 'retire-playlist': {
       const collectionId = positionals[0];
       if (!collectionId) throw new Error(USAGE);
-      return withLock(ENGINE_LOCK, async () => {
+      return withEngineLock(async () => {
         const store = new Store(dbFile);
         try {
           const r = await retirePlaylist({

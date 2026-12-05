@@ -272,8 +272,149 @@ CREATE TABLE ranking_snapshots (
 );
 `;
 
+/**
+ * v4: curated music (docs/11-music/plan.md §5.3, ADR-021) and the project-wide quota ledger. Creates tables only;
+ * no existing table or row changes. Enumerated values (kind, mood, status, phase) are validated in code rather than
+ * with CHECK constraints, so adding a value later never needs a table rebuild.
+ */
+const SCHEMA_V4 = `
+-- Units for components with no run table of their own (catalog revalidation). One row per component run,
+-- updated as each call is attempted, so a crashed run still counts.
+CREATE TABLE quota_usage (
+  component TEXT NOT NULL,
+  run_id TEXT NOT NULL,
+  quota_day TEXT NOT NULL,
+  units INTEGER NOT NULL,
+  recorded_at TEXT NOT NULL,
+  PRIMARY KEY (component, run_id)
+);
+CREATE INDEX quota_usage_day ON quota_usage (quota_day);
+
+-- Mirror of official label uploads. Language comes from the channel's entry in config/music.yaml.
+CREATE TABLE music_videos (
+  video_id TEXT PRIMARY KEY,
+  channel_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  published_at TEXT NOT NULL,
+  duration_seconds INTEGER,
+  view_count INTEGER,
+  views_checked_at TEXT,
+  -- 1 playable in the US, 0 region-blocked, NULL not yet checked.
+  playable_us INTEGER,
+  -- 0 only when videos.list succeeded and omitted the video (confirmed removal).
+  available INTEGER NOT NULL DEFAULT 1,
+  -- How the video was found: the uploads listing or a channel playlist (20,000-upload cap workaround).
+  found_via TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL,
+  refreshed_at TEXT NOT NULL
+);
+CREATE INDEX music_videos_channel_published ON music_videos (channel_id, published_at);
+
+-- Resumable listing per channel (list_id '' = uploads) and per channel playlist. Saved after every page.
+CREATE TABLE music_mirror_progress (
+  channel_id TEXT NOT NULL,
+  list_id TEXT NOT NULL,
+  phase TEXT NOT NULL,
+  page_token TEXT,
+  pages INTEGER NOT NULL DEFAULT 0,
+  items INTEGER NOT NULL DEFAULT 0,
+  -- Newest upload seen by the last complete listing; incremental runs stop once they reach it.
+  newest_published_at TEXT,
+  started_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  completed_at TEXT,
+  PRIMARY KEY (channel_id, list_id)
+);
+
+-- TMDB films per language. release_date decides each song's ranking year and This Year eligibility.
+CREATE TABLE music_films (
+  language TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  original_title TEXT,
+  release_date TEXT NOT NULL,
+  year INTEGER NOT NULL,
+  composers_json TEXT NOT NULL DEFAULT '[]',
+  popularity REAL,
+  fetched_at TEXT NOT NULL,
+  PRIMARY KEY (language, tmdb_id)
+);
+CREATE INDEX music_films_year ON music_films (language, year);
+
+-- Track list per film, for naming only. verification records the composer check (or why there is no list).
+CREATE TABLE music_tracklists (
+  language TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  source TEXT NOT NULL,
+  source_ref TEXT,
+  tracks_json TEXT NOT NULL DEFAULT '[]',
+  verification TEXT NOT NULL,
+  detail_json TEXT NOT NULL DEFAULT '{}',
+  fetched_at TEXT NOT NULL,
+  PRIMARY KEY (language, tmdb_id)
+);
+
+-- Claude's reading of one video title. Never redone unless prompt_version changes.
+-- tmdb_id NULL: not a song from a known film. excluded_reason set: devotional, qawwali, jukebox, remix, ...
+CREATE TABLE music_tags (
+  video_id TEXT PRIMARY KEY,
+  language TEXT NOT NULL,
+  tmdb_id INTEGER,
+  song TEXT,
+  kind TEXT,
+  mood TEXT,
+  excluded_reason TEXT,
+  prompt_version INTEGER NOT NULL,
+  model TEXT NOT NULL,
+  tagged_at TEXT NOT NULL
+);
+CREATE INDEX music_tags_film ON music_tags (language, tmdb_id);
+
+-- Merge pass: different names for one song within a film.
+CREATE TABLE music_aliases (
+  language TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  alias TEXT NOT NULL,
+  canonical TEXT NOT NULL,
+  prompt_version INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (language, tmdb_id, alias)
+);
+
+-- Ranking snapshots per language and year. The catalog uses each year's latest complete snapshot.
+CREATE TABLE music_rankings (
+  language TEXT NOT NULL,
+  year INTEGER NOT NULL,
+  version INTEGER NOT NULL,
+  complete INTEGER NOT NULL,
+  songs_json TEXT NOT NULL,
+  issues_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (language, year, version)
+);
+
+-- One row per music step. youtube_units is updated as each call is attempted and feeds the quota ledger.
+CREATE TABLE music_runs (
+  id TEXT PRIMARY KEY,
+  step TEXT NOT NULL,
+  language TEXT,
+  year INTEGER,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  status TEXT,
+  quota_day TEXT NOT NULL,
+  calls_json TEXT NOT NULL DEFAULT '{}',
+  youtube_units INTEGER NOT NULL DEFAULT 0,
+  claude_input_tokens INTEGER NOT NULL DEFAULT 0,
+  claude_output_tokens INTEGER NOT NULL DEFAULT 0,
+  claude_cost_usd REAL NOT NULL DEFAULT 0,
+  summary_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX music_runs_quota_day ON music_runs (quota_day);
+`;
+
 /** Sequential migrations: MIGRATIONS[i] upgrades user_version i → i+1. Append only; never edit a shipped entry. */
-export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3];
+export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4];
 
 export class SchemaOutdatedError extends Error {}
 
@@ -657,6 +798,37 @@ export class Store {
   /** Units attempted by all publisher runs on a Pacific-time quota day. */
   publishUnitsOn(quotaDay: string): number {
     return (this.db.prepare('SELECT COALESCE(SUM(units), 0) AS n FROM publish_runs WHERE quota_day = ?').get(quotaDay) as { n: number }).n;
+  }
+
+  // ---- v4: quota ledger ---------------------------------------------------------
+
+  /** Set the units attempted so far by one component run (idempotent; call before each request is sent). */
+  recordQuotaUsage(u: { component: string; runId: string; quotaDay: string; units: number; at: string }): void {
+    this.db
+      .prepare(
+        `INSERT INTO quota_usage (component, run_id, quota_day, units, recorded_at) VALUES (?,?,?,?,?)
+         ON CONFLICT(component, run_id) DO UPDATE SET units = excluded.units, recorded_at = excluded.recorded_at`,
+      )
+      .run(u.component, u.runId, u.quotaDay, u.units, u.at);
+  }
+
+  /** Units recorded in `quota_usage` on a quota day, per component. */
+  quotaUsageOn(quotaDay: string): Record<string, number> {
+    const rows = this.db.prepare('SELECT component, SUM(units) AS n FROM quota_usage WHERE quota_day = ? GROUP BY component').all(quotaDay) as { component: string; n: number }[];
+    return Object.fromEntries(rows.map((r) => [r.component, r.n]));
+  }
+
+  /** Discovery runs started in [startIso, endIso), with their recorded quota (written when a run finishes). */
+  discoveryRunsStartedBetween(startIso: string, endIso: string): { startedAt: string; units: number }[] {
+    const rows = this.db
+      .prepare("SELECT started_at, json_extract(quota_json, '$.estimatedUnits') AS units FROM runs WHERE started_at >= ? AND started_at < ?")
+      .all(startIso, endIso) as { started_at: string; units: number | null }[];
+    return rows.map((r) => ({ startedAt: r.started_at, units: r.units ?? 0 }));
+  }
+
+  /** YouTube units attempted by music runs on a quota day. */
+  musicUnitsOn(quotaDay: string): number {
+    return (this.db.prepare('SELECT COALESCE(SUM(youtube_units), 0) AS n FROM music_runs WHERE quota_day = ?').get(quotaDay) as { n: number }).n;
   }
 }
 

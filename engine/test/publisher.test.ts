@@ -358,6 +358,21 @@ describe('syncPlaylists', () => {
     expect(yt.videos(tracked(store)!.playlistId!)).toEqual(['a', 'b', 'c']);
   });
 
+  it("budgets against the whole project's usage today: discovery, catalog and music count, not only publishing", async () => {
+    const store = new Store(':memory:');
+    const yt = new FakeYouTube();
+    // NOW is 2026-10-10 05:00 Pacific. Other components already used 100 units today.
+    store.startRun({ id: 'd1', sport: 'nfl', cohort: 'personal', kind: 'prospective', startedAt: '2026-10-10T08:00:00.000Z', window: { start: 'a', end: 'b' }, config: {} });
+    store.finishRun('d1', '2026-10-10T08:01:00.000Z', 'ok', [], { calls: {}, estimatedUnits: 60 });
+    store.recordQuotaUsage({ component: 'catalog', runId: 'c1', quotaDay: '2026-10-10', units: 10, at: NOW });
+    store.db.prepare("INSERT INTO music_runs (id, step, started_at, quota_day, youtube_units) VALUES ('m1','mirror',?,'2026-10-10',30)").run(NOW);
+    // channels 1 + create 50 + list 1 + insert 50 = 102 fits in 210 − 100; a second insert would not.
+    const r = await sync(store, yt, catalog(['a', 'b']), { config: config({ dailyBudgetUnits: 210 }) });
+    expect(r.budget.usedBefore).toBe(100);
+    expect(r).toMatchObject({ status: 'budget_limited', units: 102 });
+    expect(yt.videos(tracked(store)!.playlistId!)).toEqual(['a']);
+  });
+
   it('counts failed writes toward the day and stops the collection to re-plan next run', async () => {
     const store = new Store(':memory:');
     const yt = new FakeYouTube();
