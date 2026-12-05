@@ -413,7 +413,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 | 1 | Schema v4, quota ledger, lock wait | migrate only | ✓ 2026-12-04 (live DB at v4) |
 | 2 | Shared reconciler core (sports refactor) | ~30 read units | ✓ 2026-12-04 (live dry run identical) |
 | 3 | Music config, budget guard, resumable mirror | ~3,000 units | ◐ code done 2026-12-04; Hindi mirror 3 of 6 labels (resumes after quota reset) |
-| 4 | TMDB films and JioSaavn track lists | none (YouTube) | |
+| 4 | TMDB films and JioSaavn track lists | none (YouTube) | ✓ 2026-12-04 (Hindi 2012 identical to prototype) |
 | 5 | Claude tagging and merge pass | ~$1 | |
 | 6 | Ranking, snapshots, music catalog | none | |
 | 7 | `music publish` through the shared reconciler | ~5,000 units per 100 songs | |
@@ -497,6 +497,19 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 - Tests: composer check accepts and rejects the right albums (same-title films, missing
   composer → exact year only); backoff and keep-last-good on failure.
 - Live: Hindi 2012 gives about 144 films and about 61 verified albums, as in the prototype.
+
+**As built (2026-12-04)**
+- `pnpm music films --lang --year [--no-tracklists]`. No YouTube quota; holds `music.lock`.
+- Hindi 2012: 144 films, 65 with a composer credit, 61 accepted albums, **the same 61 albums the
+  prototype chose**. Hindi 2025: 356 films, 161 with a composer, 76 albums; most big films match
+  (Dhurandhar, War 2, Saiyaara, Chhaava, Sikandar).
+- A verified track list is kept for good; a film without one is retried after 30 days. TMDB
+  failure keeps the stored list; a rejected token exits 4. JioSaavn is skipped for the rest of
+  a run after 5 consecutive errors. JioSaavn's null fields are accepted; shape changes give a
+  one-line error. Play counts are not stored (naming only).
+- Known false negatives (naming degrades to Claude names + merge pass): TMDB credits only the
+  background-score composer (Baaghi 4); generic titles bury the album in search (Deva);
+  JioSaavn has only singles (Superboys of Malegaon). See §8.
 
 #### Slice 5: Claude tagging and merge pass
 
@@ -615,5 +628,6 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | ⚠ | Claude's knowledge of the newest songs is thin | This Year ranks on views only; Claude only parses titles there |
 | ⚠ | Non-film Hindi songs (indie, Punjabi-Hindi pop) have no TMDB film | Excluded by default; revisit later |
 | • | TMDB lists no composer for about half the films (65/144 for 2012) | Those albums need an exact year match |
+| ? | Composer check rejects albums when TMDB credits only the background score (Baaghi 4, 2025) | Proposal: also accept an album with an exact title and exact release year when the composer differs (Ghost 2019 vs 2012 would still be rejected). Decide after Slice 5 shows how much naming degrades |
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
 | ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |

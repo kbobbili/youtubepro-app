@@ -37,9 +37,10 @@ export function sanitizeUrl(url: URL): string {
   return clean.toString();
 }
 
-export function liveTransport(timeoutMs = 15_000): Transport {
+/** Live HTTP GET. `headers` carries non-URL credentials (e.g. a bearer token); they never appear in errors. */
+export function liveTransport(timeoutMs = 15_000, headers: Record<string, string> = {}): Transport {
   return async (url) => {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: 'application/json' } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: 'application/json', ...headers } });
     const text = await res.text();
     let body: unknown;
     try {

@@ -159,3 +159,103 @@ export function saveMirrorProgress(store: Store, p: MirrorProgress): void {
     )
     .run(p.channelId, p.listId, p.phase, p.pageToken, p.pages, p.items, p.newestPublishedAt, p.startedAt, p.updatedAt, p.completedAt);
 }
+
+// ---- Films and track lists ----------------------------------------------------------
+
+export interface FilmRow {
+  language: string;
+  tmdbId: number;
+  title: string;
+  originalTitle: string | null;
+  releaseDate: string;
+  year: number;
+  composers: string[];
+  popularity: number | null;
+  fetchedAt: string;
+}
+
+type FilmDbRow = { language: string; tmdb_id: number; title: string; original_title: string | null; release_date: string; year: number; composers_json: string; popularity: number | null; fetched_at: string };
+const toFilm = (r: FilmDbRow): FilmRow => ({
+  language: r.language, tmdbId: r.tmdb_id, title: r.title, originalTitle: r.original_title, releaseDate: r.release_date, year: r.year,
+  composers: JSON.parse(r.composers_json), popularity: r.popularity, fetchedAt: r.fetched_at,
+});
+
+/**
+ * Replace one language-year's film list with a complete TMDB listing. Films no longer listed for that year are removed
+ * (a corrected release date moves a film to its new year through the same primary key).
+ */
+export function replaceFilms(store: Store, language: string, year: number, films: Omit<FilmRow, 'language' | 'fetchedAt'>[], at: string): void {
+  store.tx(() => {
+    const upsert = store.db.prepare(
+      `INSERT INTO music_films (language, tmdb_id, title, original_title, release_date, year, composers_json, popularity, fetched_at) VALUES (?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(language, tmdb_id) DO UPDATE SET title = excluded.title, original_title = excluded.original_title, release_date = excluded.release_date,
+         year = excluded.year, composers_json = excluded.composers_json, popularity = excluded.popularity, fetched_at = excluded.fetched_at`,
+    );
+    for (const f of films) upsert.run(language, f.tmdbId, f.title, f.originalTitle, f.releaseDate, f.year, JSON.stringify(f.composers), f.popularity, at);
+    const keep = new Set(films.map((f) => f.tmdbId));
+    const stale = (store.db.prepare('SELECT tmdb_id FROM music_films WHERE language = ? AND year = ?').all(language, year) as { tmdb_id: number }[]).filter((r) => !keep.has(r.tmdb_id));
+    const del = store.db.prepare('DELETE FROM music_films WHERE language = ? AND tmdb_id = ?');
+    for (const r of stale) del.run(language, r.tmdb_id);
+  });
+}
+
+export function filmsFor(store: Store, language: string, year: number): FilmRow[] {
+  return (store.db.prepare('SELECT * FROM music_films WHERE language = ? AND year = ? ORDER BY popularity DESC, tmdb_id').all(language, year) as FilmDbRow[]).map(toFilm);
+}
+
+export type TracklistVerification = 'composer_match' | 'exact_year' | 'not_found' | 'rejected';
+
+export interface TracklistRow {
+  language: string;
+  tmdbId: number;
+  source: 'jiosaavn' | 'wikipedia' | 'none';
+  sourceRef: string | null;
+  tracks: { title: string; singers: string; durationSeconds: number; saavnId?: string }[];
+  verification: TracklistVerification;
+  detail: Record<string, unknown>;
+  fetchedAt: string;
+}
+
+export function tracklistFor(store: Store, language: string, tmdbId: number): TracklistRow | undefined {
+  const r = store.db.prepare('SELECT * FROM music_tracklists WHERE language = ? AND tmdb_id = ?').get(language, tmdbId) as
+    | { language: string; tmdb_id: number; source: TracklistRow['source']; source_ref: string | null; tracks_json: string; verification: TracklistVerification; detail_json: string; fetched_at: string }
+    | undefined;
+  return (
+    r && {
+      language: r.language, tmdbId: r.tmdb_id, source: r.source, sourceRef: r.source_ref, tracks: JSON.parse(r.tracks_json), verification: r.verification,
+      detail: JSON.parse(r.detail_json), fetchedAt: r.fetched_at,
+    }
+  );
+}
+
+export function saveTracklist(store: Store, t: TracklistRow): void {
+  store.db
+    .prepare(
+      `INSERT INTO music_tracklists (language, tmdb_id, source, source_ref, tracks_json, verification, detail_json, fetched_at) VALUES (?,?,?,?,?,?,?,?)
+       ON CONFLICT(language, tmdb_id) DO UPDATE SET source = excluded.source, source_ref = excluded.source_ref, tracks_json = excluded.tracks_json,
+         verification = excluded.verification, detail_json = excluded.detail_json, fetched_at = excluded.fetched_at`,
+    )
+    .run(t.language, t.tmdbId, t.source, t.sourceRef, JSON.stringify(t.tracks), t.verification, JSON.stringify(t.detail), t.fetchedAt);
+}
+
+export interface FilmYearStats {
+  language: string;
+  year: number;
+  films: number;
+  withComposer: number;
+  verifiedTracklists: number;
+  fetchedAt: string;
+}
+
+/** Per language-year: films stored, films with a TMDB composer credit, and verified track lists. */
+export function filmYearStats(store: Store): FilmYearStats[] {
+  const rows = store.db
+    .prepare(
+      `SELECT f.language, f.year, COUNT(*) AS films, SUM(f.composers_json != '[]') AS with_composer,
+         SUM(t.verification IN ('composer_match','exact_year')) AS verified, MAX(f.fetched_at) AS fetched_at
+       FROM music_films f LEFT JOIN music_tracklists t ON t.language = f.language AND t.tmdb_id = f.tmdb_id
+       GROUP BY f.language, f.year ORDER BY f.language, f.year DESC`,
+    )
+    .all() as { language: string; year: number; films: number; with_composer: number; verified: number | null; fetched_at: string }[];
+  return rows.map((r) => ({ language: r.language, year: r.year, films: r.films, withComposer: r.with_composer, verifiedTracklists: r.verified ?? 0, fetchedAt: r.fetched_at }));
+}

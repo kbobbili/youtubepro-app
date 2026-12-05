@@ -8,8 +8,10 @@ import { quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
 import { Store } from '../store.ts';
 import { classifyStop, musicYouTube } from './budget.ts';
 import { loadMusicConfig, musicChannels, type MusicConfig } from './config.ts';
+import { refreshFilms, type FilmsReport } from './films.ts';
 import { mirrorChannels, type MirrorSummary } from './mirror.ts';
-import { channelProgress, channelVideoStats, claudeSpendSince, finishMusicRun, recentMusicRuns, startMusicRun, type MusicRunStatus } from './store.ts';
+import { TmdbAuthError } from './sources/tmdb.ts';
+import { channelProgress, channelVideoStats, claudeSpendSince, filmYearStats, finishMusicRun, recentMusicRuns, startMusicRun, type MusicRunStatus } from './store.ts';
 
 /**
  * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
@@ -24,7 +26,9 @@ const USAGE = `Usage:
   pnpm music channels [--lang hindi|telugu]          verify configured channel IDs (1 unit per 50 channels)
   pnpm music mirror   [--lang hindi|telugu] [--channel UC…] [--playlists TEXT …] [--max-units N]
       Resumable. --playlists also reads the channel's playlists whose titles contain TEXT (case-insensitive),
-      reaching videos past the 20,000-upload listing cap. --max-units caps this run's own units.`;
+      reaching videos past the 20,000-upload listing cap. --max-units caps this run's own units.
+  pnpm music films    --lang hindi|telugu --year YYYY [--no-tracklists]
+      TMDB films with composer credits, then composer-verified JioSaavn track lists. No YouTube quota.`;
 
 const root = repoRoot();
 const dataDir = path.join(root, 'data');
@@ -75,7 +79,7 @@ async function main(argv: string[]): Promise<number> {
     args: rest,
     options: {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
-      'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' },
+      'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' },
     },
   });
   loadEnv(root);
@@ -101,6 +105,11 @@ async function main(argv: string[]): Promise<number> {
               (v.oldestRefresh ? `  oldest refresh ${day10(v.oldestRefresh)}` : ''),
           );
         }
+        const years = filmYearStats(store);
+        if (years.length) {
+          console.log('\nFilms (TMDB) and verified track lists (JioSaavn):');
+          for (const y of years) console.log(`  ${y.language.padEnd(6)} ${y.year}  ${String(y.films).padStart(4)} films, ${String(y.withComposer).padStart(4)} with composer, ${String(y.verifiedTracklists).padStart(4)} track lists  (updated ${day10(y.fetchedAt)})`);
+        }
         const runs = recentMusicRuns(store, 8);
         if (runs.length) {
           console.log('\nRecent runs:');
@@ -111,6 +120,55 @@ async function main(argv: string[]): Promise<number> {
         return 0;
       } finally {
         store.close();
+      }
+    }
+
+    case 'films': {
+      const cfg = loadMusicConfig(root);
+      const language = values.lang;
+      const year = Number(values.year);
+      if (!language || !cfg.languages[language]) throw new Error(`--lang is required (${Object.keys(cfg.languages).join('|')})`);
+      if (!Number.isInteger(year) || year < 1950 || year > new Date(now()).getUTCFullYear() + 1) throw new Error('--year must be a release year, e.g. --year 2012');
+      const token = process.env.TMDB_API_READ_TOKEN;
+      if (!token) {
+        console.log('NEEDS USER: missing TMDB_API_READ_TOKEN in .env');
+        return exitFor.needs_user;
+      }
+      try {
+        return await withLock(dataDir, 'music', async () => {
+          const store = new Store(dbFile);
+          const id = runId('films', now());
+          startMusicRun(store, { id, step: 'films', language, year, startedAt: now(), quotaDay: quotaDay(now()) });
+          let status: MusicRunStatus = 'ok';
+          let report: FilmsReport | undefined;
+          const issues: string[] = [];
+          try {
+            report = await refreshFilms({
+              store, language, year, tmdbLanguage: cfg.languages[language]!.tmdbLanguage, now, tracklists: !values['no-tracklists'],
+              tmdb: liveTransport(20_000, { authorization: `Bearer ${token}` }),
+              saavn: liveTransport(20_000, { 'user-agent': 'Mozilla/5.0' }),
+              log: (l) => console.log(l),
+            });
+            issues.push(...report.issues);
+            if (issues.length) status = 'degraded';
+            const t = report.tracklists;
+            console.log(`Track lists: ${t.composer_match + t.exact_year} accepted this run (${t.composer_match} composer match, ${t.exact_year} exact year), ${t.rejected} rejected, ${t.not_found} not found, ${t.kept} kept from earlier runs, ${t.errors} error(s)${t.skipped ? `, ${t.skipped} skipped` : ''}`);
+          } catch (err) {
+            status = err instanceof TmdbAuthError ? 'needs_user' : 'failed';
+            issues.push((err as Error).message);
+          }
+          for (const i of issues) console.log(`${status === 'needs_user' ? 'NEEDS USER' : 'ISSUE'} ${i}`);
+          finishMusicRun(store, id, now(), status, report ?? { issues });
+          console.log(`Status ${status.toUpperCase()}`);
+          store.close();
+          return exitFor[status];
+        });
+      } catch (err) {
+        if (err instanceof LockBusyError) {
+          console.log(`${err.message} (another music run is doing the work)`);
+          return 0;
+        }
+        throw err;
       }
     }
 
