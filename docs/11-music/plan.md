@@ -6,8 +6,8 @@ ADR-018 (Media Center scope), ADR-019 (catalog-first, sources), ADR-020 (weekly,
 
 **Status (2026-12-04):** prototype done for Hindi 2012 (§7). The test playlist
 "Music TEST · Hindi 2012 · Top 100" is live in the user's account for review in SmartTube.
-Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1–2 are
-done (live database at schema v4, shared reconciler in place), Slice 3 is next. Feel-Good is merged into Soulful (user, 2026-12-04).
+Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1, 2, 4 and 5
+are done, Slice 3's code is done with the Hindi mirror partway, and Slice 6 is next. Feel-Good is merged into Soulful (user, 2026-12-04).
 
 ---
 
@@ -414,7 +414,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 | 2 | Shared reconciler core (sports refactor) | ~30 read units | ✓ 2026-12-04 (live dry run identical) |
 | 3 | Music config, budget guard, resumable mirror | ~3,000 units | ◐ code done 2026-12-04; Hindi mirror 3 of 6 labels (resumes after quota reset) |
 | 4 | TMDB films and JioSaavn track lists | none (YouTube) | ✓ 2026-12-04 (Hindi 2012 identical to prototype) |
-| 5 | Claude tagging and merge pass | ~$1 | |
+| 5 | Claude tagging and merge pass | ~$1 | ✓ 2026-12-04 (Hindi 2012: $0.98, second run $0.00) |
 | 6 | Ranking, snapshots, music catalog | none | |
 | 7 | `music publish` through the shared reconciler | ~5,000 units per 100 songs | |
 | 8 | Backfill, This Year, roll-over, weekly command | daily budget | |
@@ -524,6 +524,27 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 - Tests with a fake Anthropic client for each failure row in §4; no re-tag on a second run.
 - Live: Hindi 2012 tagging costs about $1 and a second run costs nothing.
 
+**As built (2026-12-04)**
+- `pnpm music tag --lang --year`: tag, then merge. No YouTube quota; holds `music.lock`. Slice 6's `curate` calls the
+  same step before ranking.
+- Candidates are the prototype's: US-playable, within the duration bounds, uploaded from June of the previous year, not
+  an obvious non-song (trailer, jukebox, …), and naming a film or its verified album as whole words. The film list with
+  track lists is the cached system prompt; films are referenced by number, stored by TMDB ID.
+- Tags also record an exclusion (`devotional`, `stage_qawwali`, `remix`, `jukebox`, or `not_song`), so Slice 6 ranks
+  from the tags alone. Tags are keyed by video only, so a "from none of this year's films" verdict stores the year it
+  was judged against (`not_listed:2012`): a 2019 remake's upload missed in the 2012 run is still tagged in the 2019 run.
+- Merge runs only for films without a verified track list (as in the prototype), one call per film whose names are not
+  all merged at the current prompt version.
+- Claude failures as §4: the SDK retries 429/5xx (4 retries); then the batch stops, in-flight chunks finish and are
+  saved (exit 3). Credits (400 credit balance, 402) or key (401, 403) stop at once (exit 4). Refusal, truncation or no
+  parsed output: one retry, then the chunk is skipped and retried next run. Tokens and estimated cost are written to
+  `music_runs` after every request.
+- Server-side refusal fallbacks are not enabled: a fallback model would tag with a different model mid-run, and §4's
+  retry-then-skip already covers refusals.
+- Hindi 2012: 674 candidates (the prototype had 769; the ~205 older T-Series videos from its playlists are not mirrored
+  yet and will be tagged incrementally), 445 usable song videos, **208 songs from 48 films** (prototype 241 from 50),
+  3 names merged (as in the prototype). 180 of the 208 songs come from films with a verified track list.
+
 #### Slice 6: ranking, snapshots, music catalog
 
 **Builds**
@@ -577,7 +598,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 |---|---|---|
 | 0 | Stopgap: hide SmartTube's Music section, pin a few official label playlists | User |
 | 1 | Prototype: Hindi 2012, compare ranking sources, publish a test playlist | ✓ Done |
-| 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slices 1–2 done, Slice 3 next |
+| 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slices 1, 2, 4, 5 done; Slice 3 mirror partway; Slice 6 next |
 | 3 | Hindi backfill last year → 2005 (newest first), with the widened channel list; one review of the full catalog for systematic errors | |
 | 4 | Telugu backfill; check tagging of Telugu titles (mixed script, transliterated names) | |
 | 5 | Weekly automation: register the weekly task; run log of songs added/removed and quota | |
@@ -628,6 +649,6 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | ⚠ | Claude's knowledge of the newest songs is thin | This Year ranks on views only; Claude only parses titles there |
 | ⚠ | Non-film Hindi songs (indie, Punjabi-Hindi pop) have no TMDB film | Excluded by default; revisit later |
 | • | TMDB lists no composer for about half the films (65/144 for 2012) | Those albums need an exact year match |
-| ? | Composer check rejects albums when TMDB credits only the background score (Baaghi 4, 2025) | Proposal: also accept an album with an exact title and exact release year when the composer differs (Ghost 2019 vs 2012 would still be rejected). Decide after Slice 5 shows how much naming degrades |
+| ? | Composer check rejects albums when TMDB credits only the background score (Baaghi 4, 2025) | Proposal: also accept an album with an exact title and exact release year when the composer differs (Ghost 2019 vs 2012 would still be rejected). Decide after Slice 5 shows how much naming degrades. Slice 5 (Hindi 2012): only 29 of 208 songs come from films without a verified list, and the merge pass found 3 duplicates; re-check on 2025, where far fewer films have a list |
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
 | ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |

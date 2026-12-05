@@ -11,7 +11,8 @@ import { loadMusicConfig, musicChannels, type MusicConfig } from './config.ts';
 import { refreshFilms, type FilmsReport } from './films.ts';
 import { mirrorChannels, type MirrorSummary } from './mirror.ts';
 import { TmdbAuthError } from './sources/tmdb.ts';
-import { channelProgress, channelVideoStats, claudeSpendSince, filmYearStats, finishMusicRun, recentMusicRuns, startMusicRun, type MusicRunStatus } from './store.ts';
+import { channelProgress, channelVideoStats, claudeSpendSince, filmYearStats, finishMusicRun, recentMusicRuns, startMusicRun, tagYearStats, type MusicRunStatus } from './store.ts';
+import { anthropicClaude, ClaudeNeedsUser, tagYear, type TagReport } from './tag.ts';
 
 /**
  * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
@@ -28,7 +29,10 @@ const USAGE = `Usage:
       Resumable. --playlists also reads the channel's playlists whose titles contain TEXT (case-insensitive),
       reaching videos past the 20,000-upload listing cap. --max-units caps this run's own units.
   pnpm music films    --lang hindi|telugu --year YYYY [--no-tracklists]
-      TMDB films with composer credits, then composer-verified JioSaavn track lists. No YouTube quota.`;
+      TMDB films with composer credits, then composer-verified JioSaavn track lists. No YouTube quota.
+  pnpm music tag      --lang hindi|telugu --year YYYY
+      Claude tags the year's candidate videos (film, song, kind, mood), then merges duplicate song names per film.
+      Resumable; a video is never tagged twice for the same prompt version. No YouTube quota.`;
 
 const root = repoRoot();
 const dataDir = path.join(root, 'data');
@@ -110,6 +114,11 @@ async function main(argv: string[]): Promise<number> {
           console.log('\nFilms (TMDB) and verified track lists (JioSaavn):');
           for (const y of years) console.log(`  ${y.language.padEnd(6)} ${y.year}  ${String(y.films).padStart(4)} films, ${String(y.withComposer).padStart(4)} with composer, ${String(y.verifiedTracklists).padStart(4)} track lists  (updated ${day10(y.fetchedAt)})`);
         }
+        const tagged = tagYearStats(store);
+        if (tagged.length) {
+          console.log('\nTags (Claude), by film release year:');
+          for (const t of tagged) console.log(`  ${t.language.padEnd(6)} ${t.year}  ${String(t.tagged).padStart(5)} videos tagged to a film, ${String(t.songs).padStart(5)} usable song videos from ${t.filmsWithSongs} films`);
+        }
         const runs = recentMusicRuns(store, 8);
         if (runs.length) {
           console.log('\nRecent runs:');
@@ -160,6 +169,54 @@ async function main(argv: string[]): Promise<number> {
           for (const i of issues) console.log(`${status === 'needs_user' ? 'NEEDS USER' : 'ISSUE'} ${i}`);
           finishMusicRun(store, id, now(), status, report ?? { issues });
           console.log(`Status ${status.toUpperCase()}`);
+          store.close();
+          return exitFor[status];
+        });
+      } catch (err) {
+        if (err instanceof LockBusyError) {
+          console.log(`${err.message} (another music run is doing the work)`);
+          return 0;
+        }
+        throw err;
+      }
+    }
+
+    case 'tag': {
+      const cfg = loadMusicConfig(root);
+      const language = values.lang;
+      const year = Number(values.year);
+      if (!language || !cfg.languages[language]) throw new Error(`--lang is required (${Object.keys(cfg.languages).join('|')})`);
+      if (!Number.isInteger(year) || year < 1950 || year > new Date(now()).getUTCFullYear() + 1) throw new Error('--year must be a release year, e.g. --year 2012');
+      if (!process.env.ANTHROPIC_API_KEY) {
+        console.log('NEEDS USER: missing ANTHROPIC_API_KEY in .env');
+        return exitFor.needs_user;
+      }
+      try {
+        return await withLock(dataDir, 'music', async () => {
+          const store = new Store(dbFile);
+          const id = runId('tag', now());
+          startMusicRun(store, { id, step: 'tag', language, year, startedAt: now(), quotaDay: quotaDay(now()) });
+          let status: MusicRunStatus = 'ok';
+          let report: TagReport | undefined;
+          const issues: string[] = [];
+          try {
+            report = await tagYear({
+              store, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }), runId: id, language, year,
+              channelIds: musicChannels(cfg, language).map((c) => c.id), duration: cfg.ranking.durationSeconds,
+              model: cfg.claude.model, effort: cfg.claude.effort, now, log: (l) => console.log(l),
+            });
+            issues.push(...report.issues);
+            if (issues.length) status = 'degraded';
+            const m = report.merge;
+            console.log(`Merge: ${m.calls} film(s) merged this run, ${m.namesMerged} alternate name(s)${m.skippedFilms ? `, ${m.skippedFilms} skipped` : ''}`);
+          } catch (err) {
+            status = err instanceof ClaudeNeedsUser ? 'needs_user' : 'failed';
+            issues.push((err as Error).message);
+          }
+          for (const i of issues) console.log(`${status === 'needs_user' ? 'NEEDS USER' : 'ISSUE'} ${i}`);
+          finishMusicRun(store, id, now(), status, report ?? { issues });
+          const u = report?.usage;
+          console.log(`Status ${status.toUpperCase()}${u ? `; Claude ${fmt(u.inputTokens)} input (${fmt(u.cacheReadTokens)} cache read, ${fmt(u.cacheWriteTokens)} cache write), ${fmt(u.outputTokens)} output ≈ $${u.costUsd.toFixed(2)}` : ''}`);
           store.close();
           return exitFor[status];
         });

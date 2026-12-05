@@ -259,3 +259,117 @@ export function filmYearStats(store: Store): FilmYearStats[] {
     .all() as { language: string; year: number; films: number; with_composer: number; verified: number | null; fetched_at: string }[];
   return rows.map((r) => ({ language: r.language, year: r.year, films: r.films, withComposer: r.with_composer, verifiedTracklists: r.verified ?? 0, fetchedAt: r.fetched_at }));
 }
+
+// ---- Claude usage, tags and aliases ---------------------------------------------------
+
+/** Add Claude tokens and estimated cost to a run (called after every request, so a crash still records spend). */
+export function addClaudeUsage(store: Store, runId: string, u: { inputTokens: number; outputTokens: number; costUsd: number }): void {
+  store.db
+    .prepare('UPDATE music_runs SET claude_input_tokens = claude_input_tokens + ?, claude_output_tokens = claude_output_tokens + ?, claude_cost_usd = claude_cost_usd + ? WHERE id = ?')
+    .run(u.inputTokens, u.outputTokens, u.costUsd, runId);
+}
+
+export interface MirroredVideo {
+  videoId: string;
+  channelId: string;
+  title: string;
+  publishedAt: string;
+  durationSeconds: number | null;
+  views: number | null;
+  playableUs: boolean;
+}
+
+/** Available mirrored videos of the given channels uploaded at or after `sinceIso`. */
+export function mirroredVideosSince(store: Store, channelIds: string[], sinceIso: string): MirroredVideo[] {
+  if (!channelIds.length) return [];
+  const rows = store.db
+    .prepare(
+      `SELECT video_id, channel_id, title, published_at, duration_seconds, view_count, playable_us FROM music_videos
+       WHERE channel_id IN (${channelIds.map(() => '?').join(',')}) AND available = 1 AND published_at >= ? ORDER BY published_at, video_id`,
+    )
+    .all(...channelIds, sinceIso) as { video_id: string; channel_id: string; title: string; published_at: string; duration_seconds: number | null; view_count: number | null; playable_us: number }[];
+  return rows.map((r) => ({
+    videoId: r.video_id, channelId: r.channel_id, title: r.title, publishedAt: r.published_at, durationSeconds: r.duration_seconds, views: r.view_count,
+    playableUs: r.playable_us === 1,
+  }));
+}
+
+export interface MusicTag {
+  videoId: string;
+  language: string;
+  /** The film the video belongs to; null when it is from none of the films it was checked against. */
+  tmdbId: number | null;
+  song: string | null;
+  kind: 'full_video' | 'lyrical' | 'audio' | 'other' | null;
+  /** Tagged mood (four moods); the published playlist comes from config `moods`. */
+  mood: string | null;
+  /** null = a usable song. Otherwise why it is not (see tag.ts `excludedReason`). */
+  excludedReason: string | null;
+  promptVersion: number;
+  model: string;
+  taggedAt: string;
+}
+
+type TagRow = { video_id: string; language: string; tmdb_id: number | null; song: string | null; kind: MusicTag['kind']; mood: string | null; excluded_reason: string | null; prompt_version: number; model: string; tagged_at: string };
+const toTag = (r: TagRow): MusicTag => ({
+  videoId: r.video_id, language: r.language, tmdbId: r.tmdb_id, song: r.song, kind: r.kind, mood: r.mood, excludedReason: r.excluded_reason,
+  promptVersion: r.prompt_version, model: r.model, taggedAt: r.tagged_at,
+});
+
+/** Save one chunk's tags atomically. */
+export function saveTags(store: Store, tags: MusicTag[]): void {
+  store.tx(() => {
+    const stmt = store.db.prepare(
+      `INSERT INTO music_tags (video_id, language, tmdb_id, song, kind, mood, excluded_reason, prompt_version, model, tagged_at) VALUES (?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(video_id) DO UPDATE SET language = excluded.language, tmdb_id = excluded.tmdb_id, song = excluded.song, kind = excluded.kind, mood = excluded.mood,
+         excluded_reason = excluded.excluded_reason, prompt_version = excluded.prompt_version, model = excluded.model, tagged_at = excluded.tagged_at`,
+    );
+    for (const t of tags) stmt.run(t.videoId, t.language, t.tmdbId, t.song, t.kind, t.mood, t.excludedReason, t.promptVersion, t.model, t.taggedAt);
+  });
+}
+
+export function tagsFor(store: Store, videoIds: string[]): Map<string, MusicTag> {
+  const out = new Map<string, MusicTag>();
+  const stmt = store.db.prepare('SELECT * FROM music_tags WHERE video_id = ?');
+  for (const id of videoIds) {
+    const r = stmt.get(id) as TagRow | undefined;
+    if (r) out.set(id, toTag(r));
+  }
+  return out;
+}
+
+/** Tags assigned to the given films. */
+export function tagsForFilms(store: Store, language: string, tmdbIds: number[]): MusicTag[] {
+  if (!tmdbIds.length) return [];
+  return (store.db.prepare(`SELECT * FROM music_tags WHERE language = ? AND tmdb_id IN (${tmdbIds.map(() => '?').join(',')}) ORDER BY video_id`).all(language, ...tmdbIds) as TagRow[]).map(toTag);
+}
+
+export interface AliasRow { alias: string; canonical: string; promptVersion: number }
+
+export function aliasesFor(store: Store, language: string, tmdbId: number): Map<string, AliasRow> {
+  const rows = store.db.prepare('SELECT alias, canonical, prompt_version FROM music_aliases WHERE language = ? AND tmdb_id = ?').all(language, tmdbId) as { alias: string; canonical: string; prompt_version: number }[];
+  return new Map(rows.map((r) => [r.alias, { alias: r.alias, canonical: r.canonical, promptVersion: r.prompt_version }]));
+}
+
+/** Replace one film's merge result: every song name seen for the film maps to its canonical name (itself when unique). */
+export function replaceAliases(store: Store, language: string, tmdbId: number, map: Map<string, string>, promptVersion: number, at: string): void {
+  store.tx(() => {
+    store.db.prepare('DELETE FROM music_aliases WHERE language = ? AND tmdb_id = ?').run(language, tmdbId);
+    const stmt = store.db.prepare('INSERT INTO music_aliases (language, tmdb_id, alias, canonical, prompt_version, created_at) VALUES (?,?,?,?,?,?)');
+    for (const [alias, canonical] of map) stmt.run(language, tmdbId, alias, canonical, promptVersion, at);
+  });
+}
+
+export interface TagYearStats { language: string; year: number; tagged: number; songs: number; filmsWithSongs: number }
+
+/** Per language-year (film release year): videos tagged to a film, usable songs, films with at least one song. */
+export function tagYearStats(store: Store): TagYearStats[] {
+  const rows = store.db
+    .prepare(
+      `SELECT f.language, f.year, COUNT(*) AS tagged, SUM(t.excluded_reason IS NULL) AS songs, COUNT(DISTINCT CASE WHEN t.excluded_reason IS NULL THEN f.tmdb_id END) AS films
+       FROM music_tags t JOIN music_films f ON f.language = t.language AND f.tmdb_id = t.tmdb_id
+       GROUP BY f.language, f.year ORDER BY f.language, f.year DESC`,
+    )
+    .all() as { language: string; year: number; tagged: number; songs: number | null; films: number }[];
+  return rows.map((r) => ({ language: r.language, year: r.year, tagged: r.tagged, songs: r.songs ?? 0, filmsWithSongs: r.films }));
+}

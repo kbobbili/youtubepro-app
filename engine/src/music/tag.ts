@@ -1,0 +1,427 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+import type { Store } from '../store.ts';
+import { TAGGED_MOODS } from './config.ts';
+import {
+  addClaudeUsage, aliasesFor, filmsFor, mirroredVideosSince, replaceAliases, saveTags, tagsFor, tagsForFilms, tracklistFor,
+  type FilmRow, type MirroredVideo, type MusicTag, type TracklistRow,
+} from './store.ts';
+import { norm } from './text.ts';
+
+/**
+ * Claude tagging and merge pass (docs/11-music/plan.md §2 steps 4–5, §4 failure handling). Ported from the prototype.
+ *
+ * - Tag: each candidate video of a film-release year → film, song (named from the verified track list), kind, mood,
+ *   exclusion. Saved per video after each chunk; never redone for the same prompt version.
+ * - Merge: one call per film without a verified track list, grouping different names for one song (`music_aliases`).
+ * - Failures: credits / key → ClaudeNeedsUser (stop at once, exit 4); rate limit or overload after the SDK's own
+ *   retries → stop the batch, keep what is saved (degraded); refusal / truncation / no parsed output → retry the chunk
+ *   once, then skip it and report (retried next run).
+ */
+
+/** Bump when the tagging prompt or schema changes: every video is then tagged again. */
+export const TAG_PROMPT_VERSION = 1;
+/** Bump when the merge prompt changes: films are merged again. */
+export const MERGE_PROMPT_VERSION = 1;
+
+const CHUNK_SIZE = 80;
+const CONCURRENCY = 4;
+const MAX_TOKENS = 16000;
+
+/** Titles that are never one song (cheap pre-filter before Claude; the prototype's list). */
+const JUNK = /\b(trailer|teaser|jukebox|making|behind the scenes|dialogue|promo|full movie|scene|interview|launch|reaction|mashup|back to back|non ?stop|karaoke|instrumental|ringtone|status)\b/i;
+
+export const EXCLUSIONS = ['devotional', 'stage_qawwali', 'remix', 'jukebox'] as const;
+
+// ---- Claude boundary --------------------------------------------------------------
+
+export interface ClaudeUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+}
+
+export interface ClaudeParseRequest<S extends z.ZodType> {
+  model: string;
+  effort: string;
+  system?: string;
+  user: string;
+  schema: S;
+}
+
+export interface ClaudeParseResult<T> {
+  stop_reason: string | null;
+  parsed_output: T | null;
+  usage: ClaudeUsage;
+}
+
+/** The one Claude call music makes: a structured-output request. Faked in tests. */
+export interface ClaudeClient {
+  parse<S extends z.ZodType>(req: ClaudeParseRequest<S>): Promise<ClaudeParseResult<z.infer<S>>>;
+}
+
+/** Live client: the SDK retries 429 / 5xx / connection errors itself (maxRetries) before an error reaches us. */
+export function anthropicClaude(o: { workspaceId?: string; maxRetries?: number } = {}): ClaudeClient {
+  // A key created outside a workspace must name one on every request.
+  const client = new Anthropic({ maxRetries: o.maxRetries ?? 4, ...(o.workspaceId ? { defaultHeaders: { 'anthropic-workspace-id': o.workspaceId } } : {}) });
+  return {
+    async parse(req) {
+      const res = await client.messages.parse({
+        model: req.model,
+        max_tokens: MAX_TOKENS,
+        ...(req.system ? { system: [{ type: 'text' as const, text: req.system, cache_control: { type: 'ephemeral' as const } }] } : {}),
+        output_config: { effort: req.effort as 'low', format: zodOutputFormat(req.schema) },
+        messages: [{ role: 'user', content: req.user }],
+      });
+      return { stop_reason: res.stop_reason, parsed_output: (res.parsed_output ?? null) as never, usage: res.usage };
+    },
+  };
+}
+
+/** Stop everything and tell the user: credits exhausted or key rejected (§4). */
+export class ClaudeNeedsUser extends Error {}
+/** Claude stayed unavailable after the SDK's retries (rate limit, overload, network): stop the batch, keep saved tags. */
+export class ClaudeUnavailable extends Error {}
+
+/** Classify an error from the SDK. Returns the error to throw, or undefined for a real failure. */
+export function classifyClaudeError(err: unknown): ClaudeNeedsUser | ClaudeUnavailable | undefined {
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError || err instanceof Anthropic.PaymentRequiredError) {
+    return new ClaudeNeedsUser(`Anthropic rejected the request (${err.status}): ${err.message}. Check ANTHROPIC_API_KEY / ANTHROPIC_WORKSPACE_ID and credits`);
+  }
+  // The API reports an exhausted credit balance as a 400 with no dedicated error type.
+  if (err instanceof Anthropic.BadRequestError && /credit balance/i.test(err.message)) {
+    return new ClaudeNeedsUser(`Anthropic credit balance is too low: add credits in the Claude Console (${err.message})`);
+  }
+  if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.InternalServerError || err instanceof Anthropic.APIConnectionError) {
+    return new ClaudeUnavailable(`Claude unavailable after retries (${err instanceof Anthropic.APIConnectionError ? 'connection' : err.status}): ${err.message}`);
+  }
+  return undefined;
+}
+
+/** $ per million tokens (first-party API rates, checked 2026-12-04). Cache writes are 1.25× input (5-minute TTL). */
+const PRICING: Record<string, { input: number; output: number; cacheWrite: number; cacheRead: number }> = {
+  'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
+  'claude-fable-5-2': { input: 8, output: 40, cacheWrite: 10, cacheRead: 0.2 },
+};
+
+export interface UsageTotals { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; costUsd: number }
+
+/** Estimated cost; an unpriced model is estimated at Opus 5.5 rates (the report says so). */
+export function estimateCost(model: string, u: ClaudeUsage): number {
+  const p = PRICING[model] ?? PRICING['claude-opus-5-5']!;
+  return (u.input_tokens * p.input + u.output_tokens * p.output + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite + (u.cache_read_input_tokens ?? 0) * p.cacheRead) / 1e6;
+}
+
+// ---- Candidates ---------------------------------------------------------------------
+
+export interface Candidate extends MirroredVideo {
+  /** Films of the year whose name appears in the title. */
+  tmdbIds: number[];
+}
+
+/**
+ * Mirrored videos that may be a song from one of the year's films: US-playable, within the duration bounds, uploaded
+ * from June of the previous year (soundtracks arrive before films), not an obvious non-song, and naming a film (or its
+ * verified album) as whole words.
+ */
+export function selectCandidates(
+  videos: MirroredVideo[],
+  films: FilmRow[],
+  tracklists: Map<number, TracklistRow>,
+  year: number,
+  duration: { min: number; max: number },
+): Candidate[] {
+  const names = new Map<string, Set<number>>();
+  const add = (name: string | null | undefined, id: number) => {
+    const k = name ? norm(name) : '';
+    if (k.length < 3) return;
+    (names.get(k) ?? names.set(k, new Set()).get(k)!).add(id);
+  };
+  for (const f of films) {
+    add(f.title, f.tmdbId);
+    const t = tracklists.get(f.tmdbId);
+    if (t && isVerified(t)) add(String(t.detail.album ?? ''), f.tmdbId);
+  }
+  const since = `${year - 1}-06-01`;
+  const out: Candidate[] = [];
+  for (const v of videos) {
+    const d = v.durationSeconds;
+    if (!v.playableUs || d === null || d < duration.min || d > duration.max || v.publishedAt < since || JUNK.test(v.title)) continue;
+    const t = ` ${norm(v.title)} `;
+    const ids = new Set<number>();
+    for (const [k, set] of names) if (t.includes(` ${k} `)) for (const id of set) ids.add(id);
+    if (ids.size) out.push({ ...v, tmdbIds: [...ids] });
+  }
+  return out;
+}
+
+const isVerified = (t: TracklistRow) => t.verification === 'composer_match' || t.verification === 'exact_year';
+
+/** Marker stored for a video checked against a year's films and found in none of them (tags are keyed by video only). */
+export const notListedReason = (year: number) => `not_listed:${year}`;
+
+/**
+ * A tag is done for this year when it has the current prompt version and either names a film (whatever its year) or
+ * was judged against this year's film list. A "no film" verdict from another year's run says nothing about this year.
+ */
+export function tagDoneFor(tag: MusicTag | undefined, year: number): boolean {
+  return !!tag && tag.promptVersion === TAG_PROMPT_VERSION && (tag.tmdbId !== null || tag.excludedReason === notListedReason(year));
+}
+
+// ---- Tagging ------------------------------------------------------------------------
+
+const TagOutput = z.object({
+  items: z.array(
+    z.object({
+      i: z.number().int(),
+      film: z.number().int().nullable(),
+      song: z.string().nullable(),
+      kind: z.enum(['full_video', 'lyrical', 'audio', 'other']),
+      is_song: z.boolean(),
+      exclude: z.enum(EXCLUSIONS).nullable(),
+      mood: z.enum(TAGGED_MOODS).nullable(),
+    }),
+  ),
+});
+type TagItem = z.infer<typeof TagOutput>['items'][number];
+
+/** The film list (stable for a year, so it is the cached system prompt). Films are numbered from 1. */
+export function tagSystemPrompt(language: string, year: number, films: FilmRow[], tracklists: Map<number, TracklistRow>): string {
+  const lang = language[0]!.toUpperCase() + language.slice(1);
+  const catalog = films
+    .map((f, n) => {
+      const t = tracklists.get(f.tmdbId);
+      return t && isVerified(t) && t.tracks.length ? `[${n + 1}] ${f.title} | tracks: ${t.tracks.map((x) => x.title).join('; ')}` : `[${n + 1}] ${f.title}`;
+    })
+    .join('\n');
+  return `You label YouTube videos from official Indian music-label channels.
+
+For each numbered video title, decide whether it is one song from one of the ${year} ${lang} films listed below.
+- film: the number in brackets of the film the song is from. null when the video is not from a listed film.
+- song: when the film has a track list and the video is one of those tracks, copy the track name exactly. Otherwise give the song's name as it appears in the title. null when there is no single song.
+- kind:
+  full_video = the official song video (also "Video Song", "Full Song", "Official Video");
+  lyrical = a lyric video;
+  audio = audio-only or still-image upload ("Full Audio", "Audio Song");
+  other = anything else: teasers, scenes, dialogue, jukeboxes, remixes, mashups, covers, unplugged versions by other artists, behind-the-scenes, a song from a different film.
+- is_song: true only when film and song are both set and kind is not "other".
+- exclude (else null): devotional = a bhajan, aarti or prayer song; stage_qawwali = a qawwali performed on stage rather than a film song; remix = a remix or reprise remix; jukebox = several songs in one video.
+- mood (for songs only, else null), exactly one:
+  party = dance numbers, item songs, wedding and club bangers;
+  romantic = love songs and duets;
+  soulful = sad, slow, melancholic, sufi;
+  feel_good = upbeat but not party: friendship, travel, celebration, motivational.
+Return one item per input line, using its number as i.
+
+Films (${year}, ${lang}):
+${catalog}`;
+}
+
+/** Map one Claude item to the stored tag. */
+export function toStoredTag(c: Candidate, it: TagItem, films: FilmRow[], year: number, language: string, model: string, at: string): MusicTag {
+  const film = it.film !== null ? films[it.film - 1] : undefined;
+  const base = { videoId: c.videoId, language, promptVersion: TAG_PROMPT_VERSION, model, taggedAt: at };
+  if (!film) return { ...base, tmdbId: null, song: null, kind: null, mood: null, excludedReason: notListedReason(year) };
+  const song = it.song?.trim() || null;
+  const usable = it.is_song && song !== null && it.kind !== 'other';
+  return {
+    ...base, tmdbId: film.tmdbId, song, kind: it.kind, mood: usable ? it.mood : null,
+    excludedReason: it.exclude ?? (usable ? (it.mood ? null : 'no_mood') : 'not_song'),
+  };
+}
+
+export interface TagReport {
+  language: string;
+  year: number;
+  films: number;
+  candidates: number;
+  alreadyTagged: number;
+  tagged: number;
+  songs: number;
+  skippedVideos: number;
+  skippedChunks: number;
+  merge: { films: number; calls: number; namesMerged: number; skippedFilms: number };
+  usage: UsageTotals;
+  issues: string[];
+  /** Set when the run stopped early: the next run continues from the saved tags. */
+  stopped?: 'needs_user' | 'unavailable';
+}
+
+export interface TagDeps {
+  store: Store;
+  claude: ClaudeClient;
+  runId: string;
+  language: string;
+  year: number;
+  channelIds: string[];
+  duration: { min: number; max: number };
+  model: string;
+  effort: string;
+  now: () => string;
+  log?: (line: string) => void;
+  concurrency?: number;
+}
+
+/** Tag the year's candidates, then run the merge pass. Throws ClaudeNeedsUser; reports ClaudeUnavailable as a stop. */
+export async function tagYear(d: TagDeps): Promise<TagReport> {
+  const { store, language, year } = d;
+  const films = filmsFor(store, language, year);
+  const report: TagReport = {
+    language, year, films: films.length, candidates: 0, alreadyTagged: 0, tagged: 0, songs: 0, skippedVideos: 0, skippedChunks: 0,
+    merge: { films: 0, calls: 0, namesMerged: 0, skippedFilms: 0 },
+    usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }, issues: [],
+  };
+  if (!films.length) {
+    report.issues.push(`No films stored for ${language} ${year}: run \`pnpm music films --lang ${language} --year ${year}\` first`);
+    return report;
+  }
+  if (!PRICING[d.model]) report.issues.push(`No price table for ${d.model}; cost estimated at claude-opus-5-5 rates`);
+  const tracklists = new Map<number, TracklistRow>();
+  for (const f of films) {
+    const t = tracklistFor(store, language, f.tmdbId);
+    if (t) tracklists.set(f.tmdbId, t);
+  }
+  const candidates = selectCandidates(mirroredVideosSince(store, d.channelIds, `${year - 1}-06-01`), films, tracklists, year, d.duration);
+  report.candidates = candidates.length;
+  const existing = tagsFor(store, candidates.map((c) => c.videoId));
+  const todo = candidates.filter((c) => !tagDoneFor(existing.get(c.videoId), year));
+  report.alreadyTagged = candidates.length - todo.length;
+  d.log?.(`${language} ${year}: ${films.length} films, ${candidates.length} candidate videos, ${report.alreadyTagged} already tagged, ${todo.length} to tag`);
+
+  const record = (u: ClaudeUsage) => {
+    const cost = estimateCost(d.model, u);
+    report.usage.inputTokens += u.input_tokens;
+    report.usage.outputTokens += u.output_tokens;
+    report.usage.cacheReadTokens += u.cache_read_input_tokens ?? 0;
+    report.usage.cacheWriteTokens += u.cache_creation_input_tokens ?? 0;
+    report.usage.costUsd += cost;
+    addClaudeUsage(store, d.runId, {
+      inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens, costUsd: cost,
+    });
+  };
+
+  try {
+    if (todo.length) await tagChunks(d, films, tracklists, todo, report, record);
+    await mergePass(d, films, tracklists, report, record);
+  } catch (err) {
+    if (err instanceof ClaudeUnavailable) {
+      report.stopped = 'unavailable';
+      report.issues.push(`${err.message}; tags saved so far are kept and the rest are tagged next run`);
+    } else throw err;
+  }
+  const verifiedFilms = films.filter((f) => tracklists.get(f.tmdbId) && isVerified(tracklists.get(f.tmdbId)!)).map((f) => f.tmdbId);
+  report.songs = tagsForFilms(store, language, films.map((f) => f.tmdbId)).filter((t) => t.excludedReason === null).length;
+  if (report.skippedVideos) report.issues.push(`${report.skippedVideos} video(s) not tagged (refusal, truncation or missing items); they are retried next run`);
+  d.log?.(`Tagged ${report.tagged} this run; ${report.songs} usable song videos for ${year} (${verifiedFilms.length} films with a verified track list)`);
+  return report;
+}
+
+/** Retry once on a refusal, truncation or unparsed output; then give up on this request (the caller skips it). */
+async function parseWithRetry<S extends z.ZodType>(d: TagDeps, req: ClaudeParseRequest<S>, record: (u: ClaudeUsage) => void): Promise<{ out?: z.infer<S>; why?: string }> {
+  let why = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res: ClaudeParseResult<z.infer<S>>;
+    try {
+      res = await d.claude.parse(req);
+    } catch (err) {
+      throw classifyClaudeError(err) ?? err;
+    }
+    record(res.usage);
+    if (res.stop_reason === 'refusal' || res.stop_reason === 'max_tokens' || !res.parsed_output) {
+      why = `stop_reason=${res.stop_reason}${res.parsed_output ? '' : ', no parsed output'}`;
+      continue;
+    }
+    return { out: res.parsed_output };
+  }
+  return { why };
+}
+
+async function tagChunks(
+  d: TagDeps, films: FilmRow[], tracklists: Map<number, TracklistRow>, todo: Candidate[], report: TagReport, record: (u: ClaudeUsage) => void,
+): Promise<void> {
+  const system = tagSystemPrompt(d.language, d.year, films, tracklists);
+  const chunks: Candidate[][] = [];
+  for (let i = 0; i < todo.length; i += CHUNK_SIZE) chunks.push(todo.slice(i, i + CHUNK_SIZE));
+
+  const runChunk = async (chunk: Candidate[]) => {
+    const user = chunk.map((c, i) => `${i}\t${c.title} (${Math.floor(c.durationSeconds! / 60)}:${String(c.durationSeconds! % 60).padStart(2, '0')})`).join('\n');
+    const { out, why } = await parseWithRetry(d, { model: d.model, effort: d.effort, system, user, schema: TagOutput }, record);
+    if (!out) {
+      report.skippedChunks++;
+      report.skippedVideos += chunk.length;
+      report.issues.push(`Chunk of ${chunk.length} skipped after 2 attempts (${why})`);
+      return;
+    }
+    const at = d.now();
+    const byIndex = new Map<number, TagItem>();
+    for (const it of out.items) if (chunk[it.i] && !byIndex.has(it.i)) byIndex.set(it.i, it);
+    const tags = [...byIndex].map(([i, it]) => toStoredTag(chunk[i]!, it, films, d.year, d.language, d.model, at));
+    saveTags(d.store, tags);
+    report.tagged += tags.length;
+    report.skippedVideos += chunk.length - tags.length;
+  };
+
+  // The first chunk writes the prompt cache; the rest run a few at a time. A stop lets in-flight chunks finish
+  // (their tags are saved) and starts no new ones.
+  let next = 0;
+  let stop: unknown;
+  const take = async () => {
+    const c = chunks[next++]!;
+    try {
+      await runChunk(c);
+    } catch (err) {
+      if (stop === undefined || err instanceof ClaudeNeedsUser) stop = err;
+    }
+  };
+  await take();
+  await Promise.all(
+    Array.from({ length: d.concurrency ?? CONCURRENCY }, async () => {
+      while (next < chunks.length && stop === undefined) await take();
+    }),
+  );
+  if (stop !== undefined) throw stop;
+}
+
+// ---- Merge pass -----------------------------------------------------------------------
+
+const MergeOutput = z.object({ groups: z.array(z.object({ canonical: z.string(), aliases: z.array(z.string()) })) });
+
+export function mergePrompt(language: string, film: string, names: string[]): string {
+  return `Song names below were read from YouTube video titles for the ${language[0]!.toUpperCase() + language.slice(1)} film "${film}". Some names are the same song written differently (extra words, a subtitle in brackets, a different spelling). Return one group per distinct song: a canonical name (the common, shortest correct title) and every listed name that is that song as aliases (include the canonical itself if listed). Different songs, including reprise or sad versions, stay separate groups.
+
+${names.map((n) => `- ${n}`).join('\n')}`;
+}
+
+/**
+ * Films without a verified track list may name one song several ways. One call per film whose names are not all
+ * merged at the current prompt version; the result maps every name to its canonical name.
+ */
+async function mergePass(d: TagDeps, films: FilmRow[], tracklists: Map<number, TracklistRow>, report: TagReport, record: (u: ClaudeUsage) => void): Promise<void> {
+  const tags = tagsForFilms(d.store, d.language, films.filter((f) => !(tracklists.get(f.tmdbId) && isVerified(tracklists.get(f.tmdbId)!))).map((f) => f.tmdbId));
+  const byFilm = new Map<number, Set<string>>();
+  for (const t of tags) if (t.excludedReason === null && t.song) (byFilm.get(t.tmdbId!) ?? byFilm.set(t.tmdbId!, new Set()).get(t.tmdbId!)!).add(t.song);
+  for (const f of films) {
+    const names = byFilm.get(f.tmdbId);
+    if (!names || names.size < 2) continue;
+    const known = aliasesFor(d.store, d.language, f.tmdbId);
+    if ([...names].every((n) => known.get(n)?.promptVersion === MERGE_PROMPT_VERSION)) continue;
+    report.merge.films++;
+    const list = [...names].sort();
+    report.merge.calls++;
+    const { out, why } = await parseWithRetry(d, { model: d.model, effort: d.effort, user: mergePrompt(d.language, f.title, list), schema: MergeOutput }, record);
+    if (!out) {
+      report.merge.skippedFilms++;
+      report.issues.push(`Merge skipped for ${f.title} after 2 attempts (${why}); retried next run`);
+      continue;
+    }
+    const listed = new Set(list);
+    const map = new Map<string, string>();
+    for (const g of out.groups) for (const a of g.aliases) if (listed.has(a) && !map.has(a) && g.canonical.trim()) map.set(a, g.canonical.trim());
+    for (const n of list) if (!map.has(n)) map.set(n, n);
+    replaceAliases(d.store, d.language, f.tmdbId, map, MERGE_PROMPT_VERSION, d.now());
+    report.merge.namesMerged += [...map].filter(([a, c]) => a !== c).length;
+  }
+}
