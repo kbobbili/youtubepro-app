@@ -94,6 +94,11 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 **Decision (user, 2026-12-04):** Music playlists use three moods: Party, Romantic, Soulful. Claude still tags Feel-Good; those songs publish in Soulful through a config mapping, so the choice never requires re-tagging.
 **Why:** Only 2 of the top 100 songs in the Hindi 2012 prototype were Feel-Good, too few for a playlist.
 
+## ADR-023 — Music tagging: Haiku parses, Opus decides mood per song
+**Decision (user, 2026-12-04, after a measured comparison):** Claude tagging is split. Claude Haiku 5.5 reads each video title (film, song name, video kind, exclusions); Claude Opus 5.5 decides one mood per song and merges duplicate song names. Models are configuration (`config/music.yaml` `claude.parse` / `claude.mood`); changing one bumps the tag prompt version.
+**Why:** On Hindi 2012 every model parsed titles at 95–99% agreement with Opus, but mood (what the playlists are built on) agreed only 68% with Haiku and 73% with Sonnet, against Opus's own 89% re-run consistency. Haiku parsing plus one Opus decision per song (about 200 songs instead of about 450 videos) matched that 89% for $0.19 per language-year instead of $1.00.
+**Consequences:** The full backfill is estimated at roughly $8–15 instead of $40–80, before the Batches API. Haiku names about 7% of songs differently from a film's track list (mostly dropped version suffixes such as "(Instrumental)") and tags a few video clips as songs; Slice 6 checks the effect on the top 100. The Claude API stays the backend; using the Claude Code subscription was considered and set aside (shared usage limits, unattended runs). `pnpm music compare-models` re-measures any model pair without changing stored tags.
+
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 

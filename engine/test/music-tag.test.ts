@@ -24,8 +24,20 @@ class FakeClaude implements ClaudeClient {
     this.requests.push(req as Req);
     return (await this.handler(req as Req, this.requests.length)) as ClaudeParseResult<z.infer<S>>;
   }
-  get tagCalls() { return this.requests.filter((r) => r.system).length; }
-  get mergeCalls() { return this.requests.filter((r) => !r.system).length; }
+  get tagCalls() { return this.requests.filter((r) => kindOf(r) === 'tag').length; }
+  get mergeCalls() { return this.requests.filter((r) => kindOf(r) === 'merge').length; }
+  get moodCalls() { return this.requests.filter((r) => kindOf(r) === 'mood').length; }
+}
+
+const kindOf = (req: Req) => (req.system ? 'tag' : req.user.startsWith('Pick the mood') ? 'mood' : 'merge');
+
+/** Mood requests: "[k] Song (Film) | e.g. ..." lines. */
+function moodLines(req: Req): { k: number; song: string }[] {
+  return [...req.user.matchAll(/^\[(\d+)\] (.+?) \(/gm)].map((m) => ({ k: Number(m[1]), song: m[2]! }));
+}
+
+function moodAll(req: Req, mood: (song: string) => string = () => 'romantic'): ClaudeParseResult<unknown> {
+  return { stop_reason: 'end_turn', usage: USAGE, parsed_output: { items: moodLines(req).map(({ k, song }) => ({ k, mood: mood(song) })) } };
 }
 
 /** Parse "i\tTitle (m:ss)" lines; a title "Film - Song" is tagged as film number `filmNo(Film)`, song Song. */
@@ -41,8 +53,10 @@ function filmNumber(req: Req, name: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Default answers: parse "Film - Song" titles, merge nothing, every song romantic. */
 function tagEverything(req: Req): ClaudeParseResult<unknown> {
-  if (!req.system) return mergeNothing(req);
+  if (kindOf(req) === 'merge') return mergeNothing(req);
+  if (kindOf(req) === 'mood') return moodAll(req);
   return {
     stop_reason: 'end_turn', usage: USAGE,
     parsed_output: {
@@ -50,7 +64,7 @@ function tagEverything(req: Req): ClaudeParseResult<unknown> {
         const [film, song] = title.split(' - ');
         const n = filmNumber(req, film!);
         const remix = /remix/i.test(title);
-        return { i, film: n, song: n ? song!.replace(/ (Lyrical|Audio)$/, '') : null, kind: /Lyrical/.test(title) ? 'lyrical' : /Audio/.test(title) ? 'audio' : remix ? 'other' : 'full_video', is_song: !!n && !remix, exclude: remix ? 'remix' : null, mood: n && !remix ? 'romantic' : null };
+        return { i, film: n, song: n ? song!.replace(/ (Lyrical|Audio)$/, '') : null, kind: /Lyrical/.test(title) ? 'lyrical' : /Audio/.test(title) ? 'audio' : remix ? 'other' : 'full_video', is_song: !!n && !remix, exclude: remix ? 'remix' : null };
       }),
     },
   };
@@ -79,8 +93,8 @@ function setup(o: { videos?: [string, string][]; extraFilms?: { id: number; titl
 }
 
 const deps = (store: Store, claude: ClaudeClient, over: Partial<TagDeps> = {}): TagDeps => ({
-  store, claude, runId: 'run1', language: 'hindi', year: 2012, channelIds: [CH], duration: { min: 120, max: 600 }, model: 'claude-opus-5-5', effort: 'low',
-  now: () => NOW, concurrency: 2, ...over,
+  store, claude, runId: 'run1', language: 'hindi', year: 2012, channelIds: [CH], duration: { min: 120, max: 600 }, model: 'claude-haiku-5-5', effort: 'low',
+  moodModel: 'claude-opus-5-5', moodEffort: 'low', now: () => NOW, concurrency: 2, ...over,
 });
 
 describe('candidate selection', () => {
@@ -106,7 +120,7 @@ describe('tagging', () => {
     const r = await tagYear(deps(store, claude));
     expect(r).toMatchObject({ candidates: 4, alreadyTagged: 0, tagged: 4, skippedVideos: 0, issues: [] });
     const tags = tagsFor(store, ['v1', 'v2', 'v3', 'v4', 'v5']);
-    expect(tags.get('v1')).toMatchObject({ tmdbId: 1, song: 'Tu Hi Hai', kind: 'full_video', mood: 'romantic', excludedReason: null, promptVersion: TAG_PROMPT_VERSION, model: 'claude-opus-5-5' });
+    expect(tags.get('v1')).toMatchObject({ tmdbId: 1, song: 'Tu Hi Hai', kind: 'full_video', mood: 'romantic', excludedReason: null, promptVersion: TAG_PROMPT_VERSION, model: 'claude-haiku-5-5' });
     expect(tags.get('v2')).toMatchObject({ tmdbId: 1, kind: 'lyrical', excludedReason: null });
     expect(tags.get('v3')).toMatchObject({ tmdbId: 2, song: 'Ala Barfi' });
     expect(tags.get('v4')).toMatchObject({ tmdbId: 1, excludedReason: 'remix', mood: null });
@@ -141,7 +155,7 @@ describe('tagging', () => {
     const store = setup({ videos: [['g19', 'Ghost - New Song']], extraFilms: [{ id: 19, title: 'Ghost', year: 2019 }] });
     store.db.prepare("UPDATE music_videos SET published_at = '2019-04-01T00:00:00Z'").run();
     // In the 2012 run Claude says the 2019 upload is from no listed film.
-    const miss = new FakeClaude((req) => ({ stop_reason: 'end_turn', usage: USAGE, parsed_output: { items: lines(req).map(({ i }) => ({ i, film: null, song: null, kind: 'other', is_song: false, exclude: null, mood: null })) } }));
+    const miss = new FakeClaude((req) => kindOf(req) === 'tag' ? ({ stop_reason: 'end_turn', usage: USAGE, parsed_output: { items: lines(req).map(({ i }) => ({ i, film: null, song: null, kind: 'other', is_song: false, exclude: null })) } }) : tagEverything(req));
     await tagYear(deps(store, miss));
     expect(tagsFor(store, ['g19']).get('g19')).toMatchObject({ tmdbId: null, excludedReason: notListedReason(2012) });
     expect(await tagYear(deps(store, new FakeClaude()))).toMatchObject({ alreadyTagged: 1, tagged: 0 }); // same year: done
@@ -162,14 +176,14 @@ describe('Claude failure handling (§4)', () => {
 
   it('retries a refused or truncated chunk once, then skips and reports it; the next run retries those videos', async () => {
     const store = setup();
-    const refuse = new FakeClaude((req) => (req.system ? { stop_reason: 'refusal', parsed_output: null, usage: USAGE } : mergeNothing(req)));
+    const refuse = new FakeClaude((req) => (kindOf(req) === 'tag' ? { stop_reason: 'refusal', parsed_output: null, usage: USAGE } : tagEverything(req)));
     const r = await tagYear(deps(store, refuse));
     expect(refuse.tagCalls).toBe(2);
     expect(r).toMatchObject({ tagged: 0, skippedChunks: 1, skippedVideos: 4 });
     expect(r.issues.join('\n')).toMatch(/skipped after 2 attempts \(stop_reason=refusal, no parsed output\)/);
 
     // Truncated once, then fine: saved on the retry.
-    const flaky = new FakeClaude((req, call) => (call === 1 ? { stop_reason: 'max_tokens', parsed_output: null, usage: USAGE } : tagEverything(req)));
+    const flaky = new FakeClaude((req, call) => (call === 1 && kindOf(req) === 'tag' ? { stop_reason: 'max_tokens', parsed_output: null, usage: USAGE } : tagEverything(req)));
     expect(await tagYear(deps(store, flaky))).toMatchObject({ tagged: 4, skippedVideos: 0 });
   });
 
@@ -202,7 +216,7 @@ describe('Claude failure handling (§4)', () => {
       expect(r.stopped).toBe('unavailable');
       expect(r.tagged).toBe(80);
       expect(claude.tagCalls).toBe(2);
-      expect(r.issues.join('\n')).toMatch(/Claude unavailable after retries \(\d+\).*tagged next run/);
+      expect(r.issues.join('\n')).toMatch(/Claude unavailable after retries \(\d+\).*done next run/);
       // The next run continues with the untagged videos only.
       expect(await tagYear(deps(store, new FakeClaude()))).toMatchObject({ alreadyTagged: 80, tagged: 120 });
     }
@@ -213,7 +227,7 @@ describe('merge pass', () => {
   it('merges names once per film without a verified track list, and never again for the same names', async () => {
     const store = setup({ videos: [['a', 'Ghost - Tu Hi Hai'], ['b', 'Ghost - Tu Hi Hai (From Ghost)'], ['c', 'Ghost - Other Song'], ['d', 'Barfi - Ala Barfi'], ['e', 'Barfi - Ala Barfi Again']] });
     const claude = new FakeClaude((req) =>
-      req.system ? tagEverything(req) : { stop_reason: 'end_turn', usage: USAGE, parsed_output: { groups: [{ canonical: 'Tu Hi Hai', aliases: ['Tu Hi Hai', 'Tu Hi Hai (From Ghost)'] }, { canonical: 'Other Song', aliases: ['Other Song'] }] } },
+      kindOf(req) !== 'merge' ? tagEverything(req) : { stop_reason: 'end_turn', usage: USAGE, parsed_output: { groups: [{ canonical: 'Tu Hi Hai', aliases: ['Tu Hi Hai', 'Tu Hi Hai (From Ghost)'] }, { canonical: 'Other Song', aliases: ['Other Song'] }] } },
     );
     const r = await tagYear(deps(store, claude));
     expect(claude.mergeCalls).toBe(1); // Ghost only: Barfi's names come from its track list
@@ -230,7 +244,7 @@ describe('merge pass', () => {
 
   it('skips a film whose merge is refused twice and retries it next run', async () => {
     const store = setup({ videos: [['a', 'Ghost - One'], ['b', 'Ghost - Two']] });
-    const claude = new FakeClaude((req) => (req.system ? tagEverything(req) : { stop_reason: 'refusal', parsed_output: null, usage: USAGE }));
+    const claude = new FakeClaude((req) => (kindOf(req) !== 'merge' ? tagEverything(req) : { stop_reason: 'refusal', parsed_output: null, usage: USAGE }));
     const r = await tagYear(deps(store, claude));
     expect(r.merge).toMatchObject({ calls: 1, skippedFilms: 1 });
     expect(claude.mergeCalls).toBe(2);
@@ -248,28 +262,26 @@ describe('model comparison', () => {
     const store = setup();
     await tagYear(deps(store, new FakeClaude()));
     const before = JSON.stringify([...tagsFor(store, ['v1', 'v2', 'v3', 'v4']).values()]);
-    // The candidate model agrees on everything except v2's mood (feel_good instead of romantic) and calls v3 not a song.
+    // The candidate pair agrees on films and songs, calls v3 not a song, and gives Tu Hi Hai (v1 + v2) feel_good.
     const other = new FakeClaude((req) => {
-      const r = tagEverything(req) as { parsed_output: { items: { i: number; mood: string | null; is_song: boolean }[] } } & ClaudeParseResult<unknown>;
+      if (kindOf(req) === 'mood') return moodAll(req, () => 'feel_good');
+      const r = tagEverything(req) as { parsed_output: { items: { i: number; is_song: boolean }[] } } & ClaudeParseResult<unknown>;
       const ls = lines(req);
-      for (const it of r.parsed_output.items) {
-        if (ls[it.i]!.title.endsWith('Lyrical')) it.mood = 'feel_good';
-        if (ls[it.i]!.title.startsWith('Barfi')) it.is_song = false;
-      }
+      for (const it of r.parsed_output.items) if (ls[it.i]!.title.startsWith('Barfi')) it.is_song = false;
       return r;
     });
-    const { results, sample, referenceModels } = await compareModels({ ...deps(store, other), models: ['claude-haiku-5-5'], moodMap, clock: () => 0 });
+    const { results, sample, referenceModels } = await compareModels({ ...deps(store, other), models: ['claude-haiku-5-5+claude-opus-5-5'], moodMap, clock: () => 0 });
     expect(JSON.stringify([...tagsFor(store, ['v1', 'v2', 'v3', 'v4']).values()])).toBe(before);
-    expect(referenceModels).toEqual(['claude-opus-5-5']);
+    expect(referenceModels).toEqual(['claude-haiku-5-5']);
+    expect(other.moodCalls).toBe(1); // one mood call for the one song
     expect(sample).toBe(4);
     const r = results[0]!;
-    expect(r).toMatchObject({ model: 'claude-haiku-5-5', priced: true, answered: 4 });
+    expect(r).toMatchObject({ model: 'claude-haiku-5-5+claude-opus-5-5', priced: true, answered: 4 });
     expect(r.perVideo.film).toEqual({ agree: 4, total: 4 });
     expect(r.perVideo.usable).toEqual({ agree: 3, total: 4 });
-    expect(r.perVideo.mood).toEqual({ agree: 1, total: 2 }); // v1 agrees, v2 differs
-    expect(r.perVideo.publishedMood).toEqual({ agree: 1, total: 2 }); // romantic vs soulful still differ
-    // Songs: Tu Hi Hai (Ghost) and Ala Barfi in the reference; the model has only Tu Hi Hai (2 videos: romantic + feel_good, tie → feel_good).
-    expect(r.perSong).toMatchObject({ referenceSongs: 2, modelSongs: 1, shared: 1 });
+    expect(r.perVideo.mood).toEqual({ agree: 0, total: 2 }); // romantic vs feel_good on v1 and v2
+    expect(r.perVideo.publishedMood).toEqual({ agree: 0, total: 2 }); // romantic vs soulful still differ
+    expect(r.perSong).toMatchObject({ referenceSongs: 2, modelSongs: 1, shared: 1, mood: { agree: 0, total: 1 } });
     expect(r.examples.some((e) => e.field === 'usable' && e.title.startsWith('Barfi'))).toBe(true);
     expect(r.projectedYearUsd).toBeGreaterThan(0);
   });
@@ -279,5 +291,45 @@ describe('model comparison', () => {
     await expect(compareModels({ ...deps(store, new FakeClaude()), models: ['claude-haiku-5-5'], moodMap })).rejects.toThrow(/pnpm music tag/);
     expect(spreadSample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3)).toEqual([0, 3, 6]);
     expect(spreadSample([1, 2], 5)).toEqual([1, 2]);
+  });
+});
+
+describe('mood per song', () => {
+  it('decides one mood per song (merged names included) in one call, and gives a new video its song\'s mood without a call', async () => {
+    const store = setup({ videos: [['a', 'Ghost - Tu Hi Hai'], ['b', 'Ghost - Tu Hi Hai (Lyrical)'], ['c', 'Ghost - Party Song'], ['d', 'Barfi - Ala Barfi']] });
+    const claude = new FakeClaude((req) => {
+      if (kindOf(req) === 'merge') return { stop_reason: 'end_turn', usage: USAGE, parsed_output: { groups: [{ canonical: 'Tu Hi Hai', aliases: ['Tu Hi Hai', 'Tu Hi Hai (Lyrical)'] }, { canonical: 'Party Song', aliases: ['Party Song'] }] } };
+      if (kindOf(req) === 'mood') return moodAll(req, (song) => (song === 'Party Song' ? 'party' : 'romantic'));
+      return tagEverything(req);
+    });
+    const r = await tagYear(deps(store, claude));
+    expect(claude.moodCalls).toBe(1);
+    expect(claude.requests.find((q) => kindOf(q) === 'mood')!.model).toBe('claude-opus-5-5');
+    expect(claude.requests.find((q) => kindOf(q) === 'tag')!.model).toBe('claude-haiku-5-5');
+    expect(r.mood).toMatchObject({ songs: 3, decided: 3, calls: 1, skippedSongs: 0 }); // Tu Hi Hai counted once
+    const tags = tagsFor(store, ['a', 'b', 'c', 'd']);
+    expect([tags.get('a')!.mood, tags.get('b')!.mood, tags.get('c')!.mood, tags.get('d')!.mood]).toEqual(['romantic', 'romantic', 'party', 'romantic']);
+    // The mood request shows the song's upload title for context.
+    expect(claude.requests.find((q) => kindOf(q) === 'mood')!.user).toMatch(/\] Party Song \(Ghost\) \| e\.g\. "Ghost - Party Song"/);
+
+    // A new upload of a known song: parsed, then given the song's mood with no mood call.
+    upsertMusicVideo(store, { videoId: 'e', channelId: CH, title: 'Ghost - Party Song Audio', publishedAt: '2012-09-01T00:00:00Z', durationSeconds: 240, views: 5, playableUs: true, foundVia: 'uploads' }, NOW);
+    const next = new FakeClaude();
+    const r2 = await tagYear(deps(store, next));
+    expect(next.moodCalls).toBe(0);
+    expect(r2.mood).toMatchObject({ copied: 1, decided: 0 });
+    expect(tagsFor(store, ['e']).get('e')!.mood).toBe('party');
+  });
+
+  it('skips a refused mood chunk and decides it next run; a song without a mood is reported', async () => {
+    const store = setup();
+    const claude = new FakeClaude((req) => (kindOf(req) === 'mood' ? { stop_reason: 'refusal', parsed_output: null, usage: USAGE } : tagEverything(req)));
+    const r = await tagYear(deps(store, claude));
+    expect(claude.moodCalls).toBe(2);
+    expect(r.mood.skippedSongs).toBe(2);
+    expect(r.issues.join('\n')).toMatch(/2 song\(s\) have no mood yet/);
+    expect(tagsFor(store, ['v1']).get('v1')!.mood).toBeNull();
+    const next = new FakeClaude();
+    expect((await tagYear(deps(store, next))).mood).toMatchObject({ decided: 2 });
   });
 });

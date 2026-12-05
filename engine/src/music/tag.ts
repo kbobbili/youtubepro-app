@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Store } from '../store.ts';
 import { TAGGED_MOODS } from './config.ts';
 import {
-  addClaudeUsage, aliasesFor, filmsFor, mirroredVideosSince, replaceAliases, saveTags, tagsFor, tagsForFilms, tracklistFor,
+  addClaudeUsage, aliasesFor, filmsFor, mirroredVideosSince, replaceAliases, saveTags, setTagMoods, tagsFor, tagsForFilms, tracklistFor,
   type FilmRow, type MirroredVideo, type MusicTag, type TracklistRow,
 } from './store.ts';
 import { norm } from './text.ts';
@@ -12,20 +12,26 @@ import { norm } from './text.ts';
 /**
  * Claude tagging and merge pass (docs/11-music/plan.md §2 steps 4–5, §4 failure handling). Ported from the prototype.
  *
- * - Tag: each candidate video of a film-release year → film, song (named from the verified track list), kind, mood,
- *   exclusion. Saved per video after each chunk; never redone for the same prompt version.
- * - Merge: one call per film without a verified track list, grouping different names for one song (`music_aliases`).
+ * - Parse (`model`, e.g. Haiku): each candidate video of a film-release year → film, song (named from the verified track
+ *   list), kind, exclusion. Saved per video after each chunk; never redone for the same prompt version.
+ * - Merge (`moodModel`): one call per film without a verified track list, grouping different names for one song.
+ * - Mood (`moodModel`, e.g. Opus): one decision per song, written to every video tag of that song. Mood is the hard,
+ *   subjective part (model comparison, plan §4), so it gets the stronger model but only ~200 decisions a year.
  * - Failures: credits / key → ClaudeNeedsUser (stop at once, exit 4); rate limit or overload after the SDK's own
  *   retries → stop the batch, keep what is saved (degraded); refusal / truncation / no parsed output → retry the chunk
  *   once, then skip it and report (retried next run).
  */
 
-/** Bump when the tagging prompt or schema changes: every video is then tagged again. */
-export const TAG_PROMPT_VERSION = 1;
+/**
+ * Bump when the parse or mood prompt, its schema or the configured models change: every video is then tagged again.
+ * v1: one model tagged mood per video. v2: parse per video, mood per song.
+ */
+export const TAG_PROMPT_VERSION = 2;
 /** Bump when the merge prompt changes: films are merged again. */
 export const MERGE_PROMPT_VERSION = 1;
 
 const CHUNK_SIZE = 80;
+const MOOD_CHUNK_SIZE = 100;
 const CONCURRENCY = 4;
 const MAX_TOKENS = 16000;
 
@@ -171,8 +177,8 @@ export const notListedReason = (year: number) => `not_listed:${year}`;
  * A tag is done for this year when it has the current prompt version and either names a film (whatever its year) or
  * was judged against this year's film list. A "no film" verdict from another year's run says nothing about this year.
  */
-export function tagDoneFor(tag: MusicTag | undefined, year: number): boolean {
-  return !!tag && tag.promptVersion === TAG_PROMPT_VERSION && (tag.tmdbId !== null || tag.excludedReason === notListedReason(year));
+export function tagDoneFor(tag: MusicTag | undefined, year: number, anyVersion = false): boolean {
+  return !!tag && (anyVersion || tag.promptVersion === TAG_PROMPT_VERSION) && (tag.tmdbId !== null || tag.excludedReason === notListedReason(year));
 }
 
 // ---- Tagging ------------------------------------------------------------------------
@@ -186,7 +192,6 @@ const TagOutput = z.object({
       kind: z.enum(['full_video', 'lyrical', 'audio', 'other']),
       is_song: z.boolean(),
       exclude: z.enum(EXCLUSIONS).nullable(),
-      mood: z.enum(TAGGED_MOODS).nullable(),
     }),
   ),
 });
@@ -213,18 +218,18 @@ For each numbered video title, decide whether it is one song from one of the ${y
   other = anything else: teasers, scenes, dialogue, jukeboxes, remixes, mashups, covers, unplugged versions by other artists, behind-the-scenes, a song from a different film.
 - is_song: true only when film and song are both set and kind is not "other".
 - exclude (else null): devotional = a bhajan, aarti or prayer song; stage_qawwali = a qawwali performed on stage rather than a film song; remix = a remix or reprise remix; jukebox = several songs in one video.
-- mood (for songs only, else null), exactly one:
-  party = dance numbers, item songs, wedding and club bangers;
-  romantic = love songs and duets;
-  soulful = sad, slow, melancholic, sufi;
-  feel_good = upbeat but not party: friendship, travel, celebration, motivational.
 Return one item per input line, using its number as i.
 
 Films (${year}, ${lang}):
 ${catalog}`;
 }
 
-/** Map one Claude item to the stored tag. */
+const MOOD_GUIDE = `party = dance numbers, item songs, wedding and club bangers;
+romantic = love songs and duets;
+soulful = sad, slow, melancholic, sufi;
+feel_good = upbeat but not party: friendship, travel, celebration, motivational.`;
+
+/** Map one Claude item to the stored tag. Mood is decided later, per song (null until then). */
 export function toStoredTag(c: Candidate, it: TagItem, films: FilmRow[], year: number, language: string, model: string, at: string): MusicTag {
   const film = it.film !== null ? films[it.film - 1] : undefined;
   const base = { videoId: c.videoId, language, promptVersion: TAG_PROMPT_VERSION, model, taggedAt: at };
@@ -232,8 +237,8 @@ export function toStoredTag(c: Candidate, it: TagItem, films: FilmRow[], year: n
   const song = it.song?.trim() || null;
   const usable = it.is_song && song !== null && it.kind !== 'other';
   return {
-    ...base, tmdbId: film.tmdbId, song, kind: it.kind, mood: usable ? it.mood : null,
-    excludedReason: it.exclude ?? (usable ? (it.mood ? null : 'no_mood') : 'not_song'),
+    ...base, tmdbId: film.tmdbId, song, kind: it.kind, mood: null,
+    excludedReason: it.exclude ?? (usable ? null : 'not_song'),
   };
 }
 
@@ -248,6 +253,7 @@ export interface TagReport {
   skippedVideos: number;
   skippedChunks: number;
   merge: { films: number; calls: number; namesMerged: number; skippedFilms: number };
+  mood: MoodReport;
   usage: UsageTotals;
   issues: string[];
   /** Set when the run stopped early: the next run continues from the saved tags. */
@@ -262,8 +268,12 @@ export interface TagDeps {
   year: number;
   channelIds: string[];
   duration: { min: number; max: number };
+  /** Parse model (per video). */
   model: string;
   effort: string;
+  /** Mood and merge model (per song / per film). */
+  moodModel: string;
+  moodEffort: string;
   now: () => string;
   log?: (line: string) => void;
   concurrency?: number;
@@ -275,13 +285,13 @@ export async function tagYear(d: TagDeps): Promise<TagReport> {
   const films = filmsFor(store, language, year);
   const report: TagReport = {
     language, year, films: films.length, candidates: 0, alreadyTagged: 0, tagged: 0, songs: 0, skippedVideos: 0, skippedChunks: 0,
-    merge: { films: 0, calls: 0, namesMerged: 0, skippedFilms: 0 }, usage: emptyUsage(), issues: [],
+    merge: { films: 0, calls: 0, namesMerged: 0, skippedFilms: 0 }, mood: emptyMoodReport(), usage: emptyUsage(), issues: [],
   };
   if (!films.length) {
     report.issues.push(`No films stored for ${language} ${year}: run \`pnpm music films --lang ${language} --year ${year}\` first`);
     return report;
   }
-  if (!isPriced(d.model)) report.issues.push(`No price table for ${d.model}; cost estimated at claude-opus-5-5 rates`);
+  for (const m of new Set([d.model, d.moodModel])) if (!isPriced(m)) report.issues.push(`No price table for ${m}; cost estimated at claude-opus-5-5 rates`);
   const tracklists = loadTracklists(store, language, films);
   const candidates = yearCandidates(d, films, tracklists);
   report.candidates = candidates.length;
@@ -291,22 +301,32 @@ export async function tagYear(d: TagDeps): Promise<TagReport> {
   d.log?.(`${language} ${year}: ${films.length} films, ${candidates.length} candidate videos, ${report.alreadyTagged} already tagged, ${todo.length} to tag`);
 
   const record = usageRecorder(store, d.runId, d.model, report.usage);
+  const recordMood = usageRecorder(store, d.runId, d.moodModel, report.usage);
+  const filmIds = films.map((f) => f.tmdbId);
 
   try {
     if (todo.length) {
       await tagChunks(d, films, tracklists, todo, report, record, (tags) => saveTags(store, tags));
     }
-    await mergePass(d, films, tracklists, report, record);
+    await mergePass(d, films, tracklists, report, recordMood);
+    await moodPass(d, films, report.mood, report.issues, recordMood, {
+      tags: () => applyAliases(store, language, tagsForFilms(store, language, filmIds)),
+      setMood: (ids, mood) => setTagMoods(store, ids, mood),
+      videos: new Map(candidates.map((c) => [c.videoId, c])),
+    });
   } catch (err) {
     if (err instanceof ClaudeUnavailable) {
       report.stopped = 'unavailable';
-      report.issues.push(`${err.message}; tags saved so far are kept and the rest are tagged next run`);
+      report.issues.push(`${err.message}; tags and moods saved so far are kept and the rest are done next run`);
     } else throw err;
   }
   const verifiedFilms = films.filter((f) => tracklists.get(f.tmdbId) && isVerified(tracklists.get(f.tmdbId)!)).map((f) => f.tmdbId);
   report.songs = tagsForFilms(store, language, films.map((f) => f.tmdbId)).filter((t) => t.excludedReason === null).length;
   if (report.skippedVideos) report.issues.push(`${report.skippedVideos} video(s) not tagged (refusal, truncation or missing items); they are retried next run`);
+  const m = report.mood;
+  if (m.skippedSongs) report.issues.push(`${m.skippedSongs} song(s) have no mood yet (refusal, truncation or missing items); retried next run`);
   d.log?.(`Tagged ${report.tagged} this run; ${report.songs} usable song videos for ${year} (${verifiedFilms.length} films with a verified track list)`);
+  d.log?.(`Moods: ${m.songs} songs, ${m.decided} decided this run in ${m.calls} call(s), ${m.copied} new video(s) given their song's mood`);
   return report;
 }
 
@@ -434,7 +454,7 @@ async function mergePass(d: TagDeps, films: FilmRow[], tracklists: Map<number, T
     report.merge.films++;
     const list = [...names].sort();
     report.merge.calls++;
-    const { out, why } = await parseWithRetry(d, { model: d.model, effort: d.effort, user: mergePrompt(d.language, f.title, list), schema: MergeOutput }, record);
+    const { out, why } = await parseWithRetry(d, { model: d.moodModel, effort: d.moodEffort, user: mergePrompt(d.language, f.title, list), schema: MergeOutput }, record);
     if (!out) {
       report.merge.skippedFilms++;
       report.issues.push(`Merge skipped for ${f.title} after 2 attempts (${why}); retried next run`);
@@ -446,5 +466,90 @@ async function mergePass(d: TagDeps, films: FilmRow[], tracklists: Map<number, T
     for (const n of list) if (!map.has(n)) map.set(n, n);
     replaceAliases(d.store, d.language, f.tmdbId, map, MERGE_PROMPT_VERSION, d.now());
     report.merge.namesMerged += [...map].filter(([a, c]) => a !== c).length;
+  }
+}
+
+// ---- Mood pass (per song) -------------------------------------------------------------
+
+export interface MoodReport { songs: number; decided: number; copied: number; calls: number; skippedSongs: number }
+export const emptyMoodReport = (): MoodReport => ({ songs: 0, decided: 0, copied: 0, calls: 0, skippedSongs: 0 });
+
+/** Where the mood pass reads usable tags (song names already merged) and writes moods: the store, or memory. */
+export interface MoodIO {
+  tags: () => MusicTag[];
+  setMood: (videoIds: string[], mood: string) => void;
+  /** Video titles and views, to show Claude the song's most-viewed upload. */
+  videos: Map<string, { title: string; views: number | null }>;
+}
+
+const MoodOutput = z.object({ items: z.array(z.object({ k: z.number().int(), mood: z.enum(TAGGED_MOODS) })) });
+
+/** Song identity: film + normalized (merged) name. */
+export const songKeyOf = (t: Pick<MusicTag, 'tmdbId' | 'song'>): string => `${t.tmdbId}|${norm(t.song ?? '')}`;
+
+/** Replace each tag's song name with its merged canonical name (merge pass), so one song is one mood decision. */
+export function applyAliases(store: Store, language: string, tags: MusicTag[]): MusicTag[] {
+  const cache = new Map<number, Map<string, { canonical: string }>>();
+  return tags.map((t) => {
+    if (t.tmdbId === null || !t.song) return t;
+    const a = cache.get(t.tmdbId) ?? cache.set(t.tmdbId, aliasesFor(store, language, t.tmdbId)).get(t.tmdbId)!;
+    const canonical = a.get(t.song)?.canonical;
+    return canonical ? { ...t, song: canonical } : t;
+  });
+}
+
+export function moodPrompt(language: string, year: number, songs: { k: number; film: string; song: string; example?: string }[]): string {
+  const lang = language[0]!.toUpperCase() + language.slice(1);
+  return `Pick the mood of each ${year} ${lang} film song below, exactly one per song:
+${MOOD_GUIDE}
+Judge the song itself (its lyrics, tempo and how it is used in the film), not the video. Return one item per song, using its number as k.
+
+${songs.map((s) => `[${s.k}] ${s.song} (${s.film})${s.example ? ` | e.g. "${s.example}"` : ''}`).join('\n')}`;
+}
+
+/**
+ * One mood per song. A song that already has a mood (on any of its videos) passes it to its new videos without a
+ * call; only songs with no mood at all go to Claude, in chunks.
+ */
+export async function moodPass(d: TagDeps, films: FilmRow[], report: MoodReport, issues: string[], record: (u: ClaudeUsage) => void, io: MoodIO): Promise<void> {
+  const filmTitle = new Map(films.map((f) => [f.tmdbId, f.title]));
+  const songs = new Map<string, MusicTag[]>();
+  for (const t of io.tags()) {
+    if (t.excludedReason !== null || !t.song || t.tmdbId === null || !filmTitle.has(t.tmdbId)) continue;
+    const k = songKeyOf(t);
+    (songs.get(k) ?? songs.set(k, []).get(k)!).push(t);
+  }
+  report.songs = songs.size;
+  const pending: { key: string; tags: MusicTag[] }[] = [];
+  for (const [key, tags] of songs) {
+    const known = tags.find((t) => t.mood)?.mood;
+    const missing = tags.filter((t) => !t.mood);
+    if (known && missing.length) {
+      io.setMood(missing.map((t) => t.videoId), known);
+      report.copied += missing.length;
+    } else if (!known) pending.push({ key, tags });
+  }
+  for (let i = 0; i < pending.length; i += MOOD_CHUNK_SIZE) {
+    const chunk = pending.slice(i, i + MOOD_CHUNK_SIZE);
+    const lines = chunk.map((s, k) => {
+      const top = [...s.tags].map((t) => io.videos.get(t.videoId)).filter((v) => !!v).sort((a, b) => (b!.views ?? 0) - (a!.views ?? 0))[0];
+      return { k, film: filmTitle.get(s.tags[0]!.tmdbId!)!, song: s.tags[0]!.song!, example: top?.title };
+    });
+    report.calls++;
+    const { out, why } = await parseWithRetry(d, { model: d.moodModel, effort: d.moodEffort, user: moodPrompt(d.language, d.year, lines), schema: MoodOutput }, record);
+    if (!out) {
+      report.skippedSongs += chunk.length;
+      issues.push(`Mood chunk of ${chunk.length} song(s) skipped after 2 attempts (${why})`);
+      continue;
+    }
+    const done = new Set<number>();
+    for (const it of out.items) {
+      const s = chunk[it.k];
+      if (!s || done.has(it.k)) continue;
+      done.add(it.k);
+      io.setMood(s.tags.map((t) => t.videoId), it.mood);
+      report.decided++;
+    }
+    report.skippedSongs += chunk.length - done.size;
   }
 }

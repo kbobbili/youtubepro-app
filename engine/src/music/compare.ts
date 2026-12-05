@@ -1,6 +1,6 @@
 import { filmsFor, tagsFor, type MusicTag } from './store.ts';
 import {
-  ClaudeUnavailable, emptyUsage, isPriced, loadTracklists, tagChunks, tagDoneFor, usageRecorder, yearCandidates,
+  ClaudeUnavailable, emptyMoodReport, emptyUsage, isPriced, loadTracklists, moodPass, tagChunks, tagDoneFor, usageRecorder, yearCandidates,
   type Candidate, type TagDeps, type UsageTotals,
 } from './tag.ts';
 import { norm } from './text.ts';
@@ -35,7 +35,8 @@ export interface ModelComparison {
   issues: string[];
 }
 
-export interface CompareDeps extends Omit<TagDeps, 'model'> {
+export interface CompareDeps extends Omit<TagDeps, 'model' | 'moodModel'> {
+  /** Each entry is `PARSE+MOOD` models, or one model for both. */
   models: string[];
   /** Published playlist per tagged mood (config `moods`). */
   moodMap: Record<string, string>;
@@ -123,7 +124,8 @@ export async function compareModels(d: CompareDeps): Promise<{ referenceModels: 
   const tracklists = loadTracklists(d.store, d.language, films);
   const candidates = yearCandidates(d, films, tracklists);
   const stored = tagsFor(d.store, candidates.map((c) => c.videoId));
-  const tagged = candidates.filter((c) => tagDoneFor(stored.get(c.videoId), d.year));
+  // The reference is whatever is stored, at any prompt version (e.g. the v1 single-model Opus tags).
+  const tagged = candidates.filter((c) => tagDoneFor(stored.get(c.videoId), d.year, true));
   if (!tagged.length) throw new Error(`No stored tags for ${d.language} ${d.year}: run \`pnpm music tag\` first (the reference)`);
   const sample = spreadSample(tagged, d.limit);
   const verified = new Set([...tracklists].filter(([, t]) => t.verification === 'composer_match' || t.verification === 'exact_year').map(([id]) => id));
@@ -131,15 +133,27 @@ export async function compareModels(d: CompareDeps): Promise<{ referenceModels: 
   const clock = d.clock ?? Date.now;
   const results: ModelComparison[] = [];
   for (const model of d.models) {
+    const [parseModel, moodModel = parseModel] = model.split('+').map((m) => m.trim()) as [string, string?];
     d.log?.(`${model}: tagging ${sample.length} video(s) in memory…`);
     const usage = emptyUsage();
     const out = new Map<string, MusicTag>();
     const progress = { tagged: 0, skippedChunks: 0, skippedVideos: 0, issues: [] as string[] };
     const started = clock();
+    const deps: TagDeps = { ...d, model: parseModel, moodModel };
     try {
-      await tagChunks({ ...d, model }, films, tracklists, sample, progress, usageRecorder(d.store, d.runId, model, usage), (tags) => {
+      await tagChunks(deps, films, tracklists, sample, progress, usageRecorder(d.store, d.runId, parseModel, usage), (tags) => {
         for (const t of tags) out.set(t.videoId, t);
       });
+      // Mood per song, in memory (no merge pass: names are compared as normalized).
+      const mood = emptyMoodReport();
+      await moodPass(deps, films, mood, progress.issues, usageRecorder(d.store, d.runId, moodModel, usage), {
+        tags: () => [...out.values()],
+        setMood: (ids, m) => {
+          for (const id of ids) out.set(id, { ...out.get(id)!, mood: m });
+        },
+        videos: new Map(sample.map((c) => [c.videoId, c])),
+      });
+      if (mood.skippedSongs) progress.issues.push(`${mood.skippedSongs} song(s) got no mood`);
     } catch (err) {
       if (!(err instanceof ClaudeUnavailable)) throw err;
       progress.issues.push(`${err.message}; scored on the ${out.size} video(s) answered`);
@@ -147,7 +161,7 @@ export async function compareModels(d: CompareDeps): Promise<{ referenceModels: 
     const seconds = (clock() - started) / 1000;
     const scored = scoreAgainstReference(sample, stored, out, verified, d.moodMap, d.examplesPerField);
     results.push({
-      model, priced: isPriced(model), videos: sample.length, seconds, usage,
+      model, priced: isPriced(parseModel) && isPriced(moodModel), videos: sample.length, seconds, usage,
       projectedYearUsd: scored.answered ? (usage.costUsd / scored.answered) * candidates.length : 0,
       ...scored, issues: progress.issues,
     });

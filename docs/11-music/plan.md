@@ -7,7 +7,9 @@ ADR-018 (Media Center scope), ADR-019 (catalog-first, sources), ADR-020 (weekly,
 **Status (2026-12-04):** prototype done for Hindi 2012 (§7). The test playlist
 "Music TEST · Hindi 2012 · Top 100" is live in the user's account for review in SmartTube.
 Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1, 2, 4 and 5
-are done, Slice 3's code is done with the Hindi mirror partway, and Slice 6 is next. Feel-Good is merged into Soulful (user, 2026-12-04).
+are done, Slice 3's code is done with the Hindi mirror partway, and Slice 6 is next. Tagging uses Haiku + Opus
+(ADR-023). **YouTube publishing is deferred (user, 2026-12-04):** the song collections and catalog are built first
+(Slices 6 and 8 without publishing); Slice 7 and the publishing part of Slice 8 wait for a YouTube quota increase. Feel-Good is merged into Soulful (user, 2026-12-04).
 
 ---
 
@@ -234,11 +236,13 @@ subjective).
 | Opus 5.5 (re-run) | $1.00 | 99.7% | 99.0% | 96% | 99.4% | **89%** |
 | Sonnet 5.5 | $0.47 | 97.3% | 95.4% | 96% | 98.9% | 73% |
 | Haiku 5.5 | **$0.04** | 99.0% | 98.1% | 95% | 92.5% | 68% |
+| **Haiku 5.5 parse + Opus 5.5 mood per song** | **$0.19** | 98.4% | 97.6% | 95% | 92.8% | **89%** |
 
 Reading: every model parses titles almost as well as Opus (Haiku mainly drops track-list version suffixes such as
 "(Instrumental)" and tags a few non-songs). Mood is where cheaper models fall short, by 16–21 points against Opus's
-own consistency. Open proposal (§8): Haiku for per-video parsing, plus one Opus mood decision per song (about 200 per
-year instead of about 450 videos).
+own consistency. **Adopted (ADR-023):** Haiku parses each video and Opus decides one mood per song (about 200 per year
+instead of about 450 videos). That matches Opus's own consistency at a fifth of the cost: the full backfill is
+estimated at roughly $8–15 instead of $40–80, and about half that with the Batches API.
 
 ### Failure and quota handling (requirements for Phase 2)
 
@@ -550,6 +554,9 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   was judged against (`not_listed:2012`): a 2019 remake's upload missed in the 2012 run is still tagged in the 2019 run.
 - Merge runs only for films without a verified track list (as in the prototype), one call per film whose names are not
   all merged at the current prompt version.
+- **Revised the same day (ADR-023, tag prompt v2):** parse (Haiku, per video) no longer decides mood; a mood pass (Opus)
+  decides one mood per song (film + merged name), writes it to every video tag of that song, and gives a new upload of
+  a known song its mood without a call. No schema change. `pnpm music compare-models --models PARSE+MOOD` re-measures.
 - Claude failures as §4: the SDK retries 429/5xx (4 retries); then the batch stops, in-flight chunks finish and are
   saved (exit 3). Credits (400 credit balance, 402) or key (401, 403) stop at once (exit 4). Refusal, truncation or no
   parsed output: one retry, then the chunk is skipped and retried next run. Tokens and estimated cost are written to
@@ -666,5 +673,6 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | • | TMDB lists no composer for about half the films (65/144 for 2012) | Those albums need an exact year match |
 | ? | Composer check rejects albums when TMDB credits only the background score (Baaghi 4, 2025) | Proposal: also accept an album with an exact title and exact release year when the composer differs (Ghost 2019 vs 2012 would still be rejected). Decide after Slice 5 shows how much naming degrades. Slice 5 (Hindi 2012): only 29 of 208 songs come from films without a verified list, and the merge pass found 3 duplicates; re-check on 2025, where far fewer films have a list |
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
-| ? | Cheaper tagging: Haiku 5.5 parses titles, Opus decides one mood per song (§4 model comparison) | Proposal; estimated $0.10–0.20 per language-year against $1.00 for Opus alone (unmeasured). Build and compare on Hindi 2012 before the backfill |
+| ✓ | Cheaper tagging: Haiku 5.5 parses titles, Opus decides one mood per song | Resolved 2026-12-04 (ADR-023): $0.19 per language-year, mood agreement equal to Opus's own (89%) |
+| ⚠ | Haiku names ~7% of songs differently from the track list and tags a few clips as songs | Check the Hindi 2012 top 100 in Slice 6; widen the merge pass to films with track lists if duplicates appear |
 | ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |

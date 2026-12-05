@@ -49,9 +49,12 @@ moods:
   soulful: soulful
   feel_good: soulful
 
+# Tagging (plan §4 model comparison): parse reads each video title (film, song, kind, exclusions); mood decides one mood
+# per song (and merges duplicate names). Changing a model needs a TAG_PROMPT_VERSION bump to re-tag.
+# Hindi 2012: Haiku + Opus matched Opus's own mood consistency (89% of songs) at $0.19 per year instead of $1.00 (ADR-023).
 claude:
-  model: claude-opus-5-5
-  effort: low
+  parse: { model: claude-haiku-5-5, effort: low }
+  mood: { model: claude-opus-5-5, effort: low }
 
 publishing:
   # Writes per music publish run, and per engine-lock slice (ADR-021: sports waits at most ~60 s for a slice).

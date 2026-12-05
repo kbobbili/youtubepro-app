@@ -35,7 +35,8 @@ const USAGE = `Usage:
   pnpm music tag      --lang hindi|telugu --year YYYY
       Claude tags the year's candidate videos (film, song, kind, mood), then merges duplicate song names per film.
       Resumable; a video is never tagged twice for the same prompt version. No YouTube quota.
-  pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5,claude-sonnet-5-5 [--limit N]
+  pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5+claude-opus-5-5,claude-sonnet-5-5 [--limit N]
+      Each entry is PARSE+MOOD models (one model = both).
       Tags the year's already-tagged videos with other models in memory and reports agreement with the stored tags
       (film, song, kind, mood; per video and per song) and cost. Never changes stored tags. Full report in data/.`;
 
@@ -209,12 +210,14 @@ async function main(argv: string[]): Promise<number> {
             report = await tagYear({
               store, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }), runId: id, language, year,
               channelIds: musicChannels(cfg, language).map((c) => c.id), duration: cfg.ranking.durationSeconds,
-              model: cfg.claude.model, effort: cfg.claude.effort, now, log: (l) => console.log(l),
+              model: cfg.claude.parse.model, effort: cfg.claude.parse.effort, moodModel: cfg.claude.mood.model, moodEffort: cfg.claude.mood.effort,
+              now, log: (l) => console.log(l),
             });
             issues.push(...report.issues);
             if (issues.length) status = 'degraded';
             const m = report.merge;
             console.log(`Merge: ${m.calls} film(s) merged this run, ${m.namesMerged} alternate name(s)${m.skippedFilms ? `, ${m.skippedFilms} skipped` : ''}`);
+            console.log(`Models: parse ${cfg.claude.parse.model} (${cfg.claude.parse.effort}), mood and merge ${cfg.claude.mood.model} (${cfg.claude.mood.effort})`);
           } catch (err) {
             status = err instanceof ClaudeNeedsUser ? 'needs_user' : 'failed';
             issues.push((err as Error).message);
@@ -242,7 +245,7 @@ async function main(argv: string[]): Promise<number> {
       if (!language || !cfg.languages[language]) throw new Error(`--lang is required (${Object.keys(cfg.languages).join('|')})`);
       if (!Number.isInteger(year)) throw new Error('--year is required, e.g. --year 2012');
       const models = (values.models ?? '').split(',').map((m) => m.trim()).filter(Boolean);
-      if (!models.length) throw new Error('--models is required, e.g. --models claude-haiku-5-5,claude-sonnet-5-5');
+      if (!models.length) throw new Error('--models is required, e.g. --models claude-haiku-5-5+claude-opus-5-5');
       const limit = values.limit === undefined ? undefined : Number(values.limit);
       if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) throw new Error('--limit must be a positive integer');
       if (!process.env.ANTHROPIC_API_KEY) {
@@ -258,10 +261,11 @@ async function main(argv: string[]): Promise<number> {
           try {
             const r = await compareModels({
               store, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }), runId: id, language, year,
-              channelIds: musicChannels(cfg, language).map((c) => c.id), duration: cfg.ranking.durationSeconds, effort: cfg.claude.effort,
+              channelIds: musicChannels(cfg, language).map((c) => c.id), duration: cfg.ranking.durationSeconds,
+              effort: cfg.claude.parse.effort, moodEffort: cfg.claude.mood.effort,
               now, log: (l) => console.log(l), models, limit, moodMap: cfg.moods,
             });
-            console.log(`\nReference: stored tags by ${r.referenceModels.join(', ')}; ${r.sample} of ${r.candidates} candidate videos compared (effort ${cfg.claude.effort}).`);
+            console.log(`\nReference: stored tags by ${r.referenceModels.join(', ')}; ${r.sample} of ${r.candidates} candidate videos compared (effort ${cfg.claude.parse.effort} / ${cfg.claude.mood.effort}).`);
             for (const m of r.results) {
               const v = m.perVideo;
               const s = m.perSong;

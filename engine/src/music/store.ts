@@ -328,6 +328,14 @@ export function saveTags(store: Store, tags: MusicTag[]): void {
   });
 }
 
+/** Set the (per-song) mood on the given video tags. */
+export function setTagMoods(store: Store, videoIds: string[], mood: string): void {
+  store.tx(() => {
+    const stmt = store.db.prepare('UPDATE music_tags SET mood = ? WHERE video_id = ?');
+    for (const id of videoIds) stmt.run(mood, id);
+  });
+}
+
 export function tagsFor(store: Store, videoIds: string[]): Map<string, MusicTag> {
   const out = new Map<string, MusicTag>();
   const stmt = store.db.prepare('SELECT * FROM music_tags WHERE video_id = ?');

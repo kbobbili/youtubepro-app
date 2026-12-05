@@ -18,6 +18,8 @@ const Language = z.object({
   channels: z.array(Channel).min(1),
 });
 
+const ClaudeStep = z.object({ model: z.string().min(1), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']) });
+
 const MusicCollection = z.discriminatedUnion('kind', [
   z.object({ id: z.string(), language: z.string(), kind: z.literal('this_year'), title: z.string().min(1) }),
   z.object({ id: z.string(), language: z.string(), kind: z.literal('mood'), mood: z.string(), title: z.string().min(1) }),
@@ -35,7 +37,7 @@ const MusicFile = z.object({
     thisYearMinAgeDays: z.number().int().min(0),
   }),
   moods: z.record(z.enum(TAGGED_MOODS), z.string().min(1)),
-  claude: z.object({ model: z.string().min(1), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']) }),
+  claude: z.object({ parse: ClaudeStep, mood: ClaudeStep }),
   publishing: z.object({ writesPerRun: z.number().int().min(0), writesPerLockSlice: z.number().int().min(1) }),
   collections: z.array(MusicCollection),
 });
