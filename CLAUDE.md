@@ -33,7 +33,7 @@ Sports (ADR-001 to ADR-017):
 - Scope is sports highlights and curated music only (ADR-018): no general media center; Shows/Movies/Live TV stay out unless an explicit product decision changes this.
 Music (ADR-019, ADR-020):
 - Official label channels only, trusted by channel ID.
-- Catalog-first: a Wikipedia film list anchors the release year; YouTube views rank; Claude parses and tags. No hand curation.
+- Catalog-first: TMDB anchors films to years; YouTube views are the only ranking signal; Claude matches titles and tags mood; JioSaavn (composer-verified) or Wikipedia supply track lists for naming only. No hand curation.
 - Weekly, never part of the hourly sports chain; sports has priority on the shared quota.
 - Never change the playlist ownership marker `[sportscenter install=…]`.
 

@@ -75,9 +75,9 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 **Still out of scope:** shows, movies, live TV, and general YouTube browsing.
 
 ## ADR-019 — Music is catalog-first, not event-first
-**Decision:** Songs have no event feed, so music does not use the sports adapters. Instead: mirror the uploads of official label channels, anchor each song's release year to Wikipedia's "List of <Hindi|Telugu> films of <year>", have Claude parse titles and assign one mood, and rank by YouTube views within the release year. The rolling last 12 months is ranked by views per day.
-**Why:** Upload dates are unreliable (labels re-upload old songs), and no affordable API offers curated Indian playlists (Spotify editorial and mood data are closed to new apps; JioSaavn has no official API).
-**Consequences:** Official label channels only, trusted by channel ID (same spirit as ADR-003/004). No hand curation. Adds an Anthropic API dependency (`ANTHROPIC_API_KEY` in `.env`). Details: `11-music/plan.md`.
+**Decision (updated 2026-12-04 after the prototype):** Songs have no event feed, so music does not use the sports adapters. **TMDB** lists each year's films (with composer credits); **YouTube views** of official label videos are the only ranking signal, compared within a release year (the rolling last 12 months use views per day); **Claude** matches video titles to film and song, merges duplicate names and assigns one mood. Song lists per film come from **JioSaavn** album track lists, accepted only when the album's composer matches TMDB, with **Wikipedia** track listings as the fallback.
+**Why:** Upload dates are unreliable (labels re-upload old songs). In the Hindi 2012 prototype, YouTube views produced the better list; JioSaavn play counts agreed on 62 of the top 100 and added mostly unpublishable or wrong-film songs, so they are not used for ranking. Spotify closed its editorial, mood and popularity data to new apps; JioSaavn and Gaana have no official API.
+**Consequences:** Official channels only, trusted by channel ID (same spirit as ADR-003/004). No hand curation. JioSaavn is optional: if it breaks, Wikipedia and then Claude's own names take over. Dependencies: `ANTHROPIC_API_KEY`, `TMDB_API_READ_TOKEN`. Details: `11-music/plan.md`.
 
 ## ADR-020 — Music runs weekly, not hourly
 **Decision (user, 2026-12-04):** The hourly chain stays sports-only. Music runs on its own weekly schedule, and manually during the initial backfill.

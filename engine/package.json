@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@sportscenter/contracts": "workspace:*",
     "yaml": "^2.8.0",
     "zod": "^4.1.0"

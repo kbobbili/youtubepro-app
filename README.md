@@ -9,7 +9,7 @@ Publisher examples and rights mappings are candidates to validate, not blanket r
 ## Current state
 Phase 0 content proof for NFL is running. The engine discovers official NFL highlights for followed teams (49ers, Bills) and writes a spoiler-free library snapshot. Hourly prospective runs started 2026-10-02. No TV app exists yet; target-TV playback is untested.
 
-Music: planned, prototype not started. See `docs/11-music/plan.md`.
+Music: Hindi 2012 prototype done; a test playlist is live. See `docs/11-music/plan.md`.
 
 ## Engine commands
 Requires Node 24.19+ and pnpm 11 (`pnpm install`), and a YouTube Data API key in `.env` (see `.env.example`).
