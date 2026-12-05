@@ -115,6 +115,9 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 
+- **Music dashboard: browse by mood × years × artist — resolved 2026-12-05 (user):** one narrowing bar (mood, years; no order switch, user) on every song list, Years as a mood × year map, and a "Recent" row of your own started queues; replaces the redesign's "moods only as Listen tiles and Search chips" rule. Built; `11-music/dashboard-redesign.md` §9.
+- **Music dashboard: remote (D-pad) flow — design approved 2026-12-05 (user), not built:** every song page reads choose → narrow → Play/Shuffle → list; collapsible menu with Now playing; arrow-key navigation in the web dashboard; search stays at the top. Plan: `11-music/dashboard-remote.md`.
+- **Music playback in the TV app (future):** play music inside the TV client (YouTube embed) or keep handing it to SmartTube (ADR-018)? In-app playback cannot play videos whose label turned off embedding. Feature list and other open questions: `12-tv-app/plan.md`.
 - **Telugu songs per year (music) — resolved 2026-12-05:** at most 50 a year (user, after the three-year prototype; config `languages.telugu.songsPerYear`). Hindi stays at 100. No minimum view count: thin early years keep their top 50 even when the last songs have under 500k views (user 2026-12-05, after the full backfill; `11-music/plan.md` §5.12).
 - Per-sport event provider validation beyond NFL (ADR-016), including tennis rankings and cricket series context.
 - Exact YouTube playback integration in RN TV.

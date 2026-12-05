@@ -4,356 +4,1316 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Music catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
+  /* Design: docs/11-music/dashboard-redesign.md §3 and the "Music catalog dashboard redesign" canvas. */
   :root {
-    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a; --text: #e8eaef; --muted: #9aa1ad; --dim: #5f6673;
-    --accent: #ff4d6d; --party: #f59e0b; --romantic: #ec4899; --soulful: #38bdf8; --this_year: #a3e635;
-    --ok: #22c55e; --warn: #f59e0b; --pending: #3a404c;
+    --bg: #0E0F13; --panel: #16181E; --raised: #1A1C22; --rail: #121318; --sel: #22252D; --line: #23252D; --line2: #2A2D36;
+    --text: #ECEDEF; --sec: #A3A7B2; --dim: #7D8290; --accent: #FF7A59; --on-accent: #1A0E0A; --link: #FF9B80;
+    --ok: #3FCF8E; --warn: #F5A524; --this_year: #A6D84A; --party: #F5A524; --romantic: #F0719B; --soulful: #5DB7F0;
+    --head: 'Space Grotesk', Inter, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  button, select, input { font: inherit; color: inherit; }
-  header { position: sticky; top: 0; z-index: 5; background: rgba(15,17,21,.96); border-bottom: 1px solid var(--line); padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-  h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 650; }
-  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .seg button { background: none; border: 0; padding: 6px 12px; cursor: pointer; color: var(--muted); }
-  .seg button.on { background: var(--panel2); color: var(--text); }
-  select, input[type=search], input[type=number] { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
-  input[type=number] { width: 64px; }
-  label.ctl { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body.noscroll { overflow: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--link); }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .grow { flex: 1; }
-  .live { color: var(--muted); font-size: 12px; }
-  .live b { color: var(--ok); font-weight: 600; }
-  #progress { padding: 10px 18px 0; display: flex; gap: 3px; align-items: flex-end; flex-wrap: wrap; }
-  #progress .cell { width: 34px; padding: 3px 0; text-align: center; border-radius: 4px; font-size: 11px; cursor: pointer; background: var(--pending); color: var(--muted); }
-  #progress .cell.complete { background: color-mix(in srgb, var(--ok) 30%, var(--panel)); color: var(--text); }
-  #progress .cell.incomplete { background: color-mix(in srgb, var(--warn) 30%, var(--panel)); color: var(--text); }
-  #progress .legend { margin-left: 12px; color: var(--muted); font-size: 12px; }
-  main { display: grid; grid-template-columns: 240px 1fr; gap: 0; min-height: calc(100vh - 110px); }
-  nav { border-right: 1px solid var(--line); padding: 14px 10px; position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 64px); overflow-y: auto; }
-  nav .item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--muted); gap: 8px; }
-  nav .item.on { background: var(--panel2); color: var(--text); }
-  nav .item .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
-  nav .item .name { flex: 1; }
-  nav .item .count { font-variant-numeric: tabular-nums; }
-  nav .sub { color: var(--dim); font-size: 12px; padding: 12px 10px 4px; text-transform: uppercase; letter-spacing: .05em; }
-  section#content { padding: 14px 18px 120px; }
-  .head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
-  .head h2 { margin: 0; font-size: 20px; }
-  .head .meta { color: var(--muted); }
-  .btn { background: var(--accent); border: 0; color: #fff; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-weight: 600; }
-  .btn.ghost { background: var(--panel2); color: var(--text); font-weight: 500; }
-  .issue { color: var(--warn); font-size: 13px; margin: 4px 0; }
-  .yearhead { margin: 22px 0 8px; display: flex; gap: 10px; align-items: baseline; color: var(--muted); }
-  .yearhead b { color: var(--text); font-size: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; position: relative; transition: transform .08s, border-color .08s; }
-  .card:hover { border-color: #3c4250; transform: translateY(-1px); }
-  .card.playing { border-color: var(--accent); }
-  .card.out { opacity: .38; }
-  .thumb { aspect-ratio: 16/9; width: 100%; display: block; object-fit: cover; background: #000; }
-  .card .body { padding: 8px 10px 10px; }
-  .card .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-  .card .credits { color: var(--muted); font-size: 12px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .credits a, .alink { color: var(--text); text-decoration: none; cursor: pointer; }
-  .card .credits a:hover, .alink:hover { text-decoration: underline; }
-  .card .credits .k { color: var(--dim); }
-  .roles { display: flex; gap: 6px; padding: 0 10px 8px; }
-  .roles button { flex: 1; }
-  .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--panel2); color: var(--muted); }
-  .tag.mood { color: #111; font-weight: 600; }
-  .rank { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.72); border-radius: 5px; padding: 1px 6px; font-size: 12px; font-weight: 600; }
-  .cutline { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--accent); font-size: 12px; font-weight: 600; margin: 4px 0; }
-  .cutline::before, .cutline::after { content: ""; flex: 1; border-top: 1px dashed currentColor; opacity: .6; }
-  .cutline.minor { color: var(--dim); }
-  .empty { color: var(--muted); padding: 40px 0; }
-  #player { position: fixed; right: 16px; bottom: 16px; width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.5); overflow: hidden; display: none; z-index: 10; }
-  #player.on { display: block; }
-  #yt { aspect-ratio: 16/9; width: 100%; background: #000; }
-  #yt iframe, #yt > div { width: 100%; height: 100%; }
-  #player .bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
-  #player .now { flex: 1; min-width: 0; }
-  #player .now .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #player .now .s { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #player button { background: var(--panel2); border: 0; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
-  #player .note { color: var(--warn); font-size: 12px; padding: 0 10px 8px; display: none; }
-  #player .note a { color: var(--warn); }
-  #err { display: none; margin: 18px; padding: 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
+  .sec { color: var(--sec); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .th { width: 64px; height: 36px; border-radius: 6px; object-fit: cover; display: block; background: var(--line2); flex: none; }
+  .num { font-variant-numeric: tabular-nums; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; padding: 0 22px; min-height: 44px; font-weight: 600; }
+  .btn:disabled, #banner button:disabled { opacity: .5; cursor: progress; }
+  .btn.ghost { background: var(--raised); color: var(--text); border: 1px solid var(--line2); font-weight: 500; padding: 0 18px; }
+  .circ { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: var(--text); flex: none; }
+  .circ.solid { background: var(--text); color: var(--bg); }
+  .circ.big { width: 52px; height: 52px; }
+  .ic-pause { display: none; } body.playing .ic-pause { display: block; } body.playing .ic-play { display: none; }
+
+  /* ---- Layout: rail + main ---- */
+  #app { display: flex; min-height: 100vh; }
+  #rail { width: 232px; flex: none; position: sticky; top: 0; height: 100vh; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font: 600 17px var(--head); }
+  .langs { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
+  .langs button { border: 0; border-radius: 7px; padding: 8px 0; min-height: 36px; font-weight: 500; font-size: 13px; background: transparent; color: var(--sec); }
+  .langs button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
+  .places { display: flex; flex-direction: column; gap: 2px; }
+  .places button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 14px; font-weight: 500; min-height: 44px; text-align: left; }
+  .places button[aria-current=page] { background: var(--sel); color: var(--text); }
+  .places button:hover { color: var(--text); }
+  .status { background: var(--raised); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--sec); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
+  .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+  #banner { display: flex; align-items: center; gap: 12px; padding: 8px 32px; background: #2A1A14; border-bottom: 1px solid #4A2A1E; font-size: 13px; }
+  #banner button { background: none; border: 1px solid var(--link); color: var(--link); border-radius: 999px; padding: 2px 12px; min-height: 30px; }
+  .wrap { padding: 20px 32px 40px; max-width: 1244px; width: 100%; display: flex; flex-direction: column; gap: 26px; }
+  .search { display: flex; align-items: center; gap: 12px; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 0 6px 0 16px; min-height: 48px; }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; font-size: 15px; min-height: 46px; }
+  .search input::placeholder { color: var(--dim); }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search kbd { font: 12px Inter, sans-serif; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 6px; margin-right: 10px; }
+  .search .x { background: none; border: 0; color: var(--sec); min-width: 44px; min-height: 44px; }
+  #screen { display: flex; flex-direction: column; gap: 26px; }
+  #err { margin: 18px 32px 0; padding: 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
+  h1 { margin: 0; font: 600 32px var(--head); }
+  .phead { display: flex; align-items: flex-end; gap: 12px 16px; flex-wrap: wrap; }
+  .phead .t { flex: 1; min-width: 240px; }
+  .phead .meta { color: var(--sec); font-size: 14px; margin-top: 4px; }
+  .empty { color: var(--sec); padding: 28px 12px; }
+
+  /* ---- Listen ---- */
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .tile { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 16px; border-radius: 12px; min-height: 56px; background: var(--panel); color: var(--text); border: 1px solid var(--line); min-width: 0; }
+  .tile .dot { width: 10px; height: 10px; background: var(--c); }
+  .tile .tt { font: 600 17px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .n { margin-left: auto; font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; flex: none; }
+  .tile[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #111216; }
+  .tile[aria-pressed=true] .dot { background: #111216; }
+  .tile:hover { border-color: var(--c); }
+
+  /* ---- Song rows (64×36 thumbnails, never tile grids) ---- */
+  .rows { display: flex; flex-direction: column; }
+  .row, .rhead { display: grid; gap: 14px; align-items: center; padding: 6px 12px; border-radius: 10px; position: relative; }
+  .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+  .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 44px; }
+  .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px; }
+  .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px; }
+  .g-list { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 70px; }
+  .row { cursor: pointer; }
+  .row:hover { background: #191B21; }
+  .row.on { background: #1E2027; }
+  .row.out { opacity: .45; }
+  .row .n { color: var(--dim); font-size: 13px; }
+  .row .rk { font: 600 15px var(--head); }
+  .row .tt { min-width: 0; }
+  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .row .play::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+  .row .play:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .row.on .play { color: var(--c, var(--accent)); }
+  .row .sub, .row .cr { color: var(--sec); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .vw { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .row .pl { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .row .more { position: relative; z-index: 1; background: none; border: 0; color: var(--dim); min-height: 44px; min-width: 44px; }
+  .row .more:hover { color: var(--text); }
+  .row .subflex { display: flex; align-items: center; min-width: 0; }
+  .row .subflex .ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .row .tag { flex: none; font-size: 11px; color: var(--this_year); border: 1px solid #3C4A1E; border-radius: 4px; padding: 0 5px; margin-left: 6px; font-weight: 500; vertical-align: 1px; }
+  .row mark { background: rgba(255,122,89,.25); color: var(--text); border-radius: 3px; padding: 0 2px; }
+  .ghead { padding: 18px 12px 8px; font: 600 15px var(--head); color: var(--sec); }
+  .ghead.first { padding-top: 6px; }
+  .ghead.line { border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+  .cut { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--link); font-size: 12px; font-weight: 600; }
+  .cut::before, .cut::after { content: ""; flex: 1; border-top: 1px dashed var(--link); }
+  .sentinel { height: 1px; }
+
+  /* ---- Narrowing bar (mood × years), Recent ---- */
+  .narrow { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .nrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nlab { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; width: 56px; flex: none; }
+  .chip .cn { opacity: .7; }
+  .chip:disabled { opacity: .4; cursor: default; }
+  .chip.dashed { border-style: dashed; background: transparent; color: var(--sec); }
+  .chip.dashed[aria-pressed=true] { border-style: solid; }
+  .esel { background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 0 10px; min-height: 36px; }
+  .recent { display: flex; align-items: center; gap: 8px; overflow: hidden; }
+  .recent .rchip { flex: 0 1 auto; min-width: 0; max-width: 260px; white-space: nowrap; }
+  .rchip .rl { overflow: hidden; text-overflow: ellipsis; }
+  .rchip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 14px 0 6px; min-height: 36px; font-size: 13px; font-weight: 500; }
+  .rchip:hover { border-color: var(--line2); background: var(--raised); }
+  .rdot { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; }
+  .tile.dim { opacity: .45; }
+  .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; min-height: 44px; }
+  .ynav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ystep { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 40px; font-size: 13px; font-weight: 500; }
+
+  /* ---- Years map: film years by era × playlists ---- */
+  .mapbox { overflow-x: auto; }
+  .map { min-width: 600px; display: flex; flex-direction: column; }
+  .mrow { display: grid; grid-template-columns: 100px 76px 80px repeat(4, minmax(72px, 1fr)); gap: 6px; align-items: center; padding: 1px 0; }
+  .mhead { padding-bottom: 8px; border-bottom: 1px solid var(--line); align-items: end; }
+  .mhead > span { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .ml { padding-left: 12px; text-align: left; }
+  .mn { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; padding-right: 8px; }
+  .mcol { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 44px; font-weight: 600; text-align: left; }
+  .mcol:hover { border-color: var(--line2); }
+  .mcol .sec { font-weight: 500; font-size: 13px; }
+  .eraRow { padding-top: 14px; }
+  .eralabel { font: 600 17px var(--head); white-space: nowrap; }
+  .ylabel { background: none; border: 0; color: var(--sec); padding: 0 12px 0 24px; min-height: 38px; font-size: 14px; font-weight: 500; text-align: left; }
+  .ylabel:hover { color: var(--text); }
+  .mcell { display: flex; flex-direction: column; justify-content: center; gap: 5px; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0 12px; min-height: 38px; text-align: left; font-size: 13px; font-weight: 500; }
+  .mcell.era { background: var(--raised); border-color: var(--line2); min-height: 48px; font-size: 14px; font-weight: 600; }
+  .mcell:hover:not(:disabled) { background: var(--sel); }
+  .mcell:disabled { color: #5F6470; cursor: default; }
+  .mbar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .mbar > span { display: block; height: 100%; border-radius: 2px; }
+
+  /* ---- Search ---- */
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 36px; font-size: 13px; font-weight: 500; }
+  .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #111216; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sec); min-height: 44px; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .artistcard { display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; flex-wrap: wrap; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; background: #2C2F38; display: flex; align-items: center; justify-content: center; font: 600 22px var(--head); flex: none; }
+  .avatar.sm { width: 36px; height: 36px; font-size: 13px; }
+  .role { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .aname { font: 600 22px var(--head); }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; min-height: 24px; font-size: inherit; }
+  .also { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sec); }
+
+  /* ---- Years ---- */
+  h1.year { font-size: 40px; }
+
+  /* ---- Artists ---- */
+  .seg { display: inline-flex; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
+  .seg button { border: 0; border-radius: 7px; padding: 0 16px; min-height: 36px; background: transparent; color: var(--sec); font-weight: 500; }
+  .seg button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
+  .g-artists { grid-template-columns: 36px minmax(0, 2fr) 140px 110px 90px; }
+
+  /* ---- Health ---- */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--sec); }
+  .big { font: 600 30px var(--head); }
+  .big small { font-size: 16px; color: var(--sec); font-weight: 500; }
+  .cells { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 3px; }
+  .cells div { height: 14px; border-radius: 3px; background: var(--line2); }
+  .cells .complete { background: var(--ok); } .cells .incomplete { background: var(--warn); }
+  .covrow { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+  .cov .bar { margin: 4px 0 10px; } .cov .bar > div { background: var(--text); }
+  .pv { display: flex; flex-direction: row; gap: 28px; flex-wrap: wrap; align-items: flex-start; padding: 22px; }
+  .pv h2 { margin: 0 0 6px; font: 600 20px var(--head); color: var(--text); }
+  .pv p { margin: 0; color: var(--sec); font-size: 14px; } .pv p b { color: var(--text); }
+  .pv label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--sec); flex: 1; min-width: 140px; }
+  .pv input, .pv select { background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 0 12px; min-height: 44px; }
+  .pv input { font-weight: 600; font-size: 18px; }
+  .preset { border-radius: 999px; padding: 0 14px; min-height: 36px; font-size: 13px; font-weight: 500; background: var(--raised); border: 1px solid var(--line2); }
+  .preset[aria-pressed=true] { background: var(--text); color: #111216; border-color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  th { color: var(--dim); text-align: left; font-weight: 500; padding: 8px 8px 8px 0; }
+  td { border-top: 1px solid var(--line); padding: 10px 8px 10px 0; }
+  .r { text-align: right; }
+
+  /* ---- Mini bar ---- */
+  #mini { position: sticky; bottom: 0; margin-top: auto; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 32px; display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+  #mini .mtxt { flex: 1; min-width: 150px; }
+  #mini .t1 { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mini .t2 { color: var(--sec); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mini .circ { background: none; }
+  #mini .circ.solid { background: var(--text); }
+  #mini .mprog { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
+  #mini .ql { font-size: 12px; color: var(--sec); white-space: nowrap; }
+  #mini #mExpand { background: var(--sel); }
+  .prog { flex: 1; height: 4px; border-radius: 2px; background: var(--line2); cursor: pointer; position: relative; }
+  .prog::before { content: ""; position: absolute; inset: -10px 0; }
+  .prog .fill { width: 0; height: 100%; border-radius: 2px; background: var(--c, var(--accent)); }
+
+  /* ---- Player (full window; two states) ---- */
+  #player { position: fixed; inset: 0; z-index: 50; background: #000; color: var(--text); overflow: hidden; }
+  #player.off { visibility: hidden; pointer-events: none; } /* stays mounted so playback continues behind the mini bar */
+  #pVideo { position: absolute; left: 0; right: 0; top: 0; height: 100%; transition: height .25s ease; }
+  #pVideo { overflow: hidden; }
+  /* Taller than its box: YouTube's own title bar and "More videos" / logo strip (shown while paused) sit outside the view. */
+  #pVideo iframe, #ytHost { position: absolute; left: 0; top: -64px; width: 100%; height: calc(100% + 128px); border: 0; display: block; }
+  #pShield { position: absolute; inset: 0; }
+  #pTop { position: absolute; left: 0; right: 0; top: 0; padding: 18px 28px 56px; display: flex; align-items: flex-start; gap: 16px; background: linear-gradient(rgba(0,0,0,.75), rgba(0,0,0,0)); pointer-events: none; transition: opacity .3s; }
+  #pTop > * { pointer-events: auto; }
+  #pTitle { font: 600 26px var(--head); }
+  #pSub { color: #C9CCD3; font-size: 14px; margin-top: 2px; }
+  #pTop .ptxt { flex: 1; min-width: 0; }
+  #pBottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 80px 28px 20px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.88) 45%); pointer-events: none; transition: opacity .3s; }
+  #pBottom > * { pointer-events: auto; }
+  .pctl { display: flex; align-items: center; gap: 12px; }
+  .pctl .time { font-size: 13px; color: #C9CCD3; font-variant-numeric: tabular-nums; }
+  .pctl .prog { background: rgba(255,255,255,.25); }
+  .prow { display: flex; align-items: center; gap: 12px; }
+  .qlabel { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.12); border: 0; border-radius: 999px; padding: 0 16px; min-height: 40px; color: var(--text); }
+  .strip { display: flex; gap: 12px; align-items: flex-end; }
+  .sitem { flex: 1 1 0; min-width: 0; background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
+  .sitem img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 8px; background: var(--line2); }
+  .sitem span { display: block; font-size: 12px; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sitem.cur { flex-grow: 1.35; }
+  .sitem.cur img { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .sitem.past { opacity: .5; }
+  #player.idle #pTop, #player.idle #pBottom { opacity: 0; pointer-events: none; }
+  #player.idle #pTop > *, #player.idle #pBottom > * { pointer-events: none; }
+  #player.idle { cursor: none; }
+  #pList { position: absolute; left: 0; right: 0; bottom: 0; top: calc(44% - 18px); background: var(--bg); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; transform: translateY(105%); transition: transform .25s ease; }
+  #player.list #pList { transform: none; }
+  #player.list #pVideo { height: 44%; }
+  #player.list #pBottom { display: none; }
+  #player.list #pTop { padding: 16px 28px 40px; align-items: center; }
+  #player.list #pTitle { font-size: 20px; }
+  #player.list #pSub { font-size: 13px; }
+  #player.list.idle #pTop { opacity: 1; }
+  .lhead { display: flex; align-items: center; gap: 14px; padding: 14px 28px 10px; flex-wrap: wrap; }
+  .lhead .circ { background: #1F2229; }
+  .lhead .circ.solid { background: var(--text); width: 48px; height: 48px; }
+  .lhead h2 { margin: 0; font: 600 22px var(--head); }
+  .lrows { flex: 1; overflow-y: auto; padding: 0 28px 20px; }
+  #pMsg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,.82); font: 600 20px var(--head); }
+  #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; background: #2C2F38; color: var(--text); border-radius: 10px; padding: 10px 16px; font-size: 13px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+  #menu { position: fixed; z-index: 40; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: 0 10px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+  #menu button { background: none; border: 0; text-align: left; padding: 8px 12px; min-height: 40px; border-radius: 8px; color: var(--text); display: flex; flex-direction: column; }
+  #menu button:hover, #menu button:focus-visible { background: var(--sel); }
+  #menu small { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* ---- Narrow windows (~800 px): icon rail, fewer columns ---- */
+  @media (max-width: 1000px) {
+    #rail { width: 72px; padding: 22px 10px; align-items: stretch; }
+    .brand span, .places .lbl, .status { display: none; }
+    .brand { justify-content: center; padding: 0; }
+    .langs { grid-template-columns: 1fr; }
+    .places button { justify-content: center; padding: 11px 0; }
+    .wrap { padding: 16px 20px 32px; }
+    #mini, #banner { padding-left: 20px; padding-right: 20px; }
+    .g-listen { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 44px; gap: 10px; }
+    .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
+    .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
+    .g-artists { grid-template-columns: 36px minmax(0, 2fr) 120px 96px 0; gap: 10px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
+    .lrows { padding: 0 18px 16px; }
+    .strip { gap: 8px; }
+    #mini { gap: 8px 12px; }
+    .mrow { grid-template-columns: 76px 60px 64px repeat(4, minmax(72px, 1fr)); gap: 4px; }
+    .mcol { padding: 0 8px; font-size: 13px; white-space: nowrap; overflow: hidden; }
+    .mcol .sec, .mcol .grow { display: none; }
+    .mcell { padding: 0 8px; }
+    .ylabel { padding-left: 16px; }
+    .eralabel { font-size: 15px; padding-left: 8px; }
+    .tile { padding: 0 12px; gap: 8px; } .tile .tt { font-size: 15px; }
+    #mini .mprog { order: 10; flex-basis: 100%; }
+  }
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards { grid-template-columns: 1fr; }
+    .g-listen { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 44px; } .g-listen .cr { display: none; }
+    .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px; } .g-search .cr { display: none; }
+    .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px; } .g-years .cr { display: none; }
+    .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Music catalog</h1>
-  <div class="seg" id="langs"></div>
-  <div class="seg" id="views">
-    <button data-view="playlists" class="on">Playlists</button>
-    <button data-view="years">Years</button>
-    <button data-view="artists">Artists</button>
-  </div>
-  <label class="ctl">Songs per year
-    <select id="cutPreset">
-      <option value="config">config</option>
-      <option value="2015,100,50">100 from 2015 / 50 before</option>
-      <option value="2015,50,30">50 from 2015 / 30 before</option>
-      <option value="2015,50,50">50 every year</option>
-      <option value="2015,30,30">30 every year</option>
-      <option value="custom">custom…</option>
-    </select>
-  </label>
-  <span id="customCut" style="display:none" class="ctl">
-    from <input type="number" id="cSplit" value="2015" min="1950"> keep <input type="number" id="cRecent" value="100" min="1"> / before <input type="number" id="cOlder" value="50" min="1">
-  </span>
-  <input type="search" id="q" placeholder="Search song, film or artist">
-  <span class="grow"></span>
-  <span class="live" id="live"></span>
-</header>
-<div id="progress"></div>
-<div id="err"></div>
-<main>
-  <nav id="nav"></nav>
-  <section id="content"></section>
-</main>
-<div id="player">
-  <div id="yt"><div id="ytInner"></div></div>
-  <div class="note" id="pnote"></div>
-  <div class="bar">
-    <button id="prev" title="Previous">⏮</button>
-    <button id="next" title="Next">⏭</button>
-    <div class="now"><div class="t" id="nowT"></div><div class="s" id="nowS"></div></div>
-    <a id="openYt" target="_blank" rel="noopener"><button title="Open on YouTube">↗</button></a>
-    <button id="closeP" title="Close">✕</button>
-  </div>
+<div id="app">
+  <nav id="rail" aria-label="Main">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Music catalog</span>
+    </div>
+    <div class="langs" role="group" aria-label="Language" id="langs"></div>
+    <div class="places">
+      <button data-place="listen" aria-label="Listen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span class="lbl">Listen</span></button>
+      <button data-place="years" aria-label="Years"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
+      <button data-place="artists" aria-label="Artists"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
+      <button data-place="health" aria-label="Health"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Health</span></button>
+    </div>
+    <div class="grow"></div>
+    <div class="status" id="status"></div>
+  </nav>
+  <main id="main">
+    <div id="banner" hidden></div>
+    <div id="err" hidden></div>
+    <div class="wrap">
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A7B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <span class="sr">Search</span>
+        <input id="q" type="search" autocomplete="off" spellcheck="false">
+        <kbd id="qKey">/</kbd>
+        <button class="x" id="qClear" type="button" aria-label="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </label>
+      <div id="screen"></div>
+    </div>
+    <div id="mini" hidden>
+      <img class="th" id="mThumb" alt="">
+      <div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div>
+      <button class="circ" data-act="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="circ solid" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <button class="circ" data-act="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <div class="mprog"><span data-t="cur">0:00</span><div class="prog" data-prog><div class="fill"></div></div><span data-t="dur">0:00</span></div>
+      <span class="ql" data-qlabel></span>
+      <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </main>
 </div>
-<script src="https://www.youtube.com/iframe_api"></script>
+
+<div id="player" class="off" aria-hidden="true">
+  <div id="pVideo"><div id="ytHost"></div><div id="pShield"></div></div>
+  <div id="pTop" class="zone">
+    <button class="circ" id="pBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="ptxt"><div id="pTitle"></div><div id="pSub"></div></div>
+  </div>
+  <div id="pBottom" class="zone">
+    <div class="pctl">
+      <button class="circ" data-act="prev" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="circ solid big" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <button class="circ" data-act="next" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <span class="time" data-t="cur">0:00</span>
+      <div class="prog" data-prog><div class="fill"></div></div>
+      <span class="time" data-t="dur">0:00</span>
+    </div>
+    <div class="prow">
+      <span class="qlabel"><span class="dot" data-qdot></span><span data-qlabel></span></span>
+      <span class="grow"></span>
+      <button class="pill" id="pListBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>List</button>
+    </div>
+    <div class="strip" id="pStrip"></div>
+  </div>
+  <section id="pList" class="zone" aria-label="Playlist">
+    <div class="lhead">
+      <button class="circ" id="lClose" aria-label="Hide the list"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="dot" data-qdot style="width:10px;height:10px"></span>
+      <h2 id="lTitle"></h2>
+      <span class="sec" id="lMeta"></span>
+      <span class="grow"></span>
+      <button class="circ" data-act="prev" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="circ solid" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <button class="circ" data-act="next" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="lrows" id="lRows"></div>
+  </section>
+  <div id="pMsg" hidden></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<div id="menu" role="menu" hidden></div>
+
+<script src="https://www.youtube.com/iframe_api" async></script>
 <script>
-const MOOD_COLOR = { party: 'var(--party)', romantic: 'var(--romantic)', soulful: 'var(--soulful)', feel_good: 'var(--soulful)', this_year: 'var(--this_year)' };
-const state = { data: null, lang: null, view: 'playlists', playlist: null, year: null, q: '', cut: 'config', queue: [], qi: -1, updated: null, role: 'sung', artist: null, allSongs: false };
+'use strict';
+// =====================================================================================================================
+// State
+// =====================================================================================================================
+const MOODC = { this_year: '#A6D84A', party: '#F5A524', romantic: '#F0719B', soulful: '#5DB7F0' };
+const ACCENT = '#FF7A59';
+const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent' };
+const S = {
+  data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
+  listen: null, year: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
+  q: '', qBelow: false, preview: null, presetSize: null, customOpen: false,
+};
+if (!['listen', 'years', 'artists', 'health'].includes(S.place)) S.place = 'listen';
+/** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
+const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false };
+const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0 };
+let V = { list: [], play: [], label: '', color: ACCENT, grouped: false, recipe: null, onPlay: null }; // what the current Browse screen would play
+let vidIndex = new Map(); // videoId → song, every language (queue restore)
+
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-const KIND = { full_video: 'video', lyrical: 'lyric', audio: 'audio' };
+const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const moodColor = (m) => MOODC[m] ?? ACCENT;
+const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const thumbUrl = (v) => `https://i.ytimg.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`;
+const thumb = (v) => `<img class="th" loading="lazy" src="${thumbUrl(v)}" alt="">`;
+const lang = () => S.data?.languages.find((l) => l.language === S.lang);
+const shuffled = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+const yearSpan = (songs) => { if (!songs.length) return ''; const ys = songs.map((s) => s.year); const lo = Math.min(...ys), hi = Math.max(...ys); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
+const ICON_MORE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 
-function cutQuery() {
-  if (state.cut === 'config') return '';
-  const [split, recent, older] = state.cut === 'custom' ? [$('cSplit').value, $('cRecent').value, $('cOlder').value] : state.cut.split(',');
-  return `?split=${split}&recent=${recent}&older=${older}`;
+// =====================================================================================================================
+// Data: /api/data (read-only), polled every 60 s; derives songs with credits and catalog membership
+// =====================================================================================================================
+function previewQuery() {
+  const p = S.preview;
+  if (!p) return '';
+  const q = new URLSearchParams({ lang: p.lang, size: String(p.size) });
+  if (p.from) q.set('from', String(p.from));
+  if (p.until) q.set('until', String(p.until));
+  return `?${q}`;
 }
-
-async function load() {
+let loadSeq = 0;
+/** Requests take seconds and can overlap (poll, preview, reset): only the newest one may update the screens. */
+async function load(user = false) {
+  const seq = ++loadSeq;
+  if (user) document.querySelectorAll('[data-act=preview],[data-act=reset-preview]').forEach((b) => { b.disabled = true; });
   try {
-    const r = await fetch('/api/data' + cutQuery(), { cache: 'no-store' });
+    const r = await fetch('/api/data' + previewQuery(), { cache: 'no-store' });
     if (!r.ok) throw new Error(await r.text());
-    state.data = await r.json();
-    state.updated = new Date();
-    $('err').style.display = 'none';
-    if (!state.lang) state.lang = state.data.languages.find((l) => l.years.some((y) => y.status !== 'pending'))?.language ?? state.data.languages[0].language;
-    render();
+    const d = await r.json();
+    if (seq !== loadSeq) return;
+    derive(d);
+    S.data = d;
+    $('err').hidden = true;
+    if (!S.lang || !d.languages.some((l) => l.language === S.lang)) S.lang = d.languages[0]?.language;
+    renderBrowse(true);
+    if (!load.done) { load.done = true; restoreQueue(); }
   } catch (e) {
+    if (seq !== loadSeq) return;
+    document.querySelectorAll('[data-act=preview],[data-act=reset-preview]').forEach((b) => { b.disabled = false; });
     $('err').textContent = `Could not load the catalog: ${e.message}`;
-    $('err').style.display = 'block';
+    $('err').hidden = false;
+    clearTimeout(load.retry);
+    load.retry = setTimeout(() => load(), 5000); // a run writing the database can lock it for a moment
+  }
+}
+/** One song shape for every screen and the queue. Playlist songs carry no credits: joined from the year songs by video ID. */
+function norm(d, L, s, year) {
+  const names = (ids) => (ids ?? []).map((id) => L.artists[id]?.name).filter(Boolean);
+  const singers = names(s.singers), composers = names(s.composers), lyricists = names(s.lyricists);
+  return {
+    videoId: s.videoId, song: s.song, film: s.film, year, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
+    mood: s.playlist ?? d.moods[s.mood] ?? s.mood,
+    singers, composers, singerIds: s.singers ?? [], composerIds: s.composers ?? [],
+    hay: `${s.song} ${s.film} ${singers.join(' ')} ${composers.join(' ')} ${lyricists.join(' ')}`.toLowerCase(),
+  };
+}
+function derive(d) {
+  vidIndex = new Map();
+  for (const L of d.languages) {
+    L.all = []; L.byVid = new Map();
+    for (const y of L.years) for (const s of y.songs) {
+      const n = norm(d, L, s, y.year);
+      L.all.push(n);
+      if (!L.byVid.has(n.videoId)) L.byVid.set(n.videoId, n);
+    }
+    // "In the catalog" (spec §5): in at least one collection of the language returned by /api/data.
+    L.cat = new Set(L.collections.flatMap((c) => c.songs.map((s) => s.videoId)));
+    for (const n of L.all) n.inCat = L.cat.has(n.videoId);
+    L.lists = L.collections.map((c) => ({
+      id: c.id, kind: c.kind, key: c.kind === 'this_year' ? 'this_year' : c.mood, title: c.kind === 'this_year' ? 'This Year' : cap(c.mood),
+      songs: c.songs.map((s) => L.byVid.get(s.videoId) ?? Object.assign(norm(d, L, s, s.year), { inCat: true })),
+    }));
+    const order = ['this_year', 'party', 'romantic', 'soulful'];
+    L.lists.sort((a, b) => (order.indexOf(a.key) + 1 || 99) - (order.indexOf(b.key) + 1 || 99));
+    L.stats = {};
+    const seen = new Set();
+    for (const n of L.all) {
+      if (seen.has(n.videoId)) continue;
+      seen.add(n.videoId);
+      const bump = (ids, role) => { for (const id of ids) {
+        const a = (L.stats[id] ??= { id, name: L.artists[id]?.name ?? id, sung: 0, sungCat: 0, composed: 0, composedCat: 0, first: n.year, last: n.year });
+        a[role]++; if (n.inCat) a[role + 'Cat']++;
+        a.first = Math.min(a.first, n.year); a.last = Math.max(a.last, n.year);
+      } };
+      bump(n.singerIds, 'sung'); bump(n.composerIds, 'composed');
+    }
+    for (const n of L.all) if (!vidIndex.has(n.videoId)) vidIndex.set(n.videoId, n);
+    for (const l of L.lists) for (const s of l.songs) if (!vidIndex.has(s.videoId)) vidIndex.set(s.videoId, s);
   }
 }
 
-const lang = () => state.data.languages.find((l) => l.language === state.lang);
-const artistNames = (ids) => (ids ?? []).map((id) => lang().artists[id]?.name ?? '').join(' ');
-const match = (s) => !state.q || `${s.song} ${s.film} ${artistNames(s.singers)} ${artistNames(s.composers)}`.toLowerCase().includes(state.q);
-// Credits live on the per-year songs; playlist songs borrow them by video ID.
-function creditsByVideo(L) {
-  if (L._credits) return L._credits;
-  L._credits = new Map();
-  for (const y of L.years) for (const s of y.songs) L._credits.set(s.videoId, s);
-  return L._credits;
+// =====================================================================================================================
+// Screens: rail, Listen, Search, Years, Artists, Health
+// =====================================================================================================================
+function renderBrowse(refresh = false) {
+  if (!S.data) return;
+  localStorage.setItem(LS.lang, S.lang);
+  localStorage.setItem(LS.place, S.place);
+  renderRail();
+  renderBanner();
+  $('q').placeholder = `Search every ${cap(S.lang)} song, film or singer`;
+  $('qClear').hidden = !S.q;
+  $('qKey').hidden = !!S.q;
+  if (!refresh) lastMount = { key: '', count: 0 };
+  if (S.q) renderSearch();
+  else if (S.place === 'listen') renderListen();
+  else if (S.place === 'years') renderYears();
+  else if (S.place === 'artists') S.artist ? renderArtist() : renderArtists();
+  else renderHealth();
+  markPlaying();
 }
-const withCredits = (L, s) => { const c = creditsByVideo(L).get(s.videoId); return c ? { ...s, singers: c.singers, composers: c.composers, lyricists: c.lyricists } : s; };
+function renderRail() {
+  const d = S.data, L = lang();
+  $('langs').innerHTML = d.languages.map((l) =>
+    `<button data-lang="${esc(l.language)}" aria-pressed="${l.language === S.lang}" aria-label="${esc(cap(l.language))}">${esc(innerWidth <= 1000 ? cap(l.language).slice(0, 2) : cap(l.language))}</button>`).join('');
+  document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const done = L.years.filter((y) => y.status === 'complete').length, all = L.years.length;
+  const pct = d.quota.limit > 0 ? Math.min(100, (100 * d.quota.used) / d.quota.limit) : 100;
+  $('status').innerHTML = `<div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${done === all ? 'var(--ok)' : 'var(--warn)'}"></span><span>${done === all ? `All ${all} years curated` : `${done} of ${all} years curated`}</span></div>
+    <div>YouTube quota today</div><div class="bar"><div style="width:${pct}%"></div></div>
+    <div style="color:var(--text)">${compact(d.quota.used)} of ${compact(d.quota.limit)} units</div>`;
+}
+function previewText(p) {
+  return `${cap(p.lang)} ${p.size} a year${p.from ? ` from ${p.from}` : p.until ? ` before ${p.until + 1}` : ''}`;
+}
+function renderBanner() {
+  const p = S.data.preview && S.preview;
+  $('banner').hidden = !p;
+  if (p) $('banner').innerHTML = `<span>Preview · ${esc(previewText(p))}</span><button data-act="reset-preview">Reset</button>`;
+}
 
-function render() {
-  const d = state.data;
+// ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll ----
+let lastMount = { key: '', count: 0 };
+let mountObs = null;
+function mountRows(host, entries, key) {
+  if (mountObs) mountObs.disconnect();
+  const keep = key === lastMount.key ? lastMount.count : 0;
+  let shown = 0;
+  const sentinel = document.createElement('div');
+  sentinel.className = 'sentinel';
+  const more = (n) => {
+    const end = Math.min(entries.length, shown + n);
+    sentinel.remove();
+    host.insertAdjacentHTML('beforeend', entries.slice(shown, end).join(''));
+    shown = end;
+    lastMount = { key, count: shown };
+    if (shown < entries.length) host.appendChild(sentinel);
+    markPlaying();
+  };
+  more(Math.max(200, keep));
+  mountObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(200); }, { rootMargin: '1200px' });
+  mountObs.observe(sentinel);
+}
+const credit = (s) => {
+  const sung = s.singers.join(', '), music = s.composers.join(', ');
+  return sung && music ? `${sung} · ${music}` : sung || (music ? `Music: ${music}` : '—');
+};
+function hl(text) {
+  const t = esc(text);
+  if (!S.q) return t;
+  const q = esc(S.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return t.replace(new RegExp(q, 'gi'), (m) => `<mark>${m}</mark>`);
+}
+function listenRow(s, i, n) {
+  return `<div class="row g-listen" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="n num">${n}</span>${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub">${esc(s.film)} · ${s.year}</div></div>
+    <div class="cr">${esc(credit(s))}</div><span class="vw">${compact(s.views)}</span>
+    <button class="more" data-more="${i}" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button></div>`;
+}
+// ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
+const SC0 = { listen: { era: 'all' }, year: { mood: 'all' }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' } };
+S.sc = (() => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(LS.scope) || '{}') || {}; } catch { saved = {}; }
+  return Object.fromEntries(Object.entries(SC0).map(([k, v]) => [k, Object.fromEntries(Object.keys(v).map((f) => [f, saved[k]?.[f] ?? v[f]]))]));
+})();
+const saveScope = () => { try { localStorage.setItem(LS.scope, JSON.stringify(S.sc)); } catch { /* best-effort */ } };
+const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'years' ? 'year' : 'artist');
+const byViews = (a, b) => b.views - a.views;
+const byNewest = (a, b) => b.year - a.year || b.views - a.views;
+const title = (...parts) => parts.filter(Boolean).join(' · ');
+const moodKeys = (L) => L.lists.filter((l) => l.kind === 'mood').map((l) => l.key);
+/** Eras: the newest from 2020 to now ("2020s"), then five-year spans back to the first year ("2015–19"). Keys are "from-to". */
+function eraBuckets(L) {
+  const ys = L.years.map((y) => y.year), max = Math.max(...ys), min = Math.min(...ys);
+  const out = [];
+  let hi = max, lo = Math.max(min, Math.min(2020, max));
+  out.push({ key: `${lo}-${hi}`, label: lo % 10 === 0 && hi - lo < 10 ? `${lo}s` : `${lo}–${String(hi).slice(2)}` });
+  for (hi = lo - 1; hi >= min; hi = lo - 1) {
+    lo = Math.max(min, hi - 4);
+    out.push({ key: `${lo}-${hi}`, label: lo === hi ? `${lo}` : `${lo}–${String(hi).slice(2)}` });
+  }
+  return out;
+}
+const eraRange = (era) => (era && era !== 'all' ? era.split('-').map(Number) : null);
+const inEra = (era) => { const r = eraRange(era); return r ? (s) => s.year >= r[0] && s.year <= r[1] : () => true; };
+function eraLabel(L, era) {
+  const r = eraRange(era);
+  if (!r) return '';
+  return eraBuckets(L).find((b) => b.key === era)?.label ?? (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
+}
+const moodName = (m) => (m === 'this_year' ? 'This Year' : cap(m));
+
+// ---- The lists every screen and "Recent" play: one builder per way in ----
+/** A playlist in its YouTube order: newest film year first, most viewed first within a year. */
+function listenData(L, key, era) {
+  const l = L.lists.find((x) => x.key === key);
+  if (!l) return null;
+  let songs = l.songs.filter(inEra(era));
+  return { l, songs, title: title(l.title, eraLabel(L, era)), color: moodColor(l.key), grouped: l.kind === 'mood' };
+}
+function yearData(L, year, mood) {
+  const y = L.years.find((x) => x.year === year);
+  const all = y ? y.songs.map((s) => L.byVid.get(s.videoId)).filter(Boolean) : [];
+  const songs = mood === 'all' ? all : all.filter((s) => s.mood === mood);
+  return { y, all, songs, catalog: songs.filter((s) => s.inCat), title: title(String(year), mood === 'all' ? '' : moodName(mood)) };
+}
+/** An artist's catalog songs, most viewed first. */
+function artistData(L, id, role, mood, era) {
+  const key = role === 'sung' ? 'singerIds' : 'composerIds';
+  const seen = new Set();
+  const all = L.all.filter((s) => s.inCat && s[key].includes(id) && !seen.has(s.videoId) && seen.add(s.videoId));
+  const songs = all.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).sort(byViews);
+  const a = L.stats[id];
+  return { a, all, songs, title: title(a?.name, mood === 'all' ? '' : moodName(mood), eraLabel(L, era)), grouped: false };
+}
+function searchIn(L, q, below) {
+  q = q.toLowerCase();
+  const seen = new Set();
+  return L.all.filter((s) => (below || s.inCat) && s.hay.includes(q) && !seen.has(s.videoId) && seen.add(s.videoId)).sort(byNewest);
+}
+function searchData(L, q, mood, era, below) {
+  const found = searchIn(L, q, below);
+  const songs = found.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s));
+  return { found, songs, title: title(`Search “${q}”`, mood === 'all' ? '' : moodName(mood), eraLabel(L, era)) };
+}
+
+// ---- Recent: the last queues you started (your own history, not suggestions); one tap restarts ----
+const RECENT_MAX = 4; // per language: one row, never a history page
+const loadRecent = () => { try { return JSON.parse(localStorage.getItem(LS.recent) || '[]') || []; } catch { return []; } };
+function remember(recipe, label, color, shuffle) {
+  const r = { ...recipe, label, color, shuffle: !!shuffle };
+  const rest = loadRecent().filter((x) => !(x.label === label && x.lang === recipe.lang));
+  const list = [r, ...rest.filter((x) => x.lang === recipe.lang).slice(0, RECENT_MAX - 1), ...rest.filter((x) => x.lang !== recipe.lang)];
+  try { localStorage.setItem(LS.recent, JSON.stringify(list)); } catch { /* best-effort */ }
+}
+function fromRecipe(r) {
+  const L = S.data.languages.find((l) => l.language === r.lang);
+  if (!L) return null;
+  if (r.kind === 'listen') { const d = listenData(L, r.mood, r.era); return d && { songs: d.songs, label: d.title, color: d.color, grouped: d.grouped }; }
+  if (r.kind === 'year') { const d = yearData(L, r.year, r.mood); return { songs: d.catalog, label: d.title, color: moodColor(r.mood) }; }
+  if (r.kind === 'artist') { const d = artistData(L, r.id, r.role, r.mood, r.era); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
+  if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era, r.below); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
+  return null;
+}
+function playRecipe(r, shuffle) {
+  const d = fromRecipe(r);
+  if (!d?.songs.length) return;
+  startQueue(shuffle ? shuffled(d.songs) : d.songs, 0, { label: d.label, color: d.color, grouped: d.grouped, shuffle, recipe: r });
+}
+
+/** What the current Browse screen plays: `list` is what rows index into, `play` what Play and Shuffle start. */
+function setView(o) {
+  V = { list: o.list ?? [], play: o.play ?? o.list ?? [], label: o.label ?? '', color: o.color ?? ACCENT, grouped: !!o.grouped, recipe: o.recipe ?? null, onPlay: null };
+  V.onPlay = o.onPlay ?? ((i) => startQueue(V.list, i, { label: V.label, color: V.color, grouped: V.grouped, recipe: V.recipe }));
+}
+
+// ---- The narrowing bar: mood and years chips with counts, the same on every song list ----
+function chip(attr, val, on, label, n, dot) {
+  return `<button class="chip" ${attr}="${esc(val)}" aria-pressed="${on}"${n === 0 && !on ? ' disabled' : ''}>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${esc(label)}${n !== undefined ? `<span class="cn">${n}</span>` : ''}</button>`;
+}
+function narrowBar(L, o) {
+  const rows = [];
+  let tail = o.extra ?? '';
+  if (o.moods) {
+    const { sel, count } = o.moods;
+    rows.push(`<div class="nrow"><span class="nlab">Mood</span>${chip('data-nmood', 'all', sel === 'all', 'Any mood', count('all'))}${moodKeys(L).map((m) => chip('data-nmood', m, sel === m, moodName(m), count(m), moodColor(m))).join('')}<span class="grow"></span>${tail}</div>`);
+    tail = '';
+  }
+  if (o.eras) {
+    const { sel, count } = o.eras;
+    const buckets = eraBuckets(L);
+    const custom = sel !== 'all' && !buckets.some((b) => b.key === sel);
+    const years = L.years.map((y) => y.year);
+    const [f, t] = eraRange(sel) ?? [Math.min(...years), Math.max(...years)];
+    const opts = (v) => years.slice().reverse().map((y) => `<option value="${y}"${y === v ? ' selected' : ''}>${y}</option>`).join('');
+    rows.push(`<div class="nrow"><span class="nlab">Years</span>${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map((b) => chip('data-nera', b.key, sel === b.key, b.label, count(b.key))).join('')}
+      <button class="chip dashed" data-ecustom aria-pressed="${custom}" aria-expanded="${!!S.customOpen}">${custom ? esc(eraLabel(L, sel)) : 'From – to'}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${S.customOpen ? `<label class="sr" for="eraFrom">From</label><select id="eraFrom" class="esel">${opts(f)}</select><span class="sec">–</span><label class="sr" for="eraTo">To</label><select id="eraTo" class="esel">${opts(t)}</select>` : ''}
+      <span class="grow"></span>${tail}</div>`);
+  }
+  return `<div class="narrow" role="group" aria-label="Narrow">${rows.join('')}</div>`;
+}
+const playButtons = (n, playLabel = 'Play') => (n ? `<button class="btn" data-act="play-all">${ICON_PLAY}${playLabel} ${n}</button><button class="btn ghost" data-act="shuffle">Shuffle</button>` : '');
+const songsHead = (cr = 'Singers · Music') => `<div class="rhead g-listen"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span><span style="text-align:right">Views</span><span></span></div>`;
+/** Rows with a year heading wherever the year changes (playlist order), or plain (most viewed). */
+function groupedRows(songs, grouped, row) {
+  const out = [];
+  let year = null;
+  songs.forEach((s, i) => {
+    if (grouped && s.year !== year) { out.push(`<div class="ghead">${s.year}</div>`); year = s.year; }
+    out.push(row(s, i));
+  });
+  return out;
+}
+
+function renderListen() {
+  const L = lang(), sc = S.sc.listen;
+  if (!S.listen || !L.lists.some((l) => l.key === S.listen)) S.listen = (L.lists.find((l) => l.key === 'romantic') ?? L.lists[0])?.key;
+  const recent = loadRecent().filter((r) => r.lang === S.lang).slice(0, RECENT_MAX);
+  const recentHtml = recent.length ? `<div class="recent"><span class="nlab">Recent</span>${recent.map((r, i) =>
+    `<button class="rchip" data-recent="${i}"><span class="rdot" style="background:${esc(r.color)}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#111216" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg></span><span class="rl">${esc(r.label)}${r.shuffle ? ' · Shuffle' : ''}</span></button>`).join('')}</div>` : '';
+  const tiles = L.lists.map((l) => {
+    const n = l.songs.filter(inEra(sc.era)).length;
+    return `<button class="tile${n ? '' : ' dim'}" data-listen="${esc(l.key)}" aria-pressed="${l.key === S.listen}" style="--c:${moodColor(l.key)}">
+      <span class="dot"></span><span class="tt">${esc(l.title)}</span><span class="n">${n || '—'}</span></button>`;
+  }).join('');
+  const d = listenData(L, S.listen, sc.era);
+  if (!d) { $('screen').innerHTML = `${recentHtml}<section class="tiles">${tiles}</section><div class="empty">No playlists</div>`; return; }
+  const songs = d.songs;
+  setView({ list: songs, label: d.title, color: d.color, grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood: S.listen, era: sc.era } });
+  const meta = d.l.kind === 'this_year' && sc.era === 'all' ? `${songs.length} songs · last 12 months` : `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`;
+  $('screen').innerHTML = `${recentHtml}<section class="tiles" aria-label="Playlists">${tiles}</section>
+    <div class="phead"><div class="t"><h1>${esc(d.title)}</h1><div class="meta">${meta}</div></div>${playButtons(songs.length)}</div>
+    ${narrowBar(L, { eras: { sel: sc.era, count: (e) => d.l.songs.filter(inEra(e)).length } })}
+    <div class="rows">${songsHead()}<div id="rows"></div></div>`;
+  if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
+  mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `listen|${S.lang}|${S.listen}|${sc.era}`);
+}
+
+function renderSearch() {
+  const L = lang(), sc = S.sc.search;
+  if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
+  const d = searchData(L, S.q, sc.mood, sc.era, S.qBelow);
+  const songs = d.songs, q = S.q.toLowerCase();
+  setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: true, recipe: { kind: 'search', lang: S.lang, q: S.q, mood: sc.mood, era: sc.era, below: S.qBelow } });
+  const others = S.data.languages.filter((o) => o.language !== L.language).map((o) => ({ o, n: searchIn(o, S.q, S.qBelow).length })).filter((x) => x.n);
+  // Matching artists: the best (most catalog songs) gets a card; others are links.
+  const artists = Object.values(L.stats).filter((a) => a.name.toLowerCase().includes(q))
+    .sort((a, b) => (b.sungCat + b.composedCat) - (a.sungCat + a.composedCat) || (b.sung + b.composed) - (a.sung + a.composed));
+  const top = artists[0];
+  const roleOf = (a) => (a.sung >= a.composed ? 'sung' : 'composed');
+  let card = '';
+  if (top) {
+    const r = roleOf(top), inCat = r === 'sung' ? top.sungCat : top.composedCat, ranked = r === 'sung' ? top.sung : top.composed;
+    card = `<section class="artistcard" aria-label="Matching artist"><div class="avatar">${esc(initials(top.name))}</div>
+      <div style="flex:1;min-width:200px"><div class="role">${r === 'sung' ? 'Singer' : 'Music director'}</div><div class="aname">${esc(top.name)}</div>
+      <div class="sec" style="font-size:13px">${inCat} songs in the catalog · ${ranked} ranked</div></div>
+      ${inCat ? `<button class="btn" data-artist-play="${esc(top.id)}" data-role="${r}">${ICON_PLAY}Play songs</button>` : ''}
+      <button class="btn ghost" data-artist="${esc(top.id)}" data-role="${r}">Open artist</button>
+      ${artists.length > 1 ? `<div class="also">Also matching: ${artists.slice(1, 6).map((a) => `<button class="linkbtn" data-artist="${esc(a.id)}" data-role="${roleOf(a)}">${esc(a.name)}</button>`).join(' · ')}</div>` : ''}</section>`;
+  }
+  const inScope = (mood, era) => d.found.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
+  $('screen').innerHTML = `<div class="phead"><div class="t" style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <h1 style="font-size:28px">${songs.length} song${songs.length === 1 ? '' : 's'} for “${esc(S.q)}”</h1><span class="sec">All ${esc(cap(L.language))} years</span>
+      ${others.map(({ o, n }) => `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>Also ${n} in ${esc(cap(o.language))} →</button>`).join(' ')}</div>
+      ${playButtons(songs.length)}</div>
+    ${narrowBar(L, {
+      moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
+      eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
+      extra: `<label class="check"><input type="checkbox" id="qBelow" ${S.qBelow ? 'checked' : ''}>Include songs below the cut</label>`,
+    })}
+    ${card}
+    <div class="rows" id="rows"></div>`;
+  if (!songs.length) { $('rows').innerHTML = '<div class="empty">No matches</div>'; return; }
+  const entries = [];
+  let year = null;
+  songs.forEach((s, i) => {
+    if (s.year !== year) { entries.push(`<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>`); year = s.year; }
+    entries.push(`<div class="row g-search${s.inCat ? '' : ' out'}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
+      <div class="tt"><button class="play" data-i="${i}">${hl(s.song)}</button><div class="sub">${hl(s.film)}</div></div>
+      <div class="cr">${hl(credit(s))}</div>
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span></div>`);
+  });
+  mountRows($('rows'), entries, `search|${S.lang}|${S.q}|${sc.mood}|${sc.era}|${S.qBelow}`);
+}
+
+function renderYears() { if (S.year && lang().years.some((y) => y.year === S.year)) renderYear(); else { S.year = null; renderYearsMap(); } }
+/** Years landing: film years grouped by era × playlists, catalog counts with a bar; every cell opens that slice. */
+function renderYearsMap() {
   const L = lang();
-  $('langs').innerHTML = d.languages.map((l) => `<button data-lang="${l.language}" class="${l.language === state.lang ? 'on' : ''}">${esc(l.language[0].toUpperCase() + l.language.slice(1))}</button>`).join('');
-  document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
-  const done = L.years.filter((y) => y.status === 'complete').length;
-  const run = d.runs[0];
-  $('live').innerHTML = `<b>●</b> live · updated ${state.updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${done}/${L.years.length} years curated` +
-    (run ? ` · last run: ${esc(run.step)} ${esc(run.status ?? 'RUNNING')}` : '') + ` · quota ${compact(d.quota.used)}/${compact(d.quota.limit)}`;
-  $('progress').innerHTML = L.years.slice().reverse().map((y) =>
-    `<div class="cell ${y.status}" data-year="${y.year}" title="${y.year}: ${y.status}${y.version ? ` (v${y.version}, ${y.songs.length} ranked)` : ''}">${String(y.year).slice(2)}</div>`).join('') +
-    `<span class="legend">■ curated · <span style="color:var(--warn)">■</span> incomplete · <span style="color:var(--dim)">■</span> not yet</span>`;
-  renderNav(L);
-  if (state.view === 'playlists') renderPlaylist(L); else if (state.view === 'artists') renderArtist(L); else renderYear(L);
-}
-
-function renderNav(L) {
-  if (state.view === 'playlists') {
-    if (!state.playlist || !L.collections.some((c) => c.id === state.playlist)) state.playlist = L.collections[0]?.id;
-    $('nav').innerHTML = `<div class="sub">Playlists</div>` + L.collections.map((c) => {
-      const color = c.kind === 'this_year' ? MOOD_COLOR.this_year : MOOD_COLOR[c.mood] ?? 'var(--muted)';
-      return `<div class="item ${c.id === state.playlist ? 'on' : ''}" data-pl="${c.id}"><span class="dot" style="background:${color}"></span><span class="name">${esc(c.title)}</span><span class="count">${c.songs.length}</span></div>`;
-    }).join('');
-  } else if (state.view === 'artists') {
-    const key = state.role;
-    const keptKey = key === 'sung' ? 'sungKept' : 'composedKept';
-    const all = Object.values(L.artists).filter((a) => a[key] > 0 && (!state.q || a.name.toLowerCase().includes(state.q)));
-    all.sort((a, b) => b[keptKey] - a[keptKey] || b[key] - a[key] || a.name.localeCompare(b.name));
-    if (!state.artist || !L.artists[state.artist] || L.artists[state.artist][key] === 0) state.artist = all[0]?.id ?? null;
-    const c = L.coverage;
-    const pct = (n, d) => (d ? Math.round((100 * n) / d) : 0);
-    $('nav').innerHTML = `<div class="roles"><button class="btn ${key === 'sung' ? '' : 'ghost'}" data-role="sung">Singers</button><button class="btn ${key === 'composed' ? '' : 'ghost'}" data-role="composed">Music directors</button></div>
-      <div class="sub" title="Share of songs kept in the catalog that carry this credit">${key === 'sung' ? `${pct(c.keptWithSingers, c.kept)}% of kept songs credit singers` : `${pct(c.keptWithComposers, c.kept)}% of kept songs credit a music director`}</div>` +
-      all.slice(0, 300).map((a) => `<div class="item ${a.id === state.artist ? 'on' : ''}" data-artist="${esc(a.id)}"><span class="name">${esc(a.name)}</span><span class="count" title="kept / ranked">${a[keptKey]}<span style="color:var(--dim)">/${a[key]}</span></span></div>`).join('') +
-      (all.length > 300 ? `<div class="sub">${all.length - 300} more — search to find them</div>` : '');
-  } else {
-    const years = L.years;
-    if (!state.year || !years.some((y) => y.year === state.year)) state.year = (years.find((y) => y.status !== 'pending') ?? years[0]).year;
-    $('nav').innerHTML = `<div class="sub">Film release years</div>` + years.map((y) =>
-      `<div class="item ${y.year === state.year ? 'on' : ''}" data-year="${y.year}"><span class="dot" style="background:${y.status === 'complete' ? 'var(--ok)' : y.status === 'incomplete' ? 'var(--warn)' : 'var(--pending)'}"></span><span class="name">${y.year}</span><span class="count">${y.status === 'pending' ? '—' : `${Math.min(y.topN, y.songs.filter((s) => s.kept || s.inWindow).length)}/${y.songs.length}`}</span></div>`).join('');
+  setView({});
+  const cols = [...L.lists.filter((l) => l.kind === 'mood'), ...L.lists.filter((l) => l.kind === 'this_year')];
+  const counts = cols.map((c) => { const m = new Map(); for (const s of c.songs) m.set(s.year, (m.get(s.year) ?? 0) + 1); return m; });
+  const catOf = (y) => new Set(y.songs.filter((s) => L.cat.has(s.videoId)).map((s) => s.videoId)).size;
+  const yearRows = L.years.map((y) => ({ y, ranked: y.status === 'pending' ? null : y.songs.length, cat: catOf(y), cells: counts.map((m) => m.get(y.year) ?? 0) }));
+  const maxY = Math.max(1, ...yearRows.flatMap((r) => r.cells.slice(0, -1))), maxT = Math.max(1, ...yearRows.map((r) => r.cells[r.cells.length - 1]));
+  const buckets = eraBuckets(L);
+  const eraRows = buckets.map((b) => {
+    const [lo, hi] = eraRange(b.key), rs = yearRows.filter((r) => r.y.year >= lo && r.y.year <= hi);
+    const sum = (f) => rs.reduce((a, r) => a + (f(r) ?? 0), 0);
+    return { b, rs, ranked: sum((r) => r.ranked), cat: sum((r) => r.cat), cells: cols.map((_, i) => sum((r) => r.cells[i])) };
+  });
+  const maxE = Math.max(1, ...eraRows.flatMap((r) => r.cells));
+  const cell = (c, n, max, attr, label, era) => `<button class="mcell${era ? ' era' : ''}" data-cell="${attr}" aria-label="${esc(`${label}: ${n}`)}"${n ? '' : ' disabled'}>
+      <span class="num">${n || '—'}</span><span class="mbar"><span style="width:${Math.round((100 * n) / max)}%;background:${moodColor(c.key)}"></span></span></button>`;
+  const totalRanked = yearRows.reduce((a, r) => a + (r.ranked ?? 0), 0);
+  let html = `<div class="phead"><div class="t"><h1>Years</h1><div class="meta">${yearSpan(L.years.map((y) => ({ year: y.year })))} · ${totalRanked.toLocaleString('en')} ranked · ${L.cat.size.toLocaleString('en')} in the catalog</div></div></div>
+    <div class="mapbox"><div class="map" role="table" aria-label="Catalog songs by film year and playlist">
+      <div class="mrow mhead" role="row"><span role="columnheader" class="ml">Year</span><span role="columnheader" class="mn">Ranked</span><span role="columnheader" class="mn">Catalog</span>
+        ${cols.map((c) => `<button role="columnheader" class="mcol" data-col="${esc(c.key)}"><span class="dot" style="background:${moodColor(c.key)}"></span>${esc(c.title)}<span class="grow"></span><span class="sec">${c.songs.length}</span></button>`).join('')}</div>`;
+  for (const e of eraRows) {
+    html += `<div class="mrow eraRow" role="row"><span role="rowheader" class="ml eralabel">${esc(e.b.label)}</span><span class="mn sec">${e.ranked.toLocaleString('en')}</span><span class="mn">${e.cat.toLocaleString('en')}</span>
+      ${cols.map((c, i) => cell(c, e.cells[i], maxE, `${c.key}|era|${e.b.key}`, `${c.title} ${e.b.label}`, true)).join('')}</div>`;
+    for (const r of e.rs) {
+      html += `<div class="mrow" role="row"><button role="rowheader" class="ml ylabel" data-yopen="${r.y.year}">${r.y.year}</button><span class="mn sec">${r.ranked ?? '—'}</span><span class="mn">${r.ranked === null ? '—' : r.cat}</span>
+        ${cols.map((c, i) => cell(c, r.cells[i], c.kind === 'this_year' ? maxT : maxY, `${c.key}|year|${r.y.year}`, `${c.title} ${r.y.year}`, false)).join('')}</div>`;
+    }
   }
+  $('screen').innerHTML = html + '</div></div>';
+}
+function renderYear() {
+  const L = lang(), sc = S.sc.year;
+  if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
+  const d = yearData(L, S.year, sc.mood), y = d.y;
+  const years = L.years.map((x) => x.year), newer = years.includes(S.year + 1) ? S.year + 1 : null, older = years.includes(S.year - 1) ? S.year - 1 : null;
+  const color = moodColor(sc.mood);
+  const recipe = { kind: 'year', lang: S.lang, year: S.year, mood: sc.mood };
+  setView({
+    list: d.songs, play: d.catalog, label: d.title, color, recipe,
+    onPlay: (i) => {
+      const s = d.songs[i];
+      if (s.inCat) startQueue(d.catalog, d.catalog.indexOf(s), { label: d.title, color, recipe });
+      else startQueue(d.songs, i, { label: `${d.title} · ranked`, color });
+    },
+  });
+  const snap = y.status === 'incomplete' ? `<div class="meta" style="color:var(--warn)">v${y.catalogVersion ?? '—'} · latest v${y.version} incomplete</div>` : '';
+  $('screen').innerHTML = `<div class="ynav"><button class="linkbtn plain" data-yback><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Years</button><span class="grow"></span>
+      ${newer ? `<button class="ystep" data-yopen="${newer}" data-keepmood><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>${newer}</button>` : ''}
+      ${older ? `<button class="ystep" data-yopen="${older}" data-keepmood>${older}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}</div>
+    <div class="phead"><div class="t"><h1 class="year">${esc(d.title)}</h1><div class="meta">${y.status === 'pending' ? 'Not curated' : `${d.songs.length} ranked · ${d.catalog.length} in the catalog`}</div>${snap}</div>${playButtons(d.catalog.length)}</div>
+    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => (m === 'all' ? d.all.length : d.all.filter((s) => s.mood === m).length) } })}
+    <div class="rows"><div class="rhead g-years"><span>Rank</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span></div><div id="rows"></div></div>`;
+  if (!d.songs.length) { $('rows').innerHTML = `<div class="empty">${y.status === 'pending' ? 'Not curated' : 'No songs'}</div>`; return; }
+  const entries = [];
+  d.songs.forEach((s, i) => {
+    if (i > 0 && s.rank > y.topN && d.songs[i - 1].rank <= y.topN) entries.push(`<div class="cut">Top ${y.topN}</div>`);
+    entries.push(`<div class="row g-years${s.inCat ? '' : ' out'}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+      <span class="rk">${s.rank}</span>${thumb(s.videoId)}
+      <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div></div>
+      <div class="cr">${esc(s.singers.join(', ') || '—')}</div>
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span></div>`);
+  });
+  mountRows($('rows'), entries, `year|${S.lang}|${S.year}|${sc.mood}`);
 }
 
-function card(s, i, o = {}) {
-  const color = MOOD_COLOR[s.playlist] ?? MOOD_COLOR[s.mood] ?? 'var(--muted)';
-  return `<div class="card ${o.out ? 'out' : ''} ${state.queue[state.qi]?.videoId === s.videoId ? 'playing' : ''}" data-i="${i}" data-v="${esc(s.videoId)}">
-    <img class="thumb" loading="lazy" src="https://i.ytimg.com/vi/${esc(s.videoId)}/mqdefault.jpg" alt="">
-    ${o.rank ? `<span class="rank">#${s.rank}</span>` : ''}
-    <div class="body"><div class="title" title="${esc(s.song)}">${esc(s.song)}</div>
-    <div class="sub" title="${esc(s.film)}">${esc(s.film)} · ${s.releaseDate.slice(0, 4)}</div>
-    ${creditLine(s)}
-    <div class="tags"><span class="tag mood" style="background:${color}">${esc(s.playlist ?? s.mood)}</span><span class="tag">${compact(s.views)} views</span>${s.viewsPerDay ? `<span class="tag">${compact(s.viewsPerDay)}/day</span>` : ''}${s.kind ? `<span class="tag">${KIND[s.kind] ?? s.kind}</span>` : ''}${o.window ? '<span class="tag" style="color:var(--this_year)">last 12 months</span>' : ''}</div></div></div>`;
+function renderArtists() {
+  const L = lang(), role = S.role, cat = role === 'sung' ? 'sungCat' : 'composedCat';
+  const all = Object.values(L.stats).filter((a) => a[role] > 0).sort((a, b) => b[cat] - a[cat] || b[role] - a[role] || a.name.localeCompare(b.name));
+  setView({});
+  $('screen').innerHTML = `<div class="phead"><div class="t"><h1>Artists</h1><div class="meta">${all.length} ${role === 'sung' ? 'singers' : 'music directors'}</div></div>
+      <div class="seg" role="group" aria-label="Role"><button data-arole="sung" aria-pressed="${role === 'sung'}">Singers</button><button data-arole="composed" aria-pressed="${role === 'composed'}">Music directors</button></div></div>
+    <div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>In the catalog</span><span>Ranked</span><span>Years</span></div><div id="rows"></div></div>`;
+  if (!all.length) { $('rows').innerHTML = '<div class="empty">No credits</div>'; return; }
+  mountRows($('rows'), all.map((a) => `<div class="row g-artists" data-artist="${esc(a.id)}" data-role="${role}">
+    <span class="avatar sm">${esc(initials(a.name))}</span><div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${role}">${esc(a.name)}</button></div>
+    <span class="num">${a[cat]}</span><span class="num sec">${a[role]}</span><span class="sec">${a.first === a.last ? a.first : `${a.first}–${a.last}`}</span></div>`), `artists|${S.lang}|${role}`);
+}
+function renderArtist() {
+  const L = lang(), { id, role } = S.artist, sc = S.sc.artist;
+  if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
+  const d = artistData(L, id, role, sc.mood, sc.era), a = d.a;
+  if (!a) { S.artist = null; renderArtists(); return; }
+  const songs = d.songs;
+  setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: d.grouped, recipe: { kind: 'artist', lang: S.lang, id, role, mood: sc.mood, era: sc.era } });
+  const inScope = (mood, era) => d.all.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Artists</button></div>
+    <div class="phead"><div class="avatar">${esc(initials(a.name))}</div><div class="t"><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(d.title)}</h1>
+      <div class="meta">${sc.mood === 'all' && sc.era === 'all' ? '' : `${songs.length} songs · `}${d.all.length} in the catalog · ${a[role]} ranked</div></div>${playButtons(songs.length)}</div>
+    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) }, eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
+    <div class="rows">${songsHead(role === 'sung' ? 'Singers · Music' : 'Singers · Music')}<div id="rows"></div></div>`;
+  if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
+  mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}`);
 }
 
-function creditLine(s) {
-  const A = lang().artists;
-  const links = (ids, role) => (ids ?? []).map((id) => A[id] ? `<a data-artist="${esc(id)}" data-arole="${role}">${esc(A[id].name)}</a>` : '').filter(Boolean).join(', ');
-  const sung = links(s.singers, 'sung'), comp = links(s.composers, 'composed');
-  if (!sung && !comp) return '';
-  const title = [s.singers?.length ? `Singers: ${artistNames(s.singers)}` : '', s.composers?.length ? `Music: ${artistNames(s.composers)}` : '', s.lyricists?.length ? `Lyrics: ${artistNames(s.lyricists)}` : ''].filter(Boolean).join('\n');
-  return `<div class="credits" title="${esc(title)}">${sung ? `🎤 ${sung}` : ''}${sung && comp ? ' <span class="k">·</span> ' : ''}${comp ? `🎼 ${comp}` : ''}</div>`;
+const sizeText = (list) => list.length === 1 ? `${list[0].songs}` : list.map((x, i) => `${x.songs}${i ? ` from ${x.from}` : ''}`).join(' / ');
+function renderHealth() {
+  const d = S.data, L = lang();
+  setView({});
+  const curated = d.languages.map((l) => {
+    const done = l.years.filter((y) => y.status === 'complete').length;
+    return `<div><div class="big">${done}/${l.years.length}</div><div class="sec" style="font-size:13px">${esc(cap(l.language))}</div>
+      <div class="cells" style="margin-top:8px">${l.years.slice().reverse().map((y) => `<div class="${y.status}" title="${y.year}"></div>`).join('')}</div></div>`;
+  }).join('');
+  const q = d.quota, qpct = q.limit > 0 ? Math.min(100, (100 * q.used) / q.limit) : 100;
+  const until = q.reserveUntil ? ` until ${new Date(q.reserveUntil).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : '';
+  const cov = (l, key) => {
+    const songs = [...new Map(l.all.filter((s) => s.inCat).map((s) => [s.videoId, s])).values()];
+    return songs.length ? Math.round((100 * songs.filter((s) => s[key].length).length) / songs.length) : 0;
+  };
+  const covRow = (label, pct, text) => `<div class="covrow"><span>${esc(label)}</span><span>${text ?? `${pct}%`}</span></div><div class="bar"><div style="width:${pct}%"></div></div>`;
+  const md = d.languages.map((l) => cov(l, 'composerIds'));
+  const mdLo = Math.min(...md), mdHi = Math.max(...md);
+  const cfgSize = L.songsPerYear.length === 1 ? L.songsPerYear[0].songs : L.songsPerYear[L.songsPerYear.length - 1].songs;
+  const size = S.presetSize ?? (S.preview?.lang === S.lang ? S.preview.size : cfgSize);
+  const range = S.preview?.lang === S.lang ? (S.preview.from ? 'from' : S.preview.until ? 'before' : 'all') : 'all';
+  const fmtStart = (iso) => new Date(iso).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  const result = (st) => st === null ? '<span style="color:var(--soulful)">Running</span>' : /^(ok|done|success|complete)/i.test(st) ? '<span style="color:var(--ok)">OK</span>' : `<span style="color:var(--warn)">${esc(cap(st))}</span>`;
+  $('screen').innerHTML = `<h1>Health</h1>
+    <div class="cards">
+      <section class="card"><h2>Years curated</h2><div style="display:grid;grid-template-columns:repeat(${d.languages.length},minmax(0,1fr));gap:20px">${curated}</div></section>
+      <section class="card"><h2>YouTube quota today</h2><div class="big">${q.used.toLocaleString('en')} <small>of ${q.limit.toLocaleString('en')} units</small></div>
+        <div class="bar" style="height:10px;border-radius:5px"><div style="width:${qpct}%"></div></div>
+        <div class="sec" style="font-size:12px">Sports reserve ${q.reserve.toLocaleString('en')}${until}</div></section>
+      <section class="card cov"><h2>Artist credits</h2><div>
+        ${d.languages.map((l) => covRow(`${cap(l.language)} singers`, cov(l, 'singerIds'))).join('')}
+        ${covRow('Music director', mdLo, mdLo === mdHi ? `${mdLo}%` : `${mdLo}–${mdHi}%`)}</div></section>
+    </div>
+    <section class="card pv"><div style="flex:1 1 300px"><h2>Preview playlist size</h2>
+        <p>Now: ${d.languages.map((l, i) => `${esc(cap(l.language))} <b>${esc(sizeText(l.songsPerYear))}</b>${i === 0 ? ' a year' : ''}`).join(', ')}. Preview only.</p></div>
+      <div style="flex:1 1 360px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <label>Songs per year · ${esc(cap(S.lang))}<input type="number" id="pvSize" min="1" step="1" value="${size}"></label>
+          <label>For years<select id="pvRange"><option value="all">All years</option><option value="from"${range === 'from' ? ' selected' : ''}>From 2015 on</option><option value="before"${range === 'before' ? ' selected' : ''}>Before 2015</option></select></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${[30, 50, 75, 100].map((n) => `<button class="preset" data-preset="${n}" aria-pressed="${Number(size) === n}">${n} a year</button>`).join('')}</div>
+        <div><button class="btn" data-act="preview">Preview</button></div>
+      </div></section>
+    <section class="card"><h2>Recent runs</h2><div style="overflow-x:auto"><table>
+      <thead><tr><th>Step</th><th>Language</th><th>Started</th><th>Result</th><th class="r">YouTube units</th><th class="r">Claude</th></tr></thead>
+      <tbody>${d.runs.map((r) => `<tr><td>${esc(cap(r.step))}${r.year ? ` ${r.year}` : ''}</td><td>${esc(cap(r.language ?? '—'))}</td><td>${esc(fmtStart(r.startedAt))}</td><td>${result(r.status)}</td>
+        <td class="r num">${r.youtubeUnits.toLocaleString('en')}</td><td class="r num">${r.claudeCostUsd ? `$${r.claudeCostUsd.toFixed(2)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="sec">No runs</td></tr>'}</tbody></table></div></section>`;
 }
 
-function renderArtist(L) {
-  const a = L.artists[state.artist];
-  if (!a) { $('content').innerHTML = '<div class="empty">No credited artists yet. Run <code>pnpm music credits --lang ' + esc(state.lang) + '</code>.</div>'; state.view_list = []; return; }
-  const field = state.role === 'sung' ? 'singers' : 'composers';
-  const songs = L.years.flatMap((y) => y.songs.filter((s) => (s[field] ?? []).includes(a.id) && (state.allSongs || s.kept || s.inWindow)).map((s) => ({ ...s, year: y.year })))
-    .sort((x, y) => y.views - x.views);
-  state.view_list = songs;
-  const kept = state.role === 'sung' ? a.sungKept : a.composedKept, ranked = state.role === 'sung' ? a.sung : a.composed;
-  let html = `<div class="head"><h2>${esc(a.name)}</h2><span class="meta">${state.role === 'sung' ? 'singer' : 'music director'} · ${kept} song(s) in the catalog of ${ranked} ranked · ${a.firstYear === a.lastYear ? a.firstYear : `${a.firstYear}–${a.lastYear}`} · most viewed first</span>
-    ${songs.length ? '<button class="btn" id="playAll">▶ Play all</button><button class="btn ghost" id="shuffle">⤮ Shuffle</button>' : ''}
-    <label class="meta" style="margin-left:8px"><input type="checkbox" id="allSongs" ${state.allSongs ? 'checked' : ''}> include ranked songs outside the cut</label></div>`;
-  html += `<div class="grid">${songs.map((s, i) => card(s, i, { out: !s.kept && !s.inWindow, window: s.inWindow })).join('')}</div>`;
-  $('content').innerHTML = html;
-  $('allSongs').onchange = (e) => { state.allSongs = e.target.checked; render(); };
+// ---- Row "more" menu: the song's artists and its year ----
+function openMenu(btn, s) {
+  const items = [
+    ...s.singerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="sung"`, 'Singer', s.singers[k]]),
+    ...s.composerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="composed"`, 'Music', s.composers[k]]),
+    [`data-goyear="${s.year}"`, 'Year', String(s.year)],
+  ].filter((x) => x[2]);
+  const m = $('menu');
+  m.innerHTML = items.map(([attr, role, name]) => `<button role="menuitem" ${attr}><small>${esc(role)}</small>${esc(name)}</button>`).join('');
+  m.hidden = false;
+  const r = btn.getBoundingClientRect();
+  m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
+  m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+  m.querySelector('button')?.focus();
 }
+const closeMenu = () => { $('menu').hidden = true; };
 
-function renderPlaylist(L) {
-  const c = L.collections.find((x) => x.id === state.playlist);
-  if (!c) { $('content').innerHTML = '<div class="empty">No playlists configured.</div>'; return; }
-  const songs = c.songs.map((s) => withCredits(L, s)).filter(match).map((s) => ({ ...s, playlist: c.kind === 'mood' ? c.mood : state.data.moods[s.mood] ?? s.mood }));
-  state.view_list = songs;
-  const cutNote = state.data.cut.fromConfig ? 'config cut' : `what-if: ${state.data.cut.recent} from ${state.data.cut.split} / ${state.data.cut.older} before`;
-  let html = `<div class="head"><h2>${esc(c.title)}</h2><span class="meta">${c.songs.length} songs · ${c.kind === 'mood' ? 'newest year first, then views' : 'newest release first'} · ${cutNote}</span>
-    ${songs.length ? '<button class="btn" id="playAll">▶ Play all</button><button class="btn ghost" id="shuffle">⤮ Shuffle</button>' : ''}</div>`;
-  html += c.issues.map((i) => `<div class="issue">⚠ ${esc(i)}</div>`).join('');
-  const pending = L.years.filter((y) => y.status === 'pending').map((y) => y.year);
-  if (c.kind === 'mood' && pending.length) html += `<div class="meta" style="color:var(--muted)">Not curated yet: ${pending.length} year(s) (${Math.min(...pending)}–${Math.max(...pending)}); they appear here as the backfill reaches them.</div>`;
-  if (!songs.length) { $('content').innerHTML = html + '<div class="empty">No songs yet.</div>'; return; }
-  if (c.kind === 'mood') {
-    let year = null;
-    html += songs.map((s, i) => {
-      const head = s.year !== year ? `${year !== null ? '</div>' : ''}<div class="yearhead"><b>${s.year}</b><span>${songs.filter((x) => x.year === s.year).length} songs</span></div><div class="grid">` : '';
-      year = s.year;
-      return head + card(s, i);
-    }).join('') + '</div>';
-  } else {
-    html += `<div class="grid">${songs.map((s, i) => card(s, i)).join('')}</div>`;
-  }
-  $('content').innerHTML = html;
+// =====================================================================================================================
+// Player: YouTube IFrame API, full window; Q is the queue snapshot, saved in localStorage
+// =====================================================================================================================
+window.onYouTubeIframeAPIReady = () => { if (P.want && !P.yt) createPlayer(); };
+function createPlayer() {
+  P.yt = new YT.Player('ytHost', {
+    width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
+    events: {
+      onReady: () => { P.ytReady = true; applyWant(); },
+      onStateChange: (e) => {
+        const st = e.data;
+        P.playing = st === 1 || st === 3;
+        if (st === 1) { P.started = true; P.fails = 0; $('pMsg').hidden = true; }
+        document.body.classList.toggle('playing', P.playing);
+        if (st === 0) step(1);
+      },
+      onError: (e) => onPlayError(e.data),
+      onAutoplayBlocked: () => { P.playing = false; document.body.classList.remove('playing'); },
+    },
+  });
 }
-
-function renderYear(L) {
-  const y = L.years.find((x) => x.year === state.year);
-  if (!y || y.status === 'pending') {
-    $('content').innerHTML = `<div class="head"><h2>${state.year}</h2><span class="meta">not curated yet — appears when the backfill reaches it</span></div>`;
-    state.view_list = [];
+function loadVideo(videoId, start, autoplay) {
+  P.want = { videoId, start, autoplay };
+  if (!window.YT?.Player) return; // the API calls onYouTubeIframeAPIReady when it arrives
+  if (!P.yt) createPlayer(); else if (P.ytReady) applyWant();
+}
+function applyWant() {
+  const w = P.want;
+  P.want = null;
+  if (!w) return;
+  const arg = { videoId: w.videoId, startSeconds: w.start || 0 };
+  if (w.autoplay) P.yt.loadVideoById(arg); else P.yt.cueVideoById(arg);
+}
+/** 101/150: the owner refused embedding; 100: removed; 2/5: bad ID or HTML5 error. Skip, but stop after one full failed pass. */
+function onPlayError(code) {
+  const s = Q.items[Q.index];
+  if (!s) return;
+  P.fails++;
+  if (P.fails >= Q.items.length) {
+    P.playing = false; document.body.classList.remove('playing');
+    $('pMsg').textContent = 'Nothing in this list can play here';
+    $('pMsg').hidden = false;
+    toast('Nothing in this list can play here');
     return;
   }
-  const songs = y.songs.filter(match);
-  state.view_list = songs;
-  const kept = y.songs.filter((s) => s.kept);
-  const byMood = {};
-  for (const s of kept) byMood[s.playlist] = (byMood[s.playlist] ?? 0) + 1;
-  const windowCount = y.songs.filter((s) => s.inWindow).length;
-  let html = `<div class="head"><h2>${y.year}</h2><span class="meta">${y.songs.length} songs ranked by YouTube views · keeping top ${y.topN}${state.data.cut.fromConfig ? '' : ' (what-if)'} · ${y.status === 'complete' ? `v${y.version}` : `latest v${y.version} incomplete${y.catalogVersion ? `, showing v${y.catalogVersion}` : ''}`}</span>
-    <button class="btn" id="playAll">▶ Play kept</button></div>`;
-  html += `<div class="meta" style="color:var(--muted)">In mood playlists: ${Object.entries(byMood).map(([m, n]) => `${esc(m)} ${n}`).join(' · ') || 'none'}${windowCount ? ` · ${windowCount} song(s) still in the last 12 months (judged for This Year, ranked here for roll-over)` : ''}</div>`;
-  const marks = [...new Set([30, 50, 100, y.topN])].sort((a, b) => a - b);
-  html += '<div class="grid" style="margin-top:12px">';
-  songs.forEach((s, i) => {
-    html += card(s, i, { rank: true, out: !s.kept && !s.inWindow, window: s.inWindow });
-    if (!state.q && marks.includes(s.rank)) html += `<div class="cutline ${s.rank === y.topN ? '' : 'minor'}">${s.rank === y.topN ? `current cut · top ${s.rank}` : `top ${s.rank}`}</div>`;
-  });
-  $('content').innerHTML = html + '</div>';
+  toast(`Skipped: ${s.song}, can't play here`);
+  playAt(Q.index + 1, true);
+}
+function startQueue(list, i, o) {
+  if (!list.length) return;
+  if (o.recipe) remember(o.recipe, o.label, o.color, o.shuffle);
+  Object.assign(Q, { items: list.slice(), index: Math.max(0, i), label: o.label, color: o.color ?? ACCENT, shuffle: !!o.shuffle, grouped: !!o.grouped && !o.shuffle });
+  P.fails = 0;
+  $('pMsg').hidden = true;
+  renderQueueList();
+  playAt(Q.index, true);
+  openPlayer();
+  if (o.recipe) renderBrowse(true); // Recent gains this queue
+}
+function playAt(i, autoplay = true) {
+  const n = Q.items.length;
+  if (!n) return;
+  Q.index = ((i % n) + n) % n;
+  P.started = false; P.savedPos = 0;
+  loadVideo(Q.items[Q.index].videoId, 0, autoplay);
+  renderNow();
+  saveQueue();
+  activity();
+}
+const step = (d) => { if (Q.items.length) { P.fails = 0; playAt(Q.index + d, true); } };
+function toggle() {
+  if (!P.yt || !P.ytReady || !Q.items.length) return;
+  if (!$('pMsg').hidden) { P.fails = 0; $('pMsg').hidden = true; }
+  if (P.playing) P.yt.pauseVideo(); else P.yt.playVideo();
+}
+function seekBy(sec) { if (P.ytReady && P.yt.getDuration) P.yt.seekTo(Math.max(0, P.yt.getCurrentTime() + sec), true); }
+
+function openPlayer() {
+  P.open = true;
+  $('player').classList.remove('off');
+  $('player').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('noscroll');
+  $('mini').hidden = true;
+  closeMenu();
+  activity();
+}
+function closePlayer() {
+  P.open = false;
+  closeList(false);
+  $('player').classList.add('off', 'idle');
+  $('player').setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('noscroll');
+  clearTimeout(P.idleT);
+  if (document.activeElement && $('player').contains(document.activeElement)) document.activeElement.blur();
+  $('mini').hidden = !Q.items.length;
+}
+function openList() {
+  if (!P.open) return;
+  P.list = true;
+  $('player').classList.add('list');
+  setSub();
+  scrollListToCurrent();
+  activity();
+}
+function closeList(arm = true) {
+  if (!P.list) return;
+  P.list = false;
+  $('player').classList.remove('list');
+  setSub();
+  if (arm) activity();
 }
 
-// ---- Player (YouTube IFrame API): plays the current list in order, skips videos that refuse embedding ----
-let yt = null, ytReady = false;
-window.onYouTubeIframeAPIReady = () => { ytReady = true; };
-function play(list, i) {
-  state.queue = list; state.qi = i;
-  const s = list[i];
+// ---- Auto-hide: ~3 s for the controls and strip; ~8 s closes the pulled-up list. Paused while held. ----
+const ZONES = () => [$('pTop'), $('pBottom'), $('pList')];
+function holding() {
+  const a = document.activeElement;
+  const keyboardFocus = a && a !== document.body && a.matches(':focus-visible') && ZONES().some((z) => z.contains(a));
+  return keyboardFocus || ZONES().some((z) => z.matches(':hover') && getComputedStyle(z).opacity !== '0' && !(z.id === 'pBottom' && P.list));
+}
+function activity() {
+  if (!P.open) return;
+  $('player').classList.remove('idle');
+  clearTimeout(P.idleT);
+  P.idleT = setTimeout(onIdle, P.list ? 8000 : 3000);
+}
+function onIdle() {
+  if (!P.open || holding()) return; // restarts on focusout / pointerleave
+  if (P.list) closeList(true);
+  else $('player').classList.add('idle');
+}
+
+// ---- Now playing: mini bar, player fades, strip, list ----
+function renderNow() {
+  const s = Q.items[Q.index];
   if (!s) return;
-  $('player').classList.add('on');
-  $('pnote').style.display = 'none';
-  $('nowT').textContent = s.song;
-  $('nowS').textContent = `${s.film} · ${s.releaseDate.slice(0, 4)} · ${i + 1}/${list.length}`;
-  $('openYt').href = `https://www.youtube.com/watch?v=${s.videoId}`;
-  if (!ytReady) { $('ytInner').outerHTML = `<iframe id="ytInner" src="https://www.youtube-nocookie.com/embed/${s.videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen frameborder="0"></iframe>`; }
-  else if (!yt) {
-    yt = new YT.Player('ytInner', { videoId: s.videoId, playerVars: { autoplay: 1, rel: 0 }, host: 'https://www.youtube-nocookie.com', events: {
-      onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) step(1); },
-      onError: (e) => {
-        const cur = state.queue[state.qi];
-        $('pnote').innerHTML = `“${esc(cur.song)}” can't play here (embedding off; SmartTube can play it). <a href="https://www.youtube.com/watch?v=${cur.videoId}" target="_blank" rel="noopener">Open on YouTube</a> · skipping…`;
-        $('pnote').style.display = 'block';
-        setTimeout(() => step(1), 2500);
-      },
-    } });
-  } else yt.loadVideoById(s.videoId);
-  document.querySelectorAll('.card.playing').forEach((c) => c.classList.remove('playing'));
-  document.querySelectorAll(`.card[data-v="${CSS.escape(s.videoId)}"]`).forEach((c) => c.classList.add('playing'));
+  const c = moodColor(s.mood);
+  const sub = [s.film, s.year, s.singers.join(', '), s.composers.length ? `Music ${s.composers.join(', ')}` : ''].filter(Boolean).join(' · ');
+  $('pTitle').textContent = s.song;
+  $('pSub').dataset.full = sub;
+  $('pSub').dataset.short = `${s.film} · ${s.year}`;
+  setSub();
+  $('mThumb').src = thumbUrl(s.videoId);
+  $('mTitle').textContent = s.song;
+  $('mSub').textContent = [s.film, s.singers.join(', ')].filter(Boolean).join(' · ');
+  const ql = `${Q.label} · ${Q.index + 1} of ${Q.items.length}`;
+  document.querySelectorAll('[data-qlabel]').forEach((e) => { e.textContent = ql; });
+  document.querySelectorAll('[data-qdot]').forEach((e) => { e.style.background = Q.color; });
+  document.querySelectorAll('.prog').forEach((e) => e.style.setProperty('--c', c));
+  $('mini').hidden = P.open || !Q.items.length;
+  // Strip: 7 neighbouring songs of the current list.
+  const n = Q.items.length, i = Q.index;
+  const start = Math.max(0, Math.min(i - 3, n - 7)), end = Math.min(n, start + 7);
+  $('pStrip').innerHTML = Q.items.slice(start, end).map((x, k) => {
+    const j = start + k;
+    return `<button class="sitem${j === i ? ' cur' : ''}${j < i ? ' past' : ''}" data-qi="${j}" style="--ring:${moodColor(x.mood)}" aria-label="${esc(`${j + 1} ${x.song}`)}"${j === i ? ' aria-current="true"' : ''}>
+      <img src="${thumbUrl(x.videoId)}" alt=""><span>${j + 1}&nbsp;&nbsp;${esc(x.song)}</span></button>`;
+  }).join('');
+  document.querySelectorAll('#lRows .row').forEach((r) => r.classList.toggle('on', Number(r.dataset.qi) === i));
+  if (P.list) scrollListToCurrent();
+  markPlaying();
 }
-function step(d) { if (state.queue.length) play(state.queue, (state.qi + d + state.queue.length) % state.queue.length); }
-$('prev').onclick = () => step(-1);
-$('next').onclick = () => step(1);
-$('closeP').onclick = () => { $('player').classList.remove('on'); if (yt) yt.stopVideo(); };
+function renderQueueList() {
+  $('lTitle').textContent = Q.label;
+  $('lMeta').textContent = Q.grouped && Q.items.length > 1 && yearSpan(Q.items).includes('–') ? `${Q.items.length} songs · ${yearSpan(Q.items)}` : `${Q.items.length} songs`;
+  let year = null;
+  $('lRows').innerHTML = Q.items.map((s, j) => {
+    const head = Q.grouped && s.year !== year ? `<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>` : '';
+    year = s.year;
+    return `${head}<div class="row g-list" data-qi="${j}" style="--c:${moodColor(s.mood)}"><span class="n num" style="text-align:right">${j + 1}</span>${thumb(s.videoId)}
+      <div class="tt"><button class="play" data-qi="${j}">${esc(s.song)}</button><div class="sub" style="font-size:12px">${esc(s.film)}</div></div>
+      <div class="cr">${esc(credit(s))}</div><span class="vw sec">${compact(s.views)}</span></div>`;
+  }).join('');
+}
+function scrollListToCurrent() {
+  const r = $('lRows').querySelector(`.row[data-qi="${Q.index}"]`);
+  if (r) $('lRows').scrollTop = r.offsetTop - $('lRows').offsetTop - 80;
+}
+function markPlaying() {
+  const v = Q.items[Q.index]?.videoId;
+  document.querySelectorAll('#screen .row[data-v]').forEach((r) => r.classList.toggle('on', r.dataset.v === v));
+}
+function tick() {
+  if (!P.ytReady || !Q.items.length) return;
+  const dur = P.yt.getDuration?.() || 0;
+  const cur = P.started ? P.yt.getCurrentTime?.() || 0 : P.savedPos;
+  document.querySelectorAll('[data-t=cur]').forEach((e) => { e.textContent = fmtT(cur); });
+  document.querySelectorAll('[data-t=dur]').forEach((e) => { e.textContent = fmtT(dur); });
+  document.querySelectorAll('.prog .fill').forEach((e) => { e.style.width = dur ? `${Math.min(100, (100 * cur) / dur)}%` : '0'; });
+  if (P.started) P.savedPos = cur;
+}
+const setSub = () => { $('pSub').textContent = (P.list ? $('pSub').dataset.short : $('pSub').dataset.full) ?? ''; };
 
-// ---- Events ----
+// ---- Resume after reload: IDs, label, index, position, shuffle flag; restored paused ----
+function saveQueue() {
+  if (!Q.items.length) return;
+  try {
+    localStorage.setItem(LS.queue, JSON.stringify({ ids: Q.items.map((s) => s.videoId), label: Q.label, color: Q.color, index: Q.index, position: P.savedPos, shuffle: Q.shuffle, grouped: Q.grouped }));
+  } catch { /* storage full or blocked: resume is best-effort */ }
+}
+function restoreQueue() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(LS.queue) || 'null'); } catch { saved = null; }
+  if (!saved?.ids?.length) return;
+  const curId = saved.ids[saved.index];
+  const items = saved.ids.map((id) => vidIndex.get(id)).filter(Boolean); // IDs no longer in the data are dropped
+  if (!items.length) return;
+  let index = items.findIndex((s) => s.videoId === curId);
+  const position = index >= 0 ? saved.position || 0 : 0;
+  if (index < 0) index = Math.min(saved.index, items.length - 1);
+  Object.assign(Q, { items, index, label: saved.label, color: saved.color ?? ACCENT, shuffle: !!saved.shuffle, grouped: !!saved.grouped });
+  renderQueueList();
+  P.started = false; P.savedPos = position;
+  loadVideo(items[index].videoId, position, false);
+  renderNow();
+}
+addEventListener('pagehide', saveQueue);
+setInterval(() => { tick(); }, 500);
+setInterval(() => { if (P.playing) saveQueue(); }, 5000);
+
+let toastT = 0;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { $('toast').hidden = true; }, 3500);
+}
+
+// =====================================================================================================================
+// Events
+// =====================================================================================================================
+function go(place) { S.place = place; S.artist = null; S.customOpen = false; if (place === 'years') S.year = null; clearSearch(false); renderBrowse(); scrollTo(0, 0); }
+function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
+/** Change the current list's scope (mood or years) and redraw it. */
+function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
+function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); renderBrowse(); scrollTo(0, 0); }
+function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); renderBrowse(); scrollTo(0, 0); }
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-artist],[data-role],[data-lang],[data-view],[data-pl],[data-year],.card,#playAll,#shuffle');
-  if (!t) return;
-  if (t.dataset.artist) { e.stopPropagation(); state.view = 'artists'; state.artist = t.dataset.artist; if (t.dataset.arole) state.role = t.dataset.arole; if (t.dataset.arole) { state.q = ''; $('q').value = ''; } render(); window.scrollTo(0, 0); }
-  else if (t.dataset.role) { state.role = t.dataset.role; state.artist = null; render(); }
-  else if (t.dataset.lang) { state.lang = t.dataset.lang; render(); }
-  else if (t.dataset.view) { state.view = t.dataset.view; render(); }
-  else if (t.dataset.pl) { state.playlist = t.dataset.pl; render(); window.scrollTo(0, 0); }
-  else if (t.dataset.year && !t.classList.contains('card')) { state.view = 'years'; state.year = Number(t.dataset.year); render(); window.scrollTo(0, 0); }
-  else if (t.classList.contains('card')) play(state.view_list, Number(t.dataset.i));
-  else if (t.id === 'playAll') {
-    play(state.view === 'playlists' || (state.view === 'artists' && state.allSongs) ? state.view_list : state.view_list.filter((s) => s.kept || s.inWindow), 0);
-  } else if (t.id === 'shuffle') {
-    const list = state.view_list.slice();
-    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    play(list, 0);
+  const t = e.target;
+  if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more')) closeMenu();
+  const act = t.closest('[data-act]');
+  if (act) {
+    const a = act.dataset.act;
+    if (a === 'prev') step(-1);
+    else if (a === 'next') step(1);
+    else if (a === 'toggle') toggle();
+    else if (a === 'play-all') startQueue(V.play, 0, { label: V.label, color: V.color, grouped: V.grouped, recipe: V.recipe });
+    else if (a === 'shuffle') startQueue(shuffled(V.play), 0, { label: V.label, color: V.color, shuffle: true, recipe: V.recipe });
+    else if (a === 'reset-preview') { S.preview = null; S.presetSize = null; load(true); }
+    else if (a === 'preview') {
+      const size = Number($('pvSize').value), range = $('pvRange').value;
+      if (!Number.isInteger(size) || size < 1) { $('pvSize').focus(); return; }
+      S.preview = { lang: S.lang, size, ...(range === 'from' ? { from: 2015 } : range === 'before' ? { until: 2014 } : {}) };
+      S.presetSize = null;
+      load(true);
+    }
+    return;
   }
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-recent],[data-cell],[data-col],[data-yopen],[data-yback],[data-artist],[data-artist-play],[data-arole],[data-goyear],[data-preset],[data-more],[data-qi],.row[data-i]');
+  if (!el) return;
+  const ds = el.dataset;
+  if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; renderBrowse(); }
+  else if (ds.place) go(ds.place);
+  else if (ds.listen) {
+    S.listen = ds.listen;
+    const l = lang().lists.find((x) => x.key === ds.listen); // a playlist with nothing in the chosen years opens on all years
+    if (l && !l.songs.some(inEra(S.sc.listen.era))) { S.sc.listen.era = 'all'; saveScope(); }
+    renderBrowse();
+  }
+  else if (ds.nmood) setScope({ mood: ds.nmood });
+  else if (ds.nera) { S.customOpen = false; setScope({ era: ds.nera }); }
+  else if (ds.ecustom !== undefined) { S.customOpen = !S.customOpen; renderBrowse(); }
+  else if (ds.recent !== undefined) { const r = loadRecent().filter((x) => x.lang === S.lang)[Number(ds.recent)]; if (r) playRecipe(r, r.shuffle); }
+  else if (ds.cell) {
+    const [key, kind, at] = ds.cell.split('|');
+    if (kind === 'era') openListen(key, at);
+    else if (key === 'this_year') openListen(key, `${at}-${at}`);
+    else openYear(Number(at), key);
+  }
+  else if (ds.col) openListen(ds.col, 'all');
+  else if (ds.yopen) openYear(Number(ds.yopen), ds.keepmood !== undefined ? undefined : 'all');
+  else if (ds.yback !== undefined) { S.year = null; renderBrowse(); scrollTo(0, 0); }
+  else if (ds.goyear) { closeMenu(); openYear(Number(ds.goyear), 'all'); }
+  else if (ds.artistPlay) {
+    const L = lang(), d = artistData(L, ds.artistPlay, ds.role, 'all', 'all');
+    startQueue(d.songs, 0, { label: d.title, color: ACCENT, recipe: { kind: 'artist', lang: S.lang, id: ds.artistPlay, role: ds.role, mood: 'all', era: 'all' } });
+  }
+  else if (ds.artist) {
+    closeMenu(); clearSearch(false); S.place = 'artists'; S.artist = { id: ds.artist, role: ds.role || 'sung' }; S.role = S.artist.role;
+    Object.assign(S.sc.artist, { mood: 'all', era: 'all' }); S.customOpen = false; saveScope();
+    renderBrowse(); scrollTo(0, 0);
+  }
+  else if (ds.arole) { S.role = ds.arole; renderBrowse(); }
+  else if (ds.preset) { S.presetSize = Number(ds.preset); $('pvSize').value = ds.preset; document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); }
+  else if (ds.more !== undefined) { e.stopPropagation(); openMenu(el, V.list[Number(ds.more)]); }
+  else if (ds.qi !== undefined) { // a strip song or a list row: play it; the list closes when a song is picked from it
+    const fromList = !!el.closest('#pList');
+    playAt(Number(ds.qi), true);
+    if (fromList) closeList(true);
+  }
+  else if (ds.i !== undefined && V.onPlay) V.onPlay(Number(ds.i));
 });
-$('q').addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
-$('cutPreset').addEventListener('change', (e) => { state.cut = e.target.value; $('customCut').style.display = state.cut === 'custom' ? 'inline-flex' : 'none'; load(); });
-['cSplit', 'cRecent', 'cOlder'].forEach((id) => $(id).addEventListener('change', load));
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'qBelow') { S.qBelow = e.target.checked; renderBrowse(); }
+  if (e.target.id === 'eraFrom' || e.target.id === 'eraTo') {
+    const a = Number($('eraFrom').value), b = Number($('eraTo').value);
+    setScope({ era: `${Math.min(a, b)}-${Math.max(a, b)}` });
+  }
+  if (e.target.id === 'pvSize') { S.presetSize = Number(e.target.value); document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.preset) === S.presetSize))); }
+});
+let qT = 0;
+$('q').addEventListener('input', (e) => {
+  clearTimeout(qT);
+  qT = setTimeout(() => { S.q = e.target.value.trim(); renderBrowse(); }, 120);
+});
+$('qClear').addEventListener('click', () => { clearSearch(); $('q').focus(); });
+$('mExpand').addEventListener('click', openPlayer);
+$('pBack').addEventListener('click', closePlayer);
+$('pListBtn').addEventListener('click', openList);
+$('lClose').addEventListener('click', () => closeList(true));
+$('pShield').addEventListener('click', () => { if (P.list) closeList(true); else toggle(); activity(); });
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-prog]');
+  if (!p || !P.ytReady) return;
+  const r = p.getBoundingClientRect(), dur = P.yt.getDuration?.() || 0;
+  if (dur) { if (!P.started) P.yt.playVideo(); P.yt.seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur, true); }
+});
+['pointermove', 'pointerdown', 'wheel'].forEach((ev) => $('player').addEventListener(ev, activity, { passive: true }));
+$('lRows').addEventListener('scroll', activity, { passive: true });
+ZONES().forEach((z) => { z.addEventListener('pointerleave', activity); z.addEventListener('focusout', activity); });
+
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  const typing = t.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]');
+  if (typing) { // keys type normally in text fields
+    if (e.key === 'Escape' && t.id === 'q') { clearSearch(); t.blur(); }
+    return;
+  }
+  if (!$('menu').hidden && e.key === 'Escape') { closeMenu(); return; }
+  if (P.open) {
+    activity();
+    if (e.key === ' ') { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? step(-1) : seekBy(-10); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? step(1) : seekBy(10); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); openList(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); closeList(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); if (P.list) closeList(true); else closePlayer(); }
+    return;
+  }
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('q').focus(); }
+  else if (e.key === ' ' && Q.items.length && !t.closest?.('button, a, [role=tab]')) { e.preventDefault(); toggle(); }
+  else if (e.shiftKey && Q.items.length && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
+});
+addEventListener('resize', () => { if (S.data) renderRail(); });
 
 load();
-setInterval(load, 60_000); // the backfill keeps adding years; the player is not interrupted
+setInterval(() => load(), 60_000); // updates the screens only; the queue and playback are left alone
 </script>
 </body>
 </html>

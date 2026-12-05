@@ -400,7 +400,7 @@ pnpm music backfill --lang hindi --from 2005 --to 2025 [--redo]   # newest year 
 pnpm music recent   --lang hindi                   # re-curate window years; This Year scoring and T suggestions
 pnpm music catalog                                 # build data/music-catalog.json
 pnpm music credits  --lang hindi [--redo]          # per-track singers / music director / lyricist + album label (JioSaavn, no quota)
-pnpm music dashboard [--port 4173]                 # local read-only catalog browser (thumbnails, player, what-if cuts, artists)
+pnpm music dashboard [--port 4173]                 # local read-only catalog browser (Listen, Search, Years, Artists, Health; full-window player)
 pnpm music publish  [--apply]                      # dry run by default
 pnpm music weekly   [--lang hindi]                 # films + track lists → mirror → recent → catalog (roll-over) → publish --apply (deferred)
 ```
@@ -678,10 +678,10 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   Real gaps it shows: **Dhurandhar (2025) with 0 songs** and Ramayana (2026) with 0, likely on labels not mirrored yet
   (Saregama, Tips). Re-read the report after the full mirror before changing the rule.
 - `pnpm music dashboard` (added 2026-12-05 for the songs-per-year decision): a local, read-only page at
-  http://localhost:4173, served from the live database. It shows the playlists, every ranked song per year with the
-  cut lines (30, 50, 100), YouTube thumbnails, an embedded player (videos with embedding off are skipped; SmartTube
-  still plays them) and a what-if cut. It refreshes every minute while the backfill runs, never writes and takes no
-  lock.
+  http://localhost:4173, served from the live database. Redesigned and built 2026-12-05 (`dashboard-redesign.md`):
+  side rail, mood tiles as the playlists, search across every year, a Years strip with the cut line, a Health page with
+  a per-language playlist-size preview, and a full-window player (videos with embedding off are skipped; SmartTube
+  still plays them). It refreshes every minute, never writes and takes no lock.
 - **Hindi backfill complete (2026-12-05, without publishing):** all six labels mirrored, 2005–2026 curated, sports
   paused during the run (user) and re-enabled after. The T-Series playlist search added 10–550 older videos per year
   for 2005–2016. Hindi 2012 now matches the prototype's top 9 in order. Totals: about 1,600 YouTube units for the

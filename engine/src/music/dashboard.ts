@@ -68,30 +68,37 @@ export interface DashLanguage {
   collections: CatalogCollection[];
   /** Artist ID → artist, for every artist credited on a ranked song. */
   artists: Record<string, DashArtist>;
+  /** Configured songs per year for this language (`languages.<l>.songsPerYear`, else `ranking.songsPerYear`). */
+  songsPerYear: { from: number; songs: number }[];
   /** Share of ranked songs with singer / music-director credits. */
   coverage: { songs: number; withSingers: number; withComposers: number; kept: number; keptWithSingers: number; keptWithComposers: number };
 }
 
 export interface DashboardData {
   generatedAt: string;
-  cut: { split: number; recent: number; older: number; fromConfig: boolean };
+  /** Active playlist-size preview, if any (one language, a year range); every other year and language follows config. */
+  preview: Preview | null;
   thisYear: { minViewsPerDay: number | null; minAgeDays: number; size: number | null };
   /** Tagged mood → published playlist mood (config `moods`). */
   moods: Record<string, string>;
   languages: DashLanguage[];
-  runs: { step: string; language: string | null; startedAt: string; status: string | null; youtubeUnits: number; claudeCostUsd: number }[];
-  quota: { day: string; used: number; limit: number };
+  runs: { step: string; year: number | null; language: string | null; startedAt: string; status: string | null; youtubeUnits: number; claudeCostUsd: number }[];
+  /** `limit` is what music may use today: `budget` minus the sports reserve (`reserveUntil`: a temporary override's end). */
+  quota: { day: string; used: number; limit: number; budget: number; reserve: number; reserveUntil: string | null };
 }
 
-/** Songs per year under a cut: `recent` from `split` on, `older` before (the dashboard's what-if; config is the default). */
-export type Cut = { split: number; recent: number; older: number };
+/**
+ * Playlist-size preview (Health page): `size` songs a year for `language`, only for film years in `from`..`until`
+ * (either bound optional). Read-only: config is never written.
+ */
+export type Preview = { language: string; size: number; from?: number; until?: number };
 
-export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { cut?: Cut; dailyBudgetUnits: number }): DashboardData {
+export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { preview?: Preview; dailyBudgetUnits: number }): DashboardData {
   const first = cfg.ranking.songsPerYear[0]!.from;
   const thisYear = Number(now.slice(0, 4));
-  const cfgCut: Cut = { split: cfg.ranking.songsPerYear[1]?.from ?? first, recent: songsForYear(cfg, thisYear), older: songsForYear(cfg, first) };
-  const cut = o.cut ?? cfgCut;
-  const perYear = o.cut ? (y: number) => (y >= cut.split ? cut.recent : cut.older) : (y: number, language: string) => songsForYear(cfg, y, language);
+  const pv = o.preview && cfg.languages[o.preview.language] ? o.preview : undefined;
+  const perYear = (y: number, language: string) =>
+    pv && language === pv.language && (pv.from === undefined || y >= pv.from) && (pv.until === undefined || y <= pv.until) ? pv.size : songsForYear(cfg, y, language);
   const today = now.slice(0, 10);
 
   const languages = Object.keys(cfg.languages).map((language): DashLanguage => {
@@ -148,24 +155,37 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
       rankings: complete.map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
     });
-    return { language, years, collections: catalog.collections, artists, coverage };
+    const songsPerYear = (cfg.languages[language]?.songsPerYear ?? cfg.ranking.songsPerYear).map((x) => ({ from: x.from, songs: x.songs }));
+    return { language, years, collections: catalog.collections, artists, songsPerYear, coverage };
   });
 
   const day = quotaDay(now);
+  const reserve = sportsReserveAt(cfg, now);
+  const override = cfg.budget.sportsReserveOverride;
   return {
-    generatedAt: now, cut: { ...cut, fromConfig: !o.cut }, thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
+    generatedAt: now, preview: pv ?? null, thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
     moods: cfg.moods,
     languages,
-    runs: recentMusicRuns(store, 6).map((r) => ({ step: r.step, language: r.language, startedAt: r.startedAt, status: r.status, youtubeUnits: r.youtubeUnits, claudeCostUsd: r.claudeCostUsd })),
-    quota: { day, used: unitsUsedOn(store, day).total, limit: o.dailyBudgetUnits - sportsReserveAt(cfg, new Date().toISOString()) },
+    runs: recentMusicRuns(store, 8).map((r) => ({ step: r.step, year: r.year, language: r.language, startedAt: r.startedAt, status: r.status, youtubeUnits: r.youtubeUnits, claudeCostUsd: r.claudeCostUsd })),
+    quota: {
+      day, used: unitsUsedOn(store, day).total, limit: o.dailyBudgetUnits - reserve, budget: o.dailyBudgetUnits, reserve,
+      reserveUntil: override && now < override.until ? override.until : null,
+    },
   };
 }
 
-/** Parse `?split=2015&recent=100&older=50`; undefined unless all three are valid. */
-export function parseCut(params: URLSearchParams): Cut | undefined {
-  const n = (k: string) => Number(params.get(k));
-  const cut = { split: n('split'), recent: n('recent'), older: n('older') };
-  return Object.values(cut).every((v) => Number.isInteger(v) && v > 0) ? cut : undefined;
+/** Parse `?lang=hindi&size=75&from=2015` (or `&until=2014`); undefined unless `lang` and a positive whole `size` are given. */
+export function parsePreview(params: URLSearchParams): Preview | undefined {
+  const language = params.get('lang');
+  const size = Number(params.get('size'));
+  if (!language || !Number.isInteger(size) || size < 1) return undefined;
+  const year = (k: string) => {
+    const v = params.get(k);
+    const n = Number(v);
+    return v !== null && v !== '' && Number.isInteger(n) && n > 0 ? n : undefined;
+  };
+  const from = year('from'), until = year('until');
+  return { language, size, ...(from !== undefined ? { from } : {}), ...(until !== undefined ? { until } : {}) };
 }
 
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.html');
@@ -180,7 +200,7 @@ export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dail
       } else if (url.pathname === '/api/data') {
         const store = new Store(o.dbFile);
         try {
-          const data = dashboardData(store, o.cfg(), new Date().toISOString(), { cut: parseCut(url.searchParams), dailyBudgetUnits: o.dailyBudgetUnits });
+          const data = dashboardData(store, o.cfg(), new Date().toISOString(), { preview: parsePreview(url.searchParams), dailyBudgetUnits: o.dailyBudgetUnits });
           res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
           res.end(JSON.stringify(data));
         } finally {
