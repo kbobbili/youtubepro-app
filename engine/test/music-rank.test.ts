@@ -6,7 +6,7 @@ import { loadMusicConfig } from '../src/music/config.ts';
 import { curateYear, writeCatalog } from '../src/music/curate.ts';
 import { anniversary, buildCatalog, rankYear, type CatalogInput, type RankedSong } from '../src/music/rank.ts';
 import { latestCompleteRankings, rankingStatus, replaceFilms, saveTags, upsertMusicVideo, videoStates, type FilmRow, type MusicTag, type VideoState } from '../src/music/store.ts';
-import { TAG_PROMPT_VERSION, type ClaudeClient } from '../src/music/tag.ts';
+import { tagPromptVersion, type ClaudeClient } from '../src/music/tag.ts';
 import { Store } from '../src/store.ts';
 
 const NOW = '2026-12-04T20:00:00.000Z';
@@ -17,7 +17,7 @@ const film = (tmdbId: number, title: string, releaseDate: string): FilmRow => ({
   language: 'hindi', tmdbId, title, originalTitle: null, releaseDate, year: Number(releaseDate.slice(0, 4)), composers: [], popularity: 1, fetchedAt: NOW,
 });
 const tag = (videoId: string, tmdbId: number, song: string, o: Partial<MusicTag> = {}): MusicTag => ({
-  videoId, language: 'hindi', tmdbId, song, kind: 'full_video', mood: 'romantic', excludedReason: null, promptVersion: TAG_PROMPT_VERSION, model: 'm', taggedAt: NOW, ...o,
+  videoId, language: 'hindi', tmdbId, song, kind: 'full_video', mood: 'romantic', excludedReason: null, promptVersion: tagPromptVersion('hindi'), model: 'm', taggedAt: NOW, ...o,
 });
 const video = (videoId: string, views: number, o: Partial<VideoState> = {}): VideoState => ({
   videoId, channelId: CH, title: videoId, publishedAt: '2012-05-01T00:00:00Z', durationSeconds: 240, views, playableUs: true, available: true, ...o,
@@ -129,6 +129,22 @@ describe('buildCatalog (plan §1 playlist order, §2 roll-over and This Year)', 
     const c = buildCatalog(input({ thisYear: { minViewsPerDay: 1000, minAgeDays: 7 }, rankings }));
     expect(col(c, 'music-hindi-this-year').songs.map((s) => s.song)).toEqual(['newer-release', 'older-release']);
     expect(col(c, 'music-hindi-this-year').songs[0]!.viewsPerDay).toBeGreaterThan(1000);
+  });
+
+  it('This Year keeps the top `size` songs by views per day above the floor; the rest stay out of moods too', () => {
+    const rankings = [{
+      language: 'hindi', year: 2026, version: 1, createdAt: NOW, songs: [
+        song(1, { song: 'hit', releaseDate: '2026-03-01', scorePublishedAt: '2026-03-01T00:00:00Z', views: 50_000_000 }),
+        song(2, { song: 'mid', releaseDate: '2026-09-01', scorePublishedAt: '2026-09-01T00:00:00Z', views: 9_000_000 }),
+        song(3, { song: 'weak', releaseDate: '2026-10-01', scorePublishedAt: '2026-10-01T00:00:00Z', views: 500_000 }),
+        song(4, { song: 'below-floor', releaseDate: '2026-11-01', scorePublishedAt: '2026-06-01T00:00:00Z', views: 1_000 }),
+      ],
+    }];
+    const c = buildCatalog(input({ thisYear: { minViewsPerDay: 1000, minAgeDays: 7, size: 2 }, rankings }));
+    expect(col(c, 'music-hindi-this-year').songs.map((s) => s.song)).toEqual(['mid', 'hit']); // newest release first
+    expect(col(c, 'music-hindi-romantic').songs.map((s) => s.song).sort()).toEqual(['hit', 'mid']);
+    const uncapped = buildCatalog(input({ thisYear: { minViewsPerDay: 1000, minAgeDays: 7, size: null }, rankings }));
+    expect(col(uncapped, 'music-hindi-this-year').songs.map((s) => s.song)).toEqual(['weak', 'mid', 'hit']);
   });
 
   it('without a threshold T, This Year is empty and says so', () => {

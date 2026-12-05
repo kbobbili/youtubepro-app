@@ -125,20 +125,32 @@ export function mirrorUploads(ctx: MirrorContext, channel: MusicChannel, info: C
   return listPages(ctx, channel, '', info.uploadsPlaylistId, 'uploads', (p) => p.newestPublishedAt, result);
 }
 
-/** Read the channel's playlists whose titles match, each once (a finished playlist is not re-read). */
+export type PlaylistIndex = { id: string; title: string }[];
+
+/** Every playlist of a channel (about 24 units for T-Series's 1,154). Not stored: re-listed when needed. */
+export async function listChannelPlaylists(ctx: MirrorContext, channelId: string): Promise<PlaylistIndex> {
+  const all: PlaylistIndex = [];
+  let token: string | undefined;
+  do {
+    const page = await ctx.youtube.channelPlaylistsPage(channelId, token);
+    all.push(...page.items.map((i) => ({ id: i.id, title: i.title })));
+    token = page.nextPageToken;
+  } while (token);
+  return all;
+}
+
+/**
+ * Read the channel's playlists whose titles match, each once (a finished playlist is not re-read). `index` reuses a
+ * playlist index already listed in this run (backfill matches one index against many years).
+ */
 export async function mirrorChannelPlaylists(
   ctx: MirrorContext,
   channel: MusicChannel,
   match: (title: string) => boolean,
   lists: ListResult[] = [],
+  index?: PlaylistIndex,
 ): Promise<{ lists: ListResult[]; index: { total: number; matched: number } }> {
-  const all: { id: string; title: string }[] = [];
-  let token: string | undefined;
-  do {
-    const page = await ctx.youtube.channelPlaylistsPage(channel.id, token);
-    all.push(...page.items);
-    token = page.nextPageToken;
-  } while (token);
+  const all = index ?? (await listChannelPlaylists(ctx, channel.id));
   const picked = all.filter((pl) => match(pl.title));
   for (const pl of picked) {
     if (mirrorProgress(ctx.store, channel.id, pl.id)?.phase === 'done') continue;

@@ -5,6 +5,9 @@ budget:
   # Units left for sports each Pacific day (user 2026-12-04). Music stops when the project's total usage today
   # (quota ledger: discovery, catalog, publishing, music) reaches publishing.dailyBudgetUnits − sportsReserve.
   sportsReserve: 3000
+  # Temporary (user 2026-12-05): the sports task is off for a week, so music may use the whole daily quota until
+  # this date (Pacific midnight 2026-12-12 = 08:00Z); then sportsReserve applies again on its own.
+  sportsReserveOverride: { units: 0, until: "2026-12-12T08:00:00Z" }
 
 mirror:
   # Stored YouTube API data is refreshed within 30 days (YouTube API policy); rows older than this are re-read.
@@ -22,6 +25,13 @@ languages:
       - { id: UCbTLwN10NoCU4WDzLf1JMOA, name: YRF }
       - { id: UCJrDMFOdv1I2k8n9oK_V21w, name: Tips Official }
       - { id: UC_A7K2dXFsTMAciGmnNxy-Q, name: Saregama Music }
+      # Added 2026-12-05 (user, gap recovery §5.11); resolved with channels.list(forHandle), checked by subscribers,
+      # upload count and the film names in their uploads and playlists. Rajshri (UCEKWXRsfUHkan-D_ljU8Asw) not added.
+      - { id: UCo07fumrTn1w4AxcU4j_uDw, name: Times Music }         # Welcome, Singh Is Kinng, Haider
+      - { id: UCa5G5-Pc3rsYqq2A5ivxhUg, name: Junglee Music }       # Times Group's film label (8K re-uploads)
+      - { id: UCWi_65E_L8tQZ34C6wVAlpQ, name: Ishtar Music }        # Garam Masala, De Dana Dan
+      - { id: UCPMkrpLpIMku6T9SLikQSVA, name: Panorama Music }      # Drishyam 2, Shaitaan, Jolly LLB 3
+      - { id: UCP6uH_XlsxrXwZQ4DlqbqPg, name: Shemaroo Filmi Gaane } # Shemaroo's songs channel (not @shemaroo)
   telugu:
     tmdbLanguage: te
     channels:
@@ -30,16 +40,26 @@ languages:
       - { id: UCn4rEMqKtwBQ6-oEwbd4PcA, name: Sony Music South }
       - { id: UCnJjcn5FrgrOEp5_N45ZLEQ, name: T-Series Telugu }
       - { id: UC68nKdrLbLL0Vj7ilVkLmmg, name: Saregama Telugu }     # handle @saregamasouth
-      # TODO (Phase 4): Lahari Music — handle not resolved yet; add once its channel ID is verified.
+      # Added 2026-12-05 (user, Telugu prototype, plan §5.12); resolved with channels.list(forHandle), checked by subscribers,
+      # upload count and newest uploads. Producer channels (Geetha Arts, Mythri…) resolved but held: mostly promos and scenes.
+      - { id: UCnSqxrSfo1sK4WZ7nBpYW1Q, name: Lahari Music }        # @laharimusicindia; Kannada, Tamil and Telugu
+      - { id: UCLsSLka8jODBozvi5VTQeaQ, name: Zee Music South }     # multi-language
+      - { id: UCSXwEK86-OWEn_QF65X7c7Q, name: Junglee Music Telugu }
+      - { id: UCcXqIv2HjTo_c2IPYmUqiQg, name: Madhura Audio }
+      - { id: UCWO7fKdX8VDcVjacgMUfI0g, name: Think Music Telugu }
 
 ranking:
   # Songs kept per film-release year (past years). Later entries override earlier ones for their years.
   songsPerYear:
-    - { from: 2005, songs: 100 }
+    - { from: 2005, songs: 100 }   # 100 every year (user 2026-12-05, after browsing the dashboard)
   # Video length bounds for a song's chosen video.
   durationSeconds: { min: 120, max: 600 }
-  # This Year threshold T (views per day since upload), tuned in Slice 8 so ~100–150 songs a year qualify.
-  thisYearMinViewsPerDay: null
+  # This Year (user 2026-12-05, option C): the top `thisYearSize` songs by views per day since upload, never below the
+  # floor `thisYearMinViewsPerDay`. A fixed size keeps the playlist steady as labels, seasons and big albums change; the
+  # floor only bites in a quiet stretch. Replaces the fixed T (8,000 was tuned with 4 of 6 labels mirrored; with all 11
+  # the 125th song has ~40,000/day). No per-film cap; version variants stay separate songs (user).
+  thisYearSize: 125
+  thisYearMinViewsPerDay: 10000
   thisYearMinAgeDays: 7
 
 # Claude tags four moods; the published playlist for each tagged mood (ADR-022: Feel-Good publishes in Soulful).
@@ -52,14 +72,37 @@ moods:
 # Tagging (plan §4 model comparison): parse reads each video title (film, song, kind, exclusions); mood decides one mood
 # per song (and merges duplicate names). Changing a model needs a TAG_PROMPT_VERSION bump to re-tag.
 # Hindi 2012: Haiku + Opus matched Opus's own mood consistency (89% of songs) at $0.19 per year instead of $1.00 (ADR-023).
+# 2026-12-05 (user): cost is no longer a constraint, so Opus parses too (song names 99.4% vs Haiku's 92.8%).
 claude:
-  parse: { model: claude-haiku-5-5, effort: low }
+  parse: { model: claude-opus-5-5, effort: low }
   mood: { model: claude-opus-5-5, effort: low }
 
 publishing:
   # Writes per music publish run, and per engine-lock slice (ADR-021: sports waits at most ~60 s for a slice).
   writesPerRun: 150
   writesPerLockSlice: 10
+
+weekly:
+  # Languages the weekly run covers (films → mirror → recent → catalog). Telugu joins in Phase 4, after its backfill.
+  languages: [hindi]
+  # Gap report: the `top` most popular films with music (a composer credit or a verified track list; TMDB popularity) of
+  # a curated year with fewer than `minSongs` songs
+  # found, usually because their popular uploads sit on a channel that is not configured or past a listing cap.
+  thinFilms: { top: 25, minSongs: 3 }
+
+recovery:
+  # Channel-restricted search for capped labels (ADR-024): one search.list per selected film (100 units), every hit
+  # re-verified by videos.list (uploader = this channel) before it is mirrored. `pnpm music recover-search`.
+  # T-Series's uploads listing stops at 2015-09-28 (20,000 cap). Thresholds chosen 2026-12-05 to select ~150 films:
+  # T-Series albums with ≤2 ranked songs (TMDB popularity ≥ 0.5) and films without a verified album with ≤1 (≥ 1.0).
+  search:
+    - language: hindi
+      channel: UCq-Fj5jknLsUf-MWSy4_brA   # T-Series
+      albumLabel: "t-?series|super cassettes"
+      from: 2005
+      to: 2015
+      labelled: { maxSongs: 2, minPopularity: 0.5 }
+      unlabelled: { maxSongs: 1, minPopularity: 1.0 }
 
 # Published playlists. Ids must start with `music-` and may not collide with a sports collection id.
 collections:

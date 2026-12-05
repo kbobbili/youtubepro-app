@@ -1,7 +1,7 @@
 import type { Transport } from '../http.ts';
-import { markQuotaExhausted, quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
+import { markQuotaExhausted, noteQuotaProject, quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
 import type { Store } from '../store.ts';
-import { QuotaExceededError, QuotaLedger, YouTubeClient } from '../youtube/client.ts';
+import { EndpointDailyLimitError, QuotaExceededError, QuotaLedger, YouTubeClient } from '../youtube/client.ts';
 import { recordMusicCalls, type MusicRunStatus } from './store.ts';
 
 /** A clean stop: the music budget is spent, or the project's quota is exhausted for the day. The next run continues. */
@@ -41,16 +41,20 @@ export function musicYouTube(o: {
 }): { youtube: YouTubeClient; budget: MusicBudget } {
   const { store } = o;
   const day = quotaDay(o.now());
+  // A new key is a new project: earlier usage stops counting (quota.ts). The switch is dated at this run's own start,
+  // so the run that first uses the new key counts toward it.
+  const runStart = (store.db.prepare('SELECT started_at FROM music_runs WHERE id = ?').get(o.runId) as { started_at: string } | undefined)?.started_at;
+  noteQuotaProject(store, o.apiKey, runStart ?? o.now());
   const usedAtStart = unitsUsedOn(store, day).total;
   const projectLimit = o.dailyBudgetUnits - o.sportsReserve;
   const limit = o.maxUnits === undefined ? projectLimit : Math.min(projectLimit, usedAtStart + o.maxUnits);
   const ledger = new QuotaLedger(
     (units, calls) => recordMusicCalls(store, o.runId, calls, units),
-    (endpoint) => {
+    (endpoint, cost) => {
       const exhausted = quotaExhausted(store, o.now());
       if (exhausted) throw new MusicStop('quota', `YouTube quota exhausted for ${exhausted.day} (by ${exhausted.source}); music resumes after midnight Pacific`);
       const used = unitsUsedOn(store, day).total;
-      if (used + 1 > limit) {
+      if (used + cost > limit) {
         throw new MusicStop(
           'budget',
           limit < projectLimit
@@ -69,6 +73,8 @@ export function musicYouTube(o: {
  */
 export function classifyStop(store: Store, err: unknown, now: string): { status: MusicRunStatus; message: string } | undefined {
   if (err instanceof MusicStop) return { status: err.reason === 'quota' ? 'quota_exhausted' : 'budget_limited', message: err.message };
+  // Only this endpoint is capped for the day: a clean stop, without marking the shared quota day exhausted.
+  if (err instanceof EndpointDailyLimitError) return { status: 'budget_limited', message: `${err.message}; continues after midnight Pacific` };
   if (err instanceof QuotaExceededError) {
     markQuotaExhausted(store, now, 'music');
     return { status: 'quota_exhausted', message: `${err.message}; YouTube work stops until midnight Pacific` };

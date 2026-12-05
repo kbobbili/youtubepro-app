@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { aliasesFor, replaceFilms, saveTracklist, startMusicRun, tagsFor, upsertMusicVideo, type MirroredVideo } from '../src/music/store.ts';
 import {
-  ClaudeNeedsUser, estimateCost, notListedReason, selectCandidates, tagYear, TAG_PROMPT_VERSION,
+  ClaudeNeedsUser, estimateCost, notListedReason, selectCandidates, tagSystemPrompt, tagYear, tagPromptVersion,
   type ClaudeClient, type ClaudeParseRequest, type ClaudeParseResult, type TagDeps,
 } from '../src/music/tag.ts';
 import { compareModels, spreadSample } from '../src/music/compare.ts';
@@ -120,7 +120,7 @@ describe('tagging', () => {
     const r = await tagYear(deps(store, claude));
     expect(r).toMatchObject({ candidates: 4, alreadyTagged: 0, tagged: 4, skippedVideos: 0, issues: [] });
     const tags = tagsFor(store, ['v1', 'v2', 'v3', 'v4', 'v5']);
-    expect(tags.get('v1')).toMatchObject({ tmdbId: 1, song: 'Tu Hi Hai', kind: 'full_video', mood: 'romantic', excludedReason: null, promptVersion: TAG_PROMPT_VERSION, model: 'claude-haiku-5-5' });
+    expect(tags.get('v1')).toMatchObject({ tmdbId: 1, song: 'Tu Hi Hai', kind: 'full_video', mood: 'romantic', excludedReason: null, promptVersion: tagPromptVersion('hindi'), model: 'claude-haiku-5-5' });
     expect(tags.get('v2')).toMatchObject({ tmdbId: 1, kind: 'lyrical', excludedReason: null });
     expect(tags.get('v3')).toMatchObject({ tmdbId: 2, song: 'Ala Barfi' });
     expect(tags.get('v4')).toMatchObject({ tmdbId: 1, excludedReason: 'remix', mood: null });
@@ -345,5 +345,19 @@ describe('mood pass film check', () => {
     const next = new FakeClaude();
     await tagYear(deps(store, next));
     expect(next.requests).toHaveLength(0);
+  });
+});
+
+describe('per-language tag prompt version (ADR-025)', () => {
+  const films = [{ language: 'telugu', tmdbId: 1, title: 'Ala Vaikunthapurramuloo', originalTitle: null, releaseDate: '2020-01-12', year: 2020, composers: [], popularity: 1, fetchedAt: NOW }];
+
+  it('keeps Hindi on v5 so its stored tags stay current', () => {
+    expect(tagPromptVersion('hindi')).toBe(5);
+    expect(tagSystemPrompt('hindi', 2020, films, new Map())).not.toContain('other_language');
+  });
+
+  it('tags Telugu with v6, which excludes other-language versions', () => {
+    expect(tagPromptVersion('telugu')).toBe(6);
+    expect(tagSystemPrompt('telugu', 2020, films, new Map())).toContain('other_language');
   });
 });

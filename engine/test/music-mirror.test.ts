@@ -23,6 +23,8 @@ class FakeYouTube {
   requests: URL[] = [];
   quotaExceededAfter?: number;
   pageSize = 3;
+  /** Channel video count when it differs from the uploads list (the 20,000-cap case). */
+  videoCount?: number;
 
   constructor() {
     this.lists.set('UUaaaa', []);
@@ -51,7 +53,7 @@ class FakeYouTube {
     };
     if (ep === 'channels') {
       const ids = q.get('id')!.split(',');
-      return { status: 200, body: { items: ids.filter((i) => i === CH).map((id) => ({ id, snippet: { title: 'Label' }, contentDetails: { relatedPlaylists: { uploads: 'UUaaaa' } }, statistics: { videoCount: String(this.lists.get('UUaaaa')!.length) } })) } };
+      return { status: 200, body: { items: ids.filter((i) => i === CH).map((id) => ({ id, snippet: { title: 'Label' }, contentDetails: { relatedPlaylists: { uploads: 'UUaaaa' } }, statistics: { videoCount: String(this.videoCount ?? this.lists.get('UUaaaa')!.length) } })) } };
     }
     if (ep === 'playlists') return { status: 200, body: page(this.channelPlaylists.map((p) => ({ id: p.id, snippet: { title: p.title } }))) };
     if (ep === 'playlistItems') {

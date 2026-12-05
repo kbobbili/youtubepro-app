@@ -78,7 +78,7 @@ export async function refreshFilms(o: {
       saveTracklist(store, {
         language, tmdbId: f.tmdbId, fetchedAt: o.now(), verification: r.verification,
         ...(r.verification === 'composer_match' || r.verification === 'exact_year'
-          ? { source: 'jiosaavn' as const, sourceRef: r.albumId, tracks: r.tracks, detail: { album: r.album, albumYear: r.albumYear, candidates: r.candidates } }
+          ? { source: 'jiosaavn' as const, sourceRef: r.albumId, tracks: r.tracks, detail: { album: r.album, albumYear: r.albumYear, label: r.label, candidates: r.candidates } }
           : { source: 'none' as const, sourceRef: null, tracks: [], detail: { candidates: r.candidates } }),
       });
     } catch (err) {

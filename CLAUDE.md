@@ -31,9 +31,10 @@ Sports (ADR-001 to ADR-017):
 - Prefer “highlight unavailable” over questionable content.
 - Keep the TV client thin.
 - Scope is sports highlights and curated music only (ADR-018): no general media center; Shows/Movies/Live TV stay out unless an explicit product decision changes this.
-Music (ADR-019 to ADR-022):
-- Official label channels only, trusted by channel ID.
+Music (ADR-019 to ADR-025):
+- Official label channels only, trusted by channel ID. Search only as capped-label recovery, restricted to a configured channel, every hit re-verified by `videos.list` (ADR-024).
 - Catalog-first: TMDB anchors films to years; YouTube views are the only ranking signal; Claude matches titles and tags mood; JioSaavn (composer-verified) or Wikipedia supply track lists for naming only. No hand curation.
+- Songs only from films first made in the language, in that language: no dubs, no other-language versions (ADR-025). Telugu risks: `docs/11-music/plan.md` §5.12.
 - Weekly, never part of the hourly sports chain; sports has priority on the shared quota.
 - Own module, catalog, config and lock (ADR-021): never add music collections to `config/collections.yaml`.
 - Never change the playlist ownership marker `[sportscenter install=…]`.

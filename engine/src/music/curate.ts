@@ -53,7 +53,7 @@ export function writeCatalog(store: Store, cfg: MusicConfig, file: string, now: 
   );
   const catalog = buildCatalog({
     now, collections: cfg.collections, moods: cfg.moods, songsPerYear: (y) => songsForYear(cfg, y),
-    thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays }, rankings,
+    thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize }, rankings,
   });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;

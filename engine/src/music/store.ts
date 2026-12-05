@@ -58,7 +58,8 @@ export interface MusicVideoUpsert {
   durationSeconds: number | null;
   views: number | null;
   playableUs: boolean;
-  foundVia: 'uploads' | 'playlist';
+  /** search: a channel-restricted search hit, re-verified by videos.list (ADR-024). */
+  foundVia: 'uploads' | 'playlist' | 'search';
 }
 
 /** Insert or refresh a mirrored video. `first_seen_at` and `found_via` keep their first values. */
@@ -100,6 +101,7 @@ export interface ChannelVideoStats {
   videos: number;
   available: number;
   viaPlaylists: number;
+  viaSearch: number;
   oldest: string | null;
   newest: string | null;
   oldestRefresh: string | null;
@@ -108,11 +110,11 @@ export interface ChannelVideoStats {
 export function channelVideoStats(store: Store, channelId: string): ChannelVideoStats {
   const r = store.db
     .prepare(
-      `SELECT COUNT(*) AS videos, COALESCE(SUM(available), 0) AS available, COALESCE(SUM(found_via = 'playlist'), 0) AS via_playlists,
+      `SELECT COUNT(*) AS videos, COALESCE(SUM(available), 0) AS available, COALESCE(SUM(found_via = 'playlist'), 0) AS via_playlists, COALESCE(SUM(found_via = 'search'), 0) AS via_search,
          MIN(published_at) AS oldest, MAX(published_at) AS newest, MIN(refreshed_at) AS oldest_refresh FROM music_videos WHERE channel_id = ?`,
     )
-    .get(channelId) as { videos: number; available: number; via_playlists: number; oldest: string | null; newest: string | null; oldest_refresh: string | null };
-  return { channelId, videos: r.videos, available: r.available, viaPlaylists: r.via_playlists, oldest: r.oldest, newest: r.newest, oldestRefresh: r.oldest_refresh };
+    .get(channelId) as { videos: number; available: number; via_playlists: number; via_search: number; oldest: string | null; newest: string | null; oldest_refresh: string | null };
+  return { channelId, videos: r.videos, available: r.available, viaPlaylists: r.via_playlists, viaSearch: r.via_search, oldest: r.oldest, newest: r.newest, oldestRefresh: r.oldest_refresh };
 }
 
 export interface MirrorProgress {
@@ -210,7 +212,7 @@ export interface TracklistRow {
   tmdbId: number;
   source: 'jiosaavn' | 'wikipedia' | 'none';
   sourceRef: string | null;
-  tracks: { title: string; singers: string; durationSeconds: number; saavnId?: string }[];
+  tracks: { title: string; singers: string; durationSeconds: number; saavnId?: string; artists?: { id: string; name: string; role: string }[] }[];
   verification: TracklistVerification;
   detail: Record<string, unknown>;
   fetchedAt: string;
@@ -471,3 +473,28 @@ export function rankingStatus(store: Store): RankingStatus[] {
     .all() as { language: string; year: number; version: number; complete: number; created_at: string; songs: number; complete_version: number | null }[];
   return rows.map((r) => ({ language: r.language, year: r.year, latestVersion: r.version, latestComplete: r.complete === 1, latestAt: r.created_at, completeVersion: r.complete_version, songs: r.songs }));
 }
+
+/** The latest snapshot of one language-year, complete or not. */
+export function latestRanking<S>(store: Store, language: string, year: number): RankingSnapshot<S> | undefined {
+  const r = store.db.prepare('SELECT * FROM music_rankings WHERE language = ? AND year = ? ORDER BY version DESC LIMIT 1').get(language, year) as RankingRow | undefined;
+  return r ? toRanking<S>(r) : undefined;
+}
+
+/** How many of the given videos were first mirrored after `iso` (new material since a snapshot). */
+export function countFirstSeenAfter(store: Store, ids: string[], iso: string): number {
+  const stmt = store.db.prepare('SELECT 1 FROM music_videos WHERE video_id = ? AND first_seen_at > ?');
+  return ids.filter((id) => stmt.get(id, iso)).length;
+}
+
+/** What a channel's uploads listing has stored: count and oldest upload (playlist finds excluded). */
+export function uploadsCoverage(store: Store, channelId: string): { stored: number; oldest: string | null } {
+  const r = store.db.prepare("SELECT COUNT(*) AS n, MIN(published_at) AS oldest FROM music_videos WHERE channel_id = ? AND found_via = 'uploads'").get(channelId) as { n: number; oldest: string | null };
+  return { stored: r.n, oldest: r.oldest };
+}
+
+/**
+ * Backfill marks a year's playlist recovery done per channel with a progress row under this pseudo list id (real list
+ * ids are '' for uploads and YouTube playlist ids), so a resumed backfill does not re-list the playlist index.
+ */
+export const recoveryListId = (year: number): string => `films:${year}`;
+export const isRecoveryMarker = (listId: string): boolean => listId.startsWith('films:') || listId.startsWith('search:');

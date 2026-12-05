@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Store } from './store.ts';
 
 /**
@@ -8,6 +9,39 @@ import type { Store } from './store.ts';
  */
 
 const KEY = 'quota_exhausted_day';
+const PROJECT_KEY = 'quota_project';
+
+/**
+ * The Google Cloud project whose quota the ledger counts, identified by a fingerprint of its API key (never the key).
+ * Quota is per project, so when the key changes (user, 2026-12-05: a newly approved key), usage recorded under the old
+ * key no longer counts: the ledger counts only runs started at or after `since`, and an exhaustion mark set before it
+ * is ignored. One key is in use at a time (ADR-017).
+ */
+export interface QuotaProject {
+  fingerprint: string;
+  /** When this key was first seen; '' for the key in use before projects were tracked (all history counts). */
+  since: string;
+}
+
+export const keyFingerprint = (apiKey: string): string => createHash('sha256').update(apiKey).digest('hex').slice(0, 12);
+
+export function currentQuotaProject(store: Store): QuotaProject | undefined {
+  const raw = store.getMeta(PROJECT_KEY);
+  return raw ? (JSON.parse(raw) as QuotaProject) : undefined;
+}
+
+/**
+ * Record the API key in use. The first key recorded keeps all history (`since` ''); a different key starts a new
+ * project at `now`. Call before any YouTube request is counted.
+ */
+export function noteQuotaProject(store: Store, apiKey: string, now: string): QuotaProject {
+  const fingerprint = keyFingerprint(apiKey);
+  const cur = currentQuotaProject(store);
+  if (cur?.fingerprint === fingerprint) return cur;
+  const next: QuotaProject = { fingerprint, since: cur ? now : '' };
+  store.setMeta(PROJECT_KEY, JSON.stringify(next));
+  return next;
+}
 
 /** Pacific-time quota day (YouTube resets quota at midnight Pacific). */
 export function quotaDay(iso: string): string {
@@ -36,10 +70,11 @@ export function unitsUsedOn(store: Store, day: string): QuotaUsage {
   const end = new Date(Date.parse(start) + 2 * 86_400_000).toISOString();
   const discovery = store
     .discoveryRunsStartedBetween(start, end)
-    .filter((r) => quotaDay(r.startedAt) === day)
+    .filter((r) => quotaDay(r.startedAt) === day && r.startedAt >= (currentQuotaProject(store)?.since ?? ''))
     .reduce((n, r) => n + r.units, 0);
-  const byComponent: Record<string, number> = { discovery, publish: store.publishUnitsOn(day), music: store.musicUnitsOn(day) };
-  for (const [component, units] of Object.entries(store.quotaUsageOn(day))) byComponent[component] = (byComponent[component] ?? 0) + units;
+  const since = currentQuotaProject(store)?.since ?? '';
+  const byComponent: Record<string, number> = { discovery, publish: store.publishUnitsOn(day, since), music: store.musicUnitsOn(day, since) };
+  for (const [component, units] of Object.entries(store.quotaUsageOn(day, since))) byComponent[component] = (byComponent[component] ?? 0) + units;
   return { day, total: Object.values(byComponent).reduce((a, b) => a + b, 0), byComponent };
 }
 
@@ -57,5 +92,6 @@ export function quotaExhausted(store: Store, now: string): { day: string; at: st
   const raw = store.getMeta(KEY);
   if (!raw) return undefined;
   const r = JSON.parse(raw) as { day: string; at: string; source: string };
+  if (r.at < (currentQuotaProject(store)?.since ?? '')) return undefined; // marked under a previous key's project
   return r.day === quotaDay(now) ? r : undefined;
 }

@@ -796,8 +796,9 @@ export class Store {
   }
 
   /** Units attempted by all publisher runs on a Pacific-time quota day. */
-  publishUnitsOn(quotaDay: string): number {
-    return (this.db.prepare('SELECT COALESCE(SUM(units), 0) AS n FROM publish_runs WHERE quota_day = ?').get(quotaDay) as { n: number }).n;
+  /** `sinceIso` counts only runs started at or after it (the current quota project's start, quota.ts). */
+  publishUnitsOn(quotaDay: string, sinceIso = ''): number {
+    return (this.db.prepare('SELECT COALESCE(SUM(units), 0) AS n FROM publish_runs WHERE quota_day = ? AND started_at >= ?').get(quotaDay, sinceIso) as { n: number }).n;
   }
 
   // ---- v4: quota ledger ---------------------------------------------------------
@@ -813,8 +814,8 @@ export class Store {
   }
 
   /** Units recorded in `quota_usage` on a quota day, per component. */
-  quotaUsageOn(quotaDay: string): Record<string, number> {
-    const rows = this.db.prepare('SELECT component, SUM(units) AS n FROM quota_usage WHERE quota_day = ? GROUP BY component').all(quotaDay) as { component: string; n: number }[];
+  quotaUsageOn(quotaDay: string, sinceIso = ''): Record<string, number> {
+    const rows = this.db.prepare('SELECT component, SUM(units) AS n FROM quota_usage WHERE quota_day = ? AND recorded_at >= ? GROUP BY component').all(quotaDay, sinceIso) as { component: string; n: number }[];
     return Object.fromEntries(rows.map((r) => [r.component, r.n]));
   }
 
@@ -827,8 +828,8 @@ export class Store {
   }
 
   /** YouTube units attempted by music runs on a quota day. */
-  musicUnitsOn(quotaDay: string): number {
-    return (this.db.prepare('SELECT COALESCE(SUM(youtube_units), 0) AS n FROM music_runs WHERE quota_day = ?').get(quotaDay) as { n: number }).n;
+  musicUnitsOn(quotaDay: string, sinceIso = ''): number {
+    return (this.db.prepare('SELECT COALESCE(SUM(youtube_units), 0) AS n FROM music_runs WHERE quota_day = ? AND started_at >= ?').get(quotaDay, sinceIso) as { n: number }).n;
   }
 }
 

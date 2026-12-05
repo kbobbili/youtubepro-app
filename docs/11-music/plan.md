@@ -7,9 +7,10 @@ ADR-018 (Media Center scope), ADR-019 (catalog-first, sources), ADR-020 (weekly,
 **Status (2026-12-04):** prototype done for Hindi 2012 (§7). The test playlist
 "Music TEST · Hindi 2012 · Top 100" is live in the user's account for review in SmartTube.
 Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1, 2, 4, 5 and 6
-are done, Slice 3's code is done with the Hindi mirror partway, and Slice 8 (without publishing) is next. Tagging uses Haiku + Opus
-(ADR-023). **YouTube publishing is deferred (user, 2026-12-04):** the song collections and catalog are built first
+are done, Slice 3's code is done with the Hindi mirror partway, and Slice 8 is done without publishing: the full Hindi catalog (2005–2026) is built (2026-12-05). Tagging uses Opus for both parse and mood
+(ADR-023, updated 2026-12-05). **YouTube publishing is deferred (user, 2026-12-04):** the song collections and catalog are built first
 (Slices 6 and 8 without publishing); Slice 7 and the publishing part of Slice 8 wait for a YouTube quota increase. Feel-Good is merged into Soulful (user, 2026-12-04).
+**Telugu (2026-12-05):** a three-year prototype is approved before the backfill; its size, decisions and risks are in §5.12.
 
 ---
 
@@ -22,7 +23,7 @@ hand-picked: good songs from 2005 to today, with the last 12 months refreshed ev
 |---|---|
 | Playback surface | SmartTube on the Onn, the same as sports (no custom TV app) |
 | Playlist layout | Mood playlists + one **This Year** (rolling last 12 months) per language |
-| Size | About **100 songs per year per language** for past years (tunable per era). The last 12 months are uncapped, gated by a quality bar |
+| Size | **100 songs per year per language, every year from 2005** (user 2026-12-05, after browsing the catalog dashboard; config `ranking.songsPerYear`). The last 12 months (This Year) are the **top 125 by views per day, never below 10,000/day** (user 2026-12-05; config `ranking.thisYearSize`, `thisYearMinViewsPerDay`), with no per-film cap. **Telugu's size is decided after its prototype** (§5.12; working assumption 75, possibly per era) |
 | Hand curation | None. The pipeline decides everything |
 | Ranking signal | **YouTube views only**, compared within a release year |
 | Film list | **TMDB** (films per language and year, with composer credits) |
@@ -123,6 +124,9 @@ additions go to the end of the playlist, the playlists are useful from day one, 
     duplicate names. Playlists still work; only name consistency degrades.
   - **If JioSaavn stops working,** the pipeline falls back to Wikipedia, then to Claude's
     names. Nothing else depends on it.
+- **Artist credits are naming data too (§5.10).** A verified JioSaavn track also lists its
+  singers, music director and lyricist with stable artist IDs, and the album's record label.
+  Credits never change what is kept or how it ranks.
 - **YouTube views are the only ranking signal.** In the prototype, YouTube views and JioSaavn
   plays agreed on 62 of the top 100; the YouTube list read better, and JioSaavn's unique
   picks were mostly songs with no official video or wrong-film matches.
@@ -241,7 +245,8 @@ subjective).
 
 Reading: every model parses titles almost as well as Opus (Haiku mainly drops track-list version suffixes such as
 "(Instrumental)" and tags a few non-songs). Mood is where cheaper models fall short, by 16–21 points against Opus's
-own consistency. **Adopted (ADR-023):** Haiku parses each video and Opus decides one mood per song (about 200 per year
+own consistency. **Superseded 2026-12-05 (user, cost no longer a constraint): Opus parses too (tag prompt v5),
+for better song names; the per-song mood pass stays.** **Adopted (ADR-023):** Haiku parses each video and Opus decides one mood per song (about 200 per year
 instead of about 450 videos). That matches Opus's own consistency at a fifth of the cost: the full backfill is
 estimated at roughly $8–15 instead of $40–80, and about half that with the Batches API.
 
@@ -391,11 +396,13 @@ pnpm music mirror   [--lang hindi|telugu] [--channel UC…] [--playlists TEXT �
                                                    # resumable; incremental after the first run
 pnpm music films    --lang hindi --year 2012       # TMDB films + composers, track lists
 pnpm music curate   --lang hindi --year 2012       # tag → merge → rank → snapshot
-pnpm music backfill --lang hindi --from 2005 --to 2025   # newest year first, stops at budget
-pnpm music recent   --lang hindi                   # This Year scoring (views/day ≥ T)
+pnpm music backfill --lang hindi --from 2005 --to 2025 [--redo]   # newest year first, stops at budget
+pnpm music recent   --lang hindi                   # re-curate window years; This Year scoring and T suggestions
 pnpm music catalog                                 # build data/music-catalog.json
+pnpm music credits  --lang hindi [--redo]          # per-track singers / music director / lyricist + album label (JioSaavn, no quota)
+pnpm music dashboard [--port 4173]                 # local read-only catalog browser (thumbnails, player, what-if cuts, artists)
 pnpm music publish  [--apply]                      # dry run by default
-pnpm music weekly                                  # films + track lists → mirror → recent → roll-over → catalog → publish --apply
+pnpm music weekly   [--lang hindi]                 # films + track lists → mirror → recent → catalog (roll-over) → publish --apply (deferred)
 ```
 
 `config/music.yaml`: languages and channels by channel ID; tagged mood → published playlist
@@ -432,12 +439,12 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 |---|---|---|---|
 | 1 | Schema v4, quota ledger, lock wait | migrate only | ✓ 2026-12-04 (live DB at v4) |
 | 2 | Shared reconciler core (sports refactor) | ~30 read units | ✓ 2026-12-04 (live dry run identical) |
-| 3 | Music config, budget guard, resumable mirror | ~3,000 units | ◐ code done 2026-12-04; Hindi mirror 3 of 6 labels (resumes after quota reset) |
+| 3 | Music config, budget guard, resumable mirror | ~3,000 units | ✓ 2026-12-05 (all 6 Hindi labels mirrored) |
 | 4 | TMDB films and JioSaavn track lists | none (YouTube) | ✓ 2026-12-04 (Hindi 2012 identical to prototype) |
 | 5 | Claude tagging and merge pass | ~$1 | ✓ 2026-12-04 (Hindi 2012: $0.98, second run $0.00) |
 | 6 | Ranking, snapshots, music catalog | none | ✓ 2026-12-05 (Hindi 2012: 71 of the prototype's top 100; the rest not mirrored yet) |
 | 7 | `music publish` through the shared reconciler | ~5,000 units per 100 songs | |
-| 8 | Backfill, This Year, roll-over, weekly command | daily budget | |
+| 8 | Backfill, This Year, roll-over, weekly command | daily budget | ✓ 2026-12-05 without publishing (Hindi 2005–2026 curated); publishing waits for Slice 7 |
 
 #### Slice 1: schema v4, quota ledger, lock wait (sports-safe)
 
@@ -592,7 +599,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   compare against the whole year. It is complete only when every candidate is tagged at the current prompt version and
   every song has a mood; incomplete snapshots are kept for status, and the catalog uses each year's latest complete one.
 - Catalog membership is computed at build time from the film anniversary, so roll-over needs no separate step. This Year
-  stays empty, with an issue, until `T` is tuned in Slice 8.
+  stays empty, with an issue, until `T` is tuned (`pnpm music recent` suggests values, Slice 8).
 - **Film check (tag prompt v3):** the Opus mood pass also answers `from_film`; a song that is clearly not from its
   matched film is excluded (`not_film_song`). It caught "Jalpari", a recent independent single that Haiku matched to a
   2012 film of the same name, and flagged nothing else.
@@ -632,6 +639,240 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 - Live: `pnpm music backfill --lang hindi --from 2024 --to 2025` publishes, and `pnpm music
   status` shows progress. Phase 2 is then done; Phase 3 continues the backfill.
 
+**As built (2026-12-05, without publishing)**
+- `engine/src/music/pipeline.ts` composes the existing resumable steps (films, mirror, playlist recovery, curate,
+  catalog). A budget or quota stop, a credentials problem (exit 4) or a failure halts the run: no later YouTube or
+  Claude step runs. The catalog is still rebuilt, because it reads only complete snapshots. A degraded step (JioSaavn
+  errors, skipped Claude chunks, a Claude outage) is reported; a Claude outage stops the remaining curation. Exit
+  status is the worst seen, with degraded (3) above a budget stop (0), so issues are not hidden by a normal stop.
+- `backfill --lang --from --to [--redo]`: mirror first (incremental; resumes an unfinished first pass, and no year is
+  curated until the language's mirror completes). Then per year, newest first: films if none are stored; playlist
+  recovery; curate unless the year's latest snapshot is complete and no candidate video was mirrored after it
+  (`--redo` curates anyway). A resumed run therefore costs no Claude for finished years.
+- **Playlist recovery is automatic:** a channel is capped when YouTube reports 500+ more videos than its uploads listing
+  stored; for a year older than its oldest listed upload, its playlists naming one of the year's films (4+ characters)
+  or the year are read, as in the prototype. The playlist index is listed once per channel per run and a per-year marker
+  (`films:YYYY` in `music_mirror_progress`) stops a resumed backfill from re-listing it.
+- `recent --lang`: re-curates the window years (the film years from 12 months ago to this year: in December 2026,
+  2026 and 2025), fetching films only where none are stored, then reports This Year scoring: songs in the window, how
+  many are old enough (7 days), how many pass `T`, and the `T` that would admit about 100, 125 and 150 songs. No
+  YouTube quota.
+- **Roll-over needs no extra step:** the catalog applies it at each film's anniversary (Slice 6). Weekly runs keep
+  re-ranking a film year while any of its films is in the window; once the year leaves the window its last snapshot
+  is final. `weekly` reports films that rolled over since the previous catalog, with songs kept or dropped.
+- `weekly [--lang]`: per language in `weekly.languages` (Hindi only until Phase 4), films and track lists for the
+  window years → mirror → recent; then the catalog. Publishing is recorded as deferred. Reports big films with few
+  songs: the 25 most popular films with music (a composer credit or a verified track list) by TMDB popularity,
+  released at least 14 days ago, with fewer than 3 songs found (`weekly.thinFilms`).
+- `scripts/register-music-task.ps1` (Sunday 23:00, 3-hour limit; not registered until Phase 5) starts
+  `scripts/run-music-weekly.ps1` through its own hidden launcher, `run-music-weekly-hidden.vbs`, a copy of the sports
+  one. A copy keeps music work from touching the hourly chain's files. Logs go to `data/logs/music-YYYY-MM-DD.log`.
+- Live: `backfill --lang hindi --from 2024 --to 2025` ran while the day's YouTube quota was already exhausted. It stopped
+  before sending any call, rebuilt the catalog and exited 0. The full live gate waits for the quota reset and the
+  rest of the Hindi mirror (Zee partway; Tips and Saregama not started).
+- Live `recent --lang hindi` (Opus parse, tag prompt v5): 2026 has 228 songs from 680 videos tagged, 2025 has 305 songs
+  from 888; $2.64. 223 released songs are in the window. `T` for 100 / 125 / 150 songs: 25,243 / 8,020 / 2,578 views per
+  day. **First `T` = 8,000 (125 songs)**, to re-tune after the full mirror. Catalog: This Year 125, Party 111, Romantic
+  125, Soulful 89 (2012, 2025 and 2026). Hindi 2012 re-tagged with Opus: v4 complete, 216 songs, $1.01.
+- ⚠ The gap report is still noisy: TMDB credits a composer even for OTT films without songs (Lust Stories 3, Mirzapur).
+  Real gaps it shows: **Dhurandhar (2025) with 0 songs** and Ramayana (2026) with 0, likely on labels not mirrored yet
+  (Saregama, Tips). Re-read the report after the full mirror before changing the rule.
+- `pnpm music dashboard` (added 2026-12-05 for the songs-per-year decision): a local, read-only page at
+  http://localhost:4173, served from the live database. It shows the playlists, every ranked song per year with the
+  cut lines (30, 50, 100), YouTube thumbnails, an embedded player (videos with embedding off are skipped; SmartTube
+  still plays them) and a what-if cut. It refreshes every minute while the backfill runs, never writes and takes no
+  lock.
+- **Hindi backfill complete (2026-12-05, without publishing):** all six labels mirrored, 2005–2026 curated, sports
+  paused during the run (user) and re-enabled after. The T-Series playlist search added 10–550 older videos per year
+  for 2005–2016. Hindi 2012 now matches the prototype's top 9 in order. Totals: about 1,600 YouTube units for the
+  mirror and searches, about $15 of Claude. Catalog at 100 songs a year: Party 802, Romantic 903, Soulful 519, This Year
+  127. Years run from 552 ranked songs (2016) down to 99 (2005, all kept).
+- ⚠ **Gap analysis (2026-12-05), by the album's record label from JioSaavn:**
+  - **The largest gap is T-Series itself:** 148 of its 555 films have no song found (52% of its album tracks found,
+    against 65–74% for Zee, Sony and YRF), concentrated in 2005–2015. Its uploads listing stops at September 2015
+    (20,000 cap) and the playlist search recovers only part of the older uploads. A channel-restricted
+    `search.list` finds them (Lage Raho Munna Bhai's songs, uploaded 2011). About 120–150 films are worth a search
+    (T-Series albums with fewer than 3 songs found and TMDB popularity ≥ 0.5, plus unlabelled hits): ~15,000 units
+    at 100 per search, 2–3 days of the music budget. **Approved and built 2026-12-05 (ADR-024, §5.11).**
+  - The long-form uploads list (`UULF…`) does **not** get past the cap: it ends at the same September 2015 upload
+    (tried 2026-12-05, 353 units, 0 new videos).
+  - **Unmirrored labels** with films we miss: Times Music / Junglee Music (42 films: Welcome, Haider, Pink, Singh Is
+    Kinng), Panorama Music (18: Drishyam 2, Shaitaan, Jolly LLB 3), Ishtar Music (22: Garam Masala, De Dana Dan),
+    Shemaroo (16), Rajshri (Vivah), Netflix Music (streaming films). **Eros and Dharma do not appear** as album
+    labels: Dharma's soundtracks are released through Sony, T-Series and Zee, which are mirrored.
+  - Some thin films simply have few songs (Kahaani, A Wednesday!, The Lunchbox).
+- 2026's JioSaavn track lists are only partly fetched (63 of 392 films verified; an interrupted run). The next
+  `weekly` or `pnpm music films --lang hindi --year 2026` fetches the rest.
+
+### 5.10 Artist credits (2026-12-05)
+
+The user may later publish singer or music-director playlists; that is a product decision
+for an ADR, not approved. Until then the credits are collected and browsable:
+
+- **Source.** `pnpm music credits` re-reads each verified JioSaavn album (`content.getAlbumDetails`)
+  and stores per-track `artists` (`{id, name, role}`, roles `singer`, `music`, `lyricist`,
+  `starring`) and the album `label`. New track lists get both from the `films` step. No
+  YouTube quota.
+- **Join.** A ranked song joins its track by `tmdbId` and normalized name (exact, then without
+  a trailing "(…)" or "- …" qualifier). Songs are named exactly as their track (ADR-022).
+- **Fallback.** No track credit for the music director → the film's TMDB composers (film
+  level: a multi-composer film credits each song to all of them). No singer fallback.
+- **Identity.** JioSaavn artist ID (`saavn:<id>`), so artist playlists group by ID, not by a
+  spelling. TMDB-only names use `name:<normalized>`. Merging the two identity spaces (and
+  JioSaavn's own duplicate IDs, e.g. "Shreya Ghosal") is open until artist playlists are wanted.
+- **Dashboard.** Song cards show singers and music director (with lyricist on hover); an
+  Artists view lists singers and music directors by songs kept in the catalog, with coverage.
+- **Not covered:** lyricists and per-song composers for films without a verified album
+  (Wikipedia track listings, Phase 3 fallback).
+
+### 5.11 Gap recovery: T-Series search and new labels (2026-12-05)
+
+Approved by the user after the Slice 8 gap analysis (by album label). Two fixes:
+
+**1. T-Series search recovery (ADR-024).** `pnpm music recover-search --lang hindi [--dry-run] [--max-units N]`
+(`engine/src/music/search-recovery.ts`).
+- **Selection** (`recovery.search` in `config/music.yaml`): 2005–2015 films whose verified JioSaavn album label matches
+  T-Series with ≤2 ranked songs and TMDB popularity ≥ 0.5 (122 films), plus films without a verified album with ≤1 song
+  and popularity ≥ 1.0 (28: PK, Taare Zameen Par, Delhi Belly…). 150 films, most popular first.
+- **Search text:** the verified album's name, else the TMDB title without its subtitle, plus "song" (so "PK" or "Dus"
+  ranks songs first). English TMDB titles still work: "Like Stars on Earth" found Taare Zameen Par's songs.
+- **Trust:** one `search.list` per film (`channelId` = T-Series, `type=video`, 50 results, 100 units); every new hit is
+  re-read with `videos.list` and stored (`found_via = 'search'`) only if its uploader is T-Series.
+- **Resumable:** each film is marked `search:<tmdbId>` in `music_mirror_progress` with its videos, in one transaction.
+  The quota ledger now weighs `search` at 100 units, so the budget guard stops before a search that would cross the
+  music limit.
+- **Then:** re-curate the affected years (`pnpm music curate --year Y`, Claude only, or `backfill --from 2005 --to 2015`
+  once quota is free, which mirrors first) and rebuild the catalog.
+
+| Day (Pacific) | Films searched | New verified videos | Rejected | Music units |
+|---|---|---|---|---|
+| 2026-12-05 (old key) | 61 of 150 | 645 (mostly uploaded 2011–2012) | 0 | 6,194 (6,159 search run + 35 label lookups) |
+| 2026-12-05 (new key) | 81, the rest of a list re-selected after re-curation (113) | 644 | 0 | 8,180 |
+
+The search finished the same day on the newly approved key (ADR-017 update: the ledger counts per key). A re-curation
+between the two runs gave 37 selected films 3+ songs (partly bycatch: the "Kahaani" search also found Teri Meri
+Kahaani), so they dropped out of the list. Of the original 150, 8 were never searched that way (29 of the 37 had already
+been searched); all 8 were then searched directly (the last 2 on the next key), so all 150 are done.
+
+⚠ **`search.list` has its own cap of 100 calls per project per day** (`defaultSearchListPerDayPerProject`), whatever the
+unit quota: at most ~100 films a day. Hitting it is an HTTP 429 that now stops the run cleanly (budget-limited)
+without marking the shared quota day exhausted.
+
+**Result (Hindi 2005–2015, ranked songs per year before → after; 100 kept every year):**
+
+| Year | 2005 | 2006 | 2007 | 2008 | 2009 | 2010 | 2011 | 2012 | 2013 | 2014 | 2015 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ranked songs | 99 → 173 | 107 → 186 | 178 → 207 | 149 → 248 | 138 → 215 | 144 → 221 | 174 → 192 | 256 → 287 | 314 → 329 | 399 → 404 | 451 → 452 |
+| Films with songs | 24 → 42 | 29 → 45 | 37 → 44 | 33 → 58 | 28 → 50 | 32 → 52 | 48 → 51 | 54 → 59 | 72 → 74 | 74 → 74 | 88 → 88 |
+
+1,322 verified videos recovered. Recovered videos now supply 34 of 2005's top 100 (Papa Mere Papa at #1) and 44 of 2006's,
+falling to 1 in 2015 (the uploads listing covers it). Claude ≈ $4 for the re-curations. **Temporary:** `budget.sportsReserveOverride` sets the sports reserve to 0
+until 2026-12-12 08:00Z (sports task off for a week, user 2026-12-05); then the 3,000 reserve returns on its own.
+
+**2. New label channels (Hindi).** Resolved 2026-12-05 with `channels.list(forHandle)` and checked by title,
+subscribers, upload count, and the film names in their uploads and playlists. Only the ID is trusted. **Approved by the
+user and mirrored 2026-12-05** (Rajshri not added): 24,309 videos for 977 units, then `backfill --from 2005 --to 2026`
+re-curated every year that gained candidates.
+
+**Result of the new labels (ranked songs per year: original → after T-Series search → after new labels):** 2005
+99 → 173 → 232; 2006 107 → 186 → 225; 2007 178 → 207 → 233; 2008 149 → 248 → 272; 2010 144 → 221 → 259; 2014
+399 → 404 → 456; 2023 433 → 485; 2024 384 → 444; 2025 344 → 416; 2026 228 → 320. Every year 2005–2026 now ranks over
+200 songs (100 kept). Named targets: Welcome 5 and Singh Is Kinng 6 songs in their years' top 100, De Dana Dan 5,
+Garam Masala 4, Drishyam 2 3, Shaitaan 3, Jolly LLB 3 1; Haider (10 songs) and Pink (6) are found but rank below 100.
+Catalog: Party 830, Romantic 926, Soulful 533, This Year 192. Claude ≈ $12; YouTube 24 units for the backfill.
+- **This Year re-tuned (user 2026-12-05, option C):** with all 11 labels, `T` = 8,000 admitted 192 songs (the 125th now
+  has ~40,000 views/day, against 8,020 when `T` was set with 4 of 6 labels). A fixed `T` drifts whenever labels,
+  seasons or big albums change, so This Year is now the **top 125 by views per day with a 10,000/day floor**: steady size,
+  no hand re-tuning; the floor only matters in a quiet stretch. No per-film cap (Dhurandhar: The Revenge has 12), and
+  version variants (Sufi, Unplugged, Reloaded) stay separate songs (user). Result: This Year 125 (lowest 40,381/day);
+  window songs outside it also leave the mood playlists, as before (Party 818, Romantic 902, Soulful 502).
+- The gap report's remaining big misses are mostly 2026 releases (Ramayana: Rise of a Legend, popularity 53.8, 0 songs)
+  and OTT films without songs; War 2 (2) and Chhaava (2) are worth a look.
+
+| Label | Channel ID | Handle | Subscribers | Videos | Evidence |
+|---|---|---|---|---|---|
+| Times Music | `UCo07fumrTn1w4AxcU4j_uDw` | @timesmusicindia | 18.1M | 4,567 | playlists: Haider, Welcome, Singh Is Kinng |
+| Junglee Music | `UCa5G5-Pc3rsYqq2A5ivxhUg` | @jungleemusic | 628k | 394 | 8K re-uploads of Singh Is Kinng, Welcome, Haider |
+| Ishtar Music | `UCWi_65E_L8tQZ34C6wVAlpQ` | @ishtarmusic | 54.2M | 7,347 | Garam Masala, De Dana Dan |
+| Panorama Music | `UCPMkrpLpIMku6T9SLikQSVA` | @panoramamusicofficial | 1.44M | 1,687 | Drishyam 2, Shaitaan, Jolly LLB 3 playlists |
+| Shemaroo Filmi Gaane | `UCP6uH_XlsxrXwZQ4DlqbqPg` | @filmigaane | 75.2M | 10,404 | Shemaroo's songs channel (mostly pre-2000) |
+| Rajshri (optional) | `UCEKWXRsfUHkan-D_ljU8Asw` | @rajshri | 41.6M | 5,638 | not added; user to decide |
+
+Rejected look-alikes: `@panoramamusic` (6k subscribers), `@ishtarmusicofficial` and `@timesmusicofficial` (empty),
+`@rajshrimusic` (empty), and Shemaroo's main channel `@shemaroo` (full movies and scenes, not songs).
+
+### 5.12 Telugu: prototype and known risks (2026-12-05)
+
+**Approved by the user (2026-12-05):** a three-year Telugu prototype before any Telugu backfill, plus the
+recommendations below. No Telugu data existed when this was written: no Telugu mirror, films, tags or rankings.
+
+**What carries over.** The pipeline is language-neutral (`--lang telugu` works on every command; prompts take the
+language name). Telugu needs config, channel verification and data, not a new module.
+
+**Prototype.** Years **2010** (Aditya cap era), **2016** (peak), **2024** (recent), ranked with no song limit and
+reviewed in the dashboard. Nothing is published.
+1. Re-verify the configured Telugu channel IDs; resolve Lahari Music and candidate labels and producer channels with
+   `channels.list(forHandle)`, then check each by title, subscribers, upload count and the film names in its uploads.
+   **The user approves each new channel before it is mirrored** (as for the Hindi labels in §5.11).
+2. Mirror the approved channels; record where Aditya Music's uploads listing stops.
+3. `films`, `tag`, `curate` for the three years.
+4. Measure, per year: songs ranked and the views at ranks 1/50/75/100; the thin-film gap report (names missing
+   labels); how many candidate uploads are other-language versions; whether each top 10 reads right to the user.
+
+Estimated 2–3k YouTube units and a few dollars of Claude. Fits the week of `sportsReserveOverride` (until 2026-12-12).
+
+**Decisions (user, 2026-12-05):**
+- **Size: decided after the prototype, possibly per era** (`ranking.songsPerYear` already supports `from`-year steps;
+  it is a single list today, so per-language sizes need a small config change). Working assumption: **75 a year**.
+  Evidence from Hindi: 2005–2010 years have only 170–250 ranked songs and #100 sits at ~2–5M views, while 2016's #100
+  has 55M, so one fixed number is too many for thin years and too few for deep ones. A per-year views floor is a
+  fallback if era steps are not enough (new code).
+- **Only films first made in the language (ADR-025).** Telugu playlists contain songs from Telugu-original films (TMDB
+  `original_language = te`, already how films are chosen). Telugu dubs of Tamil, Hindi or Kannada films are out, and
+  other-language versions of a Telugu film's songs (its Hindi, Tamil, Kannada or Malayalam versions) are never a
+  song's chosen video.
+- **Producer channels may be proposed** as official sources (for example Geetha Arts, Mythri Movie Makers, Sri
+  Venkateswara Creations), trusted by channel ID like labels, each approved by the user.
+
+**Channel check (2026-12-05, ~60 units).** The five configured Telugu channels re-verified (`pnpm music channels
+--lang telugu`): Aditya Music 34,096 videos (capped), Mango 9,072, Sony Music South 6,708, T-Series Telugu 7,033,
+Saregama Telugu 8,901. Handles resolved with `channels.list(forHandle)` and checked by the newest uploads.
+**Proposed, awaiting the user's approval:**
+
+| Channel | ID | Handle | Subscribers | Videos | Notes |
+|---|---|---|---|---|---|
+| Lahari Music | `UCnSqxrSfo1sK4WZ7nBpYW1Q` | @laharimusicindia | 19.3M | 8,849 | Multi-language (Kannada, Tamil, Telugu) |
+| Zee Music South | `UCLsSLka8jODBozvi5VTQeaQ` | @zeemusicsouth | 6.7M | 4,912 | Multi-language; Zee's Telugu releases |
+| Junglee Music Telugu | `UCSXwEK86-OWEn_QF65X7c7Q` | @jungleemusictelugu | 5.3M | 4,120 | Telugu film songs |
+| Madhura Audio | `UCcXqIv2HjTo_c2IPYmUqiQg` | @madhuraaudio | 1.3M | 3,931 | Telugu film songs |
+| Think Music Telugu | `UCWO7fKdX8VDcVjacgMUfI0g` | @thinkmusictelugu | 555k | 1,020 | Telugu film songs, some Tamil dubs |
+
+Producer channels resolved but **not proposed yet**: their newest uploads are promos, scenes and events, not songs
+(Geetha Arts `UCiJfiEg1FImWsVuEu0L8X6Q` 13,347 videos, Mythri Movie Makers `UCKZSn5C-RzrLjuWJF8wWiDw`, Haarika &
+Hassine `UCme6XJ0pNj-zyVyYkAJikxw`, UV Creations `UCmse5JbKneJqVyerfhDVYvQ`, Sithara `UC2woPAI_KMAR25R_oezEQqw`, People
+Media Factory `UCrzx3ZPXEZpzEGLF1gIuORQ`, DVV `UCumU_6FNxfHXTmeeFCYz6Yw`). Propose one only if the gap report shows a
+film's songs live there. Rejected look-alikes: `@zeemusictelugu`, `@laharimusicofficial`, `@lahari`, `@thinkmusic`,
+`@divomusic`, `@srivenkateswaracreations`, `@vyjayanthimovies` (unrelated or empty). Not found: `@laharimusic`,
+`@thinkmusicindia`, `@mythriofficial`, `@haarikahassinecreations`.
+
+**Approved and done (2026-12-05):** the five labels above were added to `config/music.yaml` and the ten Telugu channels
+mirrored. The tag prompt version is now **per language** (`tagPromptVersion` in `engine/src/music/tag.ts`): Telugu
+uses **v6**, which adds the `other_language` exclusion (ADR-025); Hindi stays on **v5**, with its prompt and stored tags
+unchanged. Raising Hindi's entry to 6 would re-tag every Hindi video. The prototype years run through
+`pnpm music backfill --lang telugu --from Y --to Y`, which includes the capped-channel playlist recovery.
+
+**Telugu-specific risks (for whoever continues this work):**
+
+| | Risk | Handling |
+|---|---|---|
+| ⚠ | **Aditya Music is capped** (~34k uploads, listing reaches only the newest 20,000) and is the main Telugu label for roughly 2005–2018, so its older songs may be unreachable through the uploads listing | Measure where the listing stops; recover with its channel playlists, then channel-restricted search (ADR-024: add a `recovery.search` rule for Aditya; `search.list` is limited to ~100 calls a day) |
+| ⚠ | **Other-language versions are not handled by the tag prompt.** Telugu labels upload Hindi/Tamil/Kannada/Malayalam versions of pan-India films and Telugu dubs of other films; a Hindi upload of a Telugu song could be picked as its video and its views counted | ✓ Done: Telugu parse prompt v6 adds the `other_language` exclusion. **Do not re-tag Hindi (user, 2026-12-05):** the tag prompt version is per language, and Hindi stays on v5. Hindi checked: 7 ranked songs use a video naming another language, none in a top 100. Count how often it fires in the prototype |
+| ⚠ | **Labels are fragmented.** The Telugu catalog is spread over more labels and producer channels than Hindi; Lahari Music's ID is still unresolved | Candidates to resolve and verify (none verified): Lahari Music, Madhura Audio, Zee Music's Telugu/South channel, Think Music, Junglee Music Telugu, producer channels. Use the gap report to decide which matter |
+| ⚠ | **Track lists will be weaker.** TMDB credits fewer composers for Telugu films, so more JioSaavn albums fall back to the exact-year rule or are rejected | Naming only, not ranking. Measure verified-album coverage; the Wikipedia fallback (not built) may be needed for Telugu |
+| ⚠ | **Thin early years.** YouTube views for 2005–2012 Telugu songs are low and partly behind Aditya's cap | Expected to set a smaller era size; do not pad thin years with low-view songs |
+| • | Titles are mostly transliterated Telugu, sometimes Telugu script; film names may be English or transliterated on TMDB | Phase 4 tagging check; review song names against track lists in the dashboard |
+| • | Mood mix will differ (mass, item and folk songs) | Three moods kept; review the split in the prototype |
+
 ---
 
 ## 6. Phases
@@ -640,9 +881,9 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 |---|---|---|
 | 0 | Stopgap: hide SmartTube's Music section, pin a few official label playlists | User |
 | 1 | Prototype: Hindi 2012, compare ranking sources, publish a test playlist | ✓ Done |
-| 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slices 1, 2, 4, 5 done; Slice 3 mirror partway; Slice 6 next |
-| 3 | Hindi backfill last year → 2005 (newest first), with the widened channel list; one review of the full catalog for systematic errors | |
-| 4 | Telugu backfill; check tagging of Telugu titles (mixed script, transliterated names) | |
+| 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slices 1–6 and 8 done (8 without publishing); Slice 7 waits for the quota increase |
+| 3 | Hindi backfill last year → 2005 (newest first), with the widened channel list; one review of the full catalog for systematic errors | ◐ catalog built 2026-12-05 with the 6 starting labels (not published); gap recovery in progress (§5.11: T-Series search day 1 of ~3, new labels awaiting approval); then review in the dashboard |
+| 4 | Telugu: three-year prototype (2010, 2016, 2024), then backfill; check tagging of Telugu titles (mixed script, transliterated names). Risks and decisions in §5.12 | ◐ prototype approved 2026-12-05 |
 | 5 | Weekly automation: register the weekly task; run log of songs added/removed and quota | |
 | 6 | Maintenance: swap videos that disappear (deleted, private, region-blocked); flag channels that stop uploading | |
 | 7 | TV setup: pin the generated playlists in SmartTube; unpin the stopgaps and the test playlist | |
@@ -694,6 +935,6 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | ? | Composer check rejects albums when TMDB credits only the background score (Baaghi 4, 2025) | Proposal: also accept an album with an exact title and exact release year when the composer differs (Ghost 2019 vs 2012 would still be rejected). Decide after Slice 5 shows how much naming degrades. Slice 5 (Hindi 2012): only 29 of 208 songs come from films without a verified list, and the merge pass found 3 duplicates; re-check on 2025, where far fewer films have a list |
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
 | ✓ | Cheaper tagging: Haiku 5.5 parses titles, Opus decides one mood per song | Resolved 2026-12-04 (ADR-023): $0.19 per language-year, mood agreement equal to Opus's own (89%) |
-| ⚠ | Haiku names ~7% of songs differently from the track list and tags a few clips as songs | Check the Hindi 2012 top 100 in Slice 6; widen the merge pass to films with track lists if duplicates appear |
+| ✓ | Haiku names ~7% of songs differently from the track list and tags a few clips as songs | Resolved 2026-12-05 (user): Opus parses too (tag prompt v5); re-check Hindi 2012 name variants after the re-tag |
 | ✓ | Devotional songs inside films (Deva Shree Ganesha, Agneepath) | Resolved 2026-12-05 (user): film devotional songs are kept and lean Soulful; only standalone devotional releases are excluded. Stated in the prompts (tag prompt v4) |
-| ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |
+| ✓ | 100 songs per year for every era, or fewer for older years? | Resolved 2026-12-05 (user): briefly 50 before 2015, then 100 for every year after browsing the dashboard |

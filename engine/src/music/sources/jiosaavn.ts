@@ -35,7 +35,16 @@ const AlbumDetails = z.object({
         id: z.string(),
         title: z.string(),
         subtitle: z.string().nullish(),
-        more_info: z.object({ duration: z.union([z.string(), z.number()]).nullish() }).passthrough().nullish(),
+        more_info: z
+          .object({
+            duration: z.union([z.string(), z.number()]).nullish(),
+            /** The record label that owns the album (maps to a YouTube label channel). */
+            label: z.string().nullish(),
+            /** Per-track credits with stable JioSaavn artist IDs: role singer, music, lyricist, starring, … */
+            artistMap: z.object({ artists: z.array(z.object({ id: z.string(), name: z.string(), role: z.string() }).passthrough()).nullish() }).passthrough().nullish(),
+          })
+          .passthrough()
+          .nullish(),
       }).passthrough(),
     )
     .optional(),
@@ -43,11 +52,20 @@ const AlbumDetails = z.object({
 
 export type AlbumCandidate = z.infer<typeof AlbumSearch>['results'] extends (infer T)[] | undefined ? T : never;
 
+/** A credited artist of one track. `role` is JioSaavn's: singer, music (composer), lyricist, starring. */
+export interface TrackArtist {
+  id: string;
+  name: string;
+  role: string;
+}
+
 export interface Track {
   title: string;
+  /** JioSaavn's display line ("Singer, Singer - Album"); `artists` is the structured form. */
   singers: string;
   durationSeconds: number;
   saavnId: string;
+  artists?: TrackArtist[];
 }
 
 export interface FilmRef {
@@ -58,7 +76,7 @@ export interface FilmRef {
 }
 
 export type TracklistResult =
-  | { verification: 'composer_match' | 'exact_year'; albumId: string; album: string; albumYear: number; tracks: Track[]; candidates: number }
+  | { verification: 'composer_match' | 'exact_year'; albumId: string; album: string; albumYear: number; label: string | null; tracks: Track[]; candidates: number }
   | { verification: 'not_found' | 'rejected'; candidates: number };
 
 async function call<T>(transport: Transport, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {
@@ -100,6 +118,20 @@ export function pickAlbum(f: FilmRef, language: string, candidates: AlbumCandida
   return { album, verification: credit.size ? 'composer_match' : 'exact_year' };
 }
 
+/** One album's tracks with structured credits, and its record label. */
+export async function fetchAlbumTracks(transport: Transport, albumId: string): Promise<{ title: string | null; label: string | null; tracks: Track[] }> {
+  const d = await call(transport, { __call: 'content.getAlbumDetails', albumid: albumId }, AlbumDetails);
+  const list = d.list ?? [];
+  return {
+    title: d.title ? decodeEntities(d.title) : null,
+    label: list.map((s) => s.more_info?.label).find((l) => !!l) ? decodeEntities(list.map((s) => s.more_info?.label).find((l) => !!l)!) : null,
+    tracks: list.map((s) => ({
+      title: decodeEntities(s.title), singers: decodeEntities(s.subtitle ?? ''), durationSeconds: Number(s.more_info?.duration ?? 0), saavnId: s.id,
+      artists: (s.more_info?.artistMap?.artists ?? []).map((a) => ({ id: a.id, name: decodeEntities(a.name), role: a.role })),
+    })),
+  };
+}
+
 /** Search JioSaavn for a film's album and read its track list when one passes the acceptance rule. */
 export async function fetchTracklist(transport: Transport, f: FilmRef, language: string, o: { pauseMs?: number } = {}): Promise<TracklistResult> {
   const pause = o.pauseMs ?? 150;
@@ -112,10 +144,9 @@ export async function fetchTracklist(transport: Transport, f: FilmRef, language:
   const candidates = [...seen.values()];
   const { album, verification } = pickAlbum(f, language, candidates);
   if (!album || (verification !== 'composer_match' && verification !== 'exact_year')) return { verification: verification as 'not_found' | 'rejected', candidates: candidates.length };
-  const d = await call(transport, { __call: 'content.getAlbumDetails', albumid: album.id }, AlbumDetails);
+  const d = await fetchAlbumTracks(transport, album.id);
   await sleep(pause);
   return {
-    verification, albumId: album.id, album: decodeEntities(d.title ?? album.title), albumYear: Number(album.year), candidates: candidates.length,
-    tracks: (d.list ?? []).map((s) => ({ title: decodeEntities(s.title), singers: decodeEntities(s.subtitle ?? ''), durationSeconds: Number(s.more_info?.duration ?? 0), saavnId: s.id })),
+    verification, albumId: album.id, album: d.title ?? decodeEntities(album.title), albumYear: Number(album.year), label: d.label, candidates: candidates.length, tracks: d.tracks,
   };
 }

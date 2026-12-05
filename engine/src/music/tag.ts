@@ -26,9 +26,16 @@ import { norm } from './text.ts';
  * Bump when the parse or mood prompt, its schema or the configured models change: every video is then tagged again.
  * v1: one model tagged mood per video. v2: parse per video, mood per song. v3: the mood pass also confirms each song is
  * from its film (catches a cheap parse model matching an unrelated single to a same-name film). v4: devotional songs from a
- * film are kept (they lean Soulful); only standalone devotional releases are excluded (user, 2026-12-05).
+ * film are kept (they lean Soulful); only standalone devotional releases are excluded (user, 2026-12-05). v5: Opus parses
+ * too (user, 2026-12-05: cost no longer a constraint; better song names and fewer clips tagged as songs). v6: other-language
+ * versions and dubs are excluded (ADR-025).
+ * The version is per language: a language listed in TAG_PROMPT_VERSION_BY_LANGUAGE keeps that version's prompt, so a new
+ * rule never re-tags it unless its entry is raised. Hindi stays on v5 (user, 2026-12-05: do not re-tag Hindi).
  */
-export const TAG_PROMPT_VERSION = 4;
+export const TAG_PROMPT_VERSION = 6;
+const TAG_PROMPT_VERSION_BY_LANGUAGE: Readonly<Record<string, number>> = { hindi: 5 };
+/** The tag prompt version a language is tagged with (and its stored tags must carry to count as done). */
+export const tagPromptVersion = (language: string): number => TAG_PROMPT_VERSION_BY_LANGUAGE[language] ?? TAG_PROMPT_VERSION;
 /** Bump when the merge prompt changes: films are merged again. */
 export const MERGE_PROMPT_VERSION = 1;
 
@@ -40,7 +47,9 @@ const MAX_TOKENS = 16000;
 /** Titles that are never one song (cheap pre-filter before Claude; the prototype's list). */
 const JUNK = /\b(trailer|teaser|jukebox|making|behind the scenes|dialogue|promo|full movie|scene|interview|launch|reaction|mashup|back to back|non ?stop|karaoke|instrumental|ringtone|status)\b/i;
 
-export const EXCLUSIONS = ['devotional', 'stage_qawwali', 'remix', 'jukebox'] as const;
+export const EXCLUSIONS = ['devotional', 'stage_qawwali', 'remix', 'jukebox', 'other_language'] as const;
+/** Exclusions offered by a prompt version: other_language arrived in v6. */
+const exclusionsFor = (version: number) => (version >= 6 ? EXCLUSIONS : EXCLUSIONS.filter((e) => e !== 'other_language'));
 
 // ---- Claude boundary --------------------------------------------------------------
 
@@ -180,28 +189,32 @@ export const notListedReason = (year: number) => `not_listed:${year}`;
  * was judged against this year's film list. A "no film" verdict from another year's run says nothing about this year.
  */
 export function tagDoneFor(tag: MusicTag | undefined, year: number, anyVersion = false): boolean {
-  return !!tag && (anyVersion || tag.promptVersion === TAG_PROMPT_VERSION) && (tag.tmdbId !== null || tag.excludedReason === notListedReason(year));
+  return !!tag && (anyVersion || tag.promptVersion === tagPromptVersion(tag.language)) && (tag.tmdbId !== null || tag.excludedReason === notListedReason(year));
 }
 
 // ---- Tagging ------------------------------------------------------------------------
 
-const TagOutput = z.object({
-  items: z.array(
-    z.object({
-      i: z.number().int(),
-      film: z.number().int().nullable(),
-      song: z.string().nullable(),
-      kind: z.enum(['full_video', 'lyrical', 'audio', 'other']),
-      is_song: z.boolean(),
-      exclude: z.enum(EXCLUSIONS).nullable(),
-    }),
-  ),
-});
-type TagItem = z.infer<typeof TagOutput>['items'][number];
+/** The structured output for one prompt version (its exclusion list is part of the prompt). */
+export function tagOutputSchema(version: number) {
+  return z.object({
+    items: z.array(
+      z.object({
+        i: z.number().int(),
+        film: z.number().int().nullable(),
+        song: z.string().nullable(),
+        kind: z.enum(['full_video', 'lyrical', 'audio', 'other']),
+        is_song: z.boolean(),
+        exclude: z.enum(exclusionsFor(version) as unknown as [string, ...string[]]).nullable(),
+      }),
+    ),
+  });
+}
+type TagItem = { i: number; film: number | null; song: string | null; kind: 'full_video' | 'lyrical' | 'audio' | 'other'; is_song: boolean; exclude: string | null };
 
 /** The film list (stable for a year, so it is the cached system prompt). Films are numbered from 1. */
 export function tagSystemPrompt(language: string, year: number, films: FilmRow[], tracklists: Map<number, TracklistRow>): string {
   const lang = language[0]!.toUpperCase() + language.slice(1);
+  const version = tagPromptVersion(language);
   const catalog = films
     .map((f, n) => {
       const t = tracklists.get(f.tmdbId);
@@ -219,7 +232,8 @@ For each numbered video title, decide whether it is one song from one of the ${y
   audio = audio-only or still-image upload ("Full Audio", "Audio Song");
   other = anything else: teasers, scenes, dialogue, jukeboxes, remixes, mashups, covers, unplugged versions by other artists, behind-the-scenes, a song from a different film.
 - is_song: true only when film and song are both set and kind is not "other".
-- exclude (else null): devotional = a standalone devotional release (a bhajan, aarti or prayer album track) that is not a song from the film; a devotional or prayer song that is part of the film's soundtrack is a normal song, not excluded; stage_qawwali = a qawwali performed on stage rather than a film song; remix = a remix or reprise remix; jukebox = several songs in one video.
+- exclude (else null): devotional = a standalone devotional release (a bhajan, aarti or prayer album track) that is not a song from the film; a devotional or prayer song that is part of the film's soundtrack is a normal song, not excluded; stage_qawwali = a qawwali performed on stage rather than a film song; remix = a remix or reprise remix; jukebox = several songs in one video.${version >= 6 ? `
+- other_language (an exclusion, set it whenever it applies): the song is sung in a language other than ${lang}: another language's version of the film's song (for example a Hindi, Tamil, Kannada or Malayalam version of a ${lang} film's song, often marked "(Hindi)", "Tamil Version" or similar), or a song from a dubbed film. Still set film and song when they are clear.` : ''}
 Return one item per input line, using its number as i.
 
 Films (${year}, ${lang}):
@@ -234,7 +248,7 @@ feel_good = upbeat but not party: friendship, travel, celebration, motivational.
 /** Map one Claude item to the stored tag. Mood is decided later, per song (null until then). */
 export function toStoredTag(c: Candidate, it: TagItem, films: FilmRow[], year: number, language: string, model: string, at: string): MusicTag {
   const film = it.film !== null ? films[it.film - 1] : undefined;
-  const base = { videoId: c.videoId, language, promptVersion: TAG_PROMPT_VERSION, model, taggedAt: at };
+  const base = { videoId: c.videoId, language, promptVersion: tagPromptVersion(language), model, taggedAt: at };
   if (!film) return { ...base, tmdbId: null, song: null, kind: null, mood: null, excludedReason: notListedReason(year) };
   const song = it.song?.trim() || null;
   const usable = it.is_song && song !== null && it.kind !== 'other';
@@ -390,6 +404,7 @@ export async function tagChunks(
   report: Pick<TagReport, 'tagged' | 'skippedChunks' | 'skippedVideos' | 'issues'>, record: (u: ClaudeUsage) => void, sink: (tags: MusicTag[]) => void,
 ): Promise<void> {
   const system = tagSystemPrompt(d.language, d.year, films, tracklists);
+  const TagOutput = tagOutputSchema(tagPromptVersion(d.language));
   const chunks: Candidate[][] = [];
   for (let i = 0; i < todo.length; i += CHUNK_SIZE) chunks.push(todo.slice(i, i + CHUNK_SIZE));
 
@@ -404,7 +419,7 @@ export async function tagChunks(
     }
     const at = d.now();
     const byIndex = new Map<number, TagItem>();
-    for (const it of out.items) if (chunk[it.i] && !byIndex.has(it.i)) byIndex.set(it.i, it);
+    for (const it of out.items as TagItem[]) if (chunk[it.i] && !byIndex.has(it.i)) byIndex.set(it.i, it);
     const tags = [...byIndex].map(([i, it]) => toStoredTag(chunk[i]!, it, films, d.year, d.language, d.model, at));
     sink(tags);
     report.tagged += tags.length;

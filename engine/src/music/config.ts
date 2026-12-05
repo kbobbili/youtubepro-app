@@ -20,6 +20,20 @@ const Language = z.object({
 
 const ClaudeStep = z.object({ model: z.string().min(1), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']) });
 
+/** Channel-restricted search recovery for a capped label (ADR-024). */
+const SearchRecoveryRule = z.object({
+  language: z.string(),
+  /** Must be one of the language's configured channels: only videos it uploaded are stored. */
+  channel: ChannelId,
+  /** Case-insensitive pattern for the verified JioSaavn album label (e.g. "t-?series"). */
+  albumLabel: z.string().min(1),
+  from: z.number().int(),
+  to: z.number().int(),
+  labelled: z.object({ maxSongs: z.number().int().min(0), minPopularity: z.number().min(0) }),
+  unlabelled: z.object({ maxSongs: z.number().int().min(0), minPopularity: z.number().min(0) }),
+});
+export type SearchRecoveryRule = z.infer<typeof SearchRecoveryRule>;
+
 const MusicCollection = z.discriminatedUnion('kind', [
   z.object({ id: z.string(), language: z.string(), kind: z.literal('this_year'), title: z.string().min(1) }),
   z.object({ id: z.string(), language: z.string(), kind: z.literal('mood'), mood: z.string(), title: z.string().min(1) }),
@@ -27,18 +41,29 @@ const MusicCollection = z.discriminatedUnion('kind', [
 export type MusicCollection = z.infer<typeof MusicCollection>;
 
 const MusicFile = z.object({
-  budget: z.object({ sportsReserve: z.number().int().min(0) }),
+  budget: z.object({
+    sportsReserve: z.number().int().min(0),
+    /** Temporary reserve (e.g. while the sports task is off), used before `until` (ISO date or time); then sportsReserve. */
+    sportsReserveOverride: z.object({ units: z.number().int().min(0), until: z.string().regex(/^\d{4}-\d{2}-\d{2}/) }).optional(),
+  }),
   mirror: z.object({ refreshAfterDays: z.number().int().min(1).max(30) }),
   languages: z.record(z.string(), Language),
   ranking: z.object({
     songsPerYear: z.array(z.object({ from: z.number().int(), songs: z.number().int().min(1) })).min(1),
     durationSeconds: z.object({ min: z.number().int().min(0), max: z.number().int().min(1) }),
     thisYearMinViewsPerDay: z.number().min(0).nullable(),
+    /** This Year size: the top N by views per day above the floor (null: every song above it). */
+    thisYearSize: z.number().int().min(1).nullable().default(null),
     thisYearMinAgeDays: z.number().int().min(0),
   }),
   moods: z.record(z.enum(TAGGED_MOODS), z.string().min(1)),
   claude: z.object({ parse: ClaudeStep, mood: ClaudeStep }),
   publishing: z.object({ writesPerRun: z.number().int().min(0), writesPerLockSlice: z.number().int().min(1) }),
+  weekly: z.object({
+    languages: z.array(z.string()).min(1),
+    thinFilms: z.object({ top: z.number().int().min(1), minSongs: z.number().int().min(1) }),
+  }),
+  recovery: z.object({ search: z.array(SearchRecoveryRule) }).default({ search: [] }),
   collections: z.array(MusicCollection),
 });
 export type MusicConfig = z.infer<typeof MusicFile>;
@@ -71,6 +96,18 @@ export function parseMusicConfig(raw: unknown, sportsCollectionIds: Iterable<str
     if (!c.languages[col.language]) errors.push(`collection ${col.id}: unknown language ${col.language}`);
     if (col.kind === 'mood' && !published.has(col.mood)) errors.push(`collection ${col.id}: mood ${col.mood} is not a published mood (${[...published].join(', ')})`);
   }
+  for (const l of c.weekly.languages) if (!c.languages[l]) errors.push(`weekly.languages: unknown language ${l}`);
+  for (const r of c.recovery.search) {
+    const lang = c.languages[r.language];
+    if (!lang) errors.push(`recovery.search: unknown language ${r.language}`);
+    else if (!lang.channels.some((ch) => ch.id === r.channel)) errors.push(`recovery.search: channel ${r.channel} is not a configured ${r.language} channel`);
+    if (r.from > r.to) errors.push(`recovery.search (${r.channel}): from must not be after to`);
+    try {
+      new RegExp(r.albumLabel, 'i');
+    } catch {
+      errors.push(`recovery.search (${r.channel}): albumLabel is not a valid pattern`);
+    }
+  }
   const years = c.ranking.songsPerYear.map((s) => s.from);
   if (years.some((y, i) => i > 0 && y <= years[i - 1]!)) errors.push('ranking.songsPerYear: `from` years must increase');
   if (c.ranking.durationSeconds.min >= c.ranking.durationSeconds.max) errors.push('ranking.durationSeconds: min must be below max');
@@ -89,6 +126,12 @@ export function musicChannels(c: MusicConfig, language?: string): MusicChannel[]
   return Object.entries(c.languages)
     .filter(([lang]) => !language || lang === language)
     .flatMap(([lang, l]) => l.channels.map((ch) => ({ ...ch, language: lang })));
+}
+
+/** Units kept for sports today: the temporary override while it lasts, else `budget.sportsReserve`. */
+export function sportsReserveAt(c: MusicConfig, now: string): number {
+  const o = c.budget.sportsReserveOverride;
+  return o && now < o.until ? o.units : c.budget.sportsReserve;
 }
 
 /** Songs kept for a film-release year (the last `songsPerYear` entry whose `from` is at or before the year). */

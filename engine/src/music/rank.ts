@@ -102,6 +102,109 @@ export function anniversary(releaseDate: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Age in days of the scored upload, and its views per day (age floored at one day). */
+export function dailyViews(s: Pick<RankedSong, 'views' | 'scorePublishedAt'>, nowMs: number): { ageDays: number; viewsPerDay: number } {
+  const ageDays = (nowMs - Date.parse(s.scorePublishedAt)) / DAY;
+  return { ageDays, viewsPerDay: s.views / Math.max(1, ageDays) };
+}
+
+/**
+ * Film-release years that can still have films inside the rolling 12-month window: from the year 12 months ago to this
+ * year. Weekly runs refresh and re-rank these; a year that leaves this range keeps its last snapshot for good.
+ */
+export function windowYears(now: string): number[] {
+  const y = Number(now.slice(0, 4));
+  const start = Number(anniversaryBack(now.slice(0, 10)).slice(0, 4));
+  return Array.from({ length: y - start + 1 }, (_, n) => y - n);
+}
+
+/** The date 12 months before `date` (YYYY-MM-DD). */
+function anniversaryBack(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+// ---- This Year scoring and weekly reports ------------------------------------------------
+
+export interface ThisYearScore {
+  language: string;
+  year: number;
+  song: string;
+  film: string;
+  releaseDate: string;
+  views: number;
+  ageDays: number;
+  viewsPerDay: number;
+  /** The scored upload is old enough (thisYearMinAgeDays) to be judged. */
+  oldEnough: boolean;
+}
+
+/** Every released song inside the rolling window, scored by views per day of its scored upload, highest first. */
+export function thisYearScores(rankings: CatalogInput['rankings'], now: string, minAgeDays: number): ThisYearScore[] {
+  const today = now.slice(0, 10);
+  const nowMs = Date.parse(now);
+  const out: ThisYearScore[] = [];
+  for (const r of rankings) {
+    for (const s of r.songs) {
+      if (s.releaseDate > today || today >= anniversary(s.releaseDate)) continue;
+      const { ageDays, viewsPerDay } = dailyViews(s, nowMs);
+      out.push({ language: r.language, year: r.year, song: s.song, film: s.film, releaseDate: s.releaseDate, views: s.views, ageDays, viewsPerDay, oldEnough: ageDays >= minAgeDays });
+    }
+  }
+  return out.sort((a, b) => b.viewsPerDay - a.viewsPerDay || a.song.localeCompare(b.song));
+}
+
+/**
+ * The threshold T that admits about `target` songs: the target-th highest views per day among songs old enough to be
+ * judged, rounded down. Undefined when fewer songs than the target are old enough (T cannot be tuned yet).
+ */
+export function suggestThreshold(scores: ThisYearScore[], target: number): number | undefined {
+  const judged = scores.filter((s) => s.oldEnough);
+  return judged.length >= target ? Math.floor(judged[target - 1]!.viewsPerDay) : undefined;
+}
+
+export interface ThinFilm { tmdbId: number; title: string; releaseDate: string; popularity: number; songs: number }
+
+/**
+ * Gap report (plan §3, §8): among a year's released films, the `top` most popular on TMDB that have fewer than
+ * `minSongs` ranked songs. Usually their popular uploads sit on an unconfigured channel or past a listing cap.
+ */
+export function thinFilms(films: FilmRow[], songs: Pick<RankedSong, 'tmdbId'>[], now: string, o: { top: number; minSongs: number }): ThinFilm[] {
+  const today = now.slice(0, 10);
+  const count = new Map<number, number>();
+  for (const s of songs) count.set(s.tmdbId, (count.get(s.tmdbId) ?? 0) + 1);
+  return films
+    .filter((f) => f.releaseDate <= today)
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) || a.tmdbId - b.tmdbId)
+    .slice(0, o.top)
+    .map((f) => ({ tmdbId: f.tmdbId, title: f.title, releaseDate: f.releaseDate, popularity: f.popularity ?? 0, songs: count.get(f.tmdbId) ?? 0 }))
+    .filter((f) => f.songs < o.minSongs);
+}
+
+export interface RollOver { language: string; year: number; film: string; anniversary: string; kept: string[]; dropped: string[] }
+
+/**
+ * Films whose 12-month anniversary fell in (since, now]: their songs left This Year. Each stays in its mood playlist
+ * only if it ranks in the top N of the whole film year (plan §2 roll-over). Report only: the catalog applies the rule.
+ */
+export function rollOvers(rankings: CatalogInput['rankings'], since: string, now: string, songsPerYear: (year: number) => number): RollOver[] {
+  const from = since.slice(0, 10);
+  const today = now.slice(0, 10);
+  const out = new Map<string, RollOver>();
+  for (const r of rankings) {
+    const topN = songsPerYear(r.year);
+    for (const s of r.songs) {
+      const a = anniversary(s.releaseDate);
+      if (!(a > from && a <= today)) continue;
+      const k = `${r.language}|${s.tmdbId}`;
+      const ro = out.get(k) ?? out.set(k, { language: r.language, year: r.year, film: s.film, anniversary: a, kept: [], dropped: [] }).get(k)!;
+      (s.rank <= topN ? ro.kept : ro.dropped).push(s.song);
+    }
+  }
+  return [...out.values()].sort((a, b) => a.anniversary.localeCompare(b.anniversary) || a.film.localeCompare(b.film));
+}
+
 export interface CatalogSong {
   videoId: string;
   song: string;
@@ -139,7 +242,11 @@ export interface CatalogInput {
   /** Tagged mood → published mood (ADR-022). */
   moods: Record<string, string>;
   songsPerYear: (year: number) => number;
-  thisYear: { minViewsPerDay: number | null; minAgeDays: number };
+  /**
+   * This Year (user 2026-12-05): the `size` songs with the most views per day among those at or above the floor
+   * `minViewsPerDay` and at least `minAgeDays` old. `size` null keeps every song above the floor.
+   */
+  thisYear: { minViewsPerDay: number | null; minAgeDays: number; size?: number | null };
   /** Latest complete snapshot per language and year. */
   rankings: { language: string; year: number; version: number; createdAt: string; songs: RankedSong[] }[];
 }
@@ -152,8 +259,12 @@ export function buildCatalog(i: CatalogInput): MusicCatalog {
   for (const r of i.rankings) (years[r.language] ??= []).push({ year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs.length });
   for (const list of Object.values(years)) list.sort((a, b) => b.year - a.year);
 
-  const thisYearSongs = new Map<string, (RankedSong & { year: number; viewsPerDay: number })[]>();
+  const thisYearSongs = new Map<string, (RankedSong & { year: number; viewsPerDay: number; published: string })[]>();
   const moodSongs = new Map<string, (RankedSong & { year: number })[]>(); // key: language|published mood
+  const addMood = (language: string, published: string, s: RankedSong & { year: number }) => {
+    const k = `${language}|${published}`;
+    (moodSongs.get(k) ?? moodSongs.set(k, []).get(k)!).push(s);
+  };
   for (const r of i.rankings) {
     const topN = i.songsPerYear(r.year);
     for (const s of r.songs) {
@@ -164,20 +275,23 @@ export function buildCatalog(i: CatalogInput): MusicCatalog {
         continue;
       }
       const inWindow = today < anniversary(s.releaseDate);
-      let inMood = !inWindow && s.rank <= topN;
-      if (inWindow && i.thisYear.minViewsPerDay !== null) {
-        const ageDays = (nowMs - Date.parse(s.scorePublishedAt)) / DAY;
-        const viewsPerDay = s.views / Math.max(1, ageDays);
+      if (!inWindow) {
+        if (s.rank <= topN) addMood(r.language, published, { ...s, year: r.year });
+      } else if (i.thisYear.minViewsPerDay !== null) {
+        const { ageDays, viewsPerDay } = dailyViews(s, nowMs);
         if (ageDays >= i.thisYear.minAgeDays && viewsPerDay >= i.thisYear.minViewsPerDay) {
-          (thisYearSongs.get(r.language) ?? thisYearSongs.set(r.language, []).get(r.language)!).push({ ...s, year: r.year, viewsPerDay });
-          inMood = true;
+          (thisYearSongs.get(r.language) ?? thisYearSongs.set(r.language, []).get(r.language)!).push({ ...s, year: r.year, viewsPerDay, published });
         }
       }
-      if (inMood) {
-        const k = `${r.language}|${published}`;
-        (moodSongs.get(k) ?? moodSongs.set(k, []).get(k)!).push({ ...s, year: r.year });
-      }
     }
+  }
+  // Keep the `size` songs with the most views per day; only they also join the mood playlists (as before: a window
+  // song is in a mood playlist only while it is in This Year, until it rolls over at its anniversary).
+  for (const [language, list] of thisYearSongs) {
+    list.sort((a, b) => b.viewsPerDay - a.viewsPerDay || a.key.localeCompare(b.key));
+    const size = i.thisYear.size;
+    if (size !== undefined && size !== null && list.length > size) list.length = size;
+    for (const s of list) addMood(language, s.published, s);
   }
 
   const toSong = (s: RankedSong & { year: number; viewsPerDay?: number }): CatalogSong => ({
