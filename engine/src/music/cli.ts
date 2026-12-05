@@ -1,0 +1,205 @@
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { loadCollections, loadEnv, repoRoot, youtubeApiKey } from '../config.ts';
+import { liveTransport } from '../http.ts';
+import { LockBusyError, withLock } from '../lock.ts';
+import { quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
+import { Store } from '../store.ts';
+import { classifyStop, musicYouTube } from './budget.ts';
+import { loadMusicConfig, musicChannels, type MusicConfig } from './config.ts';
+import { mirrorChannels, type MirrorSummary } from './mirror.ts';
+import { channelProgress, channelVideoStats, claudeSpendSince, finishMusicRun, recentMusicRuns, startMusicRun, type MusicRunStatus } from './store.ts';
+
+/**
+ * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
+ * Music runs hold `music.lock` (music vs music only).
+ *
+ * Exit codes (§4): 0 finished, or stopped cleanly at the budget or quota (the next run continues);
+ * 3 finished with degraded steps; 4 needs the user (credentials); 2 failed.
+ */
+
+const USAGE = `Usage:
+  pnpm music status
+  pnpm music channels [--lang hindi|telugu]          verify configured channel IDs (1 unit per 50 channels)
+  pnpm music mirror   [--lang hindi|telugu] [--channel UC…] [--playlists TEXT …] [--max-units N]
+      Resumable. --playlists also reads the channel's playlists whose titles contain TEXT (case-insensitive),
+      reaching videos past the 20,000-upload listing cap. --max-units caps this run's own units.`;
+
+const root = repoRoot();
+const dataDir = path.join(root, 'data');
+const fmt = (n: number) => n.toLocaleString('en-US');
+const day10 = (iso: string | null | undefined) => iso?.slice(0, 10) ?? '-';
+const exitFor: Record<MusicRunStatus, number> = { ok: 0, budget_limited: 0, quota_exhausted: 0, degraded: 3, needs_user: 4, failed: 2 };
+
+function runId(step: string, now: string): string {
+  return `music-${step}-${now.slice(0, 19).replace(/[:T]/g, '')}-${randomUUID().slice(0, 8)}`;
+}
+
+function apiKeyOrExit(): string | undefined {
+  try {
+    return youtubeApiKey();
+  } catch (err) {
+    console.log(`NEEDS USER: ${(err as Error).message}`);
+    return undefined;
+  }
+}
+
+function printQuota(store: Store, cfg: MusicConfig, now: string): void {
+  const day = quotaDay(now);
+  const daily = loadCollections(root).publishing.dailyBudgetUnits;
+  const used = unitsUsedOn(store, day);
+  const limit = daily - cfg.budget.sportsReserve;
+  console.log(`Quota ${day} (Pacific): ${fmt(used.total)} of ${fmt(daily)} used — ${Object.entries(used.byComponent).map(([k, v]) => `${k} ${fmt(v)}`).join(', ')}`);
+  console.log(`Music limit ${fmt(limit)} (${fmt(daily)} − sports reserve ${fmt(cfg.budget.sportsReserve)}): ${fmt(Math.max(0, limit - used.total))} units left for music today`);
+  const exhausted = quotaExhausted(store, now);
+  if (exhausted) console.log(`YouTube quota EXHAUSTED for ${exhausted.day} (by ${exhausted.source} at ${exhausted.at}); resumes after midnight Pacific`);
+}
+
+function printMirror(s: MirrorSummary): void {
+  for (const c of s.channels) {
+    const u = c.uploads;
+    console.log(
+      `  ${c.language.padEnd(6)} ${c.name.padEnd(18)} ${u ? `uploads ${u.complete ? 'done' : 'stopped, resumes next run'}: ${u.pages} page(s), ${fmt(u.listed)} listed, ${fmt(u.added)} new` : 'uploads not read'}` +
+        (c.playlistIndex ? `; playlists ${c.playlistIndex.matched}/${c.playlistIndex.total} matched, ${c.playlists.reduce((n, l) => n + l.added, 0)} new from ${c.playlists.length} read` : ''),
+    );
+    for (const n of c.notes) console.log(`         note: ${n}`);
+  }
+  console.log(`  refreshed ${fmt(s.refreshed)} stored video(s)`);
+  for (const i of s.issues) console.log(`ISSUE ${i}`);
+}
+
+async function main(argv: string[]): Promise<number> {
+  const [command, ...rest] = argv;
+  const { values } = parseArgs({
+    args: rest,
+    options: {
+      lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
+      'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' },
+    },
+  });
+  loadEnv(root);
+  const now = () => values.now ?? new Date().toISOString();
+  const dbFile = values.db ?? path.join(dataDir, 'sportscenter.db');
+
+  switch (command) {
+    case 'status': {
+      const cfg = loadMusicConfig(root);
+      const store = new Store(dbFile);
+      try {
+        printQuota(store, cfg, now());
+        console.log('\nMirror:');
+        for (const ch of musicChannels(cfg)) {
+          const v = channelVideoStats(store, ch.id);
+          const progress = channelProgress(store, ch.id);
+          const up = progress.find((p) => p.listId === '');
+          const lists = progress.filter((p) => p.listId !== '');
+          console.log(
+            `  ${ch.language.padEnd(6)} ${ch.name.padEnd(18)} ${fmt(v.available).padStart(6)} videos${v.viaPlaylists ? ` (${fmt(v.viaPlaylists)} via playlists)` : ''}  ${day10(v.oldest)} → ${day10(v.newest)}` +
+              `  uploads: ${up ? (up.phase === 'done' ? `done ${day10(up.completedAt)}` : `IN PROGRESS (${up.pages} pages)`) : 'not started'}` +
+              (lists.length ? `  playlists: ${lists.filter((l) => l.phase === 'done').length}/${lists.length} done` : '') +
+              (v.oldestRefresh ? `  oldest refresh ${day10(v.oldestRefresh)}` : ''),
+          );
+        }
+        const runs = recentMusicRuns(store, 8);
+        if (runs.length) {
+          console.log('\nRecent runs:');
+          for (const r of runs) console.log(`  ${r.startedAt.slice(0, 16).replace('T', ' ')}Z  ${r.step.padEnd(8)} ${(r.language ?? '').padEnd(6)} ${(r.status ?? 'RUNNING').padEnd(15)} ${fmt(r.youtubeUnits)} units${r.claudeCostUsd ? `  $${r.claudeCostUsd.toFixed(2)}` : ''}`);
+        }
+        const since = new Date(Date.parse(now()) - 30 * 86_400_000).toISOString();
+        console.log(`\nClaude spend, last 30 days: $${claudeSpendSince(store, since).toFixed(2)}`);
+        return 0;
+      } finally {
+        store.close();
+      }
+    }
+
+    case 'channels':
+    case 'mirror': {
+      const cfg = loadMusicConfig(root);
+      let channels = musicChannels(cfg, values.lang);
+      if (values.channel?.length) {
+        const unknown = values.channel.filter((id) => !channels.some((c) => c.id === id));
+        if (unknown.length) throw new Error(`Not a configured channel${values.lang ? ` for ${values.lang}` : ''}: ${unknown.join(', ')}`);
+        channels = channels.filter((c) => values.channel!.includes(c.id));
+      }
+      const maxUnits = values['max-units'] === undefined ? undefined : Number(values['max-units']);
+      if (maxUnits !== undefined && !(Number.isInteger(maxUnits) && maxUnits > 0)) throw new Error('--max-units must be a positive integer');
+      const apiKey = apiKeyOrExit();
+      if (!apiKey) return exitFor.needs_user;
+      try {
+        return await withLock(dataDir, 'music', async () => {
+          const store = new Store(dbFile);
+          const id = runId(command, now());
+          const startedAt = now();
+          startMusicRun(store, { id, step: command, language: values.lang, startedAt, quotaDay: quotaDay(startedAt) });
+          const { youtube, budget } = musicYouTube({
+            store, transport: liveTransport(30_000), apiKey, runId: id, now, dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits,
+            sportsReserve: cfg.budget.sportsReserve, maxUnits,
+          });
+          let status: MusicRunStatus = 'ok';
+          const summary: MirrorSummary = { channels: [], refreshed: 0, issues: [] };
+          try {
+            console.log(`Run ${id}: ${fmt(budget.usedAtStart)} units used today; this run stops at ${fmt(budget.limit)}.`);
+            if (command === 'channels') {
+              const infos = await youtube.channels(channels.map((c) => c.id));
+              for (const ch of channels) {
+                const i = infos.get(ch.id);
+                if (!i) summary.issues.push(`${ch.name} (${ch.id}): NOT FOUND`);
+                console.log(`  ${ch.language.padEnd(6)} ${ch.id}  ${ch.name.padEnd(18)} ${i ? `${i.title} | ${i.handle ?? '-'} | ${fmt(i.videoCount ?? 0)} videos | ${i.country ?? '-'}${i.title === ch.name ? '' : '  (title differs)'}` : 'NOT FOUND'}`);
+              }
+            } else {
+              const needles = (values.playlists ?? []).map((t) => t.toLowerCase());
+              await mirrorChannels(
+                { store, youtube, now, log: (l) => console.log(l) },
+                channels,
+                {
+                  refreshBefore: new Date(Date.parse(now()) - cfg.mirror.refreshAfterDays * 86_400_000).toISOString(),
+                  playlistMatch: needles.length ? (title) => needles.some((n) => title.toLowerCase().includes(n)) : undefined,
+                },
+                summary,
+              );
+            }
+            if (summary.issues.length) status = 'degraded';
+          } catch (err) {
+            const stop = classifyStop(store, err, now());
+            if (!stop) {
+              status = 'failed';
+              summary.issues.push((err as Error).message);
+            } else {
+              status = stop.status;
+              console.log(`STOPPED: ${stop.message}`);
+            }
+          }
+          if (command === 'mirror') printMirror(summary);
+          else for (const i of summary.issues) console.log(`ISSUE ${i}`);
+          finishMusicRun(store, id, now(), status, { ...summary, units: youtube.ledger.units, calls: youtube.ledger.calls });
+          console.log(`Status ${status.toUpperCase()}; ${fmt(youtube.ledger.units)} YouTube units this run ${JSON.stringify(youtube.ledger.calls)}`);
+          store.close();
+          return exitFor[status];
+        });
+      } catch (err) {
+        if (err instanceof LockBusyError) {
+          console.log(`${err.message} (another music run is doing the work)`);
+          return 0;
+        }
+        throw err;
+      }
+    }
+
+    default:
+      console.log(USAGE);
+      return command ? 2 : 0;
+  }
+}
+
+// Set exitCode rather than calling process.exit (see engine/src/cli.ts: libuv assertion on Windows after fetch).
+main(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (err) => {
+    console.error(`Error: ${(err as Error).message}`);
+    process.exitCode = 2;
+  },
+);

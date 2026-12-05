@@ -170,12 +170,18 @@ remain a gap; the weekly run reports big films with fewer than 3 songs found.
 
 | Hindi | Telugu |
 |---|---|
-| T-Series | Aditya Music |
-| Sony Music India | Lahari Music |
+| T-Series (capped) | Aditya Music (capped) |
+| Sony Music India | Lahari Music (ID not yet verified) |
 | Zee Music Company (2014+) | Mango Music |
 | YRF | Sony Music South |
 | Tips Official | T-Series Telugu |
 | Saregama Music | Saregama Telugu |
+
+Channel IDs live in `config/music.yaml`. They were found once with `channels.list(forHandle)`
+(1 unit each, never search) on 2026-12-04, then checked by title, video count and country;
+`pnpm music channels` re-verifies them. Lahari Music's handle did not resolve; it is added in
+Phase 4 once its ID is verified. "Capped" means the uploads listing reaches only the newest
+20,000 videos.
 
 ⚠ **The three-label prototype missed songs whose popular upload sits elsewhere.** Example:
 *Student of the Year* (2012) is on Sony Music India only as low-view uploads (about 2M views),
@@ -360,7 +366,9 @@ Tags keep all four moods; `config/music.yaml` maps tagged moods to published pla
 
 ```text
 pnpm music status                                  # per language/year progress, quota today, Claude spend
-pnpm music mirror   [--lang hindi|telugu]          # resumable; incremental after the first run
+pnpm music channels [--lang hindi|telugu]          # verify configured channel IDs (1 unit)
+pnpm music mirror   [--lang hindi|telugu] [--channel UC…] [--playlists TEXT …] [--max-units N]
+                                                   # resumable; incremental after the first run
 pnpm music films    --lang hindi --year 2012       # TMDB films + composers, track lists
 pnpm music curate   --lang hindi --year 2012       # tag → merge → rank → snapshot
 pnpm music backfill --lang hindi --from 2005 --to 2025   # newest year first, stops at budget
@@ -404,7 +412,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 |---|---|---|---|
 | 1 | Schema v4, quota ledger, lock wait | migrate only | ✓ 2026-12-04 (live DB at v4) |
 | 2 | Shared reconciler core (sports refactor) | ~30 read units | ✓ 2026-12-04 (live dry run identical) |
-| 3 | Music config, budget guard, resumable mirror | ~1,600 units | Next |
+| 3 | Music config, budget guard, resumable mirror | ~3,000 units | ◐ code done 2026-12-04; Hindi mirror 3 of 6 labels (resumes after quota reset) |
 | 4 | TMDB films and JioSaavn track lists | none (YouTube) | |
 | 5 | Claude tagging and merge pass | ~$1 | |
 | 6 | Ranking, snapshots, music catalog | none | |
@@ -462,6 +470,19 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   `quotaExceeded` marks the shared day and exits 0.
 - Live: `pnpm music mirror --lang hindi` for the prototype's three labels; stop it partway
   and rerun to confirm it resumes. Then the full Hindi channel set.
+
+**As built (2026-12-04)**
+- Each page's videos and its progress are saved in one transaction, so a stop repeats at most
+  the page in flight. Details (views, duration, US playability) are fetched only for videos not
+  yet stored; stored rows are re-read by the refresh step once older than
+  `mirror.refreshAfterDays` (25), which also refreshes view counts.
+- Incremental passes stop at the first whole page at or before the newest upload of the last
+  complete pass.
+- Channel playlists: `--playlists TEXT` reads playlists whose titles contain TEXT, each once;
+  only videos uploaded by the channel itself are kept. The playlist index (about 24 units for
+  T-Series) is re-listed when needed, not stored. Slice 8 passes film names automatically.
+- `--max-units N` caps one run's own units (used to test resume). A busy `music.lock` exits 0:
+  the other music run is doing the work.
 
 #### Slice 4: TMDB films and JioSaavn track lists
 

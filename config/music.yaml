@@ -1,0 +1,70 @@
+# Curated music (docs/11-music/plan.md, ADR-019 to ADR-022). Read only by `pnpm music …`, never by the hourly
+# sports chain. Every number here is a configuration hypothesis to tune, not a product decision.
+
+budget:
+  # Units left for sports each Pacific day (user 2026-12-04). Music stops when the project's total usage today
+  # (quota ledger: discovery, catalog, publishing, music) reaches publishing.dailyBudgetUnits − sportsReserve.
+  sportsReserve: 3000
+
+mirror:
+  # Stored YouTube API data is refreshed within 30 days (YouTube API policy); rows older than this are re-read.
+  refreshAfterDays: 25
+
+# Official label channels only, trusted by channel ID (ADR-004, ADR-019). Handles were resolved once with
+# channels.list(forHandle) on 2026-12-04 and checked by title, video count and country; only the ID is trusted.
+languages:
+  hindi:
+    tmdbLanguage: hi
+    channels:
+      - { id: UCq-Fj5jknLsUf-MWSy4_brA, name: T-Series }            # 27.7k videos: uploads listing capped at 20k
+      - { id: UC56gTxNs4f9xZ7Pa2i5xNzg, name: Sony Music India }
+      - { id: UCFFbwnve3yF62-tVXkTyHqg, name: Zee Music Company }   # 2014+
+      - { id: UCbTLwN10NoCU4WDzLf1JMOA, name: YRF }
+      - { id: UCJrDMFOdv1I2k8n9oK_V21w, name: Tips Official }
+      - { id: UC_A7K2dXFsTMAciGmnNxy-Q, name: Saregama Music }
+  telugu:
+    tmdbLanguage: te
+    channels:
+      - { id: UCNApqoVYJbYSrni4YsbXzyQ, name: Aditya Music }        # 34k videos: uploads listing capped at 20k
+      - { id: UCWqyzn3cDkRDh3kRGWrIQwA, name: Mango Music }
+      - { id: UCn4rEMqKtwBQ6-oEwbd4PcA, name: Sony Music South }
+      - { id: UCnJjcn5FrgrOEp5_N45ZLEQ, name: T-Series Telugu }
+      - { id: UC68nKdrLbLL0Vj7ilVkLmmg, name: Saregama Telugu }     # handle @saregamasouth
+      # TODO (Phase 4): Lahari Music — handle not resolved yet; add once its channel ID is verified.
+
+ranking:
+  # Songs kept per film-release year (past years). Later entries override earlier ones for their years.
+  songsPerYear:
+    - { from: 2005, songs: 100 }
+  # Video length bounds for a song's chosen video.
+  durationSeconds: { min: 120, max: 600 }
+  # This Year threshold T (views per day since upload), tuned in Slice 8 so ~100–150 songs a year qualify.
+  thisYearMinViewsPerDay: null
+  thisYearMinAgeDays: 7
+
+# Claude tags four moods; the published playlist for each tagged mood (ADR-022: Feel-Good publishes in Soulful).
+moods:
+  party: party
+  romantic: romantic
+  soulful: soulful
+  feel_good: soulful
+
+claude:
+  model: claude-opus-5-5
+  effort: low
+
+publishing:
+  # Writes per music publish run, and per engine-lock slice (ADR-021: sports waits at most ~60 s for a slice).
+  writesPerRun: 150
+  writesPerLockSlice: 10
+
+# Published playlists. Ids must start with `music-` and may not collide with a sports collection id.
+collections:
+  - { id: music-hindi-this-year, language: hindi, kind: this_year, title: "Hindi · This Year" }
+  - { id: music-hindi-party, language: hindi, kind: mood, mood: party, title: "Hindi · Party" }
+  - { id: music-hindi-romantic, language: hindi, kind: mood, mood: romantic, title: "Hindi · Romantic" }
+  - { id: music-hindi-soulful, language: hindi, kind: mood, mood: soulful, title: "Hindi · Soulful" }
+  - { id: music-telugu-this-year, language: telugu, kind: this_year, title: "Telugu · This Year" }
+  - { id: music-telugu-party, language: telugu, kind: mood, mood: party, title: "Telugu · Party" }
+  - { id: music-telugu-romantic, language: telugu, kind: mood, mood: romantic, title: "Telugu · Romantic" }
+  - { id: music-telugu-soulful, language: telugu, kind: mood, mood: soulful, title: "Telugu · Soulful" }

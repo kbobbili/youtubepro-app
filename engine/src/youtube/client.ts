@@ -13,11 +13,18 @@ export class QuotaExceededError extends Error {}
 
 export class QuotaLedger {
   readonly calls: Record<string, number> = {};
-  /** `onRecord` receives the run's total units after each call is counted, before the request is sent. */
-  constructor(private readonly onRecord?: (units: number) => void) {}
+  /**
+   * `guard` runs before a call is counted and may throw to stop it (music budget guard). `onRecord` receives the
+   * run's totals after the call is counted, before the request is sent, so attempted calls are persisted.
+   */
+  constructor(
+    private readonly onRecord?: (units: number, calls: Record<string, number>) => void,
+    private readonly guard?: (endpoint: string) => void,
+  ) {}
   record(endpoint: string): void {
+    this.guard?.(endpoint);
     this.calls[endpoint] = (this.calls[endpoint] ?? 0) + 1;
-    this.onRecord?.(this.units);
+    this.onRecord?.(this.units, this.calls);
   }
   /** Estimated units: 1 per call for the endpoints this engine uses. */
   get units(): number {
@@ -66,6 +73,68 @@ const VideosResponse = z.object({
 });
 
 export type VideoMetadata = z.infer<typeof VideosResponse>['items'][number];
+
+const ChannelInfoResponse = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string(),
+        snippet: z.object({ title: z.string(), customUrl: z.string().optional(), country: z.string().optional() }),
+        contentDetails: z.object({ relatedPlaylists: z.object({ uploads: z.string() }) }),
+        statistics: z.object({ videoCount: z.string().optional() }).optional(),
+      }),
+    )
+    .optional(),
+});
+
+const ChannelPlaylistsResponse = z.object({
+  nextPageToken: z.string().optional(),
+  items: z.array(z.object({ id: z.string(), snippet: z.object({ title: z.string() }), contentDetails: z.object({ itemCount: z.number().optional() }).optional() })),
+});
+
+const VideoDetailsResponse = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      snippet: z.object({ title: z.string(), channelId: z.string(), publishedAt: z.string(), liveBroadcastContent: z.string().optional() }),
+      contentDetails: z
+        .object({
+          duration: z.string().optional(),
+          regionRestriction: z.object({ allowed: z.array(z.string()).optional(), blocked: z.array(z.string()).optional() }).optional(),
+        })
+        .optional(),
+      statistics: z.object({ viewCount: z.string().optional() }).optional(),
+    }),
+  ),
+});
+
+export interface ChannelInfo {
+  id: string;
+  title: string;
+  handle?: string;
+  country?: string;
+  uploadsPlaylistId: string;
+  videoCount?: number;
+}
+
+export interface PlaylistPageItem {
+  videoId: string;
+  title: string;
+  /** Upload time; absent for private or deleted entries. */
+  publishedAt?: string;
+}
+
+export interface VideoDetails {
+  videoId: string;
+  channelId: string;
+  title: string;
+  publishedAt: string;
+  durationSeconds?: number;
+  views?: number;
+  /** False when region restrictions block playback in `region`. */
+  playableIn: (region: string) => boolean;
+  live: boolean;
+}
 
 export interface UploadItem {
   videoId: string;
@@ -148,6 +217,59 @@ export class YouTubeClient {
       if (err instanceof QuotaExceededError) throw err;
       return { playlistId, items, pages, complete: false, stopReason: 'error', error: (err as Error).message };
     }
+  }
+
+  /** channels.list for up to 50 channel IDs: title, handle, uploads playlist, video count. Missing IDs are absent. */
+  async channels(ids: string[]): Promise<Map<string, ChannelInfo>> {
+    const out = new Map<string, ChannelInfo>();
+    for (let i = 0; i < ids.length; i += 50) {
+      const res = ChannelInfoResponse.parse(await this.call('channels', { part: 'snippet,contentDetails,statistics', id: ids.slice(i, i + 50).join(','), maxResults: '50' }));
+      for (const c of res.items ?? []) {
+        out.set(c.id, {
+          id: c.id, title: c.snippet.title, handle: c.snippet.customUrl, country: c.snippet.country, uploadsPlaylistId: c.contentDetails.relatedPlaylists.uploads,
+          videoCount: c.statistics?.videoCount === undefined ? undefined : Number(c.statistics.videoCount),
+        });
+      }
+    }
+    return out;
+  }
+
+  /** One page of a channel's public playlists. */
+  async channelPlaylistsPage(channelId: string, pageToken?: string): Promise<{ items: { id: string; title: string; itemCount?: number }[]; nextPageToken?: string }> {
+    const res = ChannelPlaylistsResponse.parse(
+      await this.call('playlists', { part: 'snippet,contentDetails', channelId, maxResults: '50', ...(pageToken ? { pageToken } : {}) }),
+    );
+    return { items: res.items.map((p) => ({ id: p.id, title: p.snippet.title, itemCount: p.contentDetails?.itemCount })), nextPageToken: res.nextPageToken };
+  }
+
+  /** One page (50) of any playlist, in playlist order. */
+  async playlistPage(playlistId: string, pageToken?: string): Promise<{ items: PlaylistPageItem[]; nextPageToken?: string }> {
+    const res = PlaylistItemsResponse.parse(
+      await this.call('playlistItems', { part: 'snippet,contentDetails', playlistId, maxResults: '50', ...(pageToken ? { pageToken } : {}) }),
+    );
+    return {
+      items: res.items.map((it) => ({ videoId: it.contentDetails.videoId, title: it.snippet.title, publishedAt: it.contentDetails.videoPublishedAt })),
+      nextPageToken: res.nextPageToken,
+    };
+  }
+
+  /** Batched videos.list with view counts (50 per call, 1 unit each). IDs absent from the response are unavailable. */
+  async videoDetails(ids: string[]): Promise<Map<string, VideoDetails>> {
+    const out = new Map<string, VideoDetails>();
+    for (let i = 0; i < ids.length; i += 50) {
+      const res = VideoDetailsResponse.parse(await this.call('videos', { part: 'snippet,contentDetails,statistics', id: ids.slice(i, i + 50).join(',') }));
+      for (const v of res.items) {
+        const rr = v.contentDetails?.regionRestriction;
+        out.set(v.id, {
+          videoId: v.id, channelId: v.snippet.channelId, title: v.snippet.title, publishedAt: v.snippet.publishedAt,
+          durationSeconds: parseIsoDuration(v.contentDetails?.duration),
+          views: v.statistics?.viewCount === undefined ? undefined : Number(v.statistics.viewCount),
+          playableIn: (region) => !(rr?.blocked?.includes(region) || (rr?.allowed && !rr.allowed.includes(region))),
+          live: v.snippet.liveBroadcastContent === 'live' || v.snippet.liveBroadcastContent === 'upcoming',
+        });
+      }
+    }
+    return out;
   }
 
   /** Batched videos.list (50 per call). IDs absent from the response are unavailable (deleted/private). */
