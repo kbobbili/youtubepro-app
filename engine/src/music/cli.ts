@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadCollections, loadEnv, repoRoot, youtubeApiKey } from '../config.ts';
@@ -12,6 +13,7 @@ import { refreshFilms, type FilmsReport } from './films.ts';
 import { mirrorChannels, type MirrorSummary } from './mirror.ts';
 import { TmdbAuthError } from './sources/tmdb.ts';
 import { channelProgress, channelVideoStats, claudeSpendSince, filmYearStats, finishMusicRun, recentMusicRuns, startMusicRun, tagYearStats, type MusicRunStatus } from './store.ts';
+import { compareModels, formatAgreement } from './compare.ts';
 import { anthropicClaude, ClaudeNeedsUser, tagYear, type TagReport } from './tag.ts';
 
 /**
@@ -32,7 +34,10 @@ const USAGE = `Usage:
       TMDB films with composer credits, then composer-verified JioSaavn track lists. No YouTube quota.
   pnpm music tag      --lang hindi|telugu --year YYYY
       Claude tags the year's candidate videos (film, song, kind, mood), then merges duplicate song names per film.
-      Resumable; a video is never tagged twice for the same prompt version. No YouTube quota.`;
+      Resumable; a video is never tagged twice for the same prompt version. No YouTube quota.
+  pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5,claude-sonnet-5-5 [--limit N]
+      Tags the year's already-tagged videos with other models in memory and reports agreement with the stored tags
+      (film, song, kind, mood; per video and per song) and cost. Never changes stored tags. Full report in data/.`;
 
 const root = repoRoot();
 const dataDir = path.join(root, 'data');
@@ -84,6 +89,7 @@ async function main(argv: string[]): Promise<number> {
     options: {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' },
+      models: { type: 'string' }, limit: { type: 'string' },
     },
   });
   loadEnv(root);
@@ -217,6 +223,66 @@ async function main(argv: string[]): Promise<number> {
           finishMusicRun(store, id, now(), status, report ?? { issues });
           const u = report?.usage;
           console.log(`Status ${status.toUpperCase()}${u ? `; Claude ${fmt(u.inputTokens)} input (${fmt(u.cacheReadTokens)} cache read, ${fmt(u.cacheWriteTokens)} cache write), ${fmt(u.outputTokens)} output ≈ $${u.costUsd.toFixed(2)}` : ''}`);
+          store.close();
+          return exitFor[status];
+        });
+      } catch (err) {
+        if (err instanceof LockBusyError) {
+          console.log(`${err.message} (another music run is doing the work)`);
+          return 0;
+        }
+        throw err;
+      }
+    }
+
+    case 'compare-models': {
+      const cfg = loadMusicConfig(root);
+      const language = values.lang;
+      const year = Number(values.year);
+      if (!language || !cfg.languages[language]) throw new Error(`--lang is required (${Object.keys(cfg.languages).join('|')})`);
+      if (!Number.isInteger(year)) throw new Error('--year is required, e.g. --year 2012');
+      const models = (values.models ?? '').split(',').map((m) => m.trim()).filter(Boolean);
+      if (!models.length) throw new Error('--models is required, e.g. --models claude-haiku-5-5,claude-sonnet-5-5');
+      const limit = values.limit === undefined ? undefined : Number(values.limit);
+      if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) throw new Error('--limit must be a positive integer');
+      if (!process.env.ANTHROPIC_API_KEY) {
+        console.log('NEEDS USER: missing ANTHROPIC_API_KEY in .env');
+        return exitFor.needs_user;
+      }
+      try {
+        return await withLock(dataDir, 'music', async () => {
+          const store = new Store(dbFile);
+          const id = runId('compare', now());
+          startMusicRun(store, { id, step: 'compare', language, year, startedAt: now(), quotaDay: quotaDay(now()) });
+          let status: MusicRunStatus = 'ok';
+          try {
+            const r = await compareModels({
+              store, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }), runId: id, language, year,
+              channelIds: musicChannels(cfg, language).map((c) => c.id), duration: cfg.ranking.durationSeconds, effort: cfg.claude.effort,
+              now, log: (l) => console.log(l), models, limit, moodMap: cfg.moods,
+            });
+            console.log(`\nReference: stored tags by ${r.referenceModels.join(', ')}; ${r.sample} of ${r.candidates} candidate videos compared (effort ${cfg.claude.effort}).`);
+            for (const m of r.results) {
+              const v = m.perVideo;
+              const s = m.perSong;
+              console.log(`\n${m.model}: ${m.answered}/${m.videos} answered in ${m.seconds.toFixed(0)} s, $${m.usage.costUsd.toFixed(3)}${m.priced ? '' : ' (unpriced: Opus rates)'} → ≈ $${m.projectedYearUsd.toFixed(2)} for the whole year`);
+              console.log(`  per video  film ${formatAgreement(v.film)} | song or not ${formatAgreement(v.usable)} | kind ${formatAgreement(v.kind)}`);
+              console.log(`             song name ${formatAgreement(v.songVerified)} with a track list, ${formatAgreement(v.song)} without`);
+              console.log(`             mood ${formatAgreement(v.mood)} | published mood ${formatAgreement(v.publishedMood)}`);
+              console.log(`  per song   ${s.shared} shared of ${s.referenceSongs} reference / ${s.modelSongs} model songs | mood ${formatAgreement(s.mood)} | published mood ${formatAgreement(s.publishedMood)}`);
+              for (const e of m.examples.filter((x) => x.field === 'mood' || x.field === 'usable').slice(0, 6)) console.log(`    ${e.field.padEnd(6)} ${e.reference} → ${e.model}   ${e.title}`);
+              for (const i of m.issues) console.log(`  ISSUE ${i}`);
+              if (m.issues.length) status = 'degraded';
+            }
+            const out = path.join(dataDir, `music-compare-${language}-${year}-${now().slice(0, 19).replace(/[:T]/g, '')}.json`);
+            fs.writeFileSync(out, JSON.stringify(r, null, 1));
+            console.log(`\nFull report (all disagreement examples): ${out}`);
+            finishMusicRun(store, id, now(), status, { models, sample: r.sample, results: r.results.map(({ examples, ...rest }) => rest) });
+          } catch (err) {
+            status = err instanceof ClaudeNeedsUser ? 'needs_user' : 'failed';
+            console.log(`${status === 'needs_user' ? 'NEEDS USER' : 'ISSUE'} ${(err as Error).message}`);
+            finishMusicRun(store, id, now(), status, { issues: [(err as Error).message] });
+          }
           store.close();
           return exitFor[status];
         });

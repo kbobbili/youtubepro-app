@@ -105,7 +105,11 @@ const PRICING: Record<string, { input: number; output: number; cacheWrite: numbe
   'claude-opus-5-5': { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-fable-5-2': { input: 8, output: 40, cacheWrite: 10, cacheRead: 0.2 },
+  // Prompts up to 100K tokens. Cache prices not published in our reference: assumed 1.25× / 0.1× input.
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
 };
+
+export const isPriced = (model: string): boolean => model in PRICING;
 
 export interface UsageTotals { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; costUsd: number }
 
@@ -271,40 +275,27 @@ export async function tagYear(d: TagDeps): Promise<TagReport> {
   const films = filmsFor(store, language, year);
   const report: TagReport = {
     language, year, films: films.length, candidates: 0, alreadyTagged: 0, tagged: 0, songs: 0, skippedVideos: 0, skippedChunks: 0,
-    merge: { films: 0, calls: 0, namesMerged: 0, skippedFilms: 0 },
-    usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }, issues: [],
+    merge: { films: 0, calls: 0, namesMerged: 0, skippedFilms: 0 }, usage: emptyUsage(), issues: [],
   };
   if (!films.length) {
     report.issues.push(`No films stored for ${language} ${year}: run \`pnpm music films --lang ${language} --year ${year}\` first`);
     return report;
   }
-  if (!PRICING[d.model]) report.issues.push(`No price table for ${d.model}; cost estimated at claude-opus-5-5 rates`);
-  const tracklists = new Map<number, TracklistRow>();
-  for (const f of films) {
-    const t = tracklistFor(store, language, f.tmdbId);
-    if (t) tracklists.set(f.tmdbId, t);
-  }
-  const candidates = selectCandidates(mirroredVideosSince(store, d.channelIds, `${year - 1}-06-01`), films, tracklists, year, d.duration);
+  if (!isPriced(d.model)) report.issues.push(`No price table for ${d.model}; cost estimated at claude-opus-5-5 rates`);
+  const tracklists = loadTracklists(store, language, films);
+  const candidates = yearCandidates(d, films, tracklists);
   report.candidates = candidates.length;
   const existing = tagsFor(store, candidates.map((c) => c.videoId));
   const todo = candidates.filter((c) => !tagDoneFor(existing.get(c.videoId), year));
   report.alreadyTagged = candidates.length - todo.length;
   d.log?.(`${language} ${year}: ${films.length} films, ${candidates.length} candidate videos, ${report.alreadyTagged} already tagged, ${todo.length} to tag`);
 
-  const record = (u: ClaudeUsage) => {
-    const cost = estimateCost(d.model, u);
-    report.usage.inputTokens += u.input_tokens;
-    report.usage.outputTokens += u.output_tokens;
-    report.usage.cacheReadTokens += u.cache_read_input_tokens ?? 0;
-    report.usage.cacheWriteTokens += u.cache_creation_input_tokens ?? 0;
-    report.usage.costUsd += cost;
-    addClaudeUsage(store, d.runId, {
-      inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens, costUsd: cost,
-    });
-  };
+  const record = usageRecorder(store, d.runId, d.model, report.usage);
 
   try {
-    if (todo.length) await tagChunks(d, films, tracklists, todo, report, record);
+    if (todo.length) {
+      await tagChunks(d, films, tracklists, todo, report, record, (tags) => saveTags(store, tags));
+    }
     await mergePass(d, films, tracklists, report, record);
   } catch (err) {
     if (err instanceof ClaudeUnavailable) {
@@ -317,6 +308,36 @@ export async function tagYear(d: TagDeps): Promise<TagReport> {
   if (report.skippedVideos) report.issues.push(`${report.skippedVideos} video(s) not tagged (refusal, truncation or missing items); they are retried next run`);
   d.log?.(`Tagged ${report.tagged} this run; ${report.songs} usable song videos for ${year} (${verifiedFilms.length} films with a verified track list)`);
   return report;
+}
+
+export function loadTracklists(store: Store, language: string, films: FilmRow[]): Map<number, TracklistRow> {
+  const out = new Map<number, TracklistRow>();
+  for (const f of films) {
+    const t = tracklistFor(store, language, f.tmdbId);
+    if (t) out.set(f.tmdbId, t);
+  }
+  return out;
+}
+
+export function yearCandidates(d: Pick<TagDeps, 'store' | 'channelIds' | 'year' | 'duration'>, films: FilmRow[], tracklists: Map<number, TracklistRow>): Candidate[] {
+  return selectCandidates(mirroredVideosSince(d.store, d.channelIds, `${d.year - 1}-06-01`), films, tracklists, d.year, d.duration);
+}
+
+export const emptyUsage = (): UsageTotals => ({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 });
+
+/** Adds each response's usage to `totals` and to the run row (so `pnpm music status` shows the spend). */
+export function usageRecorder(store: Store, runId: string, model: string, totals: UsageTotals): (u: ClaudeUsage) => void {
+  return (u) => {
+    const cost = estimateCost(model, u);
+    totals.inputTokens += u.input_tokens;
+    totals.outputTokens += u.output_tokens;
+    totals.cacheReadTokens += u.cache_read_input_tokens ?? 0;
+    totals.cacheWriteTokens += u.cache_creation_input_tokens ?? 0;
+    totals.costUsd += cost;
+    addClaudeUsage(store, runId, {
+      inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens, costUsd: cost,
+    });
+  };
 }
 
 /** Retry once on a refusal, truncation or unparsed output; then give up on this request (the caller skips it). */
@@ -339,8 +360,10 @@ async function parseWithRetry<S extends z.ZodType>(d: TagDeps, req: ClaudeParseR
   return { why };
 }
 
-async function tagChunks(
-  d: TagDeps, films: FilmRow[], tracklists: Map<number, TracklistRow>, todo: Candidate[], report: TagReport, record: (u: ClaudeUsage) => void,
+/** Tag `todo` in chunks; each chunk's tags go to `sink` (the store, or memory for a model comparison). */
+export async function tagChunks(
+  d: TagDeps, films: FilmRow[], tracklists: Map<number, TracklistRow>, todo: Candidate[],
+  report: Pick<TagReport, 'tagged' | 'skippedChunks' | 'skippedVideos' | 'issues'>, record: (u: ClaudeUsage) => void, sink: (tags: MusicTag[]) => void,
 ): Promise<void> {
   const system = tagSystemPrompt(d.language, d.year, films, tracklists);
   const chunks: Candidate[][] = [];
@@ -359,7 +382,7 @@ async function tagChunks(
     const byIndex = new Map<number, TagItem>();
     for (const it of out.items) if (chunk[it.i] && !byIndex.has(it.i)) byIndex.set(it.i, it);
     const tags = [...byIndex].map(([i, it]) => toStoredTag(chunk[i]!, it, films, d.year, d.language, d.model, at));
-    saveTags(d.store, tags);
+    sink(tags);
     report.tagged += tags.length;
     report.skippedVideos += chunk.length - tags.length;
   };

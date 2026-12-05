@@ -225,6 +225,21 @@ Measured for Hindi 2012: 769 candidate titles tagged for **about $1** (`claude-o
 effort low, cached film list). The full backfill is therefore roughly $20–30 per language,
 less with the Batches API; weekly runs cost cents.
 
+**Model comparison (Hindi 2012, 2026-12-04, `pnpm music compare-models`).** The 674 videos were re-tagged in memory by
+other models and compared with the stored Opus tags. An Opus re-run on 300 videos is the noise floor (mood is partly
+subjective).
+
+| Model | Cost per year | Film | Song or not | Kind | Song name (with track list) | Published mood per song |
+|---|---|---|---|---|---|---|
+| Opus 5.5 (re-run) | $1.00 | 99.7% | 99.0% | 96% | 99.4% | **89%** |
+| Sonnet 5.5 | $0.47 | 97.3% | 95.4% | 96% | 98.9% | 73% |
+| Haiku 5.5 | **$0.04** | 99.0% | 98.1% | 95% | 92.5% | 68% |
+
+Reading: every model parses titles almost as well as Opus (Haiku mainly drops track-list version suffixes such as
+"(Instrumental)" and tags a few non-songs). Mood is where cheaper models fall short, by 16–21 points against Opus's
+own consistency. Open proposal (§8): Haiku for per-video parsing, plus one Opus mood decision per song (about 200 per
+year instead of about 450 videos).
+
 ### Failure and quota handling (requirements for Phase 2)
 
 Every music step must be **resumable and idempotent**: a run that stops anywhere is completed
@@ -651,4 +666,5 @@ Balma, Tum Hi Ho Bandhu, Mashallah, Dhadhang Dhang, Deva Shree Ganesha.
 | • | TMDB lists no composer for about half the films (65/144 for 2012) | Those albums need an exact year match |
 | ? | Composer check rejects albums when TMDB credits only the background score (Baaghi 4, 2025) | Proposal: also accept an album with an exact title and exact release year when the composer differs (Ghost 2019 vs 2012 would still be rejected). Decide after Slice 5 shows how much naming degrades. Slice 5 (Hindi 2012): only 29 of 208 songs come from films without a verified list, and the merge pass found 3 duplicates; re-check on 2025, where far fewer films have a list |
 | ✓ | Drop Feel-Good and keep three moods? | Resolved 2026-12-04: Feel-Good tags publish in Soulful |
+| ? | Cheaper tagging: Haiku 5.5 parses titles, Opus decides one mood per song (§4 model comparison) | Proposal; estimated $0.10–0.20 per language-year against $1.00 for Opus alone (unmeasured). Build and compare on Hindi 2012 before the backfill |
 | ? | 100 songs per year for every era, or fewer before ~2010? | Check where quality drops when the first older year is curated |

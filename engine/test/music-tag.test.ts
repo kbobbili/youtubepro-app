@@ -6,6 +6,7 @@ import {
   ClaudeNeedsUser, estimateCost, notListedReason, selectCandidates, tagYear, TAG_PROMPT_VERSION,
   type ClaudeClient, type ClaudeParseRequest, type ClaudeParseResult, type TagDeps,
 } from '../src/music/tag.ts';
+import { compareModels, spreadSample } from '../src/music/compare.ts';
 import { Store } from '../src/store.ts';
 
 const NOW = '2026-12-04T20:00:00.000Z';
@@ -237,5 +238,46 @@ describe('merge pass', () => {
     const next = new FakeClaude();
     await tagYear(deps(store, next));
     expect(next.mergeCalls).toBe(1);
+  });
+});
+
+describe('model comparison', () => {
+  const moodMap = { party: 'party', romantic: 'romantic', soulful: 'soulful', feel_good: 'soulful' };
+
+  it('tags in memory, never touches stored tags, and scores agreement per video and per song', async () => {
+    const store = setup();
+    await tagYear(deps(store, new FakeClaude()));
+    const before = JSON.stringify([...tagsFor(store, ['v1', 'v2', 'v3', 'v4']).values()]);
+    // The candidate model agrees on everything except v2's mood (feel_good instead of romantic) and calls v3 not a song.
+    const other = new FakeClaude((req) => {
+      const r = tagEverything(req) as { parsed_output: { items: { i: number; mood: string | null; is_song: boolean }[] } } & ClaudeParseResult<unknown>;
+      const ls = lines(req);
+      for (const it of r.parsed_output.items) {
+        if (ls[it.i]!.title.endsWith('Lyrical')) it.mood = 'feel_good';
+        if (ls[it.i]!.title.startsWith('Barfi')) it.is_song = false;
+      }
+      return r;
+    });
+    const { results, sample, referenceModels } = await compareModels({ ...deps(store, other), models: ['claude-haiku-5-5'], moodMap, clock: () => 0 });
+    expect(JSON.stringify([...tagsFor(store, ['v1', 'v2', 'v3', 'v4']).values()])).toBe(before);
+    expect(referenceModels).toEqual(['claude-opus-5-5']);
+    expect(sample).toBe(4);
+    const r = results[0]!;
+    expect(r).toMatchObject({ model: 'claude-haiku-5-5', priced: true, answered: 4 });
+    expect(r.perVideo.film).toEqual({ agree: 4, total: 4 });
+    expect(r.perVideo.usable).toEqual({ agree: 3, total: 4 });
+    expect(r.perVideo.mood).toEqual({ agree: 1, total: 2 }); // v1 agrees, v2 differs
+    expect(r.perVideo.publishedMood).toEqual({ agree: 1, total: 2 }); // romantic vs soulful still differ
+    // Songs: Tu Hi Hai (Ghost) and Ala Barfi in the reference; the model has only Tu Hi Hai (2 videos: romantic + feel_good, tie → feel_good).
+    expect(r.perSong).toMatchObject({ referenceSongs: 2, modelSongs: 1, shared: 1 });
+    expect(r.examples.some((e) => e.field === 'usable' && e.title.startsWith('Barfi'))).toBe(true);
+    expect(r.projectedYearUsd).toBeGreaterThan(0);
+  });
+
+  it('needs reference tags first, and samples evenly', async () => {
+    const store = setup();
+    await expect(compareModels({ ...deps(store, new FakeClaude()), models: ['claude-haiku-5-5'], moodMap })).rejects.toThrow(/pnpm music tag/);
+    expect(spreadSample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3)).toEqual([0, 3, 6]);
+    expect(spreadSample([1, 2], 5)).toEqual([1, 2]);
   });
 });
