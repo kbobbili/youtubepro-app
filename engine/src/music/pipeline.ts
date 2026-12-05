@@ -299,7 +299,7 @@ export async function weekly(ctx: PipelineContext, o: { languages: string[]; sin
   if (o.since) {
     run.report.rollOvers = rollOvers(
       o.languages.flatMap((language) => latestCompleteRankings<RankedSong>(ctx.store, language).map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs }))),
-      o.since, ctx.now(), (y) => songsForYear(ctx.cfg, y),
+      o.since, ctx.now(), (y, l) => songsForYear(ctx.cfg, y, l),
     );
   }
   return run.finish();
@@ -337,7 +337,7 @@ export function liveSteps(o: {
     recover: async (language, year, mirror) => {
       const report: RecoverReport = { channels: [], playlistsRead: 0, added: 0 };
       const since = `${year - 1}-06-01`; // candidates start here (soundtracks arrive before films)
-      const names = [...new Set(filmsFor(store, language, year).map((f) => norm(f.title)))].filter((n) => n.length >= 4);
+      const names = [...new Set(filmsFor(store, language, year).flatMap((f) => [f.title, ...(f.altTitles ?? [])].map(norm)))].filter((n) => n.length >= 4);
       const match = (title: string) => {
         const t = ` ${norm(title)} `;
         return t.includes(` ${year} `) || names.some((n) => t.includes(` ${n} `));

@@ -413,8 +413,13 @@ CREATE TABLE music_runs (
 CREATE INDEX music_runs_quota_day ON music_runs (quota_day);
 `;
 
+/** v5: TMDB alternative titles per music film, extra names for candidate matching (Telugu prototype, plan §5.12). */
+const SCHEMA_V5 = `
+ALTER TABLE music_films ADD COLUMN alt_titles_json TEXT NOT NULL DEFAULT '[]';
+`;
+
 /** Sequential migrations: MIGRATIONS[i] upgrades user_version i → i+1. Append only; never edit a shipped entry. */
-export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4];
+export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5];
 
 export class SchemaOutdatedError extends Error {}
 

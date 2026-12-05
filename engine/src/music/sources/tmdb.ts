@@ -26,6 +26,25 @@ const DiscoverResponse = z.object({
 });
 
 const CreditsResponse = z.object({ crew: z.array(z.object({ name: z.string(), job: z.string() })).optional() });
+const AltTitlesResponse = z.object({ titles: z.array(z.object({ title: z.string() })).optional() });
+
+/**
+ * Alternative titles usable as names in Latin-script YouTube titles: printable ASCII, not the main title, deduplicated.
+ * TMDB's original_title for Telugu films is in Telugu script, and some main titles differ from the common name
+ * ("(Tillu)²" for Tillu Square), so these catch songs the main title misses.
+ */
+export function usableAltTitles(title: string, alts: string[]): string[] {
+  const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const seen = new Set([key(title)]);
+  const out: string[] = [];
+  for (const a of alts.map((t) => t.trim())) {
+    const k = key(a);
+    if (!/^[ -~]+$/.test(a) || k.length < 3 || seen.has(k)) continue;
+    seen.add(k);
+    out.push(a);
+  }
+  return out;
+}
 
 export interface TmdbFilm {
   tmdbId: number;
@@ -36,6 +55,7 @@ export interface TmdbFilm {
   year: number;
   popularity?: number;
   composers: string[];
+  altTitles?: string[];
 }
 
 /** Music credits as the prototype matched them (job mentions music, composer or songs). */
@@ -69,6 +89,8 @@ export async function fetchFilms(transport: Transport, language: string, year: n
   for (const f of films) {
     const credits = CreditsResponse.parse(await call(transport, `movie/${f.tmdbId}/credits`));
     f.composers = [...new Set((credits.crew ?? []).filter((c) => isMusicCredit(c.job)).map((c) => c.name))];
+    const alts = AltTitlesResponse.parse(await call(transport, `movie/${f.tmdbId}/alternative_titles`));
+    f.altTitles = usableAltTitles(f.title, (alts.titles ?? []).map((t) => t.title));
   }
   return films;
 }

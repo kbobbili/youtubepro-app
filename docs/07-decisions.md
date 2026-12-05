@@ -115,7 +115,7 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 
-- **Telugu songs per year (music).** Decided after the three-year Telugu prototype (`11-music/plan.md` §5.12); working assumption 75 a year, possibly smaller for early years. Hindi stays at 100.
+- **Telugu songs per year (music) — resolved 2026-12-05:** at most 50 a year (user, after the three-year prototype; config `languages.telugu.songsPerYear`). Hindi stays at 100. No minimum view count: thin early years keep their top 50 even when the last songs have under 500k views (user 2026-12-05, after the full backfill; `11-music/plan.md` §5.12).
 - Per-sport event provider validation beyond NFL (ADR-016), including tennis rankings and cricket series context.
 - Exact YouTube playback integration in RN TV.
 - Exact retry intervals and confidence thresholds.

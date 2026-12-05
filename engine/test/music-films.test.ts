@@ -141,3 +141,10 @@ describe('films step', () => {
     expect(filmsFor(store, 'hindi', 2012).map((f) => f.tmdbId)).toEqual([1]);
   });
 });
+
+describe('TMDB alternative titles', () => {
+  it('keeps Latin-script names that differ from the main title', async () => {
+    const { usableAltTitles } = await import('../src/music/sources/tmdb.ts');
+    expect(usableAltTitles('(Tillu)²', ['Tillu Square', 'టిల్లు స్క్వేర్', 'tillu square', 'Tillu', 'DJ'])).toEqual(['Tillu Square']);
+  });
+});

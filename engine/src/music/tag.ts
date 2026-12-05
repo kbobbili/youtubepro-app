@@ -163,6 +163,7 @@ export function selectCandidates(
   };
   for (const f of films) {
     add(f.title, f.tmdbId);
+    for (const a of f.altTitles ?? []) add(a, f.tmdbId);
     const t = tracklists.get(f.tmdbId);
     if (t && isVerified(t)) add(String(t.detail.album ?? ''), f.tmdbId);
   }

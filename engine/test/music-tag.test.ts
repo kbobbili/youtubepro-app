@@ -361,3 +361,11 @@ describe('per-language tag prompt version (ADR-025)', () => {
     expect(tagSystemPrompt('telugu', 2020, films, new Map())).toContain('other_language');
   });
 });
+
+describe('candidate names', () => {
+  it('matches a video by a film alternative title', () => {
+    const films = [{ language: 'telugu', tmdbId: 9, title: '(Tillu)²', originalTitle: null, releaseDate: '2024-03-29', year: 2024, composers: [], popularity: 1, altTitles: ['Tillu Square'], fetchedAt: NOW }];
+    const v = { videoId: 'x', channelId: CH, title: 'Ticket Eh Konakunda Lyrical Song | Tillu Square | Siddu', publishedAt: '2024-01-01T00:00:00Z', durationSeconds: 200, viewCount: 1, playableUs: true } as unknown as MirroredVideo;
+    expect(selectCandidates([v], films, new Map(), 2024, { min: 120, max: 600 }).map((c) => c.tmdbIds)).toEqual([[9]]);
+  });
+});

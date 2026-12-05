@@ -45,7 +45,7 @@ export async function refreshFilms(o: {
   let films: FilmRow[];
   try {
     const fetched = await fetchFilms(o.tmdb, o.tmdbLanguage, year);
-    replaceFilms(store, language, year, fetched.map((f) => ({ ...f, originalTitle: f.originalTitle ?? null, popularity: f.popularity ?? null })), o.now());
+    replaceFilms(store, language, year, fetched.map((f) => ({ ...f, originalTitle: f.originalTitle ?? null, popularity: f.popularity ?? null, altTitles: f.altTitles ?? [] })), o.now());
     films = filmsFor(store, language, year);
   } catch (err) {
     if (err instanceof TmdbAuthError) throw err;

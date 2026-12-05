@@ -173,13 +173,15 @@ export interface FilmRow {
   year: number;
   composers: string[];
   popularity: number | null;
+  /** TMDB alternative titles in Latin script (e.g. "Tillu Square" for "(Tillu)²"): extra names for candidate matching. */
+  altTitles?: string[];
   fetchedAt: string;
 }
 
-type FilmDbRow = { language: string; tmdb_id: number; title: string; original_title: string | null; release_date: string; year: number; composers_json: string; popularity: number | null; fetched_at: string };
+type FilmDbRow = { language: string; tmdb_id: number; title: string; original_title: string | null; release_date: string; year: number; composers_json: string; popularity: number | null; alt_titles_json: string; fetched_at: string };
 const toFilm = (r: FilmDbRow): FilmRow => ({
   language: r.language, tmdbId: r.tmdb_id, title: r.title, originalTitle: r.original_title, releaseDate: r.release_date, year: r.year,
-  composers: JSON.parse(r.composers_json), popularity: r.popularity, fetchedAt: r.fetched_at,
+  composers: JSON.parse(r.composers_json), popularity: r.popularity, altTitles: JSON.parse(r.alt_titles_json), fetchedAt: r.fetched_at,
 });
 
 /**
@@ -189,11 +191,11 @@ const toFilm = (r: FilmDbRow): FilmRow => ({
 export function replaceFilms(store: Store, language: string, year: number, films: Omit<FilmRow, 'language' | 'fetchedAt'>[], at: string): void {
   store.tx(() => {
     const upsert = store.db.prepare(
-      `INSERT INTO music_films (language, tmdb_id, title, original_title, release_date, year, composers_json, popularity, fetched_at) VALUES (?,?,?,?,?,?,?,?,?)
+      `INSERT INTO music_films (language, tmdb_id, title, original_title, release_date, year, composers_json, popularity, alt_titles_json, fetched_at) VALUES (?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(language, tmdb_id) DO UPDATE SET title = excluded.title, original_title = excluded.original_title, release_date = excluded.release_date,
-         year = excluded.year, composers_json = excluded.composers_json, popularity = excluded.popularity, fetched_at = excluded.fetched_at`,
+         year = excluded.year, composers_json = excluded.composers_json, popularity = excluded.popularity, alt_titles_json = excluded.alt_titles_json, fetched_at = excluded.fetched_at`,
     );
-    for (const f of films) upsert.run(language, f.tmdbId, f.title, f.originalTitle, f.releaseDate, f.year, JSON.stringify(f.composers), f.popularity, at);
+    for (const f of films) upsert.run(language, f.tmdbId, f.title, f.originalTitle, f.releaseDate, f.year, JSON.stringify(f.composers), f.popularity, JSON.stringify(f.altTitles ?? []), at);
     const keep = new Set(films.map((f) => f.tmdbId));
     const stale = (store.db.prepare('SELECT tmdb_id FROM music_films WHERE language = ? AND year = ?').all(language, year) as { tmdb_id: number }[]).filter((r) => !keep.has(r.tmdb_id));
     const del = store.db.prepare('DELETE FROM music_films WHERE language = ? AND tmdb_id = ?');

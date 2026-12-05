@@ -188,12 +188,12 @@ export interface RollOver { language: string; year: number; film: string; annive
  * Films whose 12-month anniversary fell in (since, now]: their songs left This Year. Each stays in its mood playlist
  * only if it ranks in the top N of the whole film year (plan §2 roll-over). Report only: the catalog applies the rule.
  */
-export function rollOvers(rankings: CatalogInput['rankings'], since: string, now: string, songsPerYear: (year: number) => number): RollOver[] {
+export function rollOvers(rankings: CatalogInput['rankings'], since: string, now: string, songsPerYear: (year: number, language: string) => number): RollOver[] {
   const from = since.slice(0, 10);
   const today = now.slice(0, 10);
   const out = new Map<string, RollOver>();
   for (const r of rankings) {
-    const topN = songsPerYear(r.year);
+    const topN = songsPerYear(r.year, r.language);
     for (const s of r.songs) {
       const a = anniversary(s.releaseDate);
       if (!(a > from && a <= today)) continue;
@@ -241,7 +241,7 @@ export interface CatalogInput {
   collections: MusicCollection[];
   /** Tagged mood → published mood (ADR-022). */
   moods: Record<string, string>;
-  songsPerYear: (year: number) => number;
+  songsPerYear: (year: number, language: string) => number;
   /**
    * This Year (user 2026-12-05): the `size` songs with the most views per day among those at or above the floor
    * `minViewsPerDay` and at least `minAgeDays` old. `size` null keeps every song above the floor.
@@ -266,7 +266,7 @@ export function buildCatalog(i: CatalogInput): MusicCatalog {
     (moodSongs.get(k) ?? moodSongs.set(k, []).get(k)!).push(s);
   };
   for (const r of i.rankings) {
-    const topN = i.songsPerYear(r.year);
+    const topN = i.songsPerYear(r.year, r.language);
     for (const s of r.songs) {
       if (s.releaseDate > today) continue; // not released yet
       const published = i.moods[s.mood];

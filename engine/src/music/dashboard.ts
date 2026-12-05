@@ -91,7 +91,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
   const thisYear = Number(now.slice(0, 4));
   const cfgCut: Cut = { split: cfg.ranking.songsPerYear[1]?.from ?? first, recent: songsForYear(cfg, thisYear), older: songsForYear(cfg, first) };
   const cut = o.cut ?? cfgCut;
-  const perYear = o.cut ? (y: number) => (y >= cut.split ? cut.recent : cut.older) : (y: number) => songsForYear(cfg, y);
+  const perYear = o.cut ? (y: number) => (y >= cut.split ? cut.recent : cut.older) : (y: number, language: string) => songsForYear(cfg, y, language);
   const today = now.slice(0, 10);
 
   const languages = Object.keys(cfg.languages).map((language): DashLanguage => {
@@ -116,7 +116,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
     for (let year = thisYear; year >= first; year--) {
       const { latest, shown } = shownByYear.get(year)!;
       const used = completeByYear.get(year);
-      const topN = perYear(year);
+      const topN = perYear(year, language);
       years.push({
         year, status: !latest ? 'pending' : latest.complete ? 'complete' : 'incomplete', version: latest?.version ?? null, catalogVersion: used?.version ?? null,
         createdAt: latest?.createdAt ?? null, topN,

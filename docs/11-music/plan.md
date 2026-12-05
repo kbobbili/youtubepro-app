@@ -660,7 +660,7 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
 - **Roll-over needs no extra step:** the catalog applies it at each film's anniversary (Slice 6). Weekly runs keep
   re-ranking a film year while any of its films is in the window; once the year leaves the window its last snapshot
   is final. `weekly` reports films that rolled over since the previous catalog, with songs kept or dropped.
-- `weekly [--lang]`: per language in `weekly.languages` (Hindi only until Phase 4), films and track lists for the
+- `weekly [--lang]`: per language in `weekly.languages` (Hindi and Telugu since 2026-12-05), films and track lists for the
   window years → mirror → recent; then the catalog. Publishing is recorded as deferred. Reports big films with few
   songs: the 25 most popular films with music (a composer credit or a verified track list) by TMDB popularity,
   released at least 14 days ago, with fewer than 3 songs found (`weekly.thinFilms`).
@@ -822,11 +822,12 @@ reviewed in the dashboard. Nothing is published.
 Estimated 2–3k YouTube units and a few dollars of Claude. Fits the week of `sportsReserveOverride` (until 2026-12-12).
 
 **Decisions (user, 2026-12-05):**
-- **Size: decided after the prototype, possibly per era** (`ranking.songsPerYear` already supports `from`-year steps;
-  it is a single list today, so per-language sizes need a small config change). Working assumption: **75 a year**.
+- **Size: Telugu keeps at most 50 songs a year (user, 2026-12-05, after the prototype).** Config
+  `languages.telugu.songsPerYear` overrides `ranking.songsPerYear` (Hindi stays at 100). It is a maximum: a thin year
+  keeps only the songs it has.
   Evidence from Hindi: 2005–2010 years have only 170–250 ranked songs and #100 sits at ~2–5M views, while 2016's #100
-  has 55M, so one fixed number is too many for thin years and too few for deep ones. A per-year views floor is a
-  fallback if era steps are not enough (new code).
+  has 55M, so one fixed number is too many for thin years and too few for deep ones. A per-year views floor was
+  considered and declined (user, 2026-12-05).
 - **Only films first made in the language (ADR-025).** Telugu playlists contain songs from Telugu-original films (TMDB
   `original_language = te`, already how films are chosen). Telugu dubs of Tamil, Hindi or Kannada films are out, and
   other-language versions of a Telugu film's songs (its Hindi, Tamil, Kannada or Malayalam versions) are never a
@@ -861,15 +862,61 @@ uses **v6**, which adds the `other_language` exclusion (ADR-025); Hindi stays on
 unchanged. Raising Hindi's entry to 6 would re-tag every Hindi video. The prototype years run through
 `pnpm music backfill --lang telugu --from Y --to Y`, which includes the capped-channel playlist recovery.
 
+**Prototype results (2026-12-05).** The mirror listed 74,522 videos for 2,993 units. **Aditya Music's listing stops at
+2018-09-15.** The three years cost 314 more units (mostly Aditya playlists) and about $4.20 of Claude.
+
+| Year | Films (TMDB) | Verified track lists | Songs ranked (films) | #1 | #25 | #50 | #75 | #100 |
+|---|---|---|---|---|---|---|---|---|
+| 2024 | 241 | 90 | 468 (114) | 852M | 28M | 6.8M | 3.2M | 2.3M |
+| 2016 | 98 | 43 | 234 (50) | 214M | 24M | 6.2M | 2.6M | 1.3M |
+| 2010 | 65 | 25 | **39 (11)** | 15M | 0.3M | – | – | – |
+
+- **The curve is steep.** Telugu has a few huge hits, then a fast fall: #75 is 3M views in 2024, against 21M for Hindi
+  2024. #50 is about 6–7M in both 2016 and 2024. Songs at #70–80 are real songs from known films, not junk.
+- **2010 is a coverage gap, not a size question.** Only 11 films have songs. Maryada Ramanna, Ye Maaya Chesave and
+  Leader have no uploads in the mirror. They are probably behind Aditya's cap (only 18 of its playlists named a 2010
+  film) or on unmirrored labels. Aditya search recovery (ADR-024) is the likely fix.
+- **TMDB titles miss common names.** TMDB lists *Tillu Square* as "(Tillu)²", so its songs (58.7M views) never became
+  candidates. TMDB's `original_title` is in Telugu script (234 of 404 films differ from the English title), so it does not
+  help matching against English YouTube titles. Possible fix: TMDB alternative titles as extra candidate names (new code).
+- **Missing labels (2024):** Hanu-Man and Eagle have no uploads in any mirrored channel.
+- **Other-language exclusion works:** 27 videos excluded, all Kannada versions (Jaguar, A Aa). The kept Pushpa 2 videos
+  are the Telugu ones ("Peelings (Telugu)").
+- **Mood mix (top 75):** Romantic leads (32–35), then Party (21–23). Feel-Good is larger than in Hindi (9–16) and
+  publishes in Soulful.
+- Top 100 by channel: 2024 is mostly Aditya (32) and T-Series Telugu (31). 2016 is Aditya (43) and Lahari (16). Of the
+  five new labels, Lahari, Junglee and Madhura contribute. Zee South and Think contribute little.
+- Telugu years are now in `data/music-catalog.json` (capped at 50). Nothing is published.
+
+**Gap fixes (approved by the user 2026-12-05; done the same day):**
+- **Aditya search recovery (ADR-024):** a `recovery.search` rule for Aditya Music, 2005–2018 (labelled ≤2 songs with
+  popularity ≥0.3; unlabelled ≤1 with ≥0.6). The prototype years selected 37 films and found 752 verified videos for
+  3,737 units. **2010 went from 39 songs (11 films) to 96 (22 films)**; 2016 went from 234 to 254. The full backfill
+  runs the rule for every year up to 2018. `search.list` is limited to ~100 films a day.
+- **TMDB alternative titles (schema v5, `music_films.alt_titles_json`):** Latin-script alternative titles are extra
+  names for candidate matching and playlist recovery. 30–50% of Telugu films have one (for example "HanuMan" and
+  "Maryadha Ramanna"). 2024 went from 468 to 482 songs. **This did not fix *Tillu Square*.** TMDB's aliases are "Tillu 2"
+  and "DJ Tillu 2", and JioSaavn rejects the album found by searching "(Tillu)²". It remains a known gap.
+- **Labels of the gap films (JioSaavn album labels):** most are **Aditya Music** (Brindavanam, Panchakshari, Leader,
+  Soggade Chinni Nayana, Ekkadiki Pothavu Chinnavada, Tillu Square). The others: **Vel Records** (Maryada Ramanna,
+  Vedam; channel `UCoxaeKJcYzwKnx25P2lQNSQ` @velrecords, 282k subscribers, 353 videos; **approved and added
+  2026-12-05**), Sony (Khaleja, Darling; Sony Music South is mirrored but has few 2010 uploads), Saregama (KA), Aran Music
+  (Appatlo Okadundevadu), Suvitee (Mathu Vadalara 2). No Telugu album was found for HanuMan, Eagle, Swag or Ye Maaya
+  Chesave.
+- **Thin years keep their top 50: no views floor (user, 2026-12-05, after the full backfill).** After the Aditya search
+  (147 films, about 1,550 verified videos), 2005 and 2007–2010 still end below 500k views (2007's #50: 72k); 2006 and
+  2011–2025 end above 500k.
+- • Possible duplicate: Adhurs has "Shiva Shambo (The Dsp Mix)" and "Shiva Shambo (Thodasa Pyar)" as two songs.
+
 **Telugu-specific risks (for whoever continues this work):**
 
 | | Risk | Handling |
 |---|---|---|
 | ⚠ | **Aditya Music is capped** (~34k uploads, listing reaches only the newest 20,000) and is the main Telugu label for roughly 2005–2018, so its older songs may be unreachable through the uploads listing | Measure where the listing stops; recover with its channel playlists, then channel-restricted search (ADR-024: add a `recovery.search` rule for Aditya; `search.list` is limited to ~100 calls a day) |
 | ⚠ | **Other-language versions are not handled by the tag prompt.** Telugu labels upload Hindi/Tamil/Kannada/Malayalam versions of pan-India films and Telugu dubs of other films; a Hindi upload of a Telugu song could be picked as its video and its views counted | ✓ Done: Telugu parse prompt v6 adds the `other_language` exclusion. **Do not re-tag Hindi (user, 2026-12-05):** the tag prompt version is per language, and Hindi stays on v5. Hindi checked: 7 ranked songs use a video naming another language, none in a top 100. Count how often it fires in the prototype |
-| ⚠ | **Labels are fragmented.** The Telugu catalog is spread over more labels and producer channels than Hindi; Lahari Music's ID is still unresolved | Candidates to resolve and verify (none verified): Lahari Music, Madhura Audio, Zee Music's Telugu/South channel, Think Music, Junglee Music Telugu, producer channels. Use the gap report to decide which matter |
+| ⚠ | **Labels are fragmented.** The Telugu catalog is spread over more labels and producer channels than Hindi | ✓ Lahari, Zee Music South, Junglee Music Telugu, Madhura, Think Music Telugu and Vel Records added (user, 2026-12-05); producer channels held. Each new channel needs the user's approval; the weekly gap report shows which films still lack songs |
 | ⚠ | **Track lists will be weaker.** TMDB credits fewer composers for Telugu films, so more JioSaavn albums fall back to the exact-year rule or are rejected | Naming only, not ranking. Measure verified-album coverage; the Wikipedia fallback (not built) may be needed for Telugu |
-| ⚠ | **Thin early years.** YouTube views for 2005–2012 Telugu songs are low and partly behind Aditya's cap | Expected to set a smaller era size; do not pad thin years with low-view songs |
+| ⚠ | **Thin early years.** YouTube views for 2005–2012 Telugu songs are low and partly behind Aditya's cap | Decided: 50 a year, no views floor (user, 2026-12-05); 2005 and 2007–2010 keep songs under 500k views |
 | • | Titles are mostly transliterated Telugu, sometimes Telugu script; film names may be English or transliterated on TMDB | Phase 4 tagging check; review song names against track lists in the dashboard |
 | • | Mood mix will differ (mass, item and folk songs) | Three moods kept; review the split in the prototype |
 
@@ -883,7 +930,7 @@ unchanged. Raising Hindi's entry to 6 would re-tag every Hindi video. The protot
 | 1 | Prototype: Hindi 2012, compare ranking sources, publish a test playlist | ✓ Done |
 | 2 | Foundation in the engine (§5): schema v4, quota ledger, shared reconciler core, `config/music.yaml`, mirror/tag/rank/catalog/publish commands with the failure handling in §4. Built in eight slices (§5.9) | In progress: Slices 1–6 and 8 done (8 without publishing); Slice 7 waits for the quota increase |
 | 3 | Hindi backfill last year → 2005 (newest first), with the widened channel list; one review of the full catalog for systematic errors | ◐ catalog built 2026-12-05 with the 6 starting labels (not published); gap recovery in progress (§5.11: T-Series search day 1 of ~3, new labels awaiting approval); then review in the dashboard |
-| 4 | Telugu: three-year prototype (2010, 2016, 2024), then backfill; check tagging of Telugu titles (mixed script, transliterated names). Risks and decisions in §5.12 | ◐ prototype approved 2026-12-05 |
+| 4 | Telugu: three-year prototype (2010, 2016, 2024), then backfill; check tagging of Telugu titles (mixed script, transliterated names). Risks and decisions in §5.12 | ✓ prototype done 2026-12-05 (max 50 a year, Aditya search and alternative titles in); full backfill 2005–2026 and Aditya search (147 films, about 1,550 verified videos) done 2026-12-05; no minimum views (user); in the weekly run since 2026-12-05 |
 | 5 | Weekly automation: register the weekly task; run log of songs added/removed and quota | |
 | 6 | Maintenance: swap videos that disappear (deleted, private, region-blocked); flag channels that stop uploading | |
 | 7 | TV setup: pin the generated playlists in SmartTube; unpin the stopgaps and the test playlist | |

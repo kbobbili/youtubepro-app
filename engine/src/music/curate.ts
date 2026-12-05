@@ -43,7 +43,7 @@ export async function curateYear(d: TagDeps & { cfg: MusicConfig; skipTag?: bool
   if (tag?.stopped) incomplete.push(`tagging stopped early (${tag.stopped})`);
   const complete = incomplete.length === 0;
   const version = saveRanking<RankedSong>(store, { language, year, complete, songs: ranking.songs, issues: incomplete, createdAt: d.now() });
-  return { tag, version, complete, songs: ranking.songs.length, topN: songsForYear(d.cfg, year), incomplete, droppedSongs: ranking.droppedSongs };
+  return { tag, version, complete, songs: ranking.songs.length, topN: songsForYear(d.cfg, year, d.language), incomplete, droppedSongs: ranking.droppedSongs };
 }
 
 /** Build the catalog from each year's latest complete snapshot and write it atomically. */
@@ -52,7 +52,7 @@ export function writeCatalog(store: Store, cfg: MusicConfig, file: string, now: 
     latestCompleteRankings<RankedSong>(store, language).map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
   );
   const catalog = buildCatalog({
-    now, collections: cfg.collections, moods: cfg.moods, songsPerYear: (y) => songsForYear(cfg, y),
+    now, collections: cfg.collections, moods: cfg.moods, songsPerYear: (y, l) => songsForYear(cfg, y, l),
     thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize }, rankings,
   });
   fs.mkdirSync(path.dirname(file), { recursive: true });

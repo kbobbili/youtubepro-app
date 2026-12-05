@@ -88,7 +88,7 @@ describe('store migrations', () => {
     v3.close();
     const before = dump(file);
 
-    const r = Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now2');
+    const r = Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now2', MIGRATIONS.slice(0, 4));
     expect(r).toMatchObject({ from: 3, to: 4 });
     expect(r.backup).toMatch(/-v3-/);
     expect(dump(file)).toEqual(before);
@@ -100,6 +100,18 @@ describe('store migrations', () => {
       'music_aliases', 'music_films', 'music_films_year', 'music_mirror_progress', 'music_rankings', 'music_runs', 'music_runs_quota_day',
       'music_tags', 'music_tags_film', 'music_tracklists', 'music_videos', 'music_videos_channel_published', 'quota_usage', 'quota_usage_day',
     ]);
+  });
+
+  it('v4 → v5 only adds alt_titles_json to music_films, keeping every row', () => {
+    const file = legacyDb();
+    Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now', MIGRATIONS.slice(0, 4));
+    const before = dump(file);
+    expect(Store.migrateFile(file, path.join(path.dirname(file), 'backups'), 'now2', MIGRATIONS.slice(0, 5))).toMatchObject({ from: 4, to: 5 });
+    expect(dump(file)).toEqual(before);
+    const db = new DatabaseSync(file, { readOnly: true });
+    const cols = (db.prepare('PRAGMA table_info(music_films)').all() as { name: string }[]).map((c) => c.name);
+    db.close();
+    expect(cols.at(-1)).toBe('alt_titles_json');
   });
 
   it('an interrupted migration rolls back and leaves the previous version intact', () => {

@@ -12,10 +12,14 @@ const ChannelId = z.string().regex(/^UC[\w-]{22}$/, 'a YouTube channel ID (UC + 
 
 const Channel = z.object({ id: ChannelId, name: z.string().min(1) });
 
+const SongsPerYear = z.array(z.object({ from: z.number().int(), songs: z.number().int().min(1) })).min(1);
+
 const Language = z.object({
   /** TMDB original_language code. */
   tmdbLanguage: z.string().min(2),
   channels: z.array(Channel).min(1),
+  /** Overrides ranking.songsPerYear for this language (Telugu: 50, user 2026-12-05). */
+  songsPerYear: SongsPerYear.optional(),
 });
 
 const ClaudeStep = z.object({ model: z.string().min(1), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']) });
@@ -49,7 +53,7 @@ const MusicFile = z.object({
   mirror: z.object({ refreshAfterDays: z.number().int().min(1).max(30) }),
   languages: z.record(z.string(), Language),
   ranking: z.object({
-    songsPerYear: z.array(z.object({ from: z.number().int(), songs: z.number().int().min(1) })).min(1),
+    songsPerYear: SongsPerYear,
     durationSeconds: z.object({ min: z.number().int().min(0), max: z.number().int().min(1) }),
     thisYearMinViewsPerDay: z.number().min(0).nullable(),
     /** This Year size: the top N by views per day above the floor (null: every song above it). */
@@ -108,8 +112,10 @@ export function parseMusicConfig(raw: unknown, sportsCollectionIds: Iterable<str
       errors.push(`recovery.search (${r.channel}): albumLabel is not a valid pattern`);
     }
   }
-  const years = c.ranking.songsPerYear.map((s) => s.from);
-  if (years.some((y, i) => i > 0 && y <= years[i - 1]!)) errors.push('ranking.songsPerYear: `from` years must increase');
+  for (const [where, list] of [['ranking.songsPerYear', c.ranking.songsPerYear], ...Object.entries(c.languages).map(([l, x]) => [`languages.${l}.songsPerYear`, x.songsPerYear] as const)] as const) {
+    const years = (list ?? []).map((s) => s.from);
+    if (years.some((y, i) => i > 0 && y <= years[i - 1]!)) errors.push(`${where}: \`from\` years must increase`);
+  }
   if (c.ranking.durationSeconds.min >= c.ranking.durationSeconds.max) errors.push('ranking.durationSeconds: min must be below max');
   if (errors.length) throw new Error(`Invalid config/music.yaml:\n  ${errors.join('\n  ')}`);
   return c;
@@ -134,8 +140,12 @@ export function sportsReserveAt(c: MusicConfig, now: string): number {
   return o && now < o.until ? o.units : c.budget.sportsReserve;
 }
 
-/** Songs kept for a film-release year (the last `songsPerYear` entry whose `from` is at or before the year). */
-export function songsForYear(c: MusicConfig, year: number): number {
-  const entry = [...c.ranking.songsPerYear].reverse().find((s) => s.from <= year) ?? c.ranking.songsPerYear[0]!;
+/**
+ * Songs kept for a film-release year: the last `songsPerYear` entry whose `from` is at or before the year, from the
+ * language's own list when it has one, else `ranking.songsPerYear`.
+ */
+export function songsForYear(c: MusicConfig, year: number, language?: string): number {
+  const list = (language && c.languages[language]?.songsPerYear) || c.ranking.songsPerYear;
+  const entry = [...list].reverse().find((s) => s.from <= year) ?? list[0]!;
   return entry.songs;
 }

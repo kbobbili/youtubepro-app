@@ -47,6 +47,11 @@ languages:
       - { id: UCSXwEK86-OWEn_QF65X7c7Q, name: Junglee Music Telugu }
       - { id: UCcXqIv2HjTo_c2IPYmUqiQg, name: Madhura Audio }
       - { id: UCWO7fKdX8VDcVjacgMUfI0g, name: Think Music Telugu }
+      - { id: UCoxaeKJcYzwKnx25P2lQNSQ, name: Vel Records }         # @velrecords; Maryada Ramanna, Vedam (user 2026-12-05)
+    # Telugu keeps fewer songs: a few huge hits, then views fall fast (#75 ≈ 3M in 2024 vs 21M for Hindi). Prototype
+    # 2010/2016/2024, user 2026-12-05 (plan §5.12). A maximum: a thin year keeps only the songs it has.
+    songsPerYear:
+      - { from: 2005, songs: 50 }
 
 ranking:
   # Songs kept per film-release year (past years). Later entries override earlier ones for their years.
@@ -83,8 +88,8 @@ publishing:
   writesPerLockSlice: 10
 
 weekly:
-  # Languages the weekly run covers (films → mirror → recent → catalog). Telugu joins in Phase 4, after its backfill.
-  languages: [hindi]
+  # Languages the weekly run covers (films → mirror → recent → catalog). Telugu joined 2026-12-05 after its backfill.
+  languages: [hindi, telugu]
   # Gap report: the `top` most popular films with music (a composer credit or a verified track list; TMDB popularity) of
   # a curated year with fewer than `minSongs` songs
   # found, usually because their popular uploads sit on a channel that is not configured or past a listing cap.
@@ -103,6 +108,15 @@ recovery:
       to: 2015
       labelled: { maxSongs: 2, minPopularity: 0.5 }
       unlabelled: { maxSongs: 1, minPopularity: 1.0 }
+    # Aditya Music's uploads listing stops at 2018-09-15 (20,000 cap; Telugu prototype 2026-12-05, plan §5.12). Telugu TMDB
+    # popularity runs lower than Hindi (2010's biggest film 1.7), so the floors are lower. Thresholds are a first guess.
+    - language: telugu
+      channel: UCNApqoVYJbYSrni4YsbXzyQ   # Aditya Music
+      albumLabel: "aditya"
+      from: 2005
+      to: 2018
+      labelled: { maxSongs: 2, minPopularity: 0.3 }
+      unlabelled: { maxSongs: 1, minPopularity: 0.6 }
 
 # Published playlists. Ids must start with `music-` and may not collide with a sports collection id.
 collections:
