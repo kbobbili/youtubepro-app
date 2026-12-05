@@ -84,6 +84,16 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 **Why:** New songs don't need hourly freshness; a weekly run keeps cost and log noise low.
 **Consequences:** Sports has priority on the shared daily YouTube quota: music only spends what is left after a fixed reserve for sports.
 
+## ADR-021 — Music in the engine: own module, shared ledger and reconciler
+**Decision (user, 2026-12-04):** Music is its own engine module with its own catalog file (`data/music-catalog.json`), config (`config/music.yaml`), commands (`pnpm music …`) and lock (`music.lock`). It shares three things with sports: `data/sportscenter.db` (schema v4 adds music tables only), a project-wide YouTube quota ledger, and the playlist reconciler core, whose input is generalized to a list of desired collections. Sports waits up to ~60 s for the engine lock instead of failing; music takes the engine lock only to publish, in slices of about 10 writes. Phase 2 excludes the Wikipedia fallback and disappearing-video swaps.
+**Why:** Putting music collections in `config/collections.yaml` would make the hourly chain publish music and drain the quota; no component recorded total units used per day; a long music run holding the single fail-fast lock would fail hourly sports steps.
+**Preserves:** The hourly chain and `pnpm sync-playlists` stay sports-only. The ownership marker format and install ID are unchanged; music collection ids must start with `music-` and may not collide with sports ids. Dry run stays the default. The reconciler refactor lands only with green publisher tests and a sports dry run showing zero changes.
+**Details:** `11-music/plan.md` §5.
+
+## ADR-022 — Three music moods
+**Decision (user, 2026-12-04):** Music playlists use three moods: Party, Romantic, Soulful. Claude still tags Feel-Good; those songs publish in Soulful through a config mapping, so the choice never requires re-tagging.
+**Why:** Only 2 of the top 100 songs in the Hindi 2012 prototype were Feel-Good, too few for a playlist.
+
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 
