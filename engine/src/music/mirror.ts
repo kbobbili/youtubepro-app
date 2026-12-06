@@ -54,7 +54,7 @@ export interface MirrorSummary {
   issues: string[];
 }
 
-function toUpsert(d: VideoDetails, foundVia: 'uploads' | 'playlist') {
+export function toUpsert(d: VideoDetails, foundVia: 'uploads' | 'playlist') {
   return {
     videoId: d.videoId, channelId: d.channelId, title: d.title, publishedAt: d.publishedAt,
     durationSeconds: d.durationSeconds ?? null, views: d.views ?? null, playableUs: d.playableIn(REGION), foundVia,

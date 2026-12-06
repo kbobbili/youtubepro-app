@@ -418,8 +418,22 @@ const SCHEMA_V5 = `
 ALTER TABLE music_films ADD COLUMN alt_titles_json TEXT NOT NULL DEFAULT '[]';
 `;
 
+/**
+ * v6: one view count per tracked music video per weekly collection cycle (docs/11-music/chart-playlists.md §4).
+ * checked_on is the Pacific quota day the collecting run started on. Append only; a rerun the same day overwrites.
+ */
+const SCHEMA_V6 = `
+CREATE TABLE music_view_history (
+  video_id TEXT NOT NULL,
+  checked_on TEXT NOT NULL,
+  view_count INTEGER NOT NULL,
+  PRIMARY KEY (video_id, checked_on)
+);
+CREATE INDEX music_view_history_day ON music_view_history (checked_on);
+`;
+
 /** Sequential migrations: MIGRATIONS[i] upgrades user_version i → i+1. Append only; never edit a shipped entry. */
-export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5];
+export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6];
 
 export class SchemaOutdatedError extends Error {}
 

@@ -1,6 +1,8 @@
 # Music dashboard redesign (2026-12-05)
 
-Status: **built 2026-12-05** (`engine/src/music/dashboard.html`, `pnpm music dashboard`). The data side
+Status: **built 2026-12-05** (`engine/src/music/dashboard.html`, `pnpm music dashboard`). The remote (D-pad) layout
+(`dashboard-remote.md`, built the same day) replaces the header-first layout described here: Play and Shuffle now sit
+in an action row after the narrowing bar, and the side rail is a collapsible 72 px menu. The data side
 (`engine/src/music/dashboard.ts`, `/api/data`) stays and is extended only where noted. Build notes: §8.
 
 **Design canvas (source of truth for the look):** "Music catalog dashboard redesign",
@@ -51,13 +53,17 @@ PLAY     Full video + list strip  ⇄  List pulled up
 ```
 
 ### Side rail (every Browse screen)
-App name; Hindi / Telugu switch (remembered in `localStorage`); places: Listen, Years, Artists, Health; a small status
+App name "Media Center" with a screen-and-play icon (user, 2026-12-05: Sports highlights will join this app later, so the
+name is not music-specific); Hindi / Telugu switch (remembered in `localStorage`); places: Listen, Years, Artists, Health; a small status
 card at the bottom: years curated and today's YouTube quota (used / limit). The rail never holds moods or filters.
 
 ### Listen
 - One search box at the top ("Search every Hindi song, film or singer"; `/` focuses it).
 - Four mood tiles: This Year, Party, Romantic, Soulful, each with its song count; the selected tile is filled with its
   mood colour. Tiles are the only way to pick a playlist.
+- A second row, **Charts** (`chart-playlists.md`): New hits, Trending this week (hidden until it has songs), Biggest
+  of all time, each with an icon and its count; the selected chart tile is light with dark text. Only Biggest shows
+  the Years chips; rows show the chart's figure ("+1.1M · 7× usual", "+132K this week").
 - Playlist header: title, "N songs · 2005–2026" (This Year: "125 songs · last 12 months"), Play all, Shuffle.
 - Song rows in the collection's own order from the engine, which is the order the published playlist plays: mood
   playlists grouped by film year (newest first, then views); This Year newest release first (no year groups; the canvas
@@ -93,6 +99,9 @@ Singer / music-director list (from the existing credits, plan §5.10) and an art
 most viewed first, Play and Shuffle. Not drawn on the canvas: follow the Listen row style.
 
 ### Health
+Superseded 2026-12-05 by `charts-health.md` (built): a listener **Charts** page joins the places, Health becomes an
+internal page at the bottom of the menu, and the playlist-size preview, its banner and `/api/data` parameters, and the
+runs table with Claude cost are removed. The text below is the original design, kept for history.
 - Cards: years curated per language (22-cell strip), YouTube quota today (used of limit, sports reserve line), artist
   credit coverage (Hindi singers, Telugu singers, music director).
 - **Preview playlist size** (replaces the old "Songs per year" dropdown): "Now: Hindi 100 a year, Telugu 50. Preview
@@ -196,7 +205,8 @@ Artist playlists (not wanted now), publishing, any write from the dashboard, the
 
 ## 9. Browse by mood × years × artist (approved and built 2026-12-05)
 
-Next: the remote (D-pad) layout moves Play/Shuffle after the filters (`dashboard-remote.md`).
+Superseded in layout by the remote (D-pad) order (`dashboard-remote.md`, built): the narrowing bar now sits above an
+action row with the title, Play and Shuffle, and "From – to" uses year steppers instead of dropdowns.
 
 User ask: today Listen does moods, Years does years and an artist page ignores moods, so combinations ("Romantic
 from 2010–14", "Arijit Singh's party songs", "2012 Party") can't be browsed or played. Canvas row "Browse together"

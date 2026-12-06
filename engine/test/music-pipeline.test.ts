@@ -34,7 +34,7 @@ const tagReport = (o: Partial<TagReport> = {}): TagReport => ({
 });
 
 /** Fake steps that record their calls. Films store one film per year; curate saves a complete snapshot. */
-function fakeSteps(store: Store, o: { mirror?: () => never; recover?: (year: number) => void; curate?: (year: number) => Partial<CurateReport> | never } = {}) {
+function fakeSteps(store: Store, o: { mirror?: () => never; views?: () => never; recover?: (year: number) => void; curate?: (year: number) => Partial<CurateReport> | never } = {}) {
   const calls: string[] = [];
   const steps: PipelineSteps = {
     films: async (language, year) => {
@@ -63,6 +63,11 @@ function fakeSteps(store: Store, o: { mirror?: () => never; recover?: (year: num
       calls.push('catalog');
       return emptyCatalog();
     },
+    views: async (languages) => {
+      calls.push(`views ${languages.join(',')}`);
+      o.views?.();
+      return { checkedOn: '2026-12-05', tracked: 0, read: 0, removed: 0 };
+    },
   };
   return { steps, calls };
 }
@@ -70,11 +75,12 @@ function fakeSteps(store: Store, o: { mirror?: () => never; recover?: (year: num
 const ctx = (store: Store, steps: PipelineSteps, now = NOW) => ({ store, cfg, steps, now: () => now });
 
 describe('weekly (plan §5.7)', () => {
-  it('runs films for the window years → mirror → recent (re-curate window years) → catalog; publishing is deferred', async () => {
+  it('runs views first, then films for the window years → mirror → recent (re-curate window years) → catalog; publishing is deferred', async () => {
     const store = new Store(':memory:');
     const { steps, calls } = fakeSteps(store);
     const r = await weekly(ctx(store, steps), { languages: ['hindi'] });
-    expect(calls).toEqual(['films 2026', 'films 2025', 'mirror hindi', 'curate 2026', 'curate 2025', 'catalog']);
+    expect(calls).toEqual(['views hindi', 'films 2026', 'films 2025', 'mirror hindi', 'curate 2026', 'curate 2025', 'catalog']);
+    expect(r.views).toMatchObject({ checkedOn: '2026-12-05' });
     expect(r.status).toBe('ok');
     expect(r.halted).toBeUndefined();
     expect(r.steps.at(-1)).toMatchObject({ step: 'publish', status: 'skipped' });
@@ -85,10 +91,19 @@ describe('weekly (plan §5.7)', () => {
     const store = new Store(':memory:');
     const { steps, calls } = fakeSteps(store, { mirror: () => { throw new MusicStop('budget', 'Music budget reached'); } });
     const r = await weekly(ctx(store, steps), { languages: ['hindi'] });
-    expect(calls).toEqual(['films 2026', 'films 2025', 'mirror hindi', 'catalog']);
+    expect(calls).toEqual(['views hindi', 'films 2026', 'films 2025', 'mirror hindi', 'catalog']);
     expect(r.status).toBe('budget_limited');
     expect(r.halted).toMatch(/mirror hindi: Music budget reached/);
     expect(r.steps.some((s) => s.step === 'publish')).toBe(false);
+  });
+
+  it('a budget stop in views halts the run before any other YouTube or Claude step; the catalog is still rebuilt', async () => {
+    const store = new Store(':memory:');
+    const { steps, calls } = fakeSteps(store, { views: () => { throw new MusicStop('budget', 'Music budget reached'); } });
+    const r = await weekly(ctx(store, steps), { languages: ['hindi', 'telugu'] });
+    expect(calls).toEqual(['views hindi,telugu', 'catalog']);
+    expect(r.status).toBe('budget_limited');
+    expect(r.halted).toMatch(/^views: Music budget reached/);
   });
 
   it("YouTube's quotaExceeded marks the shared quota day (sports stops too) and halts the run", async () => {

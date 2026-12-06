@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Music catalog</title>
+<title>Media Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
 <style>
-  /* Design: docs/11-music/dashboard-redesign.md §3 and the "Music catalog dashboard redesign" canvas. */
+  /* Design: docs/11-music/dashboard-redesign.md §3, the remote (D-pad) layout in dashboard-remote.md, and the
+     "Music catalog dashboard redesign" canvas (row "Remote (D-pad)"). */
   :root {
     --bg: #0E0F13; --panel: #16181E; --raised: #1A1C22; --rail: #121318; --sel: #22252D; --line: #23252D; --line2: #2A2D36;
     --text: #ECEDEF; --sec: #A3A7B2; --dim: #7D8290; --accent: #FF7A59; --on-accent: #1A0E0A; --link: #FF9B80;
@@ -21,7 +22,9 @@
   button { cursor: pointer; }
   a { color: var(--link); }
   [hidden] { display: none !important; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* One focus ring everywhere: 3 px light ring with a dark gap (dashboard-remote.md §3). */
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  #main :is(button, input, select, .row) { scroll-margin: 24px 0 150px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .grow { flex: 1; }
   .sec { color: var(--sec); }
@@ -29,7 +32,7 @@
   .th { width: 64px; height: 36px; border-radius: 6px; object-fit: cover; display: block; background: var(--line2); flex: none; }
   .num { font-variant-numeric: tabular-nums; }
   .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; padding: 0 22px; min-height: 44px; font-weight: 600; }
-  .btn:disabled, #banner button:disabled { opacity: .5; cursor: progress; }
+  .btn:disabled { opacity: .5; cursor: progress; }
   .btn.ghost { background: var(--raised); color: var(--text); border: 1px solid var(--line2); font-weight: 500; padding: 0 18px; }
   .circ { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: var(--text); flex: none; }
   .circ.solid { background: var(--text); color: var(--bg); }
@@ -37,55 +40,118 @@
   .ic-pause { display: none; } body.playing .ic-pause { display: block; } body.playing .ic-play { display: none; }
 
   /* ---- Layout: rail + main ---- */
+  /* Menu: a 72 px icon strip; expands to 280 px over the page (scrim, no reflow) when focus enters; the pin keeps it
+     open and pushes the page instead. No hover expand. */
   #app { display: flex; min-height: 100vh; }
-  #rail { width: 232px; flex: none; position: sticky; top: 0; height: 100vh; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 22px; }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font: 600 17px var(--head); }
-  .langs { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
-  .langs button { border: 0; border-radius: 7px; padding: 8px 0; min-height: 36px; font-weight: 500; font-size: 13px; background: transparent; color: var(--sec); }
-  .langs button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
-  .places { display: flex; flex-direction: column; gap: 2px; }
-  .places button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 14px; font-weight: 500; min-height: 44px; text-align: left; }
+  /* The menu scrolls only itself (short windows) and never the page behind it. */
+  #rail { position: fixed; left: 0; top: 0; bottom: 0; z-index: 30; width: 72px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 10px 0; display: flex; flex-direction: column; gap: 22px; transition: width .16s ease, padding .16s ease; }
+  #rail:has(#rfoot[hidden]) { padding-bottom: 22px; }
+  body.rail-open #rail, body.pinned #rail { width: 280px; padding-left: 14px; padding-right: 14px; }
+  body.rail-open:not(.pinned) #rail { box-shadow: 12px 0 40px rgba(0,0,0,.5); }
+  body:not(.rail-open):not(.pinned) #rail { cursor: pointer; }
+  #scrim { position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.45); display: none; }
+  body.rail-open:not(.pinned) #scrim { display: block; }
+  #rail .lbl { display: none; white-space: nowrap; }
+  body.rail-open #rail .lbl, body.pinned #rail .lbl { display: inline; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 15px; min-height: 40px; font: 600 17px var(--head); white-space: nowrap; }
+  body.rail-open .brand, body.pinned .brand { padding: 0 6px; }
+  .brand .lbl { flex: 1; }
+  #pin { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--sec); flex: none; }
+  body.rail-open #pin, body.pinned #pin { display: inline-flex; }
+  #pin[aria-pressed=true] { background: var(--sel); color: var(--text); }
+  .langs { display: grid; grid-template-columns: 1fr; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
+  body.rail-open .langs, body.pinned .langs { grid-template-columns: 1fr 1fr; }
+  .langs button { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; padding: 0; min-height: 44px; font-weight: 500; font-size: 13px; background: transparent; color: var(--sec); white-space: nowrap; }
+  body.rail-open .langs button, body.pinned .langs button { min-height: 40px; }
+  .langs button[aria-pressed=true] { background: var(--text); color: #111216; }
+  .langs .gl { font-weight: 600; font-size: 19px; line-height: 1; }
+  .langs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; }
+  .langs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; font-size: 18px; }
+  .places { display: flex; flex-direction: column; gap: 4px; }
+  .places button { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 15px; font-weight: 500; min-height: 48px; text-align: left; white-space: nowrap; }
+  .places button > svg { flex: none; width: 22px; }
   .places button[aria-current=page] { background: var(--sel); color: var(--text); }
   .places button:hover { color: var(--text); }
-  .status { background: var(--raised); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--sec); }
+  .status { display: none; background: var(--raised); border-radius: 12px; padding: 12px; flex-direction: column; gap: 8px; font-size: 12px; color: var(--sec); white-space: nowrap; }
+  body.rail-open .status, body.pinned .status { display: flex; }
+  /* Footer level with the mini bar: same height (kept in sync from #mini) and the same top line. */
+  #rfoot { flex: none; margin: 0 -10px; padding: 0 10px; height: var(--mini-h, 65px); border-top: 1px solid var(--line); background: var(--panel); display: flex; align-items: center; }
+  body.rail-open #rfoot, body.pinned #rfoot { margin: 0 -14px; padding: 0 14px; }
+  #nowp { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 12px; border: 0; background: transparent; color: var(--text); min-height: 52px; width: 100%; min-width: 0; text-align: left; }
+  #nowp:hover { background: var(--raised); }
+  #nowp .nic { display: flex; width: 40px; height: 40px; flex: none; border-radius: 8px; background: var(--line2); align-items: center; justify-content: center; }
+  #nowp .ntx { display: none; min-width: 0; flex-direction: column; gap: 2px; }
+  body.rail-open #nowp .ntx, body.pinned #nowp .ntx { display: flex; }
+  #nowp small { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  #nowp b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #nowp .nl { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
   .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
-  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
-  #banner { display: flex; align-items: center; gap: 12px; padding: 8px 32px; background: #2A1A14; border-bottom: 1px solid #4A2A1E; font-size: 13px; }
-  #banner button { background: none; border: 1px solid var(--link); color: var(--link); border-radius: 999px; padding: 2px 12px; min-height: 30px; }
-  .wrap { padding: 20px 32px 40px; max-width: 1244px; width: 100%; display: flex; flex-direction: column; gap: 26px; }
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; margin-left: 72px; }
+  body.pinned #main { margin-left: 280px; }
+  .wrap { padding: 24px 40px 40px; max-width: 1240px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
   .search { display: flex; align-items: center; gap: 12px; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 0 6px 0 16px; min-height: 48px; }
   .search:focus-within { border-color: var(--accent); }
+  .search:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 3px; }
+  .search input:focus-visible { outline: 0; }
   .search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; font-size: 15px; min-height: 46px; }
   .search input::placeholder { color: var(--dim); }
   .search input::-webkit-search-cancel-button { display: none; }
   .search kbd { font: 12px Inter, sans-serif; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 6px; margin-right: 10px; }
   .search .x { background: none; border: 0; color: var(--sec); min-width: 44px; min-height: 44px; }
-  #screen { display: flex; flex-direction: column; gap: 26px; }
+  #screen { display: flex; flex-direction: column; gap: 20px; }
   #err { margin: 18px 32px 0; padding: 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
   h1 { margin: 0; font: 600 32px var(--head); }
   .phead { display: flex; align-items: flex-end; gap: 12px 16px; flex-wrap: wrap; }
   .phead .t { flex: 1; min-width: 240px; }
   .phead .meta { color: var(--sec); font-size: 14px; margin-top: 4px; }
   .empty { color: var(--sec); padding: 28px 12px; }
+  /* Action row: the scoped title on the left, then Play and Shuffle right after it; directly above the first row. */
+  .actrow { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .actrow .at { min-width: 0; }
+  .actrow h1, .actrow h2 { margin: 0; font: 600 26px var(--head); }
+  .actrow .meta { color: var(--sec); font-size: 14px; margin-top: 2px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; }
+  .actrow .acts { display: flex; gap: 12px; }
+  .actrow .btn { min-height: 52px; font-size: 16px; padding: 0 26px; gap: 10px; }
+  .actrow .btn.ghost { padding: 0 22px; }
+  .ident { display: flex; align-items: center; gap: 18px; }
+  .ident h1 { font-size: 32px; }
+  .ident .meta { color: var(--sec); font-size: 14px; }
+  /* Year steppers: ◀ and ▶ are their own buttons (no edit mode). */
+  .stepper { display: inline-flex; align-items: center; gap: 10px; }
+  .sbtn { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line2); color: var(--text); flex: none; }
+  .sbtn:disabled { opacity: .35; cursor: default; }
+  .stepper .sval { font: 600 34px var(--head); min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
+  .stepper.sm { gap: 6px; }
+  .stepper.sm .sbtn { width: 40px; height: 40px; border-radius: 10px; }
+  .stepper.sm .sval { font: 600 14px Inter, sans-serif; min-width: 44px; }
+  .range { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border: 1px solid var(--line2); border-radius: 14px; min-height: 48px; }
+  .range[aria-pressed=true] { border-color: var(--text); }
+  .range .to { color: var(--dim); }
 
   /* ---- Listen ---- */
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .tile { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 16px; border-radius: 12px; min-height: 56px; background: var(--panel); color: var(--text); border: 1px solid var(--line); min-width: 0; }
+  .tile { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 18px; border-radius: 12px; min-height: 60px; background: var(--panel); color: var(--text); border: 1px solid var(--line); min-width: 0; }
   .tile .dot { width: 10px; height: 10px; background: var(--c); }
-  .tile .tt { font: 600 17px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tile .n { margin-left: auto; font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; flex: none; }
+  .tile .tt { font: 600 18px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .n { margin-left: auto; font-size: 14px; opacity: .8; font-variant-numeric: tabular-nums; flex: none; }
   .tile[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #111216; }
   .tile[aria-pressed=true] .dot { background: #111216; }
   .tile:hover { border-color: var(--c); }
+  .trow { display: flex; align-items: center; gap: 8px; }
+  .trow .tiles { flex: 1; min-width: 0; }
+  .tile .ic { display: flex; color: var(--sec); flex: none; }
+  .tile[aria-pressed=true] .ic { color: #111216; }
 
   /* ---- Song rows (64×36 thumbnails, never tile grids) ---- */
   .rows { display: flex; flex-direction: column; }
   .row, .rhead { display: grid; gap: 14px; align-items: center; padding: 6px 12px; border-radius: 10px; position: relative; }
   .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
   .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 44px; }
-  .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px; }
-  .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px; }
+  .g-listen.wide { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 170px 44px; }
+  .row .vw .dim { color: var(--sec); }
+  .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 44px; }
+  .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 44px; }
   .g-list { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 70px; }
   .row { cursor: pointer; }
   .row:hover { background: #191B21; }
@@ -96,12 +162,16 @@
   .row .tt { min-width: 0; }
   .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .row .play::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
-  .row .play:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .row .play:focus-visible { outline: 0; }
+  .row .play:focus-visible::after { outline: 3px solid var(--text); outline-offset: 1px; }
+  .row:focus-within { background: #1E2027; }
   .row.on .play { color: var(--c, var(--accent)); }
   .row .sub, .row .cr { color: var(--sec); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .vw { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
   .row .pl { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .row .more { position: relative; z-index: 1; background: none; border: 0; color: var(--dim); min-height: 44px; min-width: 44px; }
+  /* One focus stop per row: ⋯ shows on the focused or hovered row and opens with Right. */
+  .row .more { position: relative; z-index: 1; background: none; border: 0; color: var(--dim); min-height: 44px; min-width: 44px; visibility: hidden; }
+  .row:hover .more, .row:focus-within .more, .row .more[aria-expanded=true] { visibility: visible; }
   .row .more:hover { color: var(--text); }
   .row .subflex { display: flex; align-items: center; min-width: 0; }
   .row .subflex .ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -115,7 +185,7 @@
   .sentinel { height: 1px; }
 
   /* ---- Narrowing bar (mood × years), Recent ---- */
-  .narrow { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .narrow { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--line); }
   .nrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .nlab { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; width: 56px; flex: none; }
   .chip .cn { opacity: .7; }
@@ -126,13 +196,11 @@
   .recent { display: flex; align-items: center; gap: 8px; overflow: hidden; }
   .recent .rchip { flex: 0 1 auto; min-width: 0; max-width: 260px; white-space: nowrap; }
   .rchip .rl { overflow: hidden; text-overflow: ellipsis; }
-  .rchip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 14px 0 6px; min-height: 36px; font-size: 13px; font-weight: 500; }
+  .rchip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 16px 0 6px; min-height: 40px; font-size: 14px; font-weight: 500; }
   .rchip:hover { border-color: var(--line2); background: var(--raised); }
-  .rdot { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; }
+  .rdot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; flex: none; }
   .tile.dim { opacity: .45; }
   .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; min-height: 44px; }
-  .ynav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .ystep { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 40px; font-size: 13px; font-weight: 500; }
 
   /* ---- Years map: film years by era × playlists ---- */
   .mapbox { overflow-x: auto; }
@@ -158,9 +226,9 @@
 
   /* ---- Search ---- */
   .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 36px; font-size: 13px; font-weight: 500; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 40px; font-size: 14px; font-weight: 500; }
   .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #111216; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sec); min-height: 44px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sec); min-height: 40px; }
   .check input { width: 18px; height: 18px; accent-color: var(--accent); }
   .artistcard { display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; flex-wrap: wrap; }
   .avatar { width: 64px; height: 64px; border-radius: 50%; background: #2C2F38; display: flex; align-items: center; justify-content: center; font: 600 22px var(--head); flex: none; }
@@ -170,8 +238,6 @@
   .linkbtn { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; min-height: 24px; font-size: inherit; }
   .also { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sec); }
 
-  /* ---- Years ---- */
-  h1.year { font-size: 40px; }
 
   /* ---- Artists ---- */
   .seg { display: inline-flex; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
@@ -190,14 +256,54 @@
   .cells .complete { background: var(--ok); } .cells .incomplete { background: var(--warn); }
   .covrow { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
   .cov .bar { margin: 4px 0 10px; } .cov .bar > div { background: var(--text); }
-  .pv { display: flex; flex-direction: row; gap: 28px; flex-wrap: wrap; align-items: flex-start; padding: 22px; }
-  .pv h2 { margin: 0 0 6px; font: 600 20px var(--head); color: var(--text); }
-  .pv p { margin: 0; color: var(--sec); font-size: 14px; } .pv p b { color: var(--text); }
-  .pv label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--sec); flex: 1; min-width: 140px; }
-  .pv input, .pv select { background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 0 12px; min-height: 44px; }
-  .pv input { font-weight: 600; font-size: 18px; }
-  .preset { border-radius: 999px; padding: 0 14px; min-height: 36px; font-size: 13px; font-weight: 500; background: var(--raised); border: 1px solid var(--line2); }
-  .preset[aria-pressed=true] { background: var(--text); color: #111216; border-color: var(--text); }
+  .card.amber { background: #1F1A10; border-color: var(--warn); }
+  .card .chd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hst { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ok); white-space: nowrap; }
+  .amber .hst, .verdict.amber { color: var(--warn); }
+  .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; } .kv > :first-child { color: var(--sec); } .kv > :last-child { font-variant-numeric: tabular-nums; text-align: right; }
+  .hhead { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .verdict { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--ok); }
+  .card h2.lg, .hsec { margin: 0; font: 600 20px var(--head); color: var(--text); }
+  .hgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .hgrid h3 { margin: 0; font: 600 18px var(--head); }
+  .hgrid h4 { margin: 8px 0 0; font-size: 12px; font-weight: 500; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .hbar { display: grid; grid-template-columns: 170px minmax(0, 1fr) 72px; gap: 12px; align-items: center; font-size: 13px; }
+  .hbar > :first-child { color: var(--sec); } .hbar > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .hbar .bar { height: 8px; border-radius: 4px; } .hbar .bar > div { background: var(--text); border-radius: 4px; min-width: 2px; }
+
+  /* ---- Charts ---- */
+  .csec { display: flex; flex-direction: column; gap: 16px; padding-top: 12px; }
+  .csec > h2 { margin: 0; font: 600 26px var(--head); }
+  .actrow h3 { margin: 0; font: 600 22px var(--head); }
+  .row .tag.n { color: var(--text); border-color: var(--line2); }
+  .yband { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+  .yside { display: flex; flex-direction: column; gap: 12px; padding-top: 30px; }
+  .acard { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-height: 72px; color: var(--text); }
+  .acard:hover { border-color: var(--line2); }
+  .acard .avatar { width: 44px; height: 44px; font-size: 16px; }
+  .acard .an { font: 600 17px var(--head); display: block; }
+  .acard .am { font-size: 13px; color: var(--sec); display: block; }
+  .mix { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .mixbar { display: flex; gap: 2px; height: 16px; }
+  .mixbar > span { border-radius: 0; } .mixbar > span:first-child { border-radius: 4px 0 0 4px; } .mixbar > span:last-child { border-radius: 0 4px 4px 0; } .mixbar > span:only-child { border-radius: 4px; }
+  .mixlab { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+  .mixlab > span { display: inline-flex; align-items: center; gap: 6px; } .mixlab .num { color: var(--sec); }
+  .g-cart { grid-template-columns: 40px 36px minmax(0, 1fr) 120px 110px; }
+  .row .an2 { font-weight: 600; font-size: 15px; }
+  /* Mood through the years: one 100 % stacked column per film year; segments open Year × mood. */
+  .mchart { display: flex; gap: 16px; align-items: flex-start; padding-top: 8px; }
+  .mcols { flex: 1; display: flex; gap: 4px; min-width: 0; }
+  .mcolumn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .mstack { height: 220px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+  .mseg { display: block; width: 100%; border: 0; padding: 0; background: var(--c); position: relative; min-height: 4px; }
+  .mstack .mseg:first-child { border-radius: 4px 4px 0 0; }
+  .mseg:hover, .mseg:focus-visible { filter: brightness(1.15); }
+  .mseg:focus-visible { outline-offset: 2px; z-index: 2; }
+  .mseg::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 6px 10px; white-space: pre; font-size: 12px; line-height: 1.4; color: var(--text); text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: none; opacity: 0; z-index: 3; }
+  .mseg:hover::after, .mseg:focus-visible::after { opacity: 1; }
+  .myear { text-align: center; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .mlabels { position: relative; width: 92px; height: 220px; flex: none; }
+  .mlabels > span { position: absolute; left: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; transform: translateY(-50%); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
   th { color: var(--dim); text-align: left; font-weight: 500; padding: 8px 8px 8px 0; }
   td { border-top: 1px solid var(--line); padding: 10px 8px 10px 0; }
@@ -270,17 +376,16 @@
 
   /* ---- Narrow windows (~800 px): icon rail, fewer columns ---- */
   @media (max-width: 1000px) {
-    #rail { width: 72px; padding: 22px 10px; align-items: stretch; }
-    .brand span, .places .lbl, .status { display: none; }
-    .brand { justify-content: center; padding: 0; }
-    .langs { grid-template-columns: 1fr; }
-    .places button { justify-content: center; padding: 11px 0; }
     .wrap { padding: 16px 20px 32px; }
-    #mini, #banner { padding-left: 20px; padding-right: 20px; }
+    #mini { padding-left: 20px; padding-right: 20px; }
+    .yband, .hgrid { grid-template-columns: 1fr; } .yside { padding-top: 0; }
+    .g-cart { grid-template-columns: 32px 36px minmax(0, 1fr) 96px 72px; gap: 10px; }
+    .hbar { grid-template-columns: 140px minmax(0, 1fr) 64px; }
+    .myear { font-size: 10px; } .mlabels { width: 80px; }
     .g-listen { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 44px; gap: 10px; }
-    .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
-    .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
-    .g-artists { grid-template-columns: 36px minmax(0, 2fr) 120px 96px 0; gap: 10px; }
+    .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
+    .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
+    .g-artists { grid-template-columns: 36px minmax(0, 2fr) 120px 96px; gap: 10px; } .g-artists > :nth-child(5) { display: none; }
     .cards { grid-template-columns: 1fr 1fr; }
     #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
     .lrows { padding: 0 18px 16px; }
@@ -293,14 +398,17 @@
     .ylabel { padding-left: 16px; }
     .eralabel { font-size: 15px; padding-left: 8px; }
     .tile { padding: 0 12px; gap: 8px; } .tile .tt { font-size: 15px; }
+    .tile.chart .tt { white-space: normal; line-height: 1.15; }
     #mini .mprog { order: 10; flex-basis: 100%; }
   }
   @media (max-width: 720px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cards { grid-template-columns: 1fr; }
     .g-listen { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 44px; } .g-listen .cr { display: none; }
-    .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px; } .g-search .cr { display: none; }
-    .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px; } .g-years .cr { display: none; }
+    .g-listen.wide { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 44px; }
+    .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px 44px; } .g-search .cr { display: none; }
+    .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px 44px; } .g-years .cr { display: none; }
+    .stepper .sval { font-size: 28px; min-width: 90px; }
     .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
   }
 </style>
@@ -309,21 +417,30 @@
 <div id="app">
   <nav id="rail" aria-label="Main">
     <div class="brand">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <span>Music catalog</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
+      <span class="lbl">Media Center</span>
+      <button id="pin" type="button" aria-label="Keep the menu open" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z"/><path d="M12 13v7"/></svg></button>
     </div>
-    <div class="langs" role="group" aria-label="Language" id="langs"></div>
+    <div class="langs" role="group" aria-label="Language" id="langs" data-band></div>
     <div class="places">
-      <button data-place="listen" aria-label="Listen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span class="lbl">Listen</span></button>
-      <button data-place="years" aria-label="Years"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
-      <button data-place="artists" aria-label="Artists"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
-      <button data-place="health" aria-label="Health"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Health</span></button>
+      <button data-place="listen" aria-label="Listen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span class="lbl">Listen</span></button>
+      <button data-place="years" aria-label="Years"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
+      <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
+      <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
     </div>
     <div class="grow"></div>
     <div class="status" id="status"></div>
+    <!-- Health is internal (charts-health.md §4): at the bottom of the menu, out of the listening places. -->
+    <div class="places">
+      <button data-place="health" aria-label="Health"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Health</span></button>
+    </div>
+    <div id="rfoot" hidden><button id="nowp" data-act="open-player" aria-label="Now playing">
+      <span class="nic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/></svg></span>
+      <span class="ntx"><small>Now playing</small><b id="nowT"></b><span class="nl" id="nowL"></span></span>
+    </button></div>
   </nav>
+  <div id="scrim"></div>
   <main id="main">
-    <div id="banner" hidden></div>
     <div id="err" hidden></div>
     <div class="wrap">
       <label class="search">
@@ -396,13 +513,14 @@
 // =====================================================================================================================
 const MOODC = { this_year: '#A6D84A', party: '#F5A524', romantic: '#F0719B', soulful: '#5DB7F0' };
 const ACCENT = '#FF7A59';
-const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent' };
+const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent', pin: 'mc.pin' };
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
   listen: null, year: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
-  q: '', qBelow: false, preview: null, presetSize: null, customOpen: false,
+  q: '', qBelow: false, customOpen: false,
+  focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
-if (!['listen', 'years', 'artists', 'health'].includes(S.place)) S.place = 'listen';
+if (!['listen', 'years', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'listen';
 /** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
 const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false };
 const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0 };
@@ -427,21 +545,12 @@ const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="current
 // =====================================================================================================================
 // Data: /api/data (read-only), polled every 60 s; derives songs with credits and catalog membership
 // =====================================================================================================================
-function previewQuery() {
-  const p = S.preview;
-  if (!p) return '';
-  const q = new URLSearchParams({ lang: p.lang, size: String(p.size) });
-  if (p.from) q.set('from', String(p.from));
-  if (p.until) q.set('until', String(p.until));
-  return `?${q}`;
-}
 let loadSeq = 0;
-/** Requests take seconds and can overlap (poll, preview, reset): only the newest one may update the screens. */
-async function load(user = false) {
+/** Requests take seconds and can overlap (a slow poll): only the newest one may update the screens. */
+async function load() {
   const seq = ++loadSeq;
-  if (user) document.querySelectorAll('[data-act=preview],[data-act=reset-preview]').forEach((b) => { b.disabled = true; });
   try {
-    const r = await fetch('/api/data' + previewQuery(), { cache: 'no-store' });
+    const r = await fetch('/api/data', { cache: 'no-store' });
     if (!r.ok) throw new Error(await r.text());
     const d = await r.json();
     if (seq !== loadSeq) return;
@@ -453,7 +562,6 @@ async function load(user = false) {
     if (!load.done) { load.done = true; restoreQueue(); }
   } catch (e) {
     if (seq !== loadSeq) return;
-    document.querySelectorAll('[data-act=preview],[data-act=reset-preview]').forEach((b) => { b.disabled = false; });
     $('err').textContent = `Could not load the catalog: ${e.message}`;
     $('err').hidden = false;
     clearTimeout(load.retry);
@@ -465,7 +573,7 @@ function norm(d, L, s, year) {
   const names = (ids) => (ids ?? []).map((id) => L.artists[id]?.name).filter(Boolean);
   const singers = names(s.singers), composers = names(s.composers), lyricists = names(s.lyricists);
   return {
-    videoId: s.videoId, song: s.song, film: s.film, year, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
+    videoId: s.videoId, song: s.song, film: s.film, year, releaseDate: s.releaseDate, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
     mood: s.playlist ?? d.moods[s.mood] ?? s.mood,
     singers, composers, singerIds: s.singers ?? [], composerIds: s.composers ?? [],
     hay: `${s.song} ${s.film} ${singers.join(' ')} ${composers.join(' ')} ${lyricists.join(' ')}`.toLowerCase(),
@@ -489,6 +597,10 @@ function derive(d) {
     }));
     const order = ['this_year', 'party', 'romantic', 'soulful'];
     L.lists.sort((a, b) => (order.indexOf(a.key) + 1 || 99) - (order.indexOf(b.key) + 1 || 99));
+    // Catalog songs once each (any collection), for Charts.
+    L.catByVid = new Map();
+    for (const l of L.lists) for (const s of l.songs) if (!L.catByVid.has(s.videoId)) L.catByVid.set(s.videoId, s);
+    L.catSongs = [...L.catByVid.values()];
     L.stats = {};
     const seen = new Set();
     for (const n of L.all) {
@@ -511,25 +623,45 @@ function derive(d) {
 // =====================================================================================================================
 function renderBrowse(refresh = false) {
   if (!S.data) return;
+  // Focus survives re-renders and the 60 s poll: remember what had it, redraw, then put it back (dashboard-remote.md §4.3).
+  const a = document.activeElement;
+  const keepRail = !!a && $('rail').contains(a), keep = a && (keepRail || $('screen').contains(a)) ? fkey(a) : null;
   localStorage.setItem(LS.lang, S.lang);
   localStorage.setItem(LS.place, S.place);
   renderRail();
-  renderBanner();
   $('q').placeholder = `Search every ${cap(S.lang)} song, film or singer`;
   $('qClear').hidden = !S.q;
   $('qKey').hidden = !!S.q;
   if (!refresh) lastMount = { key: '', count: 0 };
+  mountMore = () => false;
   if (S.q) renderSearch();
   else if (S.place === 'listen') renderListen();
   else if (S.place === 'years') renderYears();
   else if (S.place === 'artists') S.artist ? renderArtist() : renderArtists();
+  else if (S.place === 'charts') renderCharts();
   else renderHealth();
   markPlaying();
+  const want = S.focusNext;
+  S.focusNext = null;
+  if (want === 'initial' || want === 'memo') focusPage(want);
+  else if (want) { const el = byKey(want, $('main')); if (el) focusEl(el); else focusPage('initial'); }
+  else if (keep && (!document.activeElement || document.activeElement === document.body)) {
+    const root = keepRail ? $('rail') : $('main');
+    const el = byKey(keep, root) ?? byKey(swapStep(keep), root);
+    if (el) focusEl(el, false); else if (!keepRail) focusPage('memo');
+  }
 }
+/** The language switch in native script (हि / తె), never "Hi" / "Te"; the name shows when the menu is expanded. */
+const GLYPH = { hindi: 'हि', telugu: 'తె' };
 function renderRail() {
   const d = S.data, L = lang();
-  $('langs').innerHTML = d.languages.map((l) =>
-    `<button data-lang="${esc(l.language)}" aria-pressed="${l.language === S.lang}" aria-label="${esc(cap(l.language))}">${esc(innerWidth <= 1000 ? cap(l.language).slice(0, 2) : cap(l.language))}</button>`).join('');
+  const langKey = d.languages.map((l) => l.language).join('|');
+  if ($('langs').dataset.k !== langKey) { // built once: a poll must not replace a focused button
+    $('langs').dataset.k = langKey;
+    $('langs').innerHTML = d.languages.map((l) =>
+      `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span><span class="lbl">${esc(cap(l.language))}</span></button>`).join('');
+  }
+  $('langs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const done = L.years.filter((y) => y.status === 'complete').length, all = L.years.length;
   const pct = d.quota.limit > 0 ? Math.min(100, (100 * d.quota.used) / d.quota.limit) : 100;
@@ -537,18 +669,11 @@ function renderRail() {
     <div>YouTube quota today</div><div class="bar"><div style="width:${pct}%"></div></div>
     <div style="color:var(--text)">${compact(d.quota.used)} of ${compact(d.quota.limit)} units</div>`;
 }
-function previewText(p) {
-  return `${cap(p.lang)} ${p.size} a year${p.from ? ` from ${p.from}` : p.until ? ` before ${p.until + 1}` : ''}`;
-}
-function renderBanner() {
-  const p = S.data.preview && S.preview;
-  $('banner').hidden = !p;
-  if (p) $('banner').innerHTML = `<span>Preview · ${esc(previewText(p))}</span><button data-act="reset-preview">Reset</button>`;
-}
 
 // ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll ----
 let lastMount = { key: '', count: 0 };
 let mountObs = null;
+let mountMore = () => false; // renders the next chunk now (Down past the last rendered row); false when all are shown
 function mountRows(host, entries, key) {
   if (mountObs) mountObs.disconnect();
   const keep = key === lastMount.key ? lastMount.count : 0;
@@ -565,6 +690,7 @@ function mountRows(host, entries, key) {
     markPlaying();
   };
   more(Math.max(200, keep));
+  mountMore = () => { if (shown >= entries.length) return false; more(200); return true; };
   mountObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(200); }, { rootMargin: '1200px' });
   mountObs.observe(sentinel);
 }
@@ -583,17 +709,19 @@ function listenRow(s, i, n) {
     <span class="n num">${n}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub">${esc(s.film)} · ${s.year}</div></div>
     <div class="cr">${esc(credit(s))}</div><span class="vw">${compact(s.views)}</span>
-    <button class="more" data-more="${i}" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button></div>`;
+    ${moreBtn(i)}</div>`;
 }
+const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
-const SC0 = { listen: { era: 'all' }, year: { mood: 'all' }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' } };
+const SC0 = { listen: { era: 'all' }, year: { mood: 'all' }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' },
+  charts: { era: 'all', year: null, role: 'sung', win: 'all' } }; // charts: Biggest's years, Year in songs, Artists on top
 S.sc = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS.scope) || '{}') || {}; } catch { saved = {}; }
   return Object.fromEntries(Object.entries(SC0).map(([k, v]) => [k, Object.fromEntries(Object.keys(v).map((f) => [f, saved[k]?.[f] ?? v[f]]))]));
 })();
 const saveScope = () => { try { localStorage.setItem(LS.scope, JSON.stringify(S.sc)); } catch { /* best-effort */ } };
-const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'years' ? 'year' : 'artist');
+const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'years' ? 'year' : S.place === 'charts' ? 'charts' : 'artist');
 const byViews = (a, b) => b.views - a.views;
 const byNewest = (a, b) => b.year - a.year || b.views - a.views;
 const title = (...parts) => parts.filter(Boolean).join(' · ');
@@ -655,7 +783,13 @@ function searchData(L, q, mood, era, below) {
 
 // ---- Recent: the last queues you started (your own history, not suggestions); one tap restarts ----
 const RECENT_MAX = 4; // per language: one row, never a history page
-const loadRecent = () => { try { return JSON.parse(localStorage.getItem(LS.recent) || '[]') || []; } catch { return []; } };
+// Entries saved before the chart rename read as the new charts (chart-playlists.md §3), so replaying one never duplicates it.
+const RECENT_RENAME = { rising: ['new_hits', 'New hits'], gaining: ['trending', 'Trending this week'] };
+const loadRecent = () => {
+  let list;
+  try { list = JSON.parse(localStorage.getItem(LS.recent) || '[]') || []; } catch { return []; }
+  return list.map((r) => (r.kind === 'chart' && RECENT_RENAME[r.chart] ? { ...r, chart: RECENT_RENAME[r.chart][0], label: RECENT_RENAME[r.chart][1] } : r));
+};
 function remember(recipe, label, color, shuffle) {
   const r = { ...recipe, label, color, shuffle: !!shuffle };
   const rest = loadRecent().filter((x) => !(x.label === label && x.lang === recipe.lang));
@@ -669,6 +803,7 @@ function fromRecipe(r) {
   if (r.kind === 'year') { const d = yearData(L, r.year, r.mood); return { songs: d.catalog, label: d.title, color: moodColor(r.mood) }; }
   if (r.kind === 'artist') { const d = artistData(L, r.id, r.role, r.mood, r.era); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
   if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era, r.below); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
+  if (r.kind === 'chart') { const d = chartData(L, r); return d && { songs: d.songs, label: d.label, color: d.color }; }
   return null;
 }
 function playRecipe(r, shuffle) {
@@ -678,38 +813,56 @@ function playRecipe(r, shuffle) {
 }
 
 /** What the current Browse screen plays: `list` is what rows index into, `play` what Play and Shuffle start. */
-function setView(o) {
-  V = { list: o.list ?? [], play: o.play ?? o.list ?? [], label: o.label ?? '', color: o.color ?? ACCENT, grouped: !!o.grouped, recipe: o.recipe ?? null, onPlay: null };
-  V.onPlay = o.onPlay ?? ((i) => startQueue(V.list, i, { label: V.label, color: V.color, grouped: V.grouped, recipe: V.recipe }));
-}
+const mkView = (o) => {
+  const v = { list: o.list ?? [], play: o.play ?? o.list ?? [], label: o.label ?? '', color: o.color ?? ACCENT, grouped: !!o.grouped, recipe: o.recipe ?? null, onPlay: null };
+  v.onPlay = o.onPlay ?? ((i) => startQueue(v.list, i, { label: v.label, color: v.color, grouped: v.grouped, recipe: v.recipe }));
+  return v;
+};
+function setView(o) { V = mkView(o); SECS = {}; }
+/** Charts has one playable list per section (`data-sec`): its Play, Shuffle, rows and ⋯ use that section's view. */
+let SECS = {};
+const viewOf = (el) => SECS[el?.closest?.('[data-sec]')?.dataset.sec] ?? V;
 
 // ---- The narrowing bar: mood and years chips with counts, the same on every song list ----
 function chip(attr, val, on, label, n, dot) {
   return `<button class="chip" ${attr}="${esc(val)}" aria-pressed="${on}"${n === 0 && !on ? ' disabled' : ''}>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${esc(label)}${n !== undefined ? `<span class="cn">${n}</span>` : ''}</button>`;
 }
+const ICON_L = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+const ICON_R = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+/** ◀ value ▶ with ◀ and ▶ as separate buttons (Right moves onto ▶, OK steps). `prev`/`next` are the attrs of each
+ *  button, or null at the end of the range; `fk` names them so focus stays on the same button after the step. */
+function stepper(o) {
+  const b = (attr, fk, label, icon) => `<button class="sbtn" data-fk="${fk}" ${attr ?? 'disabled'} aria-label="${esc(label ?? '')}">${icon}</button>`;
+  return `<span class="stepper${o.sm ? ' sm' : ''}" role="group" aria-label="${esc(o.label)}">${b(o.prev, `${o.fk}-prev`, o.prevLabel, ICON_L(o.sm ? 14 : 22))}<span class="sval">${o.value}</span>${b(o.next, `${o.fk}-next`, o.nextLabel, ICON_R(o.sm ? 14 : 22))}</span>`;
+}
 function narrowBar(L, o) {
   const rows = [];
-  let tail = o.extra ?? '';
   if (o.moods) {
     const { sel, count } = o.moods;
-    rows.push(`<div class="nrow"><span class="nlab">Mood</span>${chip('data-nmood', 'all', sel === 'all', 'Any mood', count('all'))}${moodKeys(L).map((m) => chip('data-nmood', m, sel === m, moodName(m), count(m), moodColor(m))).join('')}<span class="grow"></span>${tail}</div>`);
-    tail = '';
+    rows.push(`<span class="nlab">Mood</span>${chip('data-nmood', 'all', sel === 'all', 'Any mood', count('all'))}${moodKeys(L).map((m) => chip('data-nmood', m, sel === m, moodName(m), count(m), moodColor(m))).join('')}`);
   }
   if (o.eras) {
     const { sel, count } = o.eras;
     const buckets = eraBuckets(L);
     const custom = sel !== 'all' && !buckets.some((b) => b.key === sel);
-    const years = L.years.map((y) => y.year);
-    const [f, t] = eraRange(sel) ?? [Math.min(...years), Math.max(...years)];
-    const opts = (v) => years.slice().reverse().map((y) => `<option value="${y}"${y === v ? ' selected' : ''}>${y}</option>`).join('');
-    rows.push(`<div class="nrow"><span class="nlab">Years</span>${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map((b) => chip('data-nera', b.key, sel === b.key, b.label, count(b.key))).join('')}
-      <button class="chip dashed" data-ecustom aria-pressed="${custom}" aria-expanded="${!!S.customOpen}">${custom ? esc(eraLabel(L, sel)) : 'From – to'}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      ${S.customOpen ? `<label class="sr" for="eraFrom">From</label><select id="eraFrom" class="esel">${opts(f)}</select><span class="sec">–</span><label class="sr" for="eraTo">To</label><select id="eraTo" class="esel">${opts(t)}</select>` : ''}
-      <span class="grow"></span>${tail}</div>`);
+    const years = L.years.map((y) => y.year), lo = Math.min(...years), hi = Math.max(...years);
+    const [f, t] = eraRange(sel) ?? [lo, hi];
+    // "From – to" opens two year steppers in place of the chip (no dropdowns).
+    const range = S.customOpen
+      ? `<span class="range" role="group" aria-label="From – to" aria-pressed="${custom}">${stepper({ sm: true, label: 'From', fk: 'era-from', value: f,
+          prev: f > lo ? 'data-erstep="from:-1"' : null, prevLabel: String(f - 1), next: f < hi ? 'data-erstep="from:1"' : null, nextLabel: String(f + 1) })}<span class="to">to</span>${stepper({ sm: true, label: 'To', fk: 'era-to', value: t,
+          prev: t > lo ? 'data-erstep="to:-1"' : null, prevLabel: String(t - 1), next: t < hi ? 'data-erstep="to:1"' : null, nextLabel: String(t + 1) })}</span>`
+      : `<button class="chip dashed" data-ecustom aria-pressed="${custom}">${custom ? esc(eraLabel(L, sel)) : 'From – to'}</button>`;
+    rows.push(`<span class="nlab">Years</span>${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map((b) => chip('data-nera', b.key, sel === b.key, b.label, count(b.key))).join('')}${range}`);
   }
-  return `<div class="narrow" role="group" aria-label="Narrow">${rows.join('')}</div>`;
+  if (o.extra && rows.length) rows[rows.length - 1] += `<span class="grow"></span>${o.extra}`;
+  return `<div class="narrow" role="group" aria-label="Narrow">${rows.map((r) => `<div class="nrow" data-band>${r}</div>`).join('')}</div>`;
 }
-const playButtons = (n, playLabel = 'Play') => (n ? `<button class="btn" data-act="play-all">${ICON_PLAY}${playLabel} ${n}</button><button class="btn ghost" data-act="shuffle">Shuffle</button>` : '');
+/** The action row: scoped title and meta on the left, then Play N and Shuffle right after it; above the first row. */
+function actRow(t, meta, n, tag = 'h2', shuffle = true) {
+  const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? '<button class="btn ghost" data-act="shuffle">Shuffle</button>' : ''}</div>` : '';
+  return `<div class="actrow" data-band><div class="at"><${tag}>${esc(t)}</${tag}><div class="meta">${meta}</div></div>${btns}</div>`;
+}
 const songsHead = (cr = 'Singers · Music') => `<div class="rhead g-listen"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span><span style="text-align:right">Views</span><span></span></div>`;
 /** Rows with a year heading wherever the year changes (playlist order), or plain (most viewed). */
 function groupedRows(songs, grouped, row) {
@@ -722,25 +875,70 @@ function groupedRows(songs, grouped, row) {
   return out;
 }
 
+// Chart playlists on Listen (chart-playlists.md §3): a second row of tiles that work like the moods.
+const ICON_SVG = (p) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CHART_TILES = [
+  { key: 'new_hits', title: 'New hits', chart: 'new_hits', icon: ICON_SVG('<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 17v4M17 19h4"/>') },
+  { key: 'trending', title: 'Trending this week', chart: 'trending', icon: ICON_SVG('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>') },
+  { key: 'biggest', title: 'Biggest of all time', chart: 'alltime', icon: ICON_SVG('<path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/>') },
+];
+const chartTile = (key) => CHART_TILES.find((c) => c.key === key);
+/** A chart tile's list: Biggest follows Listen's Years; New hits and Trending have no narrowing. null: nothing to show. */
+function listenChart(L, key, era) {
+  const c = chartTile(key);
+  if (!c) return null;
+  const r = { kind: 'chart', lang: L.language, chart: c.chart, ...(c.chart === 'alltime' ? { era } : {}) };
+  const d = chartData(L, r);
+  return d ? { ...d, r, c } : null;
+}
+
 function renderListen() {
   const L = lang(), sc = S.sc.listen;
-  if (!S.listen || !L.lists.some((l) => l.key === S.listen)) S.listen = (L.lists.find((l) => l.key === 'romantic') ?? L.lists[0])?.key;
+  const valid = (k) => L.lists.some((l) => l.key === k) || !!listenChart(L, k, sc.era);
+  if (!S.listen || !valid(S.listen)) S.listen = (L.lists.find((l) => l.key === 'romantic') ?? L.lists[0])?.key;
   const recent = loadRecent().filter((r) => r.lang === S.lang).slice(0, RECENT_MAX);
   const recentHtml = recent.length ? `<div class="recent"><span class="nlab">Recent</span>${recent.map((r, i) =>
     `<button class="rchip" data-recent="${i}"><span class="rdot" style="background:${esc(r.color)}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#111216" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg></span><span class="rl">${esc(r.label)}${r.shuffle ? ' · Shuffle' : ''}</span></button>`).join('')}</div>` : '';
-  const tiles = L.lists.map((l) => {
-    const n = l.songs.filter(inEra(sc.era)).length;
-    return `<button class="tile${n ? '' : ' dim'}" data-listen="${esc(l.key)}" aria-pressed="${l.key === S.listen}" style="--c:${moodColor(l.key)}">
-      <span class="dot"></span><span class="tt">${esc(l.title)}</span><span class="n">${n || '—'}</span></button>`;
-  }).join('');
+  // Two separate bands: entering one lands on its selected tile, or on its first (data-entry) when the choice is in the other.
+  const band = (label, tiles) => {
+    if (!tiles.length) return '';
+    if (!tiles.some((t) => t.on)) tiles[0].entry = true;
+    return `<div class="trow"><span class="nlab">${label}</span><section class="tiles" aria-label="${label}" data-band>${tiles.map((t) => t.html(t.entry)).join('')}</section></div>`;
+  };
+  const moodTiles = L.lists.map((l) => {
+    const n = l.songs.filter(inEra(sc.era)).length, on = l.key === S.listen;
+    return { on, html: (entry) => `<button class="tile${n ? '' : ' dim'}" data-listen="${esc(l.key)}" aria-pressed="${on}"${entry ? ' data-entry' : ''} style="--c:${moodColor(l.key)}">
+      <span class="dot"></span><span class="tt">${esc(l.title)}</span><span class="n">${n || '—'}</span></button>` };
+  });
+  const chartTiles = CHART_TILES.map((c) => ({ c, d: listenChart(L, c.key, sc.era) })).filter((x) => x.d).map(({ c, d }) => {
+    const on = c.key === S.listen;
+    return { on, html: (entry) => `<button class="tile chart" data-listen="${c.key}" aria-pressed="${on}"${entry ? ' data-entry' : ''} style="--c:#ECEDEF">
+      <span class="ic">${c.icon}</span><span class="tt">${esc(c.title)}</span><span class="n">${d.songs.length || '—'}</span></button>` };
+  });
+  const tiles = `${band('Moods', moodTiles)}${band('Charts', chartTiles)}`;
+
+  const ch = listenChart(L, S.listen, sc.era);
+  if (ch) {
+    // choose (Recent, tiles) → narrow (Years, Biggest only) → act → list
+    const big = ch.c.chart === 'alltime';
+    setView({ list: ch.songs, label: ch.label, color: ch.color, recipe: ch.r });
+    $('screen').innerHTML = `${recentHtml}${tiles}
+      ${big ? narrowBar(L, { eras: { sel: sc.era, count: (e) => L.catSongs.filter(inEra(e)).length } }) : ''}
+      ${actRow(big ? title('Biggest of all time', eraLabel(L, sc.era) || 'All years') : ch.label, chartMeta(L, ch.c.chart, ch, sc.era), ch.songs.length, 'h1')}
+      <div class="rows">${chartHead(ch, big ? 'Views' : ch.c.chart === 'new_hits' && L.newHits.basis === 'day' ? 'Per day' : 'This week')}<div id="rows"></div></div>`;
+    if (!ch.songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
+    mountRows($('rows'), ch.songs.map((s, i) => chartRow(ch, s, i)), `listen|${S.lang}|${S.listen}|${big ? sc.era : ''}`);
+    return;
+  }
   const d = listenData(L, S.listen, sc.era);
-  if (!d) { $('screen').innerHTML = `${recentHtml}<section class="tiles">${tiles}</section><div class="empty">No playlists</div>`; return; }
+  if (!d) { $('screen').innerHTML = `${recentHtml}${tiles}<div class="empty">No playlists</div>`; return; }
   const songs = d.songs;
   setView({ list: songs, label: d.title, color: d.color, grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood: S.listen, era: sc.era } });
   const meta = d.l.kind === 'this_year' && sc.era === 'all' ? `${songs.length} songs · last 12 months` : `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`;
-  $('screen').innerHTML = `${recentHtml}<section class="tiles" aria-label="Playlists">${tiles}</section>
-    <div class="phead"><div class="t"><h1>${esc(d.title)}</h1><div class="meta">${meta}</div></div>${playButtons(songs.length)}</div>
+  // choose (Recent, tiles) → narrow (Years) → act (title, Play, Shuffle) → list
+  $('screen').innerHTML = `${recentHtml}${tiles}
     ${narrowBar(L, { eras: { sel: sc.era, count: (e) => d.l.songs.filter(inEra(e)).length } })}
+    ${actRow(d.title, meta, songs.length, 'h1')}
     <div class="rows">${songsHead()}<div id="rows"></div></div>`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `listen|${S.lang}|${S.listen}|${sc.era}`);
@@ -764,21 +962,19 @@ function renderSearch() {
     card = `<section class="artistcard" aria-label="Matching artist"><div class="avatar">${esc(initials(top.name))}</div>
       <div style="flex:1;min-width:200px"><div class="role">${r === 'sung' ? 'Singer' : 'Music director'}</div><div class="aname">${esc(top.name)}</div>
       <div class="sec" style="font-size:13px">${inCat} songs in the catalog · ${ranked} ranked</div></div>
-      ${inCat ? `<button class="btn" data-artist-play="${esc(top.id)}" data-role="${r}">${ICON_PLAY}Play songs</button>` : ''}
       <button class="btn ghost" data-artist="${esc(top.id)}" data-role="${r}">Open artist</button>
       ${artists.length > 1 ? `<div class="also">Also matching: ${artists.slice(1, 6).map((a) => `<button class="linkbtn" data-artist="${esc(a.id)}" data-role="${roleOf(a)}">${esc(a.name)}</button>`).join(' · ')}</div>` : ''}</section>`;
   }
   const inScope = (mood, era) => d.found.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
-  $('screen').innerHTML = `<div class="phead"><div class="t" style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
-      <h1 style="font-size:28px">${songs.length} song${songs.length === 1 ? '' : 's'} for “${esc(S.q)}”</h1><span class="sec">All ${esc(cap(L.language))} years</span>
-      ${others.map(({ o, n }) => `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>Also ${n} in ${esc(cap(o.language))} →</button>`).join(' ')}</div>
-      ${playButtons(songs.length)}</div>
+  const meta = `<span>${songs.length} song${songs.length === 1 ? '' : 's'} · all ${esc(cap(L.language))} years</span>${others.map(({ o, n }) => `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>Also ${n} in ${esc(cap(o.language))} →</button>`).join(' ')}`;
+  // artist card → narrow (Mood, Years) → act → results
+  $('screen').innerHTML = `${card}
     ${narrowBar(L, {
       moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
       eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
       extra: `<label class="check"><input type="checkbox" id="qBelow" ${S.qBelow ? 'checked' : ''}>Include songs below the cut</label>`,
     })}
-    ${card}
+    ${actRow(d.title, meta, songs.length, 'h1')}
     <div class="rows" id="rows"></div>`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No matches</div>'; return; }
   const entries = [];
@@ -788,7 +984,7 @@ function renderSearch() {
     entries.push(`<div class="row g-search${s.inCat ? '' : ' out'}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${hl(s.song)}</button><div class="sub">${hl(s.film)}</div></div>
       <div class="cr">${hl(credit(s))}</div>
-      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span></div>`);
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`);
   });
   mountRows($('rows'), entries, `search|${S.lang}|${S.q}|${sc.mood}|${sc.era}|${S.qBelow}`);
 }
@@ -842,13 +1038,15 @@ function renderYear() {
       else startQueue(d.songs, i, { label: `${d.title} · ranked`, color });
     },
   });
-  const snap = y.status === 'incomplete' ? `<div class="meta" style="color:var(--warn)">v${y.catalogVersion ?? '—'} · latest v${y.version} incomplete</div>` : '';
-  $('screen').innerHTML = `<div class="ynav"><button class="linkbtn plain" data-yback><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Years</button><span class="grow"></span>
-      ${newer ? `<button class="ystep" data-yopen="${newer}" data-keepmood><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>${newer}</button>` : ''}
-      ${older ? `<button class="ystep" data-yopen="${older}" data-keepmood>${older}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}</div>
-    <div class="phead"><div class="t"><h1 class="year">${esc(d.title)}</h1><div class="meta">${y.status === 'pending' ? 'Not curated' : `${d.songs.length} ranked · ${d.catalog.length} in the catalog`}</div>${snap}</div>${playButtons(d.catalog.length)}</div>
+  const snap = y.status === 'incomplete' ? `<span style="color:var(--warn)">v${y.catalogVersion ?? '—'} · latest v${y.version} incomplete</span>` : '';
+  const meta = `<span>${y.status === 'pending' ? 'Not curated' : `${d.songs.length} ranked · ${d.catalog.length} in the catalog`}</span>${snap}`;
+  // ◀ 2012 ▶ (the page title; ◀ older, ▶ newer) → Mood → act → ranked rows
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-yback>${ICON_L(16)}Years</button></div>
+    <h1 style="margin:0">${stepper({ label: 'Year', fk: 'ystep', value: S.year,
+      prev: older ? `data-yopen="${older}" data-keepmood` : null, prevLabel: String(older ?? ''), next: newer ? `data-yopen="${newer}" data-keepmood` : null, nextLabel: String(newer ?? '') })}</h1>
     ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => (m === 'all' ? d.all.length : d.all.filter((s) => s.mood === m).length) } })}
-    <div class="rows"><div class="rhead g-years"><span>Rank</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span></div><div id="rows"></div></div>`;
+    ${actRow(d.title, meta, d.catalog.length)}
+    <div class="rows"><div class="rhead g-years"><span>Rank</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>`;
   if (!d.songs.length) { $('rows').innerHTML = `<div class="empty">${y.status === 'pending' ? 'Not curated' : 'No songs'}</div>`; return; }
   const entries = [];
   d.songs.forEach((s, i) => {
@@ -857,7 +1055,7 @@ function renderYear() {
       <span class="rk">${s.rank}</span>${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div></div>
       <div class="cr">${esc(s.singers.join(', ') || '—')}</div>
-      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span></div>`);
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`);
   });
   mountRows($('rows'), entries, `year|${S.lang}|${S.year}|${sc.mood}`);
 }
@@ -867,7 +1065,7 @@ function renderArtists() {
   const all = Object.values(L.stats).filter((a) => a[role] > 0).sort((a, b) => b[cat] - a[cat] || b[role] - a[role] || a.name.localeCompare(b.name));
   setView({});
   $('screen').innerHTML = `<div class="phead"><div class="t"><h1>Artists</h1><div class="meta">${all.length} ${role === 'sung' ? 'singers' : 'music directors'}</div></div>
-      <div class="seg" role="group" aria-label="Role"><button data-arole="sung" aria-pressed="${role === 'sung'}">Singers</button><button data-arole="composed" aria-pressed="${role === 'composed'}">Music directors</button></div></div>
+      <div class="seg" role="group" aria-label="Role" data-band><button data-arole="sung" aria-pressed="${role === 'sung'}">Singers</button><button data-arole="composed" aria-pressed="${role === 'composed'}">Music directors</button></div></div>
     <div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>In the catalog</span><span>Ranked</span><span>Years</span></div><div id="rows"></div></div>`;
   if (!all.length) { $('rows').innerHTML = '<div class="empty">No credits</div>'; return; }
   mountRows($('rows'), all.map((a) => `<div class="row g-artists" data-artist="${esc(a.id)}" data-role="${role}">
@@ -882,62 +1080,263 @@ function renderArtist() {
   const songs = d.songs;
   setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: d.grouped, recipe: { kind: 'artist', lang: S.lang, id, role, mood: sc.mood, era: sc.era } });
   const inScope = (mood, era) => d.all.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
-  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Artists</button></div>
-    <div class="phead"><div class="avatar">${esc(initials(a.name))}</div><div class="t"><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(d.title)}</h1>
-      <div class="meta">${sc.mood === 'all' && sc.era === 'all' ? '' : `${songs.length} songs · `}${d.all.length} in the catalog · ${a[role]} ranked</div></div>${playButtons(songs.length)}</div>
+  // identity → narrow (Mood, Years) → act → rows (most viewed first)
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists">${ICON_L(16)}Artists</button></div>
+    <div class="ident"><div class="avatar">${esc(initials(a.name))}</div><div><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(a.name)}</h1>
+      <div class="meta">${d.all.length} in the catalog · ${a[role]} ranked</div></div></div>
     ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) }, eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
+    ${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}
     <div class="rows">${songsHead(role === 'sung' ? 'Singers · Music' : 'Singers · Music')}<div id="rows"></div></div>`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}`);
 }
 
-const sizeText = (list) => list.length === 1 ? `${list[0].songs}` : list.map((x, i) => `${x.songs}${i ? ` from ${x.from}` : ''}`).join(' / ');
-function renderHealth() {
-  const d = S.data, L = lang();
+// ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
+const CHART_ALLTIME = 50, CHART_YEAR = 10, CHART_ARTISTS = 10;
+const CHART_MOODS = ['soulful', 'romantic', 'party']; // top to bottom in a column; Party sits on the baseline
+const chartYears = (L) => [...new Set(L.catSongs.map((s) => s.year))].sort((a, b) => b - a);
+function chartYear(L) {
+  const ys = chartYears(L), now = Math.max(...L.years.map((y) => y.year));
+  const want = S.sc.charts.year;
+  return ys.includes(want) ? want : ys.find((y) => y < now) ?? ys[0] ?? null;
+}
+const viewsTag = (v) => (v >= 1e9 ? '1B+' : v >= 5e8 ? '500M+' : '');
+const CHART_ALIAS = { rising: 'new_hits', gaining: 'trending' }; // Recent entries saved before the rename (chart-playlists.md §3)
+const shortDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const times = (m) => String(m < 10 ? Math.round(m * 10) / 10 : Math.round(m));
+/** One chart's songs, label and per-song figure ([main, dimmed]); also rebuilds a Recent chart queue from today's data. */
+function chartData(L, r) {
+  const at = (id) => L.catByVid.get(id);
+  const chart = CHART_ALIAS[r.chart] ?? r.chart;
+  if (chart === 'new_hits') {
+    const week = L.newHits.basis === 'week';
+    const xs = L.newHits.songs.map((x) => [at(x.videoId), x]).filter((x) => x[0]);
+    return { songs: xs.map((x) => x[0]), fig: new Map(xs.map(([s, x]) => [s.videoId, week ? [`+${compact(x.gain)}`, ' this week'] : [`${compact(x.perDay)} a day`]])), label: 'New hits', color: MOODC.this_year, wide: true };
+  }
+  if (chart === 'trending') {
+    if (!L.trending) return null;
+    const xs = L.trending.songs.map((x) => [at(x.videoId), x]).filter((x) => x[0]);
+    if (!xs.length) return null;
+    return { songs: xs.map((x) => x[0]), fig: new Map(xs.map(([s, x]) => [s.videoId, [`+${compact(x.gain)}`, ` · ${times(x.momentum)}× usual`]])), label: 'Trending this week', color: ACCENT, wide: true };
+  }
+  if (chart === 'alltime') {
+    const songs = L.catSongs.filter(inEra(r.era)).sort(byViews).slice(0, CHART_ALLTIME);
+    return { songs, fig: new Map(songs.map((s) => [s.videoId, [compact(s.views)]])), label: title('Biggest of all time', eraLabel(L, r.era)), color: ACCENT, tags: true };
+  }
+  if (chart === 'year') {
+    const songs = L.catSongs.filter((s) => s.year === r.year).sort(byViews).slice(0, CHART_YEAR);
+    return { songs, fig: new Map(songs.map((s) => [s.videoId, [compact(s.views)]])), label: `${r.year} · top ${CHART_YEAR}`, color: ACCENT };
+  }
+  return null;
+}
+/** The meta line under a chart's title, the same on Charts and Listen. */
+function chartMeta(L, chart, d, era) {
+  if (chart === 'new_hits') {
+    const cy = L.health.history.cycle;
+    return `This Year · ${d.songs.length} songs${L.newHits.basis === 'week' && cy ? ` · week to ${esc(shortDay(cy))}` : ''}`;
+  }
+  if (chart === 'trending') return `All years · ${d.songs.length} songs · ${esc(shortDay(L.trending.since))} – ${esc(shortDay(L.trending.until))}`;
+  const inE = L.catSongs.filter(inEra(era));
+  const n1b = inE.filter((s) => s.views >= 1e9).length, n500 = inE.filter((s) => s.views >= 5e8).length;
+  return `${inE.length.toLocaleString('en')} songs${n1b ? ` · ${n1b} over 1B` : ''}${n500 ? ` · ${n500} over 500M` : ''}`;
+}
+/** Artists over some songs: songs and total views per artist in a role. */
+function tallyArtists(L, songs, role) {
+  const key = role === 'sung' ? 'singerIds' : 'composerIds', m = new Map();
+  for (const s of songs) for (const id of s[key]) {
+    const a = m.get(id) ?? { id, name: L.artists[id]?.name ?? id, songs: 0, views: 0 };
+    a.songs++; a.views += s.views; m.set(id, a);
+  }
+  return [...m.values()];
+}
+function chartRow(d, s, i) {
+  const tag = d.tags ? viewsTag(s.views) : '';
+  const [main, dim] = d.fig.get(s.videoId) ?? [''];
+  return `<div class="row g-listen${d.wide ? ' wide' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}${tag ? `<span class="tag n">${tag}</span>` : ''}</button><div class="sub">${esc(s.film)} · ${s.year}</div></div>
+    <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
+    ${moreBtn(i)}</div>`;
+}
+const chartHead = (d, head) => songsHead().replace('rhead g-listen', `rhead g-listen${d.wide ? ' wide' : ''}`).replace('>Views<', `>${esc(head)}<`);
+const chartRows = (d, head) => (d.songs.length
+  ? `<div class="rows">${chartHead(d, head)}${d.songs.map((s, i) => chartRow(d, s, i)).join('')}</div>`
+  : '<div class="empty">No songs</div>');
+/** A playable section: its own view (Play, Shuffle, rows, ⋯) and an action row directly above its rows. */
+function chartSection(sec, d, o) {
+  SECS[sec] = mkView({ list: d.songs, label: d.label, color: d.color, recipe: o.recipe });
+  return `<section class="csec" data-sec="${sec}" aria-label="${esc(o.name)}">${o.before ?? ''}${actRow(o.title, o.meta, d.songs.length, o.tag ?? 'h2', o.shuffle !== false)}${o.body ?? chartRows(d, o.head)}</section>`;
+}
+
+function renderCharts() {
+  const L = lang(), sc = S.sc.charts;
   setView({});
-  const curated = d.languages.map((l) => {
-    const done = l.years.filter((y) => y.status === 'complete').length;
-    return `<div><div class="big">${done}/${l.years.length}</div><div class="sec" style="font-size:13px">${esc(cap(l.language))}</div>
-      <div class="cells" style="margin-top:8px">${l.years.slice().reverse().map((y) => `<div class="${y.status}" title="${y.year}"></div>`).join('')}</div></div>`;
-  }).join('');
+  const rc = (chart, extra = {}) => ({ kind: 'chart', lang: S.lang, chart, ...extra });
+  let html = '<h1>Charts</h1>';
+
+  // Trending first (the most "now" list); hidden whenever no song qualifies (chart-playlists.md §5).
+  const trend = chartData(L, rc('trending'));
+  if (trend) html += chartSection('trending', trend, { name: 'Trending this week', title: 'Trending this week', meta: chartMeta(L, 'trending', trend), head: 'This week', recipe: rc('trending') });
+
+  const hits = chartData(L, rc('new_hits'));
+  html += chartSection('new_hits', hits, { name: 'New hits', title: 'New hits', meta: chartMeta(L, 'new_hits', hits), head: L.newHits.basis === 'week' ? 'This week' : 'Per day', recipe: rc('new_hits') });
+
+  const big = chartData(L, rc('alltime', { era: sc.era }));
+  html += chartSection('alltime', big, {
+    name: 'Biggest of all time', tag: 'h3', head: 'Views', recipe: rc('alltime', { era: sc.era }),
+    before: `<h2>Biggest of all time</h2>${narrowBar(L, { eras: { sel: sc.era, count: (e) => L.catSongs.filter(inEra(e)).length } })}`,
+    title: title(eraLabel(L, sc.era) || 'All years', `top ${CHART_ALLTIME}`),
+    meta: chartMeta(L, 'alltime', big, sc.era),
+  });
+
+  const Y = chartYear(L);
+  if (Y !== null) {
+    const ys = chartYears(L), older = ys.find((y) => y < Y) ?? null, newer = [...ys].reverse().find((y) => y > Y) ?? null;
+    const yearSongs = L.catSongs.filter((s) => s.year === Y);
+    const d = chartData(L, rc('year', { year: Y }));
+    const top = (role) => tallyArtists(L, yearSongs, role).sort((a, b) => b.songs - a.songs || b.views - a.views)[0];
+    const acard = (role, a) => (a ? `<button class="acard" data-artist="${esc(a.id)}" data-role="${role}"><span class="avatar">${esc(initials(a.name))}</span>
+      <span style="min-width:0"><span class="role">${role === 'sung' ? 'Top singer' : 'Top music director'}</span><span class="an">${esc(a.name)}</span><span class="am">${a.songs} songs · ${compact(a.views)}</span></span></button>` : '');
+    const mix = ['party', 'romantic', 'soulful'].map((m) => [m, L.lists.find((l) => l.key === m)?.songs.filter((s) => s.year === Y).length ?? 0]);
+    const mixTotal = mix.reduce((a, [, n]) => a + n, 0);
+    const mixHtml = mixTotal ? `<div class="mix"><span class="role">Mood mix</span>
+      <div class="mixbar" role="img" aria-label="${esc(mix.map(([m, n]) => `${moodName(m)} ${n}`).join(', '))}">${mix.filter(([, n]) => n).map(([m, n]) => `<span style="flex:${n} 1 0;background:${moodColor(m)}"></span>`).join('')}</div>
+      <div class="mixlab">${mix.map(([m, n]) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}<span class="num">${n}</span></span>`).join('')}</div></div>` : '';
+    html += chartSection('year', d, {
+      name: 'Year in songs', title: d.label, tag: 'h3', meta: `${yearSongs.length} songs in the catalog`, shuffle: false, recipe: rc('year', { year: Y }),
+      before: `<h2>Year in songs</h2><div>${stepper({ label: 'Year', fk: 'cyear', value: Y,
+        prev: older ? `data-cyear="${older}"` : null, prevLabel: String(older ?? ''), next: newer ? `data-cyear="${newer}"` : null, nextLabel: String(newer ?? '') })}</div>`,
+      body: `<div class="yband"><div>${chartRows(d, 'Views')}</div><div class="yside">${acard('sung', top('sung'))}${acard('composed', top('composed'))}${mixHtml}</div></div>`,
+    });
+  }
+
+  // Artists on top: total catalog views; "Last 12 months" counts songs released in the last year and opens the artist on those years.
+  const today = new Date(S.data.generatedAt), from = new Date(today - 365 * 86_400_000).toISOString().slice(0, 10);
+  const win = sc.win === '12m' ? L.catSongs.filter((s) => s.releaseDate >= from) : L.catSongs;
+  const aera = sc.win === '12m' ? `${from.slice(0, 4)}-${today.toISOString().slice(0, 4)}` : '';
+  const arts = tallyArtists(L, win, sc.role).sort((a, b) => b.views - a.views).slice(0, CHART_ARTISTS);
+  html += `<section class="csec" aria-label="Artists on top"><h2>Artists on top</h2>
+    <div class="nrow" style="gap:12px">
+      <div class="seg" role="group" aria-label="Role" data-band><button data-crole="sung" aria-pressed="${sc.role === 'sung'}">Singers</button><button data-crole="composed" aria-pressed="${sc.role === 'composed'}">Music directors</button></div>
+      <div class="seg" role="group" aria-label="Window" data-band><button data-cwin="all" aria-pressed="${sc.win !== '12m'}">All years</button><button data-cwin="12m" aria-pressed="${sc.win === '12m'}">Last 12 months</button></div></div>
+    ${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
+      ${arts.map((a, i) => `<div class="row g-cart" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"><span class="n num">${i + 1}</span><span class="avatar sm">${esc(initials(a.name))}</span>
+        <div class="tt"><button class="play an2" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>
+        <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}</section>`;
+
+  // Mood through the years: share of Party / Romantic / Soulful in the mood playlists, per film year.
+  const lists = Object.fromEntries(CHART_MOODS.map((m) => [m, L.lists.find((l) => l.key === m)?.songs ?? []]));
+  const myears = [...new Set(CHART_MOODS.flatMap((m) => lists[m].map((s) => s.year)))].sort((a, b) => a - b).map((y) => {
+    const c = Object.fromEntries(CHART_MOODS.map((m) => [m, lists[m].filter((s) => s.year === y).length]));
+    return { y, c, t: CHART_MOODS.reduce((a, m) => a + c[m], 0) };
+  });
+  let chart = '<div class="empty">No songs</div>';
+  if (myears.length) {
+    const cols = myears.map(({ y, c, t }) => `<div class="mcolumn"><div class="mstack">${CHART_MOODS.filter((m) => c[m]).map((m) => {
+      const pct = Math.round((100 * c[m]) / t);
+      return `<button class="mseg" data-cell="${m}|year|${y}" style="--c:${moodColor(m)};flex:${c[m]} 1 0" aria-label="${y} ${moodName(m)}: ${c[m]} songs, ${pct}%" data-tip="${y} · ${moodName(m)}&#10;${c[m]} songs · ${pct}%"></button>`;
+    }).join('')}</div><span class="myear">${String(y).slice(2)}</span></div>`).join('');
+    const last = myears[myears.length - 1];
+    let acc = 0;
+    const labels = CHART_MOODS.filter((m) => last.c[m]).map((m) => { const mid = acc + last.c[m] / 2; acc += last.c[m]; return `<span style="top:${((100 * mid) / last.t).toFixed(1)}%"><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`; }).join('');
+    chart = `<div class="mchart"><div class="mcols" role="group" aria-label="Mood share by film year">${cols}</div><div class="mlabels" aria-hidden="true">${labels}</div></div>`;
+  }
+  html += `<section class="csec" aria-label="Mood through the years"><h2>Mood through the years</h2>${chart}</section>`;
+  $('screen').innerHTML = html;
+}
+
+// ---- Health (charts-health.md §4): internal, desktop only. Is the pipeline working, and does anything need me? ----
+// Thresholds are hypotheses (CLAUDE.md): change them here.
+const HEALTH = { weeklyMaxDays: 8, weeklyEveryDays: 7, mirrorMaxDays: 8, viewsMaxDays: 8, quotaShare: 0.9, problemDays: 7 };
+const STEP_LABEL = { 'recover-search': 'Search recovery', backfill: 'Backfill', films: 'Films', mirror: 'Label mirror', recent: 'Recent uploads', curate: 'Curate', weekly: 'Weekly', tag: 'Tag', channels: 'Channels', handles: 'Handles', compare: 'Compare', credits: 'Credits' };
+const STATUS_LABEL = { ok: 'OK', budget_limited: 'Stopped at budget', quota_exhausted: 'Quota exhausted', degraded: 'Degraded', needs_user: 'Needs you', failed: 'Failed' };
+const REASON_LABEL = { not_listed: 'Not on the track list', not_song: 'Not a song', remix: 'Remix', jukebox: 'Jukebox', not_film_song: 'Not a film song', other_language: 'Other language' };
+const TRACKLIST_LABEL = { composer_match: 'Composer match', exact_year: 'Exact year', rejected: 'Rejected', not_found: 'Not found' };
+const ICON_OK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const ICON_WARN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>';
+const human = (s) => cap(String(s).replace(/_/g, ' '));
+const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '—');
+const fmtStart = (iso) => (iso ? new Date(iso).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '—');
+const ageDays = (iso, now) => (iso ? (Date.parse(now) - Date.parse(iso)) / 86_400_000 : Infinity);
+const langNames = (s) => (s ? s.split(',').map(cap).join(', ') : '—');
+
+function renderHealth() {
+  const d = S.data, now = d.generatedAt;
+  setView({});
+  const card = (name, amber, body) => `<section class="card${amber ? ' amber' : ''}"><div class="chd"><h2>${esc(name)}</h2><span class="hst">${amber ? `${ICON_WARN}Needs attention` : `${ICON_OK}OK`}</span></div>${body}</section>`;
+  const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v}</span></div>`;
+  const cards = [];
+
+  const wk = d.health.weekly;
+  // View history (chart-playlists.md §6): the latest cycle and how much of the catalog it read. Amber once collection
+  // has started and the cycle is stale or partial; before the first cycle Trending and New hits simply wait.
+  const hs = d.languages.map((l) => ({ l, h: l.health.history }));
+  const hAmber = hs.some(({ h }) => h.cycle && (!h.fresh || h.read < h.of));
+  const wkAmber = hAmber || wk.some((w) => !w.startedAt || ageDays(w.startedAt, now) > HEALTH.weeklyMaxDays || (w.finishedAt && w.status !== 'ok'));
+  const newest = wk.map((w) => w.startedAt).filter(Boolean).sort().pop();
+  const due = wk.every((w) => w.startedAt) ? fmtDay(new Date(Date.parse(wk.map((w) => w.startedAt).sort()[0]) + HEALTH.weeklyEveryDays * 86_400_000).toISOString()) : '—';
+  cards.push([wkAmber, card('Weekly run', wkAmber, `<div class="big">${newest ? esc(fmtDay(newest)) : 'Not run yet'}</div>
+    ${wk.map((w) => kv(cap(w.language), w.startedAt ? `${esc(fmtDay(w.startedAt))} · ${esc(w.finishedAt ? STATUS_LABEL[w.status] ?? human(w.status ?? 'unfinished') : 'Running')}` : '—')).join('')}${kv('Next due', esc(due))}
+    ${hs.map(({ l, h }) => kv(`Views · ${cap(l.language)}`, h.cycle
+      ? `${esc(shortDay(h.cycle))} · ${h.read.toLocaleString('en')} of ${h.of.toLocaleString('en')} read · Trending ${h.trending} · New hits ${h.newHitsBasis === 'week' ? h.newHits : 'by day'}`
+      : 'Not collected yet')).join('')}`)]);
+
+  const yAmber = d.languages.some((l) => l.years.some((y) => y.status !== 'complete'));
+  cards.push([yAmber, card('Years curated', yAmber, `<div style="display:grid;grid-template-columns:repeat(${d.languages.length},minmax(0,1fr));gap:20px">${d.languages.map((l) =>
+    `<div><div class="big">${l.years.filter((y) => y.status === 'complete').length}/${l.years.length}</div><div class="sec" style="font-size:13px">${esc(cap(l.language))}</div>
+      <div class="cells" style="margin-top:8px">${l.years.slice().reverse().map((y) => `<div class="${y.status}" title="${y.year}"></div>`).join('')}</div></div>`).join('')}</div>`)]);
+
+  const mr = d.health.mirror;
+  const mAmber = mr.unfinished > 0 || ageDays(mr.newestComplete, now) > HEALTH.mirrorMaxDays;
+  cards.push([mAmber, card('Label mirror', mAmber, `<div class="big">${mr.lists.toLocaleString('en')} <small>listings</small></div>${kv('Unfinished', mr.unfinished.toLocaleString('en'))}${kv('Newest complete', esc(fmtStart(mr.newestComplete)))}`)]);
+
+  const vs = d.languages.map((l) => l.health.views);
+  const vOld = vs.map((v) => v.oldest).filter(Boolean).sort()[0] ?? null, vNew = vs.map((v) => v.newest).filter(Boolean).sort().pop() ?? null;
+  const vAmber = ageDays(vOld, now) > HEALTH.viewsMaxDays;
+  cards.push([vAmber, card('View counts', vAmber, `<div class="big">${esc(fmtDay(vNew))}</div>${kv('Oldest', esc(fmtStart(vOld)))}${kv('Newest', esc(fmtStart(vNew)))}`)]);
+
   const q = d.quota, qpct = q.limit > 0 ? Math.min(100, (100 * q.used) / q.limit) : 100;
-  const until = q.reserveUntil ? ` until ${new Date(q.reserveUntil).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : '';
+  const qAmber = q.used > HEALTH.quotaShare * q.limit;
+  const until = q.reserveUntil ? ` until ${fmtDay(q.reserveUntil)}` : '';
+  cards.push([qAmber, card('YouTube quota today', qAmber, `<div class="big">${q.used.toLocaleString('en')} <small>of ${q.limit.toLocaleString('en')} units</small></div>
+    <div class="bar" style="height:10px;border-radius:5px"><div style="width:${qpct}%"></div></div>${kv('Sports reserve', `${q.reserve.toLocaleString('en')}${esc(until)}`)}`)]);
+
+  const lost = d.languages.reduce((a, l) => a + l.health.playback.removed + l.health.playback.blockedUs, 0);
+  cards.push([lost > 0, card('Playback', lost > 0, `<div class="big">${lost.toLocaleString('en')} <small>removed or blocked in the US</small></div>
+    ${d.languages.map((l) => kv(cap(l.language), `${l.health.playback.removed} removed · ${l.health.playback.blockedUs} blocked`)).join('')}`)]);
+
+  const amber = cards.filter(([a]) => a).length;
+  const verdict = amber ? `<span class="verdict amber">${ICON_WARN}${amber} need${amber === 1 ? 's' : ''} attention</span>` : `<span class="verdict">${ICON_OK}All good</span>`;
+
+  const pr = d.problems;
+  const problems = pr.length ? `<section class="card"><h2 class="lg">Problems <span class="sec" style="font-weight:500">· ${pr.length}</span></h2><div style="overflow-x:auto"><table>
+    <thead><tr><th>Step</th><th>Language</th><th>Year</th><th>Started</th><th>Status</th><th class="r">YouTube units</th></tr></thead>
+    <tbody>${pr.map((r) => `<tr><td>${esc(STEP_LABEL[r.step] ?? human(r.step))}</td><td>${esc(langNames(r.language))}</td><td>${r.year ?? '—'}</td><td>${esc(fmtStart(r.startedAt))}</td>
+      <td style="color:${r.status ? 'var(--warn)' : 'var(--sec)'}">${esc(r.status ? STATUS_LABEL[r.status] ?? human(r.status) : 'Unfinished')}</td><td class="r num">${r.youtubeUnits.toLocaleString('en')}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+
   const cov = (l, key) => {
     const songs = [...new Map(l.all.filter((s) => s.inCat).map((s) => [s.videoId, s])).values()];
     return songs.length ? Math.round((100 * songs.filter((s) => s[key].length).length) / songs.length) : 0;
   };
-  const covRow = (label, pct, text) => `<div class="covrow"><span>${esc(label)}</span><span>${text ?? `${pct}%`}</span></div><div class="bar"><div style="width:${pct}%"></div></div>`;
-  const md = d.languages.map((l) => cov(l, 'composerIds'));
-  const mdLo = Math.min(...md), mdHi = Math.max(...md);
-  const cfgSize = L.songsPerYear.length === 1 ? L.songsPerYear[0].songs : L.songsPerYear[L.songsPerYear.length - 1].songs;
-  const size = S.presetSize ?? (S.preview?.lang === S.lang ? S.preview.size : cfgSize);
-  const range = S.preview?.lang === S.lang ? (S.preview.from ? 'from' : S.preview.until ? 'before' : 'all') : 'all';
-  const fmtStart = (iso) => new Date(iso).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-  const result = (st) => st === null ? '<span style="color:var(--soulful)">Running</span>' : /^(ok|done|success|complete)/i.test(st) ? '<span style="color:var(--ok)">OK</span>' : `<span style="color:var(--warn)">${esc(cap(st))}</span>`;
-  $('screen').innerHTML = `<h1>Health</h1>
-    <div class="cards">
-      <section class="card"><h2>Years curated</h2><div style="display:grid;grid-template-columns:repeat(${d.languages.length},minmax(0,1fr));gap:20px">${curated}</div></section>
-      <section class="card"><h2>YouTube quota today</h2><div class="big">${q.used.toLocaleString('en')} <small>of ${q.limit.toLocaleString('en')} units</small></div>
-        <div class="bar" style="height:10px;border-radius:5px"><div style="width:${qpct}%"></div></div>
-        <div class="sec" style="font-size:12px">Sports reserve ${q.reserve.toLocaleString('en')}${until}</div></section>
-      <section class="card cov"><h2>Artist credits</h2><div>
-        ${d.languages.map((l) => covRow(`${cap(l.language)} singers`, cov(l, 'singerIds'))).join('')}
-        ${covRow('Music director', mdLo, mdLo === mdHi ? `${mdLo}%` : `${mdLo}–${mdHi}%`)}</div></section>
-    </div>
-    <section class="card pv"><div style="flex:1 1 300px"><h2>Preview playlist size</h2>
-        <p>Now: ${d.languages.map((l, i) => `${esc(cap(l.language))} <b>${esc(sizeText(l.songsPerYear))}</b>${i === 0 ? ' a year' : ''}`).join(', ')}. Preview only.</p></div>
-      <div style="flex:1 1 360px;display:flex;flex-direction:column;gap:14px">
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <label>Songs per year · ${esc(cap(S.lang))}<input type="number" id="pvSize" min="1" step="1" value="${size}"></label>
-          <label>For years<select id="pvRange"><option value="all">All years</option><option value="from"${range === 'from' ? ' selected' : ''}>From 2015 on</option><option value="before"${range === 'before' ? ' selected' : ''}>Before 2015</option></select></label>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">${[30, 50, 75, 100].map((n) => `<button class="preset" data-preset="${n}" aria-pressed="${Number(size) === n}">${n} a year</button>`).join('')}</div>
-        <div><button class="btn" data-act="preview">Preview</button></div>
-      </div></section>
-    <section class="card"><h2>Recent runs</h2><div style="overflow-x:auto"><table>
-      <thead><tr><th>Step</th><th>Language</th><th>Started</th><th>Result</th><th class="r">YouTube units</th><th class="r">Claude</th></tr></thead>
-      <tbody>${d.runs.map((r) => `<tr><td>${esc(cap(r.step))}${r.year ? ` ${r.year}` : ''}</td><td>${esc(cap(r.language ?? '—'))}</td><td>${esc(fmtStart(r.startedAt))}</td><td>${result(r.status)}</td>
-        <td class="r num">${r.youtubeUnits.toLocaleString('en')}</td><td class="r num">${r.claudeCostUsd ? `$${r.claudeCostUsd.toFixed(2)}` : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="sec">No runs</td></tr>'}</tbody></table></div></section>`;
+  const hbar = (k, v, max, text) => `<div class="hbar"><span>${esc(k)}</span><div class="bar"><div style="width:${max ? Math.min(100, (100 * v) / max) : 0}%"></div></div><span>${text ?? v.toLocaleString('en')}</span></div>`;
+  const built = d.languages.map((l) => {
+    const h = l.health, f = h.funnel;
+    const ex = h.exclusions, exMax = Math.max(1, ...ex.map((x) => x.count));
+    const tl = Object.entries(h.tracklists).sort((a, b) => Object.keys(TRACKLIST_LABEL).indexOf(a[0]) - Object.keys(TRACKLIST_LABEL).indexOf(b[0]));
+    const tlMax = Math.max(1, ...tl.map(([, n]) => n));
+    const sg = cov(l, 'singerIds'), md = cov(l, 'composerIds');
+    return `<section class="card"><h3>${esc(cap(l.language))}</h3>
+      <h4>Funnel</h4>${hbar('Uploads mirrored', f.mirrored, f.mirrored)}${hbar('Read as film songs', f.filmSongs, f.mirrored)}${hbar('Ranked', f.ranked, f.mirrored)}${hbar('In the catalog', f.catalog, f.mirrored)}
+      <h4>Exclusion reasons</h4>${ex.length ? ex.map((x) => hbar(REASON_LABEL[x.reason] ?? human(x.reason), x.count, exMax)).join('') : '<div class="sec">—</div>'}
+      <h4>Track lists</h4>${tl.length ? tl.map(([k, n]) => hbar(TRACKLIST_LABEL[k] ?? human(k), n, tlMax)).join('') : '<div class="sec">—</div>'}
+      <h4>Artist credits</h4>${hbar('Singers', sg, 100, `${sg}%`)}${hbar('Music director', md, 100, `${md}%`)}</section>`;
+  }).join('');
+
+  $('screen').innerHTML = `<div class="hhead"><h1>Health</h1>${verdict}</div>
+    <div class="cards">${cards.map(([, c]) => c).join('')}</div>
+    ${problems}
+    <h2 class="hsec">How the catalog is built</h2>
+    <div class="hgrid">${built}</div>`;
 }
 
 // ---- Row "more" menu: the song's artists and its year ----
@@ -948,6 +1347,8 @@ function openMenu(btn, s) {
     [`data-goyear="${s.year}"`, 'Year', String(s.year)],
   ].filter((x) => x[2]);
   const m = $('menu');
+  menuFrom = btn;
+  btn.setAttribute('aria-expanded', 'true');
   m.innerHTML = items.map(([attr, role, name]) => `<button role="menuitem" ${attr}><small>${esc(role)}</small>${esc(name)}</button>`).join('');
   m.hidden = false;
   const r = btn.getBoundingClientRect();
@@ -955,7 +1356,15 @@ function openMenu(btn, s) {
   m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
   m.querySelector('button')?.focus();
 }
-const closeMenu = () => { $('menu').hidden = true; };
+let menuFrom = null; // the ⋯ button that opened the menu; Back returns focus to its row
+function closeMenu(refocus = false) {
+  if ($('menu').hidden) return;
+  $('menu').hidden = true;
+  const b = menuFrom;
+  menuFrom = null;
+  if (b) b.removeAttribute('aria-expanded');
+  if (refocus && b && document.contains(b)) focusEl(b.closest('.row')?.querySelector('.play') ?? b);
+}
 
 // =====================================================================================================================
 // Player: YouTube IFrame API, full window; Q is the queue snapshot, saved in localStorage
@@ -1035,7 +1444,13 @@ function toggle() {
 }
 function seekBy(sec) { if (P.ytReady && P.yt.getDuration) P.yt.seekTo(Math.max(0, P.yt.getCurrentTime() + sec), true); }
 
+let playerReturn = null; // focus key to restore when the player closes
 function openPlayer() {
+  if (!P.open) {
+    const a = document.activeElement;
+    playerReturn = a && $('main').contains(a) ? fkey(a) : null;
+    if (a && a !== document.body) a.blur(); // OK must not re-trigger the button under the player
+  }
   P.open = true;
   $('player').classList.remove('off');
   $('player').setAttribute('aria-hidden', 'false');
@@ -1053,6 +1468,9 @@ function closePlayer() {
   clearTimeout(P.idleT);
   if (document.activeElement && $('player').contains(document.activeElement)) document.activeElement.blur();
   $('mini').hidden = !Q.items.length;
+  const el = playerReturn && byKey(playerReturn, $('main'));
+  playerReturn = null;
+  if (el) focusEl(el); else focusPage('memo');
 }
 function openList() {
   if (!P.open) return;
@@ -1107,6 +1525,10 @@ function renderNow() {
   document.querySelectorAll('[data-qdot]').forEach((e) => { e.style.background = Q.color; });
   document.querySelectorAll('.prog').forEach((e) => e.style.setProperty('--c', c));
   $('mini').hidden = P.open || !Q.items.length;
+  $('rfoot').hidden = false; // Now playing in the menu whenever a queue exists
+  $('nowp').querySelector('.nic').style.color = Q.color;
+  $('nowT').textContent = s.song;
+  $('nowL').textContent = ql;
   // Strip: 7 neighbouring songs of the current list.
   const n = Q.items.length, i = Q.index;
   const start = Math.max(0, Math.min(i - 3, n - 7)), end = Math.min(n, start + 7);
@@ -1188,12 +1610,42 @@ function toast(text) {
 // =====================================================================================================================
 // Events
 // =====================================================================================================================
-function go(place) { S.place = place; S.artist = null; S.customOpen = false; if (place === 'years') S.year = null; clearSearch(false); renderBrowse(); scrollTo(0, 0); }
+/** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
+function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
+function go(place) { S.place = place; S.artist = null; S.customOpen = false; if (place === 'years') S.year = null; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
-function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); renderBrowse(); scrollTo(0, 0); }
-function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); renderBrowse(); scrollTo(0, 0); }
+function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); nav(); }
+function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); nav(); }
+/** Stepping the year keeps the page (and focus on the same ◀ or ▶); only the year changes. */
+function stepYear(year) { S.year = year; renderBrowse(); }
+/** "From – to" steppers: move one end by a year; the other end follows so the range never inverts. */
+function stepEra(end, by) {
+  const L = lang(), years = L.years.map((y) => y.year), lo = Math.min(...years), hi = Math.max(...years);
+  let [f, t] = eraRange(S.sc[scopeKey()].era) ?? [lo, hi];
+  if (end === 'from') { f = Math.min(hi, Math.max(lo, f + by)); t = Math.max(t, f); } else { t = Math.min(hi, Math.max(lo, t + by)); f = Math.min(f, t); }
+  setScope({ era: `${f}-${t}` });
+}
+/** Remote ▶ (or P) on a focused tile or Recent chip starts it without opening the list first. */
+function startFocused(t) {
+  const tile = t.closest?.('#screen [data-listen]');
+  if (tile) {
+    const L = lang(), key = tile.dataset.listen;
+    if (chartTile(key)) {
+      const d = listenChart(L, key, S.sc.listen.era);
+      if (d?.songs.length) startQueue(d.songs, 0, { label: d.label, color: d.color, recipe: d.r });
+      return true;
+    }
+    let era = S.sc.listen.era, d = listenData(L, key, era);
+    if (d && !d.songs.length) { era = 'all'; d = listenData(L, key, era); }
+    if (d?.songs.length) startQueue(d.songs, 0, { label: d.title, color: d.color, grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood: key, era } });
+    return true;
+  }
+  const rc = t.closest?.('#screen [data-recent]');
+  if (rc) { const r = loadRecent().filter((x) => x.lang === S.lang)[Number(rc.dataset.recent)]; if (r) playRecipe(r, r.shuffle); return true; }
+  return false;
+}
 document.addEventListener('click', (e) => {
   const t = e.target;
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more')) closeMenu();
@@ -1203,32 +1655,27 @@ document.addEventListener('click', (e) => {
     if (a === 'prev') step(-1);
     else if (a === 'next') step(1);
     else if (a === 'toggle') toggle();
-    else if (a === 'play-all') startQueue(V.play, 0, { label: V.label, color: V.color, grouped: V.grouped, recipe: V.recipe });
-    else if (a === 'shuffle') startQueue(shuffled(V.play), 0, { label: V.label, color: V.color, shuffle: true, recipe: V.recipe });
-    else if (a === 'reset-preview') { S.preview = null; S.presetSize = null; load(true); }
-    else if (a === 'preview') {
-      const size = Number($('pvSize').value), range = $('pvRange').value;
-      if (!Number.isInteger(size) || size < 1) { $('pvSize').focus(); return; }
-      S.preview = { lang: S.lang, size, ...(range === 'from' ? { from: 2015 } : range === 'before' ? { until: 2014 } : {}) };
-      S.presetSize = null;
-      load(true);
-    }
+    else if (a === 'open-player') openPlayer();
+    else if (a === 'play-all') { const v = viewOf(act); startQueue(v.play, 0, { label: v.label, color: v.color, grouped: v.grouped, recipe: v.recipe }); }
+    else if (a === 'shuffle') { const v = viewOf(act); startQueue(shuffled(v.play), 0, { label: v.label, color: v.color, shuffle: true, recipe: v.recipe }); }
     return;
   }
-  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-recent],[data-cell],[data-col],[data-yopen],[data-yback],[data-artist],[data-artist-play],[data-arole],[data-goyear],[data-preset],[data-more],[data-qi],.row[data-i]');
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yback],[data-artist],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
   if (!el) return;
   const ds = el.dataset;
   if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; renderBrowse(); }
   else if (ds.place) go(ds.place);
   else if (ds.listen) {
     S.listen = ds.listen;
-    const l = lang().lists.find((x) => x.key === ds.listen); // a playlist with nothing in the chosen years opens on all years
-    if (l && !l.songs.some(inEra(S.sc.listen.era))) { S.sc.listen.era = 'all'; saveScope(); }
+    const L = lang(), l = L.lists.find((x) => x.key === ds.listen); // a playlist with nothing in the chosen years opens on all years
+    const songs = l ? l.songs : ds.listen === 'biggest' ? L.catSongs : null;
+    if (songs && !songs.some(inEra(S.sc.listen.era))) { S.sc.listen.era = 'all'; saveScope(); }
     renderBrowse();
   }
   else if (ds.nmood) setScope({ mood: ds.nmood });
   else if (ds.nera) { S.customOpen = false; setScope({ era: ds.nera }); }
-  else if (ds.ecustom !== undefined) { S.customOpen = !S.customOpen; renderBrowse(); }
+  else if (ds.ecustom !== undefined) { S.customOpen = true; S.focusNext = 'era-from-next'; renderBrowse(); }
+  else if (ds.erstep) { const [end, by] = ds.erstep.split(':'); stepEra(end, Number(by)); }
   else if (ds.recent !== undefined) { const r = loadRecent().filter((x) => x.lang === S.lang)[Number(ds.recent)]; if (r) playRecipe(r, r.shuffle); }
   else if (ds.cell) {
     const [key, kind, at] = ds.cell.split('|');
@@ -1237,35 +1684,28 @@ document.addEventListener('click', (e) => {
     else openYear(Number(at), key);
   }
   else if (ds.col) openListen(ds.col, 'all');
-  else if (ds.yopen) openYear(Number(ds.yopen), ds.keepmood !== undefined ? undefined : 'all');
-  else if (ds.yback !== undefined) { S.year = null; renderBrowse(); scrollTo(0, 0); }
+  else if (ds.yopen) { if (ds.keepmood !== undefined && S.year && !S.q) stepYear(Number(ds.yopen)); else openYear(Number(ds.yopen), 'all'); }
+  else if (ds.yback !== undefined) { S.year = null; nav('memo'); }
   else if (ds.goyear) { closeMenu(); openYear(Number(ds.goyear), 'all'); }
-  else if (ds.artistPlay) {
-    const L = lang(), d = artistData(L, ds.artistPlay, ds.role, 'all', 'all');
-    startQueue(d.songs, 0, { label: d.title, color: ACCENT, recipe: { kind: 'artist', lang: S.lang, id: ds.artistPlay, role: ds.role, mood: 'all', era: 'all' } });
-  }
   else if (ds.artist) {
     closeMenu(); clearSearch(false); S.place = 'artists'; S.artist = { id: ds.artist, role: ds.role || 'sung' }; S.role = S.artist.role;
-    Object.assign(S.sc.artist, { mood: 'all', era: 'all' }); S.customOpen = false; saveScope();
-    renderBrowse(); scrollTo(0, 0);
+    Object.assign(S.sc.artist, { mood: 'all', era: ds.aera || 'all' }); S.customOpen = false; saveScope(); // Charts "Last 12 months" opens on those years
+    nav();
   }
   else if (ds.arole) { S.role = ds.arole; renderBrowse(); }
-  else if (ds.preset) { S.presetSize = Number(ds.preset); $('pvSize').value = ds.preset; document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); }
-  else if (ds.more !== undefined) { e.stopPropagation(); openMenu(el, V.list[Number(ds.more)]); }
+  else if (ds.cyear) { S.sc.charts.year = Number(ds.cyear); saveScope(); renderBrowse(); } // focus stays on the same ◀ or ▶
+  else if (ds.crole) { S.sc.charts.role = ds.crole; saveScope(); renderBrowse(); }
+  else if (ds.cwin) { S.sc.charts.win = ds.cwin; saveScope(); renderBrowse(); }
+  else if (ds.more !== undefined) { e.stopPropagation(); openMenu(el, viewOf(el).list[Number(ds.more)]); }
   else if (ds.qi !== undefined) { // a strip song or a list row: play it; the list closes when a song is picked from it
     const fromList = !!el.closest('#pList');
     playAt(Number(ds.qi), true);
     if (fromList) closeList(true);
   }
-  else if (ds.i !== undefined && V.onPlay) V.onPlay(Number(ds.i));
+  else if (ds.i !== undefined) viewOf(el).onPlay?.(Number(ds.i));
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'qBelow') { S.qBelow = e.target.checked; renderBrowse(); }
-  if (e.target.id === 'eraFrom' || e.target.id === 'eraTo') {
-    const a = Number($('eraFrom').value), b = Number($('eraTo').value);
-    setScope({ era: `${Math.min(a, b)}-${Math.max(a, b)}` });
-  }
-  if (e.target.id === 'pvSize') { S.presetSize = Number(e.target.value); document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.preset) === S.presetSize))); }
 });
 let qT = 0;
 $('q').addEventListener('input', (e) => {
@@ -1288,29 +1728,228 @@ document.addEventListener('click', (e) => {
 $('lRows').addEventListener('scroll', activity, { passive: true });
 ZONES().forEach((z) => { z.addEventListener('pointerleave', activity); z.addEventListener('focusout', activity); });
 
+// =====================================================================================================================
+// Remote (D-pad): spatial navigation, focus memory, Back and the collapsible menu (dashboard-remote.md §3–§4).
+// Arrows move focus to the nearest control in that direction; OK/Enter activates; moving focus never changes a list.
+// =====================================================================================================================
+const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled):not([type=hidden]), select:not(:disabled), a[href], [tabindex="0"]';
+const visible = (el) => el.getClientRects().length > 0;
+const focusables = (root) => [...root.querySelectorAll(FOCUSABLE)].filter(visible);
+/** A stable name for a control, so the same control is found again after a redraw (rows by video, chips by value). */
+function fkey(el) {
+  if (!el || el === document.body || !el.matches) return null;
+  if (el.dataset.fk) return el.dataset.fk;
+  if (el.id) return `#${el.id}`;
+  const row = el.classList.contains('play') && el.closest('.row');
+  // Charts has one Play, Shuffle and row list per section, and a song can be in two sections: keys carry the section.
+  const sec = el.closest('[data-sec]')?.dataset.sec, pre = sec ? `${sec}:` : '';
+  if (row) return `row:${pre}${row.dataset.v ?? row.dataset.artist ?? row.dataset.qi ?? ''}`;
+  const ds = Object.entries(el.dataset).map(([k, v]) => `${k}=${v}`).join('&');
+  return ds ? `${pre}${el.tagName}?${ds}` : null;
+}
+function byKey(key, root = document) {
+  if (!key) return null;
+  return [...root.querySelectorAll(FOCUSABLE)].find((el) => fkey(el) === key && visible(el)) ?? null;
+}
+/** A stepper button that became disabled (end of the range) hands focus to its partner. */
+const swapStep = (k) => (k && /-(prev|next)$/.test(k) ? k.replace(/-(prev|next)$/, (m, w) => (w === 'prev' ? '-next' : '-prev')) : null);
+const screenKey = () => (S.q ? 'search' : S.place === 'years' ? (S.year ? 'year' : 'years') : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place);
+
+let keyNav = true; // rings follow the input: shown for keys (and on a cold load), not after a mouse click
+addEventListener('pointerdown', () => { keyNav = false; }, true);
+/** Geometry of a control: a row's single stop stands for the whole row; the search input for its box. */
+function rectOf(el) {
+  const host = el.classList.contains('play') ? el.closest('.row') : el.id === 'q' ? el.closest('.search') : null;
+  return (host ?? el).getBoundingClientRect();
+}
+function focusEl(el, scroll = true) {
+  if (!el) return;
+  el.focus({ preventScroll: true, focusVisible: keyNav });
+  if (!scroll || !$('main').contains(el)) return;
+  const host = el.classList.contains('play') ? el.closest('.row') ?? el : el;
+  if (host.getBoundingClientRect().top + scrollY < 320) scrollTo({ top: 0 });
+  else host.scrollIntoView({ block: 'nearest' });
+}
+
+/** The nearest focusable in a direction. Vertical moves go to the nearest line first (so a wide row never jumps
+ *  ahead of the action row), then to the closest control on that line; horizontal moves stay on the same line. */
+function pick(cur, dir, list) {
+  const r = rectOf(cur), rcx = (r.left + r.right) / 2, rcy = (r.top + r.bottom) / 2;
+  const cands = [];
+  for (const el of list) {
+    if (el === cur) continue;
+    const c = rectOf(el);
+    if (!c.width || !c.height) continue;
+    const ccx = (c.left + c.right) / 2, ccy = (c.top + c.bottom) / 2;
+    let main, cross;
+    if (dir === 'down' || dir === 'up') {
+      if (dir === 'down' ? !(c.top >= r.top + 4 && ccy > rcy + 4) : !(c.bottom <= r.bottom - 4 && ccy < rcy - 4)) continue;
+      main = dir === 'down' ? Math.max(0, c.top - r.bottom) : Math.max(0, r.top - c.bottom);
+      cross = Math.max(0, c.left - r.right, r.left - c.right);
+    } else {
+      if (c.bottom <= r.top + 2 || c.top >= r.bottom - 2) continue;
+      if (dir === 'right' ? !(ccx > rcx + 4 && c.left >= r.left + 4) : !(ccx < rcx - 4 && c.right <= r.right - 4)) continue;
+      main = dir === 'right' ? Math.max(0, c.left - r.right) : Math.max(0, r.left - c.right);
+      cross = Math.abs(ccy - rcy);
+    }
+    cands.push({ el, main, cross });
+  }
+  if (!cands.length) return null;
+  const vertical = dir === 'down' || dir === 'up', line = Math.min(...cands.map((c) => c.main));
+  const pool = vertical ? cands.filter((c) => c.main <= line + 8) : cands;
+  pool.sort((a, b) => (vertical ? a.cross - b.cross || a.main - b.main : a.main + a.cross * 2 - (b.main + b.cross * 2)));
+  return pool[0].el;
+}
+/** Entering a band (tiles, a chip row, the action row) lands on its current choice: Play, or the selected chip. */
+function enterBand(cur, n) {
+  const band = n.closest('[data-band]');
+  if (!band || band.contains(cur)) return n;
+  return [...band.querySelectorAll('[data-entry], [aria-pressed=true]')].find((x) => x.matches(FOCUSABLE) && visible(x)) ?? n;
+}
+function nextRow(row, dir) {
+  for (let r = dir === 'down' ? row.nextElementSibling : row.previousElementSibling; r; r = dir === 'down' ? r.nextElementSibling : r.previousElementSibling)
+    if (r.classList.contains('row') && r.querySelector('.play')) return r;
+  return null;
+}
+function navigate(dir) {
+  const a = document.activeElement;
+  const cur = a && a !== document.body && a.matches?.(FOCUSABLE) && visible(a) ? a : null;
+  if (!cur) { focusPage('memo'); return; }
+  if ($('rail').contains(cur)) {
+    const n = pick(cur, dir, focusables($('rail')));
+    if (n) focusEl(enterBand(cur, n), false); else if (dir === 'right') closeRail(true);
+    return;
+  }
+  if (!$('main').contains(cur)) return;
+  const row = cur.classList.contains('play') ? cur.closest('#screen .row') : null;
+  if (row) {
+    if (dir === 'right') { const m = row.querySelector('.more'); if (m) openMenu(m, viewOf(m).list[Number(m.dataset.more)]); return; }
+    if (dir === 'up' || dir === 'down') {
+      let n = nextRow(row, dir);
+      if (!n && dir === 'down' && mountMore()) n = nextRow(row, dir); // chunked rows: render the next chunk first
+      if (n) { focusEl(n.querySelector('.play')); return; }
+    }
+  }
+  const n = pick(cur, dir, focusables($('main')));
+  if (n) focusEl(enterBand(cur, n));
+  else if (dir === 'left') openRail();
+}
+
+// ---- Focus memory and initial focus: each page remembers its last focus; opening a page focuses its current choice ----
+const memo = new Map();
+$('screen').addEventListener('focusin', (e) => { const k = fkey(e.target); if (k) memo.set(screenKey(), k); });
+function initialFocus() {
+  const sc = $('screen'), q = (sel) => [...sc.querySelectorAll(sel)].find((el) => el.matches(FOCUSABLE) && visible(el));
+  let el;
+  if (S.q) el = q('.artistcard button') ?? q('.nrow [aria-pressed=true]');
+  else if (S.place === 'listen') el = q('.tile[aria-pressed=true]') ?? q('.tile');
+  else if (S.place === 'years') el = S.year ? q('[data-fk=ystep-prev]') ?? q('[data-fk=ystep-next]') ?? q('.chip') : q('.mcol');
+  else if (S.place === 'artists') el = S.artist ? q('.nrow [aria-pressed=true]') : q('.seg [aria-pressed=true]');
+  else if (S.place === 'charts') el = q('[data-act=play-all]'); // Rising now's Play
+  else el = q('.card button') ?? null; // Health is read-only: nothing to focus but the page
+  return el ?? q(FOCUSABLE);
+}
+function focusPage(mode = 'initial') {
+  const el = (mode === 'memo' ? byKey(memo.get(screenKey()), $('screen')) : null) ?? initialFocus();
+  if (el) focusEl(el);
+}
+
+// ---- Menu: Left from the leftmost control expands it over the page; Right or Back closes it and returns focus ----
+let railReturn = null;
+function openRail() {
+  const a = document.activeElement;
+  railReturn = a && $('main').contains(a) ? { el: a, key: fkey(a) } : null;
+  document.body.classList.add('rail-open');
+  focusEl($('rail').querySelector('.places [aria-current=page]') ?? $('langs').querySelector('[aria-pressed=true]') ?? $('rail').querySelector('.places button'), false);
+}
+function closeRail(back) {
+  document.body.classList.remove('rail-open');
+  if (!back) return;
+  const r = railReturn;
+  railReturn = null;
+  const el = r && (document.contains(r.el) && visible(r.el) ? r.el : byKey(r.key, $('main')));
+  if (el) focusEl(el); else focusPage('memo');
+}
+$('rail').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) document.body.classList.add('rail-open'); }); // keyboard only: no hover or click expand
+$('rail').addEventListener('focusout', () => setTimeout(() => { if (!$('rail').contains(document.activeElement)) document.body.classList.remove('rail-open'); }, 0));
+$('scrim').addEventListener('click', () => closeRail(true));
+// The wheel over the menu (or its scrim) never scrolls the page behind it.
+$('rail').addEventListener('wheel', (e) => { const r = $('rail'); if (r.scrollHeight <= r.clientHeight) e.preventDefault(); }, { passive: false });
+$('scrim').addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+// Keep the menu's Now playing footer exactly as tall as the mini bar (it wraps to two lines in narrow windows).
+new ResizeObserver(() => { const h = $('mini').offsetHeight; if (h) document.documentElement.style.setProperty('--mini-h', `${h}px`); }).observe($('mini'));
+// With a mouse, a click on the strip's empty area (logo, background) expands it so the pin can be reached; no hover.
+$('rail').addEventListener('click', (e) => { if (!e.target.closest('button')) document.body.classList.add('rail-open'); });
+function setPinned(on) {
+  document.body.classList.toggle('pinned', on);
+  $('pin').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem(LS.pin, on ? '1' : ''); } catch { /* best-effort */ }
+}
+setPinned(localStorage.getItem(LS.pin) === '1');
+$('pin').addEventListener('click', () => setPinned(!document.body.classList.contains('pinned')));
+
+/** Back: row → action row; on a Year page → the Years map; otherwise → the menu. */
+function goBack() {
+  const a = document.activeElement;
+  if (document.body.classList.contains('rail-open') || $('rail').contains(a)) { closeRail(true); return; }
+  if (a?.closest?.('#screen .row')) { // to the action row of the row's own list (a Charts section has its own)
+    const p = (a.closest('[data-sec]') ?? $('screen')).querySelector('.actrow [data-entry]');
+    if (p) focusEl(p); else focusPage('initial');
+    return;
+  }
+  if (!S.q && S.place === 'years' && S.year) { S.year = null; nav('memo'); return; }
+  openRail();
+}
+
+const DIRS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const isBack = (k) => k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack';
 document.addEventListener('keydown', (e) => {
-  const t = e.target;
+  keyNav = true;
+  const t = e.target, k = e.key;
+  // Remote media keys work on every page and in the player.
+  if (k === 'MediaPlayPause') { e.preventDefault(); toggle(); return; }
+  if (k === 'MediaTrackNext' || k === 'MediaTrackPrevious') { e.preventDefault(); step(k === 'MediaTrackNext' ? 1 : -1); return; }
+  if (k === 'MediaPause' || k === 'MediaStop') { e.preventDefault(); if (P.playing) toggle(); return; }
   const typing = t.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable]');
-  if (typing) { // keys type normally in text fields
-    if (e.key === 'Escape' && t.id === 'q') { clearSearch(); t.blur(); }
+  if (typing) { // keys type normally in text fields; the search box lets Down (or Enter) leave it
+    if (t.id === 'q') {
+      if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') { e.preventDefault(); S.focusNext = 'memo'; clearSearch(); }
+      else if (k === 'ArrowDown' || k === 'Enter') {
+        e.preventDefault();
+        if (S.q !== t.value.trim()) { clearTimeout(qT); S.q = t.value.trim(); renderBrowse(); }
+        focusPage('initial');
+      }
+    }
     return;
   }
-  if (!$('menu').hidden && e.key === 'Escape') { closeMenu(); return; }
-  if (P.open) {
+  const back = isBack(k);
+  if (!$('menu').hidden) { // the row's ⋯ menu: Up/Down move, OK picks, Back or Left closes
+    const items = focusables($('menu')), i = items.indexOf(document.activeElement);
+    if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, i + (k === 'ArrowDown' ? 1 : -1)))]?.focus(); }
+    else if (back || k === 'ArrowLeft') { e.preventDefault(); closeMenu(true); }
+    else if (k === 'ArrowRight') e.preventDefault();
+    return;
+  }
+  if (P.open) { // the player keeps its own keys
     activity();
-    if (e.key === ' ') { e.preventDefault(); toggle(); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? step(-1) : seekBy(-10); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? step(1) : seekBy(10); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); openList(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); closeList(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); if (P.list) closeList(true); else closePlayer(); }
+    if (k === ' ' || (k === 'Enter' && t === document.body)) { e.preventDefault(); toggle(); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? step(-1) : seekBy(-10); }
+    else if (k === 'ArrowRight') { e.preventDefault(); e.shiftKey ? step(1) : seekBy(10); }
+    else if (k === 'ArrowUp') { e.preventDefault(); openList(); }
+    else if (k === 'ArrowDown') { e.preventDefault(); closeList(true); }
+    else if (back) { e.preventDefault(); if (P.list) closeList(true); else closePlayer(); }
     return;
   }
-  if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('q').focus(); }
-  else if (e.key === ' ' && Q.items.length && !t.closest?.('button, a, [role=tab]')) { e.preventDefault(); toggle(); }
-  else if (e.shiftKey && Q.items.length && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === '/') { e.preventDefault(); $('q').focus(); }
+  else if ((k === 'MediaPlay' || k === 'p' || k === 'P') && startFocused(t)) e.preventDefault();
+  else if (k === 'MediaPlay') { e.preventDefault(); if (!P.playing) toggle(); }
+  else if (k === ' ' && Q.items.length && !t.closest?.('button, a, input, [role=tab]')) { e.preventDefault(); toggle(); }
+  else if (e.shiftKey && Q.items.length && (k === 'ArrowLeft' || k === 'ArrowRight')) { e.preventDefault(); step(k === 'ArrowLeft' ? -1 : 1); }
+  else if (DIRS[k] && !e.shiftKey) { e.preventDefault(); navigate(DIRS[k]); }
+  else if (back) { e.preventDefault(); goBack(); }
+  else if (k === 'Enter' && t.matches?.('input[type=checkbox]')) { e.preventDefault(); t.click(); }
 });
-addEventListener('resize', () => { if (S.data) renderRail(); });
 
 load();
 setInterval(() => load(), 60_000); // updates the screens only; the queue and playback are left alone

@@ -20,6 +20,7 @@ import { backfill, liveSteps, recent, weekly, type PipelineReport } from './pipe
 import { serveDashboard } from './dashboard.ts';
 import { refreshCredits } from './credits.ts';
 import { recoverBySearch, searchTargets, type SearchRecoveryReport } from './search-recovery.ts';
+import { collectViews, newViewsReport, trackedVideoIds } from './views.ts';
 
 /**
  * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
@@ -55,9 +56,13 @@ const USAGE = `Usage:
       Re-curates the film years still inside the rolling 12-month window, then scores This Year (views/day ≥ T) and
       suggests the T that admits about 100/125/150 songs. No YouTube quota.
   pnpm music weekly   [--lang hindi|telugu]
-      Per weekly language (config weekly.languages): films + track lists → mirror → recent; then catalog (roll-over at
-      each film's anniversary). Reports roll-overs since the last catalog and big films with few songs found.
+      Views first (one reading per tracked song, for Trending and New hits); then per weekly language (config
+      weekly.languages): films + track lists → mirror → recent; then catalog (roll-over at each film's anniversary).
+      Reports roll-overs since the last catalog and big films with few songs found.
       Publishing is deferred until the YouTube quota increase.
+  pnpm music views    [--lang hindi|telugu]
+      Re-reads the views of every catalog song plus the re-ranked years' songs (1 unit per 50 songs) and keeps one
+      reading per song per quota day (Trending this week, New hits). Run by weekly; by hand only to seed the history.
   pnpm music credits  --lang hindi|telugu [--redo]
       Re-reads verified JioSaavn albums to add per-track singers, music director and lyricist, and each album's record
       label. Resumable (albums already carrying credits are skipped; --redo re-reads all). No YouTube quota.
@@ -118,6 +123,7 @@ function printPipeline(r: PipelineReport): void {
     console.log('\nBig films with few songs found (check channels and listing caps):');
     for (const y of r.thinFilms) for (const f of y.films) console.log(`  ${y.language} ${y.year}  ${f.title} (${f.releaseDate}, popularity ${f.popularity.toFixed(1)}): ${f.songs} song(s)`);
   }
+  if (r.views) console.log(`\nViews ${r.views.checkedOn}: ${fmt(r.views.read)} of ${fmt(r.views.tracked)} tracked song(s) read${r.views.removed ? `, ${r.views.removed} removed` : ''}`);
   if (r.catalog) console.log(`\nCatalog: ${r.catalog.collections.map((c) => `${c.id.replace(/^music-/, '')} ${c.songs}`).join(', ')}`);
   for (const i of r.issues) console.log(`ISSUE ${i}`);
   if (r.halted) console.log(`HALTED ${r.halted} (the next run continues from here)`);
@@ -387,7 +393,8 @@ async function main(argv: string[]): Promise<number> {
         return await withLock(dataDir, 'music', async () => {
           const store = new Store(dbFile);
           const id = runId(command, now());
-          startMusicRun(store, { id, step: command, language: languages.join(','), startedAt: now(), quotaDay: quotaDay(now()) });
+          const startedAt = now();
+          startMusicRun(store, { id, step: command, language: languages.join(','), startedAt, quotaDay: quotaDay(startedAt) });
           const { youtube, budget } = musicYouTube({
             store, transport: liveTransport(30_000), apiKey, runId: id, now, dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, sportsReserve: sportsReserveAt(cfg, now()),
           });
@@ -402,6 +409,7 @@ async function main(argv: string[]): Promise<number> {
           const steps = liveSteps({
             store, cfg, runId: id, now, log, youtube, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }),
             tmdb: liveTransport(20_000, { authorization: `Bearer ${process.env.TMDB_API_READ_TOKEN ?? ''}` }), saavn: liveTransport(20_000, { 'user-agent': 'Mozilla/5.0' }), catalogFile,
+            runStartedAt: startedAt,
           });
           if (command !== 'recent') console.log(`Run ${id}: ${fmt(budget.usedAtStart)} units used today; YouTube work stops at ${fmt(budget.limit)}.`);
           const ctx = { store, cfg, steps, now, log };
@@ -554,6 +562,53 @@ async function main(argv: string[]): Promise<number> {
 Searched ${report.searched.length} film(s): ${fmt(report.added)} new verified video(s), ${report.rejected} hit(s) rejected (other uploader or unavailable); ${report.remaining} film(s) left`);
           finishMusicRun(store, id, now(), status, { ...report, issues, units: youtube.ledger.units, calls: youtube.ledger.calls });
           console.log(`Status ${status.toUpperCase()}; ${fmt(youtube.ledger.units)} YouTube units this run ${JSON.stringify(youtube.ledger.calls)}`);
+          store.close();
+          return exitFor[status];
+        });
+      } catch (err) {
+        if (err instanceof LockBusyError) {
+          console.log(`${err.message} (another music run is doing the work)`);
+          return 0;
+        }
+        throw err;
+      }
+    }
+
+    case 'views': {
+      const cfg = loadMusicConfig(root);
+      const languages = values.lang ? [values.lang] : Object.keys(cfg.languages);
+      if (languages.some((l) => !cfg.languages[l])) throw new Error(`--lang must be one of ${Object.keys(cfg.languages).join('|')}`);
+      const apiKey = apiKeyOrExit();
+      if (!apiKey) return exitFor.needs_user;
+      try {
+        return await withLock(dataDir, 'music', async () => {
+          const store = new Store(dbFile);
+          const id = runId(command, now());
+          const startedAt = now();
+          startMusicRun(store, { id, step: command, language: languages.join(','), startedAt, quotaDay: quotaDay(startedAt) });
+          const { youtube, budget } = musicYouTube({
+            store, transport: liveTransport(30_000), apiKey, runId: id, now, dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, sportsReserve: sportsReserveAt(cfg, now()),
+          });
+          console.log(`Run ${id}: ${fmt(budget.usedAtStart)} units used today; this run stops at ${fmt(budget.limit)}.`);
+          let status: MusicRunStatus = 'ok';
+          const report = newViewsReport(startedAt);
+          const issues: string[] = [];
+          try {
+            await collectViews({ store, youtube, now, log: (l) => console.log(l) }, trackedVideoIds(store, cfg, now(), languages), report);
+          } catch (err) {
+            const stop = classifyStop(store, err, now());
+            if (!stop) {
+              status = 'failed';
+              issues.push((err as Error).message);
+            } else {
+              status = stop.status;
+              console.log(`STOPPED: ${stop.message} (${fmt(report.read)} of ${fmt(report.tracked)} read; rerun today to finish this cycle)`);
+            }
+          }
+          for (const i of issues) console.log(`ISSUE ${i}`);
+          finishMusicRun(store, id, now(), status, { ...report, issues, units: youtube.ledger.units, calls: youtube.ledger.calls });
+          console.log(`Views ${report.checkedOn}: ${fmt(report.read)} of ${fmt(report.tracked)} tracked song(s) read${report.removed ? `, ${report.removed} removed` : ''}`);
+          console.log(`Status ${status.toUpperCase()}; ${fmt(youtube.ledger.units)} YouTube units this run`);
           store.close();
           return exitFor[status];
         });

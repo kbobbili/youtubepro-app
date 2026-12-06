@@ -8,6 +8,7 @@ import { refreshFilms, type FilmsReport } from './films.ts';
 import { listChannelPlaylists, mirrorChannelPlaylists, mirrorChannels, type MirrorSummary, type PlaylistIndex } from './mirror.ts';
 import { rollOvers, suggestThreshold, thinFilms, thisYearScores, windowYears, type MusicCatalog, type RankedSong, type RollOver, type ThinFilm } from './rank.ts';
 import { TmdbAuthError } from './sources/tmdb.ts';
+import { collectViews, newViewsReport, trackedVideoIds, type ViewsReport } from './views.ts';
 import {
   countFirstSeenAfter, filmsFor, latestCompleteRankings, latestRanking, mirrorProgress, recoveryListId, saveMirrorProgress, uploadsCoverage, type MusicRunStatus,
 } from './store.ts';
@@ -40,6 +41,8 @@ export interface PipelineSteps {
   recover(language: string, year: number, mirror: MirrorSummary): Promise<RecoverReport>;
   curate(language: string, year: number): Promise<CurateReport>;
   catalog(): MusicCatalog;
+  /** Weekly view history (chart-playlists.md §4): re-read the tracked songs' views and keep one reading per cycle. */
+  views(languages: string[]): Promise<ViewsReport>;
 }
 
 export interface StepRecord {
@@ -77,6 +80,7 @@ export interface PipelineReport {
   thisYear: ThisYearReport[];
   rollOvers: RollOver[];
   catalog?: { collections: { id: string; songs: number }[] };
+  views?: ViewsReport;
 }
 
 // Worst first: a degraded run that later hits the budget still exits 3, so its issues are seen.
@@ -278,14 +282,19 @@ export function thisYearReport(ctx: Pick<PipelineContext, 'store' | 'cfg' | 'now
 }
 
 /**
- * `weekly` (plan §5.7): per weekly language, films and track lists for the window years → mirror (new uploads, view
- * refresh) → recent (re-curate window years); then the catalog, which applies roll-over at each film's anniversary.
- * `since` is the previous catalog's build time, for the roll-over report. Publishing is deferred.
+ * `weekly` (plan §5.7): views first (chart-playlists.md §4: one reading every week, before the expensive steps can
+ * spend the budget; the mirror refresh then skips the rows it just read) → per weekly language, films and track lists
+ * for the window years → mirror (new uploads, view refresh) → recent (re-curate window years); then the catalog,
+ * which applies roll-over at each film's anniversary. `since` is the previous catalog's build time, for the roll-over
+ * report. Publishing is deferred.
  */
 export async function weekly(ctx: PipelineContext, o: { languages: string[]; since?: string }): Promise<PipelineReport> {
   const run = new Run(ctx, 'weekly');
   const years = windowYears(ctx.now());
+  const v = await run.step('views', undefined, undefined, () => ctx.steps.views(o.languages));
+  if (v) run.report.views = v;
   for (const language of o.languages) {
+    if (run.halted) break;
     for (const year of years) {
       const f = await run.step('films', language, year, () => ctx.steps.films(language, year));
       if (f) run.degrade(f.issues, `films ${language} ${year}`);
@@ -321,6 +330,8 @@ export function liveSteps(o: {
   tmdb: Transport;
   saavn: Transport;
   catalogFile: string;
+  /** The run's start: view readings carry its quota day (one cycle even across midnight). */
+  runStartedAt?: string;
 }): PipelineSteps {
   const { store, cfg, now, log } = o;
   const mirrorCtx = { store, youtube: o.youtube, now, log };
@@ -372,5 +383,7 @@ export function liveSteps(o: {
       }),
 
     catalog: () => writeCatalog(store, cfg, o.catalogFile, now()),
+
+    views: (languages) => collectViews({ store, youtube: o.youtube, now, log }, trackedVideoIds(store, cfg, now(), languages), newViewsReport(o.runStartedAt ?? now())),
   };
 }

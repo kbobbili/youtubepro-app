@@ -32,14 +32,20 @@ Nothing here is decided until it is recorded in `docs/07-decisions.md`.
 - Offline and engine-down state: show the last catalog the app received, with a "last updated" note.
 
 ### 2. Navigation (D-pad first)
-- Side menu of places: Listen, Years, Artists (Health stays on the desktop).
+- Side menu of places: Listen, Years, Artists (Health stays on the desktop). Charts (`docs/11-music/charts-health.md`
+  §3) is a candidate for the Browse section; its sections are already one-column lists with their own Play.
 - Language switch (Hindi / Telugu), remembered between sessions.
+- Starting rules: the focus model in `docs/11-music/dashboard-remote.md` §3, proven in the web dashboard (one column,
+  choose → narrow → act → list; Left opens the menu; Back row → action row → menu; each page remembers its focus).
+  The TV app implements them with React Native TV's native focus, not the dashboard's spatial-navigation code.
 - Visible focus ring on every focusable item; predictable focus movement (left = menu, right = content, Back = up one level).
 - Back button behaviour on every screen; Back from theater returns to the list, not the home screen.
 - 10-foot sizing: larger type, rows and tiles; safe-area margins for TV overscan.
 
 ### 3. Listen
 - Mood tiles as the playlists (This Year, Party, Romantic, Soulful), each with its count.
+- A second row of chart tiles (New hits, Trending this week, Biggest of all time), as on the desktop dashboard
+  (`docs/11-music/chart-playlists.md`).
 - Playlist screen: rows with small thumbnails, grouped by year (newest first); Play all and Shuffle.
 - Long lists that scroll smoothly with the remote (virtualized lists; 900+ songs per playlist).
 - Thumbnails loaded lazily from YouTube's image CDN, with a plain placeholder.

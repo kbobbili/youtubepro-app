@@ -336,7 +336,7 @@ Three findings from the engine code changed the earlier "go through the existing
 - **Hourly chain unchanged.** Music collections live only in `config/music.yaml`, which the
   hourly `catalog` and `sync-playlists` never read.
 
-### 5.3 Data model (schema v4, new tables only)
+### 5.3 Data model (schema v4, new tables only; v6 adds `music_view_history`, `chart-playlists.md` §6)
 
 Everything stays in `data/sportscenter.db` (ADR-017). The migration only creates tables.
 
@@ -400,9 +400,10 @@ pnpm music backfill --lang hindi --from 2005 --to 2025 [--redo]   # newest year 
 pnpm music recent   --lang hindi                   # re-curate window years; This Year scoring and T suggestions
 pnpm music catalog                                 # build data/music-catalog.json
 pnpm music credits  --lang hindi [--redo]          # per-track singers / music director / lyricist + album label (JioSaavn, no quota)
-pnpm music dashboard [--port 4173]                 # local read-only catalog browser (Listen, Search, Years, Artists, Health; full-window player)
+pnpm music dashboard [--port 4173]                 # local read-only catalog browser (Listen, Search, Years, Artists, Charts; internal Health; full-window player)
 pnpm music publish  [--apply]                      # dry run by default
-pnpm music weekly   [--lang hindi]                 # films + track lists → mirror → recent → catalog (roll-over) → publish --apply (deferred)
+pnpm music views    [--lang hindi]                 # weekly view check of tracked songs → music_view_history (≈100 units; chart-playlists.md)
+pnpm music weekly   [--lang hindi]                 # views → films + track lists → mirror → recent → catalog (roll-over) → publish --apply (deferred)
 ```
 
 `config/music.yaml`: languages and channels by channel ID; tagged mood → published playlist
@@ -679,9 +680,11 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   (Saregama, Tips). Re-read the report after the full mirror before changing the rule.
 - `pnpm music dashboard` (added 2026-12-05 for the songs-per-year decision): a local, read-only page at
   http://localhost:4173, served from the live database. Redesigned and built 2026-12-05 (`dashboard-redesign.md`):
-  side rail, mood tiles as the playlists, search across every year, a Years strip with the cut line, a Health page with
-  a per-language playlist-size preview, and a full-window player (videos with embedding off are skipped; SmartTube
-  still plays them). It refreshes every minute, never writes and takes no lock.
+  side rail, mood tiles as the playlists, search across every year, a Years strip with the cut line, and a full-window
+  player (videos with embedding off are skipped; SmartTube still plays them). It refreshes every minute, never writes
+  and takes no lock. Since 2026-12-05 (`charts-health.md`) a **Charts** page (risers, biggest songs, year in songs,
+  top artists, mood by year) sits in the menu and an internal **Health** page (pipeline status, problems, how the
+  catalog is built) at its bottom; the playlist-size preview and the runs/cost table are gone.
 - **Hindi backfill complete (2026-12-05, without publishing):** all six labels mirrored, 2005–2026 curated, sports
   paused during the run (user) and re-enabled after. The T-Series playlist search added 10–550 older videos per year
   for 2005–2016. Hindi 2012 now matches the prototype's top 9 in order. Totals: about 1,600 YouTube units for the

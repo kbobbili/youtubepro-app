@@ -46,15 +46,21 @@ export async function curateYear(d: TagDeps & { cfg: MusicConfig; skipTag?: bool
   return { tag, version, complete, songs: ranking.songs.length, topN: songsForYear(d.cfg, year, d.language), incomplete, droppedSongs: ranking.droppedSongs };
 }
 
-/** Build the catalog from each year's latest complete snapshot and write it atomically. */
-export function writeCatalog(store: Store, cfg: MusicConfig, file: string, now: string): MusicCatalog {
-  const rankings = Object.keys(cfg.languages).flatMap((language) =>
-    latestCompleteRankings<RankedSong>(store, language).map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
+/** The catalog from each year's latest complete snapshot (all languages, or one). */
+export function musicCatalog(store: Store, cfg: MusicConfig, now: string, language?: string): MusicCatalog {
+  const languages = language ? [language] : Object.keys(cfg.languages);
+  const rankings = languages.flatMap((l) =>
+    latestCompleteRankings<RankedSong>(store, l).map((r) => ({ language: l, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
   );
-  const catalog = buildCatalog({
-    now, collections: cfg.collections, moods: cfg.moods, songsPerYear: (y, l) => songsForYear(cfg, y, l),
+  return buildCatalog({
+    now, collections: cfg.collections.filter((c) => languages.includes(c.language)), moods: cfg.moods, songsPerYear: (y, l) => songsForYear(cfg, y, l),
     thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize }, rankings,
   });
+}
+
+/** Build the catalog from each year's latest complete snapshot and write it atomically. */
+export function writeCatalog(store: Store, cfg: MusicConfig, file: string, now: string): MusicCatalog {
+  const catalog = musicCatalog(store, cfg, now);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(catalog, null, 1));

@@ -1,6 +1,6 @@
 # Music dashboard: remote (D-pad) flow — plan
 
-Status: **design approved, not built** (user, 2026-12-05). Canvas: "Music catalog dashboard redesign", row
+Status: **built 2026-12-05** (`engine/src/music/dashboard.html`); build notes in §7. Design approved by the user the same day. Canvas: "Music catalog dashboard redesign", row
 "Remote (D-pad)" (boards `RemoteListen`, `RemoteMenuOpen`, `RemoteYear`, `RemoteArtist`, `RemoteSearch`, component
 `RemoteRail`). Builds on `dashboard-redesign.md` (§9 browse together). The rules here are meant to carry over to the TV
 app (`docs/12-tv-app/plan.md` §2), so the web dashboard proves them first.
@@ -51,13 +51,14 @@ Menu ◄─ Left │
 
 | Page | Order |
 |---|---|
-| Listen | Recent → tiles → Years → Play/Shuffle → rows |
+| Listen | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |
 | Years map | column headers → era and year cells (a 2-D grid; no change) |
 | Year | ◀ 2012 ▶ → Mood → Play/Shuffle → ranked rows |
 | Artists list | Singers / Music directors → rows |
 | Artist | Mood → Years → Play/Shuffle → rows |
 | Search | artist card → Mood → Years (+ below-the-cut) → Play/Shuffle → rows |
-| Health | presets → size input → Preview / Reset (desktop only) |
+| Charts | per section: (Years chips / ◀ year ▶ / switches) → Play/Shuffle → rows (`charts-health.md`) |
+| Health | read-only; nothing to act on (desktop only) |
 
 Rules on every page:
 
@@ -129,3 +130,43 @@ Rules on every page:
 - **Real TV remotes** send different keys per browser (Back may arrive as `GoBack`, `BrowserBack` or Escape). Handle all
   three; the TV app itself will use React Native TV focus instead.
 - **Collapsed menu by default on desktop** gives up the labels at wide widths unless pinned; the pin is the escape.
+
+## 7. Build notes (2026-12-05)
+
+**Scope check (user, 2026-12-05).** The TV app will be a separate React Native TV app, where Android moves focus
+natively, so the user considered cutting §4.2, §4.3, remote ▶/P and Right-to-⋯ from the web dashboard. They were
+already built and tested, and the user chose to **keep them as built**. The TV app does not reuse this code: it starts
+from the §3 rules and uses React Native TV's native focus (`docs/12-tv-app/plan.md` §2).
+
+- **Spatial navigation** is one section of `dashboard.html` ("Remote (D-pad)"). Vertical moves go to the **nearest line
+  first**, then to the closest control on that line, so a full-width song row never jumps ahead of the action row.
+  Horizontal moves stay on the same line. Rows step to the next or previous row directly. Down past the last rendered
+  row renders the next 200-row chunk first. Down from the last row reaches the mini bar.
+- **Bands** (`data-band`: the tiles, each chip row, the action row, the Artists role switch, the language switch):
+  entering a band lands on its current choice (the selected chip or tile) or on Play (`data-entry`).
+- **Focus keys**: controls are found again after a redraw by a stable key (rows by video ID, chips by value; steppers
+  by `data-fk`, so focus stays on ▶ after stepping and moves to ◀ at the end of the range). Focus is restored after
+  every redraw, including the 60 s poll. Opening a page by choice (a map cell, a search hit, an artist) focuses its
+  current choice; opening it from the menu or with Back restores its last focus.
+- **Back** (Escape / Backspace / `GoBack` / `BrowserBack`): menu open → close and return focus; row → Play; Year page
+  → Years map with the cell you came from; otherwise → the menu. Esc in the search box clears it. In the player, Back
+  closes the list, then the player, and focus returns to what opened it (the OK key cannot re-trigger the button under
+  the player). With nothing focused in the player, OK toggles play/pause.
+- **Menu**: a fixed 72 px strip; it expands to 280 px over the page with a scrim when focus enters it **by keyboard**
+  (Left from the leftmost control, or Tab). A mouse click on a menu button does not expand it. A click on the strip's
+  empty area or logo does, so the pin can be reached with a mouse (no hover expand). The pin pushes the page and is
+  saved as `mc.pin`. The status card (years curated, quota) shows only when the menu is expanded. The collapsed board
+  has no room for it, and Health shows the same data.
+- **Menu follow-ups (user, 2026-12-05):** the menu is titled **Media Center**, with a screen-and-play icon, because
+  Sports highlights will join this app later. Now playing sits in a footer as tall as the mini bar and level with it,
+  sharing its top line; a ResizeObserver keeps the height in sync when the bar wraps in narrow windows. The wheel over
+  the menu or its scrim no longer scrolls the page: the menu scrolls only itself when the window is too short.
+- **Search page**: the artist card keeps only "Open artist" (as on the board). "Also N in Telugu →" moved to the action
+  row's meta line. Rows on Year and Search gained the ⋯ column.
+- Media keys and Space work as in §4.6. Previous onto a song that refuses embedding skips forward again (the existing
+  skip rule), so Previous can look stuck on such a song.
+- `pnpm typecheck` and `pnpm test` pass (378). The browser was driven keyboard-only (agent-browser) for Hindi and
+  Telugu at 1440 and 800 px. All four §5 journeys reached Play by keys: Romantic · 2010–14 (6 presses from a cold
+  load), 2012 · Romantic, Arijit Singh · Romantic · 2013–2016, and a search result. Also checked: the menu, Now
+  playing, Back out of a long list, focus kept through a forced poll, the ring on every Tab stop, Tab order matching
+  the visual order, the pin, and hover ⋯.
