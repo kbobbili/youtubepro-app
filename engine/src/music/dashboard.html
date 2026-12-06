@@ -890,6 +890,8 @@
   .htile.mid .tl { font-size: 26px; }
   .htile.era { height: 150px; }
   .htile.era .tl { font-size: 34px; color: var(--text); }
+  .htile.era .tl { align-items: baseline; }
+  .htile.era .rg { font: 600 16px var(--body); letter-spacing: 0; color: var(--sec); }
   .htile.era .md { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--c); }
   .htile.era .md .dot { background: var(--c); width: 9px; height: 9px; }
   .htile.era .st { position: absolute; right: -18px; bottom: -14px; display: flex; gap: 6px; transform: rotate(-8deg); }
@@ -915,6 +917,8 @@
   body.phone .htile .mos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding-top: 0; }
   body.phone .htile .mos img:nth-child(n+3) { display: none; }
   body.phone .htile.era .tl { font-size: 26px; }
+  body.phone .htile.era .tl { flex-wrap: wrap; row-gap: 2px; }
+  body.phone .htile.era .rg { font-size: 13px; flex-basis: 100%; }
   body.phone .htile.era .st img { width: 72px; height: 40px; }
   body.phone .hart, body.phone .hart .c { width: 96px; } body.phone .hart .c { height: 96px; font-size: 30px; }
   body.phone .hart .n { font-size: 14px; max-width: 96px; } body.phone .hart .k { font-size: 12px; }
@@ -1873,9 +1877,9 @@ function favData(L, mood) {
 // remote ▶ on a tile plays it straight away.
 // =====================================================================================================================
 const ALL_TIME_PER_MOOD = 50; // as the server's Daily Mix pool
-const newestYear = (L) => Math.max(...L.years.map((y) => y.year));
-/** The lists Home's tiles open: New hits × mood ("new:<mood>"), Moods × last 5 years ("mood:<mood>"), All-time hits ×
- *  mood ("all:<mood>"). null when the key names nothing. */
+const span = (r) => (r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`);
+/** The lists Home's tiles open: New hits × mood ("new:<mood>"), Moods × the server's Moods range ("mood:<mood>",
+ *  home-moods-eras.md §3), All-time hits × mood ("all:<mood>"). null when the key names nothing. */
 function homeData(L, key) {
   const [kind, mood] = key.split(':');
   const ml = L.lists.find((l) => l.key === mood && l.kind === 'mood');
@@ -1887,9 +1891,9 @@ function homeData(L, key) {
     return { songs, title: `New hits · ${moodName(mood)}`, meta: `${songs.length} songs · last 12 months`, color: moodColor(mood) };
   }
   if (kind === 'mood') {
-    const hi = newestYear(L), lo = hi - 4;
-    const songs = ml.songs.filter((s) => s.year >= lo && s.year <= hi).sort(byViews);
-    return { songs, title: `${moodName(mood)} · ${lo}–${hi}`, meta: `${songs.length} songs`, color: moodColor(mood) };
+    const r = L.home.moods;
+    const songs = ml.songs.filter((s) => s.year >= r.from && s.year <= r.to).sort(byViews);
+    return { songs, title: `${moodName(mood)} · ${span(r)}`, meta: `${songs.length} songs`, color: moodColor(mood) };
   }
   if (kind === 'all') {
     const songs = [...new Map(ml.songs.map((s) => [s.videoId, s])).values()].sort(byViews).slice(0, ALL_TIME_PER_MOOD);
@@ -1929,11 +1933,9 @@ function homeArtists(L, n = 8) {
   }
   return [...m.values()].sort((a, b) => b.views - a.views).slice(0, n).map((a) => ({ ...a, role: a.sung >= a.composed ? 'sung' : 'composed' }));
 }
-/** Eras row: 2020s, 2010s, 2000s × the moods, fixed (§10). An era opens the Mixer on that mood and those years. */
-function homeEras(L) {
-  const hi = newestYear(L), lo = Math.min(...L.years.map((y) => y.year));
-  return [2020, 2010, 2000].map((d) => ({ label: `${d}s`, from: Math.max(d, lo), to: Math.min(d + 9, hi) })).filter((e) => e.from <= e.to);
-}
+/** Eras row: the decades before Moods × the moods, ranges from the server (home-moods-eras.md §3). A tile that covers
+ *  less than its decade shows its range. An era opens the Mixer on that mood and those years. */
+const homeEras = (L) => L.home.eras;
 const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69CF4', '#5DD3C0', '#E6C08A'];
 
 /** ‹ › for a Home row that is wider than the page (web; phones swipe). Mouse targets only: the D-pad scrolls a row by
@@ -1995,12 +1997,11 @@ function renderHome() {
       count: isPhone() ? `Favorites · ${d.songs.length}` : `Favorites · ${nSongs(d.songs.length)}`, aria: `Favorites, ${moodName(m)}, ${nSongs(d.songs.length)}`, songs: d.songs }));
   }
 
-  const hi = newestYear(L);
   const eraTiles = homeEras(L).flatMap((e) => moods.map((m) => {
     const ml = L.lists.find((l) => l.key === m), songs = (ml?.songs ?? []).filter((s) => s.year >= e.from && s.year <= e.to).sort(byViews);
     if (!songs.length) return '';
-    return `<button class="htile era" data-hera="${esc(m)}|${e.from}-${e.to}" style="--c:${moodColor(m)}" aria-label="${esc(`${e.label}, ${moodName(m)}`)}">
-      <span class="tl">${esc(e.label)}</span><span class="md"><span class="dot"></span>${esc(moodName(m))}</span>
+    return `<button class="htile era" data-hera="${esc(m)}|${e.from}-${e.to}" style="--c:${moodColor(m)}" aria-label="${esc(`${e.label}${e.whole ? '' : ` ${span(e)}`}, ${moodName(m)}`)}">
+      <span class="tl">${esc(e.label)}${e.whole ? '' : `<span class="rg">${esc(span(e))}</span>`}</span><span class="md"><span class="dot"></span>${esc(moodName(m))}</span>
       <span class="st" aria-hidden="true">${mosaic(songs, 2).map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}</span></button>`;
   })).filter(Boolean);
 
@@ -2011,7 +2012,7 @@ function renderHome() {
   $('screen').innerHTML = `<div class="home"><h1>Home</h1>
     ${section('New hits', 'Last 12 months', row('c3', listTiles('new', 'big', 4)))}
     ${section('Made for you', '', row('c5', made))}
-    ${section('Moods', `${hi - 4}–${hi}`, row('c6', listTiles('mood', 'mid', 2)))}
+    ${section('Moods', span(L.home.moods), row('c6', listTiles('mood', 'mid', 2)))}
     ${section('Eras', '', row('side', eraTiles))}
     ${section('Artists', '', arts.length ? `<div class="harts" role="group" data-band>${arts.join('')}</div>` : '')}
     ${section('All-time hits', catYears.length ? `${Math.min(...catYears)}–${Math.max(...catYears)}` : '', row('c3', listTiles('all', 'big', 4)))}

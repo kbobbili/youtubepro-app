@@ -107,7 +107,31 @@ export interface DashLanguage {
   trending: Trending | null;
   /** Every This Year song in New hits order (last week's gain, else views per day): Home's New hits × mood tiles. */
   newHitsOrder: string[];
+  /** Home's Moods and Eras ranges (docs/11-music/home-moods-eras.md §3): from the calendar, never from catalog contents. */
+  home: HomeRanges;
   health: DashLanguageHealth;
+}
+
+/** Moods' floor in calendar years (home-moods-eras.md §7, decided 2026-12-06). */
+export const HOME_MOODS_FLOOR = 3;
+export interface HomeEra { label: string; from: number; to: number; whole: boolean }
+export interface HomeRanges { moods: { from: number; to: number }; eras: HomeEra[] }
+
+/**
+ * Home's Moods and Eras ranges for the calendar year `year` (home-moods-eras.md §3). Moods: the current decade up to last
+ * year, but at least `floor` calendar years (borrowed from the previous decade). Eras: each earlier decade from the first
+ * catalog year on, newest first, trimmed by Moods; an empty range is left out. Every year from `firstYear` to
+ * `year − 1` is in exactly one range.
+ */
+export function homeRanges(year: number, firstYear: number, floor = HOME_MOODS_FLOOR): HomeRanges {
+  const decade = Math.floor(year / 10) * 10;
+  const moods = { from: Math.min(decade, year - floor), to: year - 1 };
+  const eras: HomeEra[] = [];
+  for (let d = decade - 10; d + 9 >= firstYear; d -= 10) {
+    const from = Math.max(d, firstYear), to = Math.min(d + 9, moods.from - 1);
+    if (from <= to) eras.push({ label: `${d}s`, from, to, whole: from === d && to === d + 9 });
+  }
+  return { moods, eras };
 }
 
 /** A music run in the last 7 days that did not finish `ok` (unfinished runs have no status). */
@@ -186,6 +210,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
   const thisYear = Number(now.slice(0, 4));
   const perYear = (y: number, language: string) => songsForYear(cfg, y, language);
   const today = now.slice(0, 10);
+  const home = homeRanges(Number(localDay(new Date(now)).slice(0, 4)), first); // the server's local year, as the Daily Mix day
   const cycleAll = latestCycle(store);
   const cycle = freshCycle(cycleAll, now);
 
@@ -262,6 +287,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       newHits: hits,
       trending: trend,
       newHitsOrder,
+      home,
       health: languageHealth(store, cfg, language, ranked, inCatalog, {
         cycle: cycleAll, fresh: cycle !== null, read, of: inCatalog.size, trending: trend?.songs.length ?? 0, newHits: hits.basis === 'week' ? hits.songs.length : 0, newHitsBasis: hits.basis,
       }),

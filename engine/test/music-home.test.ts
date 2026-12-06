@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
-import { allowedOrigins, checkFavoriteWrite, dashboardData, mixPools, serveDashboard, userData } from '../src/music/dashboard.ts';
+import { allowedOrigins, checkFavoriteWrite, dashboardData, homeRanges, mixPools, serveDashboard, userData, type DashLanguage } from '../src/music/dashboard.ts';
 import { makeDailyMix, seeded, type MixSong } from '../src/music/daily-mix.ts';
 import type { RankedSong } from '../src/music/rank.ts';
 import { saveRanking } from '../src/music/store.ts';
@@ -252,5 +252,90 @@ describe('dashboard server: favorites over HTTP', () => {
     } finally {
       await new Promise((r) => server.close(r));
     }
+  });
+});
+
+describe("Home's Moods and Eras ranges (home-moods-eras.md §3)", () => {
+  const r = (y: number, first = 2005) => homeRanges(y, first);
+  const eras = (y: number, first = 2005) => r(y, first).eras.map((e) => [e.label, e.from, e.to, e.whole]);
+
+  it('Moods: the current decade to last year, at least 3 calendar years', () => {
+    expect([2026, 2029, 2030, 2031, 2032, 2033].map((y) => r(y).moods)).toEqual([
+      { from: 2020, to: 2025 }, { from: 2020, to: 2028 }, { from: 2027, to: 2029 },
+      { from: 2028, to: 2030 }, { from: 2029, to: 2031 }, { from: 2030, to: 2032 },
+    ]);
+  });
+
+  it('Eras: earlier decades, trimmed by Moods and by the first catalog year (2005)', () => {
+    expect(eras(2026)).toEqual([['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
+    expect(eras(2029)).toEqual([['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
+    expect(eras(2030)).toEqual([['2020s', 2020, 2026, false], ['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
+    expect(eras(2031)[0]).toEqual(['2020s', 2020, 2027, false]);
+    expect(eras(2032)[0]).toEqual(['2020s', 2020, 2028, false]);
+    expect(eras(2033)).toEqual([['2020s', 2020, 2029, true], ['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
+  });
+
+  it('a catalog from 1990: whole 2000s and 1990s eras', () => {
+    expect(eras(2026, 1990)).toEqual([['2010s', 2010, 2019, true], ['2000s', 2000, 2009, true], ['1990s', 1990, 1999, true]]);
+    expect(eras(2030, 1990).map((e) => e[0])).toEqual(['2020s', '2010s', '2000s', '1990s']);
+    expect(eras(2033, 1990)[0]).toEqual(['2020s', 2020, 2029, true]);
+  });
+
+  it('every year from the first catalog year to last year is in exactly one range', () => {
+    for (const first of [1990, 2005]) for (let y = 2026; y <= 2045; y++) {
+      const { moods, eras: es } = r(y, first);
+      for (let year = first; year < y; year++) {
+        const n = [moods, ...es].filter((x) => year >= x.from && year <= x.to).length;
+        expect(n, `${year} in ${y} (from ${first})`).toBe(1);
+      }
+      expect(moods.to - moods.from + 1).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // Every song in a mood's playlist is on exactly one Moods or Eras tile of that mood (the client filters each mood's
+  // playlist by these ranges). Songs still in This Year (New hits not yet matured; they also sit in their mood playlist)
+  // are on the New hits tiles and not counted (user, 2026-12-06); album-only songs are in no playlist.
+  const membership = (L: DashLanguage) => {
+    const tiles = [L.home.moods, ...L.home.eras];
+    const newHits = new Set(L.collections.find((c) => c.kind === 'this_year')?.songs.map((s) => s.videoId));
+    const songs = L.collections.filter((c) => c.kind === 'mood').flatMap((c) => c.songs.map((s) => ({ c, s }))).filter(({ s }) => !newHits.has(s.videoId));
+    for (const { c, s } of songs) expect(tiles.filter((t) => s.year >= t.from && s.year <= t.to).length, `${s.videoId} (${s.year}) in ${c.id}`).toBe(1);
+    // Only New hits fall outside every tile: the current year's songs.
+    const outside = L.collections.filter((c) => c.kind === 'mood').flatMap((c) => c.songs).filter((s) => !tiles.some((t) => s.year >= t.from && s.year <= t.to));
+    expect(outside.every((s) => newHits.has(s.videoId))).toBe(true);
+    return songs.length;
+  };
+  const store = (years: number[], n = 120) => {
+    const s = new Store(':memory:');
+    for (const year of years) saveRanking(s, { language: 'hindi', year, complete: true, songs: Array.from({ length: n }, (_, i) => ranked(i + 1, year)), issues: [], createdAt: NOW });
+    return s;
+  };
+  const hindi = (s: Store, now: string) => dashboardData(s, cfg, now, { dailyBudgetUnits: 10_000 }).languages.find((l) => l.language === 'hindi')!;
+
+  it('membership: every mood-playlist song on exactly one tile (2005–2026 catalog, December 2026)', () => {
+    const years = Array.from({ length: 22 }, (_, i) => 2005 + i);
+    const L = hindi(store(years), NOW);
+    expect(L.home).toEqual(homeRanges(2026, 2005));
+    // The case that matters: 2026 New hits also sit in their mood playlists, on the New hits tiles only.
+    expect(L.collections.filter((c) => c.kind === 'mood').some((c) => c.songs.some((x) => x.year === 2026))).toBe(true);
+    expect(membership(L)).toBeGreaterThan(0);
+  });
+
+  it('January rollover: on 2030-01-02, with no 2029 song matured yet, the ranges are the same as in December', () => {
+    const s = store([2012, 2020, 2027, 2028, 2029]);
+    const jan = hindi(s, '2030-01-02T12:00:00.000Z'), dec = hindi(s, '2030-12-20T12:00:00.000Z');
+    expect(jan.home).toEqual(dec.home);
+    expect(jan.home).toEqual(homeRanges(2030, 2005));
+    expect(membership(jan)).toBeGreaterThan(0);
+    expect(membership(dec)).toBeGreaterThan(0);
+  });
+
+  it('empty and sparse catalogs: ranges unchanged, no errors', () => {
+    const empty = hindi(new Store(':memory:'), NOW);
+    expect(empty.home).toEqual(homeRanges(2026, 2005));
+    expect(membership(empty)).toBe(0);
+    const sparse = hindi(store([2007, 2024], 5), NOW);
+    expect(sparse.home).toEqual(homeRanges(2026, 2005)); // the 2010s keep their tile range; with no songs the page hides it
+    expect(membership(sparse)).toBeGreaterThan(0);
   });
 });
