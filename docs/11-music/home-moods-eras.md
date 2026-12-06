@@ -36,8 +36,10 @@ trimmed.**
 
 - **Moods** covers the songs from the start of the current decade to last year, but always at least the last 3
   calendar years. In a decade's first three years it borrows the missing years from the end of the previous decade.
-- **Eras** show each earlier decade as one tile per mood (2010s, 2000s; 90s by itself after a backfill). The previous
-  decade's tile gives up the years Moods borrowed. Every mood-playlist song is on exactly one Moods or Eras tile.
+- **Eras** show the earlier decades, one tile per mood. The newest past decade splits into halves ("2015–19",
+  "2010–14"); older decades stay whole ("2000s"; 90s by itself after a backfill). The previous decade gives up the
+  years Moods borrowed. Every mood-playlist song is on exactly one Moods or Eras tile. *Split added at build (user,
+  2026-12-06).*
 - **Accepted behavior:** Moods is not a fixed-length "recent" window. It grows from 6 years (2026) to 9 (2029), then
   drops back to 3 in 2030, when the 2020–2026 songs move into the 2020s Eras tile.
 
@@ -59,20 +61,20 @@ Sparse content changes the counts on a tile, never its range.
 
 | Year | Moods | Eras | Notes |
 | --- | --- | --- | --- |
-| 2026 | 2020–2025 | 2010s, 2000s (2005–2009) | no borrowing; today's 2020s tiles leave Eras |
-| 2029 | 2020–2028 | 2010s, 2000s | Moods at its largest (9 years) |
-| 2030 | 2027–2029 | **2020s (2020–2026)**, 2010s, 2000s | borrows 3 years; the new decade has no mood songs yet |
-| 2031 | 2028–2030 | 2020s (2020–2027), … | borrows 2 |
-| 2032 | 2029–2031 | 2020s (2020–2028), … | borrows 1 |
-| 2033 | 2030–2032 | 2020s, … | a plain decade from here to 2039 |
+| 2026 | 2020–2025 | 2015–19, 2010–14, 2000s (2005–2009) | no borrowing; today's 2020s tiles leave Eras |
+| 2029 | 2020–2028 | 2015–19, 2010–14, 2000s | Moods at its largest (9 years) |
+| 2030 | 2027–2029 | **2025–26, 2020–24**, 2010s, 2000s | borrows 3 years; the 2020s split, the 2010s become whole |
+| 2031 | 2028–2030 | 2025–27, 2020–24, … | borrows 2 |
+| 2032 | 2029–2031 | 2025–28, 2020–24, … | borrows 1 |
+| 2033 | 2030–2032 | 2025–29, 2020–24, … | a plain decade from here to 2039 |
 
 ### Labels
 
 - **Moods' meta line** shows its range of song years: "2020–2025" today. Today's "2022–2026" names a year (2026) that
   has no mood songs; those songs are on New hits.
-- **An Eras tile shows its decade only** ("2000s", "2010s"), even when it covers less than the whole decade (2000s =
-  2005–2009 today; 2020s = 2020–2026 in 2030). *Changed at build (user, 2026-12-06):* the plan showed the range on a
-  partial tile; the user preferred the plain decade.
+- **A half-decade tile shows its years** ("2015–19", "2010–14"; "2025–26" in 2030). **A whole-decade tile shows the
+  decade only** ("2000s"), even when the catalog covers less of it (2005–2009 today). *Changed at build (user,
+  2026-12-06):* the plan showed the range on a partial tile; the user preferred the plain decade.
 
 ### Size
 
@@ -97,7 +99,7 @@ Eras drops from 9 tiles to 6 today; the row keeps its ‹ › buttons whenever i
 | Moods rolling 5 years + whole decades, current decade included | Never thin, no gap | Overlap: the current-decade tiles repeat Moods (today's problem) |
 | Moods pinned to the decade, no floor | Round, simple | Empty for all of 2030; ≈33 / 16 songs per mood in 2031 at best |
 | Half-decade Eras counted back from Moods (2017–21, 2012–16, …) | No gap, no overlap | Ranges shift every January; no round names |
-| "Late 2010s / Early 2010s" split | Finer choice for the recent past | User preferred whole past decades (2026-12-06) |
+| "Late 2010s / Early 2010s" split | Finer choice for the recent past | First declined; then adopted at build as "2015–19 / 2010–14" for the newest past decade (user, 2026-12-06) |
 
 ## 5. Build
 
@@ -107,8 +109,8 @@ All in `engine/src/music/dashboard.html`:
    constant). `Y` comes from the server's date in `/api/data`, not from the newest year with songs.
 2. The Moods tiles (`homeData` `mood:` lists) use the Moods range in place of the newest year and the 4 before; the
    Moods meta line shows that range.
-3. `homeEras` returns the earlier decades, trimmed by the Moods range; the current decade is never an Era. Each Era
-   tile shows its decade only.
+3. `homeEras` returns the earlier decades, trimmed by the Moods range; the current decade is never an Era. The newest
+   past decade is two half-decade tiles; older decades are one tile each.
 4. Tests (the client has no unit tests today, so the helper also lives in `engine/src/music/views.ts` or a small shared
    module the page embeds, whichever keeps one copy of the rule):
    - Ranges for 2026, 2029, 2030, 2031, 2032 and 2033, with a catalog starting in 2005 and in 1990.
@@ -121,8 +123,8 @@ Docs: `dashboard-home.md` §4 (Moods and Eras rows), §10 item 2 and §13; the H
 
 ## 6. Acceptance checks (Hindi and Telugu)
 
-- Moods reads "2020–2025" and holds each mood's playlist songs from 2020–2025; Eras shows 2010s and 2000s
-  only.
+- Moods reads "2020–2025" and holds each mood's playlist songs from 2020–2025; Eras shows 2015–19, 2010–14
+  and 2000s only.
 - Every song in a mood's playlist that is not still a New hit is on exactly one Moods or Eras tile of that mood
   (current-year New hits are on New hits only; see §2).
 - An Eras tile still opens the Mixer on that mood and those years; ▶ plays it; Back returns to Home.
@@ -145,11 +147,12 @@ rollover and sparse catalogs; the moving Moods length is stated as accepted beha
   `year` is the server's local calendar year (the Daily Mix day boundary); `firstYear` is the first configured year
   (`ranking.songsPerYear[0].from`, 2005), not the oldest year with songs. `/api/data` sends the result per language as
   `home`; the page filters each mood playlist by it and hides tiles with no songs.
-- **Labels:** Moods' meta line shows its range; an Eras tile shows its decade only (user, 2026-12-06).
+- **Labels:** Moods' meta line shows its range; half-decade Eras tiles show their years, whole decades the decade only
+  (user, 2026-12-06).
 - **Moods through this year was tried and dropped** (user, 2026-12-06): it would repeat about 40 New hits per mood;
   this year's songs stay on New hits.
-- **Checks (Hindi and Telugu, 1440 px and 390 px):** Moods "2020–2025"; Eras 2010s and 2000s only; on the
-  live catalog every mood-playlist song outside New hits is on exactly one tile (Hindi 2,097, Telugu 1,046); an Eras
+- **Checks (Hindi and Telugu, 1440 px and 390 px):** Moods "2020–2025"; Eras 2015–19, 2010–14 and 2000s only;
+  on the live catalog every mood-playlist song outside New hits is on exactly one tile (Hindi 2,100, Telugu 1,050); an Eras
   tile opens the Mixer on its mood and years, plays on P, and Back returns to Home; the Eras row's ‹ › show while it
   overflows. Tests in `engine/test/music-home.test.ts`.
 - **Edge:** on a server behind UTC, for the hours of 31 December after UTC midnight, a song whose film came out on

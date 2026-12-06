@@ -266,19 +266,25 @@ describe("Home's Moods and Eras ranges (home-moods-eras.md §3)", () => {
     ]);
   });
 
-  it('Eras: earlier decades, trimmed by Moods and by the first catalog year (2005)', () => {
-    expect(eras(2026)).toEqual([['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
-    expect(eras(2029)).toEqual([['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
-    expect(eras(2030)).toEqual([['2020s', 2020, 2026], ['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
-    expect(eras(2031)[0]).toEqual(['2020s', 2020, 2027]);
-    expect(eras(2032)[0]).toEqual(['2020s', 2020, 2028]);
-    expect(eras(2033)).toEqual([['2020s', 2020, 2029], ['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
+  it('Eras: the newest past decade in halves, older decades whole, trimmed by Moods and the first catalog year (2005)', () => {
+    const tail = [['2010s', 2010, 2019], ['2000s', 2005, 2009]];
+    expect(eras(2026)).toEqual([['2015–19', 2015, 2019], ['2010–14', 2010, 2014], ['2000s', 2005, 2009]]);
+    expect(eras(2029)).toEqual(eras(2026));
+    expect(eras(2030)).toEqual([['2025–26', 2025, 2026], ['2020–24', 2020, 2024], ...tail]);
+    expect(eras(2031).slice(0, 2)).toEqual([['2025–27', 2025, 2027], ['2020–24', 2020, 2024]]);
+    expect(eras(2032)[0]).toEqual(['2025–28', 2025, 2028]);
+    expect(eras(2033)).toEqual([['2025–29', 2025, 2029], ['2020–24', 2020, 2024], ...tail]);
   });
 
   it('a catalog from 1990: whole 2000s and 1990s eras', () => {
-    expect(eras(2026, 1990)).toEqual([['2010s', 2010, 2019], ['2000s', 2000, 2009], ['1990s', 1990, 1999]]);
-    expect(eras(2030, 1990).map((e) => e[0])).toEqual(['2020s', '2010s', '2000s', '1990s']);
-    expect(eras(2033, 1990)[0]).toEqual(['2020s', 2020, 2029]);
+    expect(eras(2026, 1990)).toEqual([['2015–19', 2015, 2019], ['2010–14', 2010, 2014], ['2000s', 2000, 2009], ['1990s', 1990, 1999]]);
+    expect(eras(2030, 1990).map((e) => e[0])).toEqual(['2025–26', '2020–24', '2010s', '2000s', '1990s']);
+  });
+
+  it('a catalog that starts inside the newest past decade: halves trimmed, an empty half left out', () => {
+    expect(eras(2026, 2012)).toEqual([['2015–19', 2015, 2019], ['2012–14', 2012, 2014]]);
+    expect(eras(2026, 2017)).toEqual([['2017–19', 2017, 2019]]);
+    expect(eras(2026, 2019)).toEqual([['2019', 2019, 2019]]);
   });
 
   it('every year from the first catalog year to last year is in exactly one range', () => {
