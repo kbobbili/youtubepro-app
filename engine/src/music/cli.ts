@@ -277,7 +277,13 @@ async function main(argv: string[]): Promise<number> {
       const token = process.env.TMDB_API_READ_TOKEN;
       if (!token) console.log('No TMDB_API_READ_TOKEN in .env: film synopses are left out of the Now playing column');
       const tmdb = token ? liveTransport(10_000, { authorization: `Bearer ${token}` }) : null;
-      const server = serveDashboard({ dbFile, cfg: () => loadMusicConfig(root), dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, log: (l) => console.log(l) });
+      // Favorites writes from the phone arrive with the Tailscale origin (dashboard-home.md §6.3): set it in .env.
+      const tailscaleOrigin = process.env.MUSIC_DASHBOARD_ORIGIN || undefined;
+      if (!tailscaleOrigin) console.log('No MUSIC_DASHBOARD_ORIGIN in .env: favorites can be changed from this computer only');
+      const server = serveDashboard({
+        dbFile, userDbFile: path.join(dataDir, 'user.db'), backupDir: path.join(dataDir, 'backups'), cfg: () => loadMusicConfig(root),
+        dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log: (l) => console.log(l),
+      });
       return await new Promise<number>((resolve) => {
         server.on('error', (err) => {
           console.log(`Error: ${err.message}`);

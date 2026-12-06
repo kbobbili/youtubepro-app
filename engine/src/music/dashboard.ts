@@ -11,15 +11,20 @@ import { creditsIndex, type SongCredits } from './credits.ts';
 import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, type NewHits, type Trending } from './views.ts';
+import { makeDailyMix, type MixSong } from './daily-mix.ts';
+import { addDays, localDay, UserStore, type Favorite, type MixEntry } from './user-store.ts';
 
 /**
- * Local, read-only catalog browser (`pnpm music dashboard`). Serves one page and a JSON endpoint built from the live
- * database on every request, so playlists appear as the backfill curates years. Never writes and never takes a lock:
- * SQLite WAL lets it read while a music run writes. Listens on 127.0.0.1 only.
+ * Local catalog browser (`pnpm music dashboard`). Serves one page and a JSON endpoint built from the live database on
+ * every request, so playlists appear as the backfill curates years. Never writes the engine database and never takes a
+ * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/user.db`
+ * (favorites and the stored Daily Mix, dashboard-home.md §6.3). Listens on 127.0.0.1 only.
  */
 
 export interface DashSong {
   rank: number;
+  /** The catalog's song identity (film + normalized merged song name, `songKeyOf`): favorites are keyed by it. */
+  songKey: string;
   song: string;
   film: string;
   /** TMDB film ID: the dashboard reads the film's synopsis through /api/film on demand. */
@@ -100,6 +105,8 @@ export interface DashLanguage {
   newHits: NewHits;
   /** Trending this week: catalog songs by momentum; null when no song qualifies (§4.2). */
   trending: Trending | null;
+  /** Every This Year song in New hits order (last week's gain, else views per day): Home's New hits × mood tiles. */
+  newHitsOrder: string[];
   health: DashLanguageHealth;
 }
 
@@ -225,7 +232,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
           for (const a of c.composers) credit(a, year, 'composed', kept);
           for (const a of c.lyricists) artists[a.id] ??= { id: a.id, name: a.name, sung: 0, sungKept: 0, composed: 0, composedKept: 0, firstYear: year, lastYear: year };
           return {
-            rank: s.rank, song: s.song, film: s.film, tmdbId: s.tmdbId, releaseDate: s.releaseDate, mood: s.mood, playlist: cfg.moods[s.mood as keyof typeof cfg.moods] ?? s.mood, views: overlaid(cur, s.videoId, s.views, shown?.createdAt),
+            rank: s.rank, songKey: s.key, song: s.song, film: s.film, tmdbId: s.tmdbId, releaseDate: s.releaseDate, mood: s.mood, playlist: cfg.moods[s.mood as keyof typeof cfg.moods] ?? s.mood, views: overlaid(cur, s.videoId, s.views, shown?.createdAt),
             videoId: s.videoId, kind: s.kind, kept, inWindow,
             singers: c.singers.map((a) => a.id), composers: c.composers.map((a) => a.id), lyricists: c.lyricists.map((a) => a.id), creditSource: c.source,
           };
@@ -243,13 +250,18 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
     const inCatalog = new Set(catalog.collections.flatMap((c) => c.songs.map((s) => s.videoId)));
     const ranked = [...new Set(complete.flatMap((r) => r.songs.map((s) => s.videoId)))];
     const history = viewHistory(store, inCatalog, now);
-    const hits = newHits(catalog.collections.find((c) => c.kind === 'this_year')?.songs ?? [], history, cycle, now);
+    const thisYearSongs = catalog.collections.find((c) => c.kind === 'this_year')?.songs ?? [];
+    const hits = newHits(thisYearSongs, history, cycle, now);
+    // The whole This Year list in New hits order: songs with a weekly gain first, by gain; the rest by views per day.
+    const byGain = newHits(thisYearSongs, history, cycle, now, Infinity).songs.map((x) => x.videoId);
+    const newHitsOrder = [...new Set([...byGain, ...newHits(thisYearSongs, new Map(), null, now, Infinity).songs.map((x) => x.videoId)])];
     const trend = trending(history, inCatalog, cycle);
     const read = cycleAll ? [...inCatalog].filter((id) => history.get(id)?.some((r) => r.checkedOn === cycleAll)).length : 0;
     return {
       language, years, collections: catalog.collections, artists, songsPerYear, coverage,
       newHits: hits,
       trending: trend,
+      newHitsOrder,
       health: languageHealth(store, cfg, language, ranked, inCatalog, {
         cycle: cycleAll, fresh: cycle !== null, read, of: inCatalog.size, trending: trend?.songs.length ?? 0, newHits: hits.basis === 'week' ? hits.songs.length : 0, newHitsBasis: hits.basis,
       }),
@@ -323,8 +335,139 @@ export function filmOverviews(tmdb: Transport | null, log: (line: string) => voi
   };
 }
 
-export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number; tmdb: Transport | null; log: (line: string) => void }): http.Server {
+// ---- Listener data: favorites and the Daily Mix (dashboard-home.md §5, §6), from the dashboard's own store ----------
+
+/** What one language's pages need from user.db. */
+export interface DashUser {
+  /** Every stored favorite, newest first; the page hides one whose song no longer plays. */
+  favorites: Omit<Favorite, 'language'>[];
+  /** Today's mix (server's local date), frozen once made; null when nothing could be made or stored. */
+  dailyMix: { date: string; songs: Omit<MixEntry, 'position'>[] } | null;
+}
+
+/** Number of top songs per mood in All-time hits (Home) and the Daily Mix's all-time pool. */
+export const ALL_TIME_PER_MOOD = 50;
+
+/** The three Daily Mix pools for a language, from the songs the dashboard plays now (§5.1). */
+export function mixPools(L: DashLanguage, favorites: Omit<Favorite, 'language'>[]): { newHits: MixSong[]; favorites: MixSong[]; allTime: MixSong[] } {
+  const byVideo = new Map<string, DashSong>(), byKey = new Map<string, DashSong>();
+  for (const y of L.years) for (const s of y.songs) {
+    if (!byVideo.has(s.videoId)) byVideo.set(s.videoId, s);
+    const k = `${s.tmdbId}\u0000${s.songKey}`;
+    if (!byKey.has(k)) byKey.set(k, s);
+  }
+  const mix = (s: DashSong): MixSong => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId, film: s.film, views: s.views });
+  const songsOf = (c: CatalogCollection) => [...new Map(c.songs.map((x) => [x.videoId, byVideo.get(x.videoId)])).values()].filter((x): x is DashSong => !!x);
+  const thisYear = L.collections.find((c) => c.kind === 'this_year');
+  const allTime = L.collections.filter((c) => c.kind === 'mood')
+    .flatMap((c) => songsOf(c).sort((a, b) => b.views - a.views || a.songKey.localeCompare(b.songKey)).slice(0, ALL_TIME_PER_MOOD));
+  return {
+    newHits: thisYear ? songsOf(thisYear).map(mix) : [],
+    favorites: favorites.map((f) => byKey.get(`${f.tmdbId}\u0000${f.songKey}`)).filter((x): x is DashSong => !!x).map(mix),
+    allTime: allTime.map(mix),
+  };
+}
+
+/**
+ * Favorites (kept matched to today's songs) and today's Daily Mix for every language. The mix is made the first time
+ * a day asks for it, from yesterday's stored mix and today's pools, and stored in one transaction; later requests, from
+ * any device, read the stored copy, even after the weekly run changes the catalog that day.
+ */
+export function userData(user: UserStore, data: DashboardData, today: string, random?: () => number): Record<string, DashUser> {
+  const out: Record<string, DashUser> = {};
+  for (const L of data.languages) {
+    const playable = L.years.flatMap((y) => y.songs.map((s) => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId })));
+    user.reconcile(L.language, playable);
+    const favorites = user.favorites(L.language).map(({ language: _l, ...f }) => f);
+    let mix = user.dailyMix(L.language, today);
+    if (!mix) {
+      const yesterday = new Set((user.dailyMix(L.language, addDays(today, -1)) ?? []).map((e) => e.songKey));
+      const made = makeDailyMix({ ...mixPools(L, favorites), yesterday, random });
+      mix = made.length ? user.saveDailyMix(L.language, today, made).entries : null;
+    }
+    out[L.language] = { favorites, dailyMix: mix ? { date: today, songs: mix.map(({ position: _p, ...e }) => e) } : null };
+  }
+  return out;
+}
+
+// ---- Writes: favorites over HTTP, checked against cross-site requests (§6.3) ---------------------------------------
+
+/**
+ * Writes are accepted only with a JSON body and an Origin on the allowlist, so another web page open in the same browser
+ * cannot post to the dashboard. The allowlist is the local address and the configured Tailscale origin (through
+ * `tailscale serve` the phone's Origin is the tailnet hostname); never taken from the request.
+ */
+export function allowedOrigins(port: number, extra: (string | undefined)[]): Set<string> {
+  const out = new Set([`http://localhost:${port}`, `http://127.0.0.1:${port}`]);
+  for (const o of extra) if (o) out.add(new URL(o).origin);
+  return out;
+}
+
+export type FavoriteWrite = { op: 'add' | 'remove'; language: string; tmdbId: number; songKey: string; videoId: string };
+
+/** Validate a favorites write. Returns the write, or an error status and message. */
+export function checkFavoriteWrite(
+  req: { method: string; contentType: string | undefined; origin: string | undefined; body: string },
+  o: { origins: Set<string>; languages: string[] },
+): { ok: true; write: FavoriteWrite } | { ok: false; status: number; error: string } {
+  if (req.method !== 'POST' && req.method !== 'DELETE') return { ok: false, status: 405, error: 'method not allowed' };
+  if (!req.origin || !o.origins.has(req.origin)) return { ok: false, status: 403, error: 'origin not allowed' };
+  if (!/^application\/json(\s*;|$)/i.test(req.contentType ?? '')) return { ok: false, status: 415, error: 'JSON only' };
+  let b: unknown;
+  try { b = JSON.parse(req.body); } catch { return { ok: false, status: 400, error: 'bad JSON' }; }
+  const x = (b ?? {}) as Record<string, unknown>;
+  const language = typeof x.language === 'string' ? x.language : '';
+  const tmdbId = Number(x.tmdbId), songKey = typeof x.songKey === 'string' ? x.songKey : '', videoId = typeof x.videoId === 'string' ? x.videoId : '';
+  if (!o.languages.includes(language)) return { ok: false, status: 400, error: 'unknown language' };
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { ok: false, status: 400, error: 'bad tmdbId' };
+  if (!songKey || songKey.length > 400 || !songKey.startsWith(`${tmdbId}|`)) return { ok: false, status: 400, error: 'bad songKey' };
+  if (req.method === 'POST' && !/^[\w-]{6,20}$/.test(videoId)) return { ok: false, status: 400, error: 'bad videoId' };
+  return { ok: true, write: { op: req.method === 'POST' ? 'add' : 'remove', language, tmdbId, songKey, videoId } };
+}
+
+const MAX_BODY = 8 * 1024;
+function readBody(req: http.IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const parts: Buffer[] = [];
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(new Error('body too large')); req.destroy(); return; }
+      parts.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(parts).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+/** Open user.db for the server. A store that will not open leaves favorites empty; the page still loads. */
+export function openUserStore(file: string, backupDir: string, log: (line: string) => void): UserStore | null {
+  try {
+    const user = new UserStore(file, { backupDir, log });
+    try {
+      const b = user.backup();
+      if (b) log(`dashboard: backed up user.db to ${b}`);
+    } catch (err) {
+      log(`dashboard: user.db backup failed (${(err as Error).message})`);
+    }
+    return user;
+  } catch (err) {
+    log(`dashboard: user.db unavailable (${(err as Error).message}); favorites and the Daily Mix are off`);
+    return null;
+  }
+}
+
+export function serveDashboard(o: {
+  dbFile: string; userDbFile: string; backupDir: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number;
+  tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void;
+}): http.Server {
   const overview = filmOverviews(o.tmdb, o.log);
+  const user = openUserStore(o.userDbFile, o.backupDir, o.log);
+  const origins = allowedOrigins(o.port, [o.tailscaleOrigin]);
+  const send = (res: http.ServerResponse, status: number, body: unknown) => {
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
@@ -335,11 +478,35 @@ export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dail
         const store = new Store(o.dbFile);
         try {
           const data = dashboardData(store, o.cfg(), new Date().toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits });
-          res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-          res.end(JSON.stringify(data));
+          let users: Record<string, DashUser> = {};
+          if (user) {
+            try {
+              users = userData(user, data, localDay());
+            } catch (err) {
+              o.log(`dashboard: user data failed (${(err as Error).message})`);
+            }
+          }
+          send(res, 200, { ...data, user: users });
         } finally {
           store.close();
         }
+      } else if (url.pathname === '/api/favorites') {
+        if (req.method === 'GET') {
+          const lang = url.searchParams.get('lang') ?? undefined;
+          send(res, 200, { favorites: user ? user.favorites(lang) : [] });
+          return;
+        }
+        void readBody(req).then((body) => {
+          const c = checkFavoriteWrite({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body }, { origins, languages: Object.keys(o.cfg().languages) });
+          if (!c.ok) { send(res, c.status, { error: c.error }); return; }
+          if (!user) { send(res, 503, { error: 'favorites are unavailable' }); return; }
+          const w = c.write;
+          if (w.op === 'add') send(res, 200, { favorite: user.addFavorite({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId }, new Date().toISOString()) });
+          else send(res, 200, { removed: user.removeFavorite(w) });
+        }).catch((err: Error) => {
+          o.log(`dashboard: favorites write failed (${err.message})`);
+          if (!res.headersSent) send(res, 500, { error: err.message });
+        });
       } else if (url.pathname === '/api/film') {
         const id = Number(url.searchParams.get('id'));
         if (!Number.isInteger(id) || id <= 0) { res.writeHead(400).end('bad id'); return; }
@@ -355,6 +522,7 @@ export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dail
       res.writeHead(500, { 'content-type': 'text/plain' }).end((err as Error).message);
     }
   });
-  server.listen(o.port, '127.0.0.1', () => o.log(`Music dashboard: http://localhost:${o.port}  (read-only; Ctrl+C to stop)`));
+  server.on('close', () => user?.close());
+  server.listen(o.port, '127.0.0.1', () => o.log(`Music dashboard: http://localhost:${o.port}  (Ctrl+C to stop)${o.tailscaleOrigin ? `; writes also from ${o.tailscaleOrigin}` : ''}`));
   return server;
 }

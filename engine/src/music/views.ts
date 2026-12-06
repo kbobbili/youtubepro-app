@@ -179,13 +179,13 @@ export function newHitsByDay(songs: Pick<CatalogSong, 'videoId' | 'views' | 'rel
 }
 
 /** This Year songs by last week's gain (§4.3); no threshold. Falls back to views per day when no song has a fresh gain. */
-export function newHits(thisYear: Pick<CatalogSong, 'videoId' | 'views' | 'releaseDate'>[], history: Map<string, Reading[]>, cycle: string | null, now: string): NewHits {
+export function newHits(thisYear: Pick<CatalogSong, 'videoId' | 'views' | 'releaseDate'>[], history: Map<string, Reading[]>, cycle: string | null, now: string, n = NEW_HITS_SIZE): NewHits {
   const xs = thisYear
     .map((s) => ({ s, w: weekly(history.get(s.videoId) ?? [], cycle) }))
     .filter((x) => x.w)
     .sort((a, b) => b.w!.current.gain - a.w!.current.gain || b.s.views - a.s.views)
-    .slice(0, NEW_HITS_SIZE);
-  if (!xs.length) return { basis: 'day', songs: newHitsByDay(thisYear, now) };
+    .slice(0, n);
+  if (!xs.length) return { basis: 'day', songs: newHitsByDay(thisYear, now, n) };
   return { basis: 'week', songs: xs.map((x) => ({ videoId: x.s.videoId, gain: x.w!.current.gain })) };
 }
 

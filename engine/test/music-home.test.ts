@@ -1,0 +1,256 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { loadMusicConfig } from '../src/music/config.ts';
+import { allowedOrigins, checkFavoriteWrite, dashboardData, mixPools, serveDashboard, userData } from '../src/music/dashboard.ts';
+import { makeDailyMix, seeded, type MixSong } from '../src/music/daily-mix.ts';
+import type { RankedSong } from '../src/music/rank.ts';
+import { saveRanking } from '../src/music/store.ts';
+import { Store } from '../src/store.ts';
+import { addDays, UserStore } from '../src/music/user-store.ts';
+
+const NOW = '2026-12-05T20:00:00.000Z';
+const cfg = loadMusicConfig();
+const tmp: string[] = [];
+const tmpDir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mc-home-')); tmp.push(d); return d; };
+afterEach(() => { for (const d of tmp.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
+
+const ranked = (rank: number, year: number, o: Partial<RankedSong> = {}): RankedSong => ({
+  rank, key: `${100 + rank}|song ${year} ${rank}`, tmdbId: 100 + rank, film: `Film ${rank}`, releaseDate: `${year}-06-01`, song: `Song ${year} ${rank}`,
+  mood: ['party', 'romantic', 'feel_good'][rank % 3]!, views: 10_000_000 - rank * 1000, scorePublishedAt: `${year}-06-01`,
+  videoId: `v${year}-${rank}`, kind: 'full_video', videoTitle: 't', channelId: 'UC', videos: 1, ...o,
+});
+
+describe('song keys on dashboard songs', () => {
+  it('every song the server sends carries the catalog song key, album-only songs included', () => {
+    const store = new Store(':memory:');
+    saveRanking(store, { language: 'hindi', year: 2012, complete: true, songs: Array.from({ length: 120 }, (_, i) => ranked(i + 1, 2012)), issues: [], createdAt: NOW });
+    const h = dashboardData(store, cfg, NOW, { dailyBudgetUnits: 10_000 }).languages.find((l) => l.language === 'hindi')!;
+    const songs = h.years.find((y) => y.year === 2012)!.songs;
+    expect(songs.every((s) => s.songKey === `${s.tmdbId}|song 2012 ${s.rank}`)).toBe(true);
+    expect(songs.filter((s) => !s.kept).length).toBe(20); // past the year's top 100: album-only, still keyed
+  });
+});
+
+describe('user store (data/user.db)', () => {
+  it('a fresh store has no favorites and no mix; hearting twice keeps the first time; unhearting removes it', () => {
+    const u = new UserStore(':memory:');
+    expect(u.favorites('hindi')).toEqual([]);
+    expect(u.dailyMix('hindi', '2026-12-06')).toBeNull();
+    const f = { language: 'hindi', tmdbId: 1, songKey: '1|a', videoId: 'va' };
+    expect(u.addFavorite(f, '2026-12-01T00:00:00Z').addedAt).toBe('2026-12-01T00:00:00Z');
+    expect(u.addFavorite(f, '2026-12-05T00:00:00Z').addedAt).toBe('2026-12-01T00:00:00Z');
+    expect(u.removeFavorite(f)).toBe(true);
+    expect(u.favorites()).toEqual([]);
+  });
+
+  it('two devices hearting different songs at once: both kept', () => {
+    const dir = tmpDir(), file = path.join(dir, 'user.db');
+    const a = new UserStore(file), b = new UserStore(file);
+    a.addFavorite({ language: 'hindi', tmdbId: 1, songKey: '1|a', videoId: 'va' }, NOW);
+    b.addFavorite({ language: 'hindi', tmdbId: 2, songKey: '2|b', videoId: 'vb' }, NOW);
+    expect(a.favorites('hindi').map((f) => f.songKey).sort()).toEqual(['1|a', '2|b']);
+    a.close(); b.close();
+  });
+
+  it('a favorite survives a new video for its song, and a renamed song keeps a favorite through its video; merged duplicates keep the earlier time', () => {
+    const u = new UserStore(':memory:');
+    u.addFavorite({ language: 'hindi', tmdbId: 1, songKey: '1|tum hi ho', videoId: 'old' }, '2026-11-01T00:00:00Z');
+    u.addFavorite({ language: 'hindi', tmdbId: 2, songKey: '2|kesariya', videoId: 'k1' }, '2026-11-05T00:00:00Z');
+    u.addFavorite({ language: 'hindi', tmdbId: 2, songKey: '2|kesariya (from brahmastra)', videoId: 'k1' }, '2026-11-02T00:00:00Z');
+    u.addFavorite({ language: 'hindi', tmdbId: 3, songKey: '3|gone', videoId: 'gone' }, '2026-11-03T00:00:00Z');
+    // Catalog now: song 1 on a different upload; the "(from …)" variant merged into "kesariya" (same video).
+    const moves = u.reconcile('hindi', [{ tmdbId: 1, songKey: '1|tum hi ho', videoId: 'new' }, { tmdbId: 2, songKey: '2|kesariya', videoId: 'k1' }]);
+    expect(moves).toBe(2);
+    const favs = u.favorites('hindi');
+    expect(favs.find((f) => f.tmdbId === 1)).toMatchObject({ songKey: '1|tum hi ho', videoId: 'new', addedAt: '2026-11-01T00:00:00Z' });
+    expect(favs.filter((f) => f.tmdbId === 2)).toEqual([{ language: 'hindi', tmdbId: 2, songKey: '2|kesariya', videoId: 'k1', addedAt: '2026-11-02T00:00:00Z' }]);
+    expect(favs.find((f) => f.tmdbId === 3)).toBeDefined(); // gone from the catalog: kept, hidden by the page
+    expect(u.reconcile('hindi', [{ tmdbId: 1, songKey: '1|tum hi ho', videoId: 'new' }])).toBe(0); // nothing to do: no write
+  });
+
+  it('a stored mix wins: a second save for the same day returns the first; mixes older than 7 days are dropped', () => {
+    const u = new UserStore(':memory:');
+    const e = (k: string) => [{ position: 1, tmdbId: 1, songKey: k, videoId: k, source: 'new' as const }];
+    expect(u.saveDailyMix('hindi', '2026-11-28', e('old')).stored).toBe(true);
+    expect(u.saveDailyMix('hindi', '2026-12-06', e('first')).stored).toBe(true);
+    const second = u.saveDailyMix('hindi', '2026-12-06', e('second'));
+    expect(second.stored).toBe(false);
+    expect(second.entries[0]!.songKey).toBe('first');
+    expect(u.dailyMix('hindi', '2026-11-28')).toBeNull();
+    expect(u.dailyMix('telugu', '2026-12-06')).toBeNull(); // per language
+  });
+
+  it('backups: at start and on the first write of each day, a second start the same day does not fail, 14 kept', () => {
+    const dir = tmpDir(), backups = path.join(dir, 'backups');
+    let day = '2026-12-01';
+    for (let i = 0; i < 16; i++) fs.mkdirSync(backups, { recursive: true }), fs.writeFileSync(path.join(backups, `user-2026-11-${String(i + 1).padStart(2, '0')}.db`), '');
+    fs.writeFileSync(path.join(backups, 'sportscenter-v5-x.db'), ''); // the engine's backups are never touched
+    const u = new UserStore(path.join(dir, 'user.db'), { backupDir: backups, today: () => day });
+    expect(u.backup()).toBe(path.join(backups, 'user-2026-12-01.db'));
+    const again = new UserStore(path.join(dir, 'user.db'), { backupDir: backups, today: () => day });
+    expect(again.backup()).toBeNull(); // today's copy exists: skipped, no error
+    again.close();
+    u.addFavorite({ language: 'hindi', tmdbId: 1, songKey: '1|a', videoId: 'va' }, NOW); // same day: no new backup
+    day = '2026-12-02';
+    u.addFavorite({ language: 'hindi', tmdbId: 2, songKey: '2|b', videoId: 'vb' }, NOW); // first write of a new day
+    const files = fs.readdirSync(backups).filter((f) => f.startsWith('user-')).sort();
+    expect(files).toHaveLength(14);
+    expect(files.slice(-2)).toEqual(['user-2026-12-01.db', 'user-2026-12-02.db']);
+    expect(fs.existsSync(path.join(backups, 'sportscenter-v5-x.db'))).toBe(true);
+    const copy = new UserStore(path.join(backups, 'user-2026-12-02.db'));
+    expect(copy.favorites().map((f) => f.songKey)).toEqual(['1|a']); // the state before that day's first write
+    copy.close(); u.close();
+  });
+});
+
+const pool = (prefix: string, n: number, films = n, views = 1_000_000): MixSong[] =>
+  Array.from({ length: n }, (_, i) => ({ tmdbId: 1000 * prefix.charCodeAt(0) + (i % films), songKey: `${prefix}${i}`, videoId: `${prefix}${i}`, film: `F${i % films}`, views: views + i }));
+
+describe('Daily Mix (§5)', () => {
+  it('50 songs, 20 new / 15 favorites / 15 all-time with full pools; no song twice; no film twice in a row', () => {
+    const m = makeDailyMix({ newHits: pool('n', 125), favorites: pool('f', 60), allTime: pool('a', 150), yesterday: new Set(), random: seeded(1) });
+    expect(m).toHaveLength(50);
+    const by = (s: string) => m.filter((e) => e.source === s).length;
+    expect([by('new'), by('favorite'), by('all_time')]).toEqual([20, 15, 15]);
+    expect(new Set(m.map((e) => e.songKey)).size).toBe(50);
+    expect(m.every((e, i) => i === 0 || e.tmdbId !== m[i - 1]!.tmdbId)).toBe(true);
+    expect(m.map((e) => e.position)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(m.slice(0, 10).map((e) => e.source)).not.toEqual(Array(10).fill('new')); // interleaved, not blocks
+  });
+
+  it('favorites are capped at about a third of them; the unused share goes to New hits; none gives New hits + All-time hits', () => {
+    const few = makeDailyMix({ newHits: pool('n', 125), favorites: pool('f', 6), allTime: pool('a', 150), yesterday: new Set(), random: seeded(2) });
+    expect(few.filter((e) => e.source === 'favorite')).toHaveLength(2);
+    expect(few.filter((e) => e.source === 'new')).toHaveLength(33);
+    const none = makeDailyMix({ newHits: pool('n', 125), favorites: [], allTime: pool('a', 150), yesterday: new Set(), random: seeded(3) });
+    expect(none).toHaveLength(50);
+    expect(new Set(none.map((e) => e.source))).toEqual(new Set(['new', 'all_time']));
+  });
+
+  it('a favorite that is also a new hit counts once, in Favorites', () => {
+    const fav = pool('n', 3); // the same songs as the first three new hits
+    const m = makeDailyMix({ newHits: pool('n', 125), favorites: fav, allTime: pool('a', 150), yesterday: new Set(), random: seeded(4) });
+    expect(new Set(m.map((e) => e.songKey)).size).toBe(m.length);
+    for (const f of fav) expect(m.filter((e) => e.songKey === f.songKey).every((e) => e.source === 'favorite')).toBe(true);
+  });
+
+  it('no New hits or All-time hits song from yesterday when the pools allow it; favorites may repeat', () => {
+    const news = pool('n', 125), all = pool('a', 150), fav = pool('f', 3);
+    const day1 = makeDailyMix({ newHits: news, favorites: fav, allTime: all, yesterday: new Set(), random: seeded(5) });
+    const y = new Set(day1.map((e) => e.songKey));
+    const day2 = makeDailyMix({ newHits: news, favorites: fav, allTime: all, yesterday: y, random: seeded(6) });
+    expect(day2.filter((e) => e.source !== 'favorite' && y.has(e.songKey))).toEqual([]);
+  });
+
+  it('small pools (Telugu): fill order — pools after yesterday, then the others, then yesterday again, then a shorter mix', () => {
+    const news = pool('n', 12, 6), all = pool('a', 20, 10);
+    const yesterday = new Set([...news.slice(0, 6), ...all.slice(0, 10)].map((s) => s.songKey));
+    const m = makeDailyMix({ newHits: news, favorites: [], allTime: all, yesterday, random: seeded(7) });
+    expect(m).toHaveLength(32); // every song once: 12 + 20 < 50, so a shorter mix
+    const fresh = makeDailyMix({ newHits: pool('n', 12, 6), favorites: [], allTime: pool('a', 60, 30), yesterday: new Set(), random: seeded(8) });
+    expect(fresh.filter((e) => e.source === 'new')).toHaveLength(12); // New hits gave what it had
+    expect(fresh.filter((e) => e.source === 'all_time')).toHaveLength(38); // All-time hits filled the rest
+  });
+
+  it('more viewed songs are picked more often, but any song can be', () => {
+    const news = [...pool('n', 100, 100, 1_000), { tmdbId: 9, songKey: 'big', videoId: 'big', film: 'B', views: 1e9 }];
+    let big = 0, small = 0;
+    for (let i = 0; i < 200; i++) {
+      const m = makeDailyMix({ newHits: news, favorites: [], allTime: [], yesterday: new Set(), size: 5, random: seeded(100 + i) });
+      if (m.some((e) => e.songKey === 'big')) big++;
+      if (m.some((e) => e.songKey === 'n0')) small++;
+    }
+    expect(big).toBeGreaterThan(150);
+    expect(small).toBeGreaterThan(0);
+    expect(small).toBeLessThan(big);
+  });
+});
+
+describe('Daily Mix on the server: once per language per day, frozen', () => {
+  const store = () => {
+    const s = new Store(':memory:');
+    const songs = (year: number, n: number) => Array.from({ length: n }, (_, i) => ranked(i + 1, year, { tmdbId: year * 1000 + i, key: `${year * 1000 + i}|s${i}`, film: `F${year}-${i}` }));
+    saveRanking(s, { language: 'hindi', year: 2026, complete: true, songs: songs(2026, 60).map((x) => ({ ...x, releaseDate: '2026-03-01' })), issues: [], createdAt: NOW });
+    saveRanking(s, { language: 'hindi', year: 2015, complete: true, songs: songs(2015, 120), issues: [], createdAt: NOW });
+    saveRanking(s, { language: 'telugu', year: 2015, complete: true, songs: songs(2015, 30), issues: [], createdAt: NOW });
+    return s;
+  };
+  const conf = { ...cfg, ranking: { ...cfg.ranking, thisYearMinViewsPerDay: 1, thisYearMinAgeDays: 1 } };
+
+  it('made on first request, the same on reload and on a second device, a new one the next day without yesterday’s new or all-time songs', () => {
+    const s = store(), u = new UserStore(':memory:');
+    const d = dashboardData(s, conf, NOW, { dailyBudgetUnits: 10_000 });
+    const first = userData(u, d, '2026-12-06', seeded(1));
+    const again = userData(u, d, '2026-12-06', seeded(99)); // another device, another random source: the stored mix
+    expect(again.hindi!.dailyMix).toEqual(first.hindi!.dailyMix);
+    expect(first.hindi!.dailyMix!.songs).toHaveLength(50);
+    expect(first.telugu!.dailyMix!.songs.length).toBe(30); // a small pool still yields a (shorter) mix
+    // The weekly run changes the catalog mid-day: today's mix is unchanged.
+    s.db.prepare('DELETE FROM music_rankings WHERE language = ? AND year = ?').run('hindi', 2015);
+    const changed = dashboardData(s, conf, NOW, { dailyBudgetUnits: 10_000 });
+    expect(userData(u, changed, '2026-12-06').hindi!.dailyMix).toEqual(first.hindi!.dailyMix);
+    const next = userData(u, d, addDays('2026-12-06', 1), seeded(2)).hindi!.dailyMix!;
+    const y = new Set(first.hindi!.dailyMix!.songs.map((e) => e.songKey));
+    expect(next.date).toBe('2026-12-07');
+    expect(next.songs.filter((e) => y.has(e.songKey))).toEqual([]); // 60 new + 150 all-time candidates: room to avoid all of yesterday
+  });
+
+  it('favorites feed the mix, album-only songs included', () => {
+    const s = store(), u = new UserStore(':memory:');
+    const d = dashboardData(s, conf, NOW, { dailyBudgetUnits: 10_000 });
+    const albumOnly = d.languages[0]!.years.find((y) => y.year === 2015)!.songs.find((x) => !x.kept)!;
+    for (let i = 0; i < 3; i++) {
+      const x = i === 0 ? albumOnly : d.languages[0]!.years.find((y) => y.year === 2015)!.songs[i]!;
+      u.addFavorite({ language: 'hindi', tmdbId: x.tmdbId, songKey: x.songKey, videoId: x.videoId }, NOW);
+    }
+    const pools = mixPools(d.languages[0]!, u.favorites('hindi'));
+    expect(pools.favorites.map((x) => x.songKey)).toContain(albumOnly.songKey);
+    expect(pools.allTime.length).toBeLessThanOrEqual(150);
+  });
+});
+
+describe('favorites writes: origin and content type', () => {
+  const origins = allowedOrigins(4173, ['https://box.tail123.ts.net']);
+  const body = JSON.stringify({ language: 'hindi', tmdbId: 1, songKey: '1|a', videoId: 'abcdefghijk' });
+  const req = (o: Partial<{ method: string; contentType: string; origin: string; body: string }>) =>
+    checkFavoriteWrite({ method: 'POST', contentType: 'application/json', origin: 'http://localhost:4173', body, ...o }, { origins, languages: ['hindi', 'telugu'] });
+
+  it('accepts localhost, 127.0.0.1 and the configured Tailscale origin; refuses any other origin, a missing one, and non-JSON', () => {
+    expect(req({}).ok).toBe(true);
+    expect(req({ origin: 'http://127.0.0.1:4173' }).ok).toBe(true);
+    expect(req({ origin: 'https://box.tail123.ts.net' }).ok).toBe(true);
+    expect(req({ origin: 'https://evil.example' })).toMatchObject({ ok: false, status: 403 });
+    expect(req({ origin: 'http://localhost:9999' })).toMatchObject({ ok: false, status: 403 });
+    expect(req({ origin: undefined as unknown as string })).toMatchObject({ ok: false, status: 403 });
+    expect(req({ contentType: 'text/plain' })).toMatchObject({ ok: false, status: 415 });
+    expect(req({ contentType: 'application/x-www-form-urlencoded' })).toMatchObject({ ok: false, status: 415 });
+    expect(req({ body: '{"language":"tamil","tmdbId":1,"songKey":"1|a","videoId":"abcdefghijk"}' })).toMatchObject({ ok: false, status: 400 });
+    expect(req({ method: 'DELETE' })).toMatchObject({ ok: true, write: { op: 'remove' } });
+  });
+});
+
+describe('dashboard server: favorites over HTTP', () => {
+  it('no user.db yet: loads with no favorites; writes from an allowed origin persist and show on a reload; others are refused', async () => {
+    const dir = tmpDir(), dbFile = path.join(dir, 'sportscenter.db');
+    Store.migrateFile(dbFile, path.join(dir, 'backups'), NOW);
+    const port = 42000 + Math.floor(Math.random() * 2000);
+    const server = serveDashboard({ dbFile, userDbFile: path.join(dir, 'user.db'), backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, tailscaleOrigin: 'https://box.tail123.ts.net', log: () => {} });
+    await new Promise((r) => server.once('listening', r));
+    try {
+      const base = `http://127.0.0.1:${port}`;
+      const data = await (await fetch(`${base}/api/data`)).json() as { user: Record<string, { favorites: unknown[] }> };
+      expect(data.user.hindi!.favorites).toEqual([]);
+      const write = (origin: string, method = 'POST') => fetch(`${base}/api/favorites`, { method, headers: { 'content-type': 'application/json', origin }, body: JSON.stringify({ language: 'hindi', tmdbId: 7, songKey: '7|song', videoId: 'abcdefghijk' }) });
+      expect((await write('https://evil.example')).status).toBe(403);
+      expect((await write('https://box.tail123.ts.net')).status).toBe(200);
+      const list = await (await fetch(`${base}/api/favorites?lang=hindi`)).json() as { favorites: { songKey: string }[] };
+      expect(list.favorites.map((f) => f.songKey)).toEqual(['7|song']);
+      expect((await write(`http://localhost:${port}`, 'DELETE')).status).toBe(200);
+      expect((await (await fetch(`${base}/api/favorites`)).json() as { favorites: unknown[] }).favorites).toEqual([]);
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
+  });
+});
