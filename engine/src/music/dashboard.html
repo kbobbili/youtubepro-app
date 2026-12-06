@@ -274,7 +274,6 @@
   /* ---- Albums ---- */
   .g-albums { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 80px 90px; }
   .g-albums .pn { display: none; }
-  .yera.lab { background: none; border-color: transparent; cursor: default; }
   .ybtn .yn { font-size: 13px; color: var(--sec); }
   .ybtn[aria-pressed=true] .yn { color: #3A3D46; }
   .athumb { width: 160px; height: 90px; border-radius: 12px; object-fit: cover; flex: none; background: #2C2F38; }
@@ -554,7 +553,7 @@
   body.phone .row .cr { grid-area: cr; align-self: start; display: block; color: var(--dim); }
   body.phone .row .more { grid-area: more; visibility: visible; margin-right: -12px; }
   body.phone .row :is(.n, .rk, .vw, .pl) { display: none; }
-  body.phone .yera.lab { width: 76px; padding: 4px 2px; }
+
   body.phone .row.chart .cr { display: none; }
   body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
   body.phone .row .play { font-size: 16px; }
@@ -803,7 +802,7 @@ const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.s
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
   listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
-  ayear: null, album: null, // Albums: the chosen film year; album: "<year>|<film>" when an album page is open
+  ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
@@ -1405,33 +1404,36 @@ function renderAlbums() {
   const L = lang(), buckets = eraBuckets(L);
   const per = new Map();
   for (const a of L.albums.values()) (per.get(a.year) ?? per.set(a.year, []).get(a.year)).push(a);
+  if (S.aera && !buckets.some((b) => b.key === S.aera)) S.aera = null;
   if (!per.has(S.ayear)) S.ayear = Math.max(...per.keys());
   setView({});
   const rows = buckets.map((b) => {
     const [lo, hi] = eraRange(b.key), ys = L.years.map((y) => y.year).filter((y) => y >= lo && y <= hi).sort((x, y) => y - x);
     const n = ys.reduce((t, y) => t + (per.get(y)?.length ?? 0), 0);
     const yb = ys.map((y) => {
-      const c = per.get(y)?.length ?? 0, on = y === S.ayear;
+      const c = per.get(y)?.length ?? 0, on = !S.aera && y === S.ayear;
       return `<button class="ybtn" data-ayear="${y}" aria-pressed="${on}" aria-label="${y}, ${c} albums"${c ? '' : ' disabled'}><span class="yv">${y}</span><span class="yn">${c}<span class="ynw"> albums</span></span></button>`;
     }).join('');
-    return `<div class="yrow"><div class="yera lab"><span class="tt">${esc(b.label)}</span><span class="n">${n.toLocaleString('en')} albums</span></div>
+    return `<div class="yrow"><button class="yera" data-aera="${esc(b.key)}" aria-pressed="${S.aera === b.key}"${n ? '' : ' disabled'}><span class="tt">${esc(b.label)}</span><span class="n">${n.toLocaleString('en')} albums</span></button>
       <span class="ysep" aria-hidden="true"></span><div class="yyears" role="group" aria-label="${esc(b.label)}">${yb}</div></div>`;
   }).join('');
-  const list = (per.get(S.ayear) ?? []).sort((x, y) => y.views - x.views);
+  // A year: its albums, most viewed first. An era: newest year first, most viewed within a year, with year headings.
+  const [lo, hi] = S.aera ? eraRange(S.aera) : [S.ayear, S.ayear];
+  const list = [...per.entries()].filter(([y]) => y >= lo && y <= hi).flatMap(([, as]) => as).sort((x, y) => y.year - x.year || y.views - x.views);
   const nSongs = list.reduce((t, a) => t + a.songs.length, 0);
   $('screen').innerHTML = `<h1>Albums</h1>
     <section class="cpanel ypick" aria-label="Years" data-band>${rows}</section>
-    ${selCard(null, actRow(String(S.ayear), `${list.length} albums · ${nSongs.toLocaleString('en')} songs`, 0),
+    ${selCard(null, actRow(S.aera ? eraLabel(L, S.aera) : String(S.ayear), `${list.length.toLocaleString('en')} albums · ${nSongs.toLocaleString('en')} songs`, 0),
       '<div class="rows"><div class="rhead g-albums"><span>#</span><span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div><div id="rows"></div></div>')}`;
   for (const r of $('screen').querySelectorAll('.yyears')) {
     const on = r.querySelector('[aria-pressed=true]');
     if (on && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 8);
   }
   if (!list.length) { $('rows').innerHTML = '<div class="empty">No albums</div>'; return; }
-  mountRows($('rows'), list.map((a, i) => { const m = albumMusic(a), n = `${a.songs.length} song${a.songs.length === 1 ? '' : 's'}`;
+  mountRows($('rows'), groupedRows(list, !!S.aera, (a, i) => { const m = albumMusic(a), n = `${a.songs.length} song${a.songs.length === 1 ? '' : 's'}`;
     return `<div class="row g-albums" data-album="${esc(a.key)}"><span class="n num">${i + 1}</span>${thumb(a.songs[0].videoId)}
     <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${esc(albumSong(a.songs[0]))}</div></div>
-    <div class="cr">${esc(m || '—')}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`; }), `albums|${S.lang}|${S.ayear}`);
+    <div class="cr">${esc(m || '—')}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`; }), `albums|${S.lang}|${S.aera ?? S.ayear}`);
 }
 function renderAlbum() {
   const L = lang(), sc = S.sc.album;
@@ -1441,7 +1443,7 @@ function renderAlbum() {
   const songs = d.songs, md = sc.mood === 'all', m = albumMusic(a);
   setView({ list: songs, label: d.title, color: moodColor(sc.mood), recipe: { kind: 'album', lang: S.lang, key: a.key, mood: sc.mood } });
   // identity → narrow (Mood) → act → rows (most viewed first)
-  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="albums">${ICON_L(16)}Albums · ${a.year}</button></div>
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="albums">${ICON_L(16)}Albums · ${S.aera ? esc(eraLabel(L, S.aera)) : a.year}</button></div>
     <div class="cpanel"><div class="ident alb"><img class="athumb" src="${thumbUrl(a.songs[0].videoId)}" alt=""><div><div class="role">Album</div><h1>${esc(a.film)}</h1>
       <div class="meta">${a.year}${m ? ` · Music: ${esc(m)}` : ''} · ${a.songs.length} song${a.songs.length === 1 ? '' : 's'}</div></div></div>
     ${narrowBar(L, { moods: { sel: sc.mood, count: (x) => d.all.filter((s) => x === 'all' || s.mood === x).length } })}</div>
@@ -2109,7 +2111,7 @@ document.addEventListener('click', (e) => {
     else if (a === 'shuffle') { const v = viewOf(act); startQueue(shuffled(v.play), 0, { label: v.label, color: v.color, shuffle: true, recipe: v.recipe }); }
     return;
   }
-  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-album],[data-ayear],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-album],[data-ayear],[data-aera],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
   if (!el || el === document.body) return; // <body data-place> marks the current place for CSS: not a control
   const ds = el.dataset;
   if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; S.album = null; renderBrowse(); }
@@ -2142,13 +2144,16 @@ document.addEventListener('click', (e) => {
     nav();
   }
   else if (ds.album) {
+    const fromList = S.place === 'albums' && !S.album && !S.q && !el.closest('#menu'); // from the Albums list: Back returns to its year or era
     closeMenu(); closePlayer(); clearSearch(false);
     if (ds.alang && S.data.languages.some((l) => l.language === ds.alang)) S.lang = ds.alang;
-    S.place = 'albums'; S.album = ds.album; S.ayear = Number(ds.album.split('|')[0]); S.artist = null;
+    S.place = 'albums'; S.album = ds.album; S.artist = null;
+    if (!fromList) { S.ayear = Number(ds.album.split('|')[0]); S.aera = null; }
     S.sc.album.mood = 'all'; saveScope();
     nav();
   }
-  else if (ds.ayear) { S.ayear = Number(ds.ayear); renderBrowse(); } // the picker: the page stays, focus too
+  else if (ds.ayear) { S.ayear = Number(ds.ayear); S.aera = null; renderBrowse(); } // the picker: the page stays, focus too
+  else if (ds.aera) { S.aera = ds.aera; renderBrowse(); }
   else if (ds.arole) { S.role = ds.arole; renderBrowse(); }
   else if (ds.cyear) { S.sc.charts.year = Number(ds.cyear); saveScope(); renderBrowse(); } // focus stays on the same ◀ or ▶
   else if (ds.crole) { S.sc.charts.role = ds.crole; saveScope(); renderBrowse(); }

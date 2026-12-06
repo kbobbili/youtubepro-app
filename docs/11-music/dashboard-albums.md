@@ -39,11 +39,13 @@ director or year, but not to its film, and Search was the only way to gather a f
 
 - **Albums in the main menu** between Years and Artists (disc icon); on phones a fifth bottom tab (Listen, Years, Albums,
   Artists, More).
-- **Albums page.** The Years choose panel, one row per era; each year button shows the year and its album count
-  ("2023 · 112 albums"). Era labels are not buttons. The card below: the year, "N albums · N songs", then the albums,
+- **Albums page.** The Years choose panel, one row per era: the era button ("2010–14 · 351 albums"), then its year
+  buttons with their album counts ("2023 · 112 albums"). A year lists its albums, most viewed first; an era lists newest
+  year first, most viewed within a year, with year headings (as Years does). Back from an album opened here returns to
+  that year or era. The card below: the year, "N albums · N songs", then the albums,
   most viewed first (total views of their songs): number, thumbnail (top song's video), album, top song, music director
   (two names, then "+N"), songs, views. No Play on the list: you open an album and play that. Opens on the newest year;
-  the chosen year is kept while the dashboard is open.
+  the chosen year or era is kept while the dashboard is open.
 - **Album page.** Back link "Albums · 2023"; identity (thumbnail, "Album", name, "2023 · Music: Pritam · 14 songs");
   mood chips with counts; the card with "All moods" (or the mood), "N songs", Play N, Shuffle; songs most viewed first
   with columns #, thumbnail, Song, Singers, Mood (only on All moods), Views, ⋯. Song titles drop a trailing
