@@ -68,14 +68,6 @@
   #pin { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--sec); flex: none; }
   body.rail-open #pin, body.pinned #pin { display: inline-flex; }
   #pin[aria-pressed=true] { background: var(--sel); color: var(--text); }
-  .langs { display: grid; grid-template-columns: 1fr; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
-  body.rail-open .langs, body.pinned .langs { grid-template-columns: 1fr 1fr; }
-  .langs button { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; padding: 0; min-height: 44px; font-weight: 500; font-size: 13px; background: transparent; color: var(--sec); white-space: nowrap; }
-  body.rail-open .langs button, body.pinned .langs button { min-height: 40px; }
-  .langs button[aria-pressed=true] { background: var(--text); color: #111216; }
-  .langs .gl { font-weight: 600; font-size: 19px; line-height: 1; }
-  .langs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; }
-  .langs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; font-size: 18px; }
   .places { display: flex; flex-direction: column; gap: 4px; }
   .places button { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 15px; font-weight: 500; min-height: 48px; text-align: left; white-space: nowrap; }
   .places button > svg { flex: none; width: 22px; }
@@ -180,14 +172,14 @@
   .rows { display: flex; flex-direction: column; }
   .row, .rhead { display: grid; gap: 14px; align-items: center; padding: 6px 12px; border-radius: 10px; position: relative; }
   .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line); }
-  .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 44px; }
-  .g-listen.wide { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 170px 44px; }
+  .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 40px 44px; }
+  .g-listen.wide { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 170px 40px 44px; }
   /* .md: a Mood column before Views, on any list not already narrowed to one mood. */
-  .g-listen.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 90px 44px; }
-  .g-listen.wide.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 170px 44px; }
+  .g-listen.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
+  .g-listen.wide.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 170px 40px 44px; }
   .row .vw .dim { color: var(--sec); }
-  .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 44px; }
-  .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 44px; }
+  .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
+  .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
   .g-list { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 70px; }
   .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 70px; }
   .row { cursor: pointer; }
@@ -582,12 +574,12 @@
     .g-cart { grid-template-columns: 32px 36px minmax(0, 1fr) 96px 72px; gap: 10px; }
     .hbar { grid-template-columns: 140px minmax(0, 1fr) 64px; }
     .myear { font-size: 10px; } .mlabels { width: 80px; }
-    .g-listen { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 44px; gap: 10px; }
-    .g-listen.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; }
-    .g-listen.wide.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 150px 44px; gap: 10px; }
+    .g-listen { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 40px 44px; gap: 10px; }
+    .g-listen.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 40px 44px; }
+    .g-listen.wide.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 150px 40px 44px; gap: 10px; }
     .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
-    .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
-    .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
+    .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 40px 44px; gap: 10px; }
+    .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 40px 44px; gap: 10px; }
     .g-artists { grid-template-columns: 36px minmax(0, 2fr) 110px 110px; gap: 10px; }
     .g-albums { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 72px; gap: 10px; }
     .cards { grid-template-columns: 1fr 1fr; }
@@ -601,13 +593,13 @@
   @media (max-width: 720px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cards { grid-template-columns: 1fr; }
-    .g-listen { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 44px; } .g-listen .cr { display: none; }
-    .g-listen.wide { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 44px; }
-    .g-listen.md { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 56px 44px; }
+    .g-listen { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 40px 44px; } .g-listen .cr { display: none; }
+    .g-listen.wide { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 40px 44px; }
+    .g-listen.md { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 56px 40px 44px; }
     /* The wide chart figure leaves no room for Mood here: the song name keeps it. */
-    .g-listen.wide.md { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 44px; } .g-listen.wide.md > :is(.pl, .mh) { display: none; }
-    .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px 44px; } .g-search .cr { display: none; }
-    .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px 44px; } .g-years .cr { display: none; }
+    .g-listen.wide.md { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 40px 44px; } .g-listen.wide.md > :is(.pl, .mh) { display: none; }
+    .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px 40px 44px; } .g-search .cr { display: none; }
+    .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px 40px 44px; } .g-years .cr { display: none; }
     .stepper .sval { font-size: 28px; min-width: 90px; }
     .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
     .g-albums { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 64px; } .g-albums .cr { display: none; }
@@ -639,12 +631,12 @@
   .plangs button[aria-pressed=true] { background: var(--text); color: #111216; }
   /* Search: on Listen and while searching (with Back); 16 px text so iPhone Safari does not zoom on focus. */
   body.phone .sline { display: flex; align-items: center; gap: 4px; }
-  body.phone:not([data-place=listen]):not([data-place=search]) .sline { display: none; }
+  body.phone:not([data-place=listen]):not([data-place=search]):not([data-place=home]) .sline { display: none; }
   body.phone .sline .search { flex: 1; min-width: 0; }
   body.phone #qBack { flex: none; margin-left: -10px; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; }
   body.phone .search input { font-size: 16px; }
   body.phone .search kbd { display: none; }
-  /* Tabs: Listen, Years, Artists, More. */
+  /* Tabs: Home, Mixer, Albums, Years, More (Artists, Charts, Health in More). */
   body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
   #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 12px var(--body); }
   #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
@@ -834,6 +826,119 @@
   body.phone.land #lRows .row .th { width: 112px; height: 63px; }
   body.phone.land #lRows .row .cr { display: none; }
   body.phone.land #lRows .row.on .th { outline: 2px solid var(--c); outline-offset: 0; }
+
+  /* ---- Favorites (dashboard-home.md §6): a heart on every song row and player surface. On rows it is a mouse target
+     only (tabindex -1): the remote reaches it through ⋯, which keeps one focus stop per row. Phones use ⋯ too. ---- */
+  .fav { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: var(--dim); flex: none; padding: 0; }
+  .fav svg { fill: none; }
+  .fav:hover { color: var(--text); }
+  .fav[aria-pressed=true] { color: var(--accent); }
+  .fav[aria-pressed=true] svg { fill: currentColor; }
+  .fav.busy { opacity: .6; }
+  .row .fav { position: relative; z-index: 1; }
+  #mini .fav { width: 40px; height: 40px; }
+  .dhead .fav { width: 48px; height: 48px; color: #C9CCD3; }
+  .dhead .fav svg { width: 24px; height: 24px; }
+  #side .shead { display: flex; align-items: flex-start; gap: 8px; }
+  #side .shead > div { flex: 1; min-width: 0; }
+  body.phone .row .fav { display: none; }
+
+  /* ---- Top bar (web): search, then the language switch in the right corner (dashboard-home.md §9) ---- */
+  .topbar { display: flex; align-items: center; gap: 16px; }
+  .topbar .search { flex: 1; min-width: 0; max-width: 640px; }
+  .tlangs { margin-left: auto; display: inline-flex; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 4px; gap: 4px; flex: none; }
+  .tlangs button { border: 0; border-radius: 9px; padding: 0 16px; min-height: 40px; background: transparent; color: var(--sec); font-weight: 600; font-size: 15px; }
+  .tlangs button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
+  .tlangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .tlangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
+  body.phone .topbar { display: contents; }
+  body.phone .tlangs { display: none; }
+
+  /* ---- Home (dashboard-home.md §4, boards HomeWeb / HomeMobile): rows of tiles. Large tiles live on Home only;
+     every list a tile opens keeps the small-thumbnail rows. --c is the tile colour; its tint and border mix it into
+     the background like the selection cards. ---- */
+  .home { display: flex; flex-direction: column; gap: 40px; padding-bottom: 8px; }
+  .hsect { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .hsh { display: flex; align-items: baseline; gap: 14px; }
+  .hsh h2 { margin: 0; font: 700 28px/1.1 var(--head); letter-spacing: -.02em; }
+  .hsh .m { font-size: 15px; color: var(--sec); }
+  .hrow { display: grid; gap: 20px; min-width: 0; }
+  .hrow.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hrow.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .hrow.c6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+  /* Eras: one row that scrolls sideways, four tiles in view. */
+  .hrow.side { grid-auto-flow: column; grid-auto-columns: calc((100% - 60px) / 4); overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; scroll-padding: 4px; }
+  .hrow.side::-webkit-scrollbar { display: none; }
+  .htile { --c: var(--accent); position: relative; text-align: left; border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); background: color-mix(in srgb, var(--c) 10%, var(--bg)); color: var(--text); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; min-width: 0; }
+  .htile.plain { background: var(--panel); border-color: var(--line2); }
+  .htile:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--bg)); }
+  .htile .tl { font: 700 30px/1.05 var(--head); letter-spacing: -.02em; color: var(--c); display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .htile .tl svg { flex: none; }
+  .htile .tc { font-size: 15px; color: #C9CCD3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .htile .mos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: auto; padding-top: 18px; }
+  .htile .mos.m2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .htile .mos img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; background: var(--line2); }
+  .htile.big { height: 236px; }
+  .htile.mid { height: 196px; }
+  .htile.mid .tl { font-size: 26px; }
+  .htile.era { height: 150px; }
+  .htile.era .tl { font-size: 34px; color: var(--text); }
+  .htile.era .md { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--c); }
+  .htile.era .md .dot { background: var(--c); width: 9px; height: 9px; }
+  .htile.era .st { position: absolute; right: -18px; bottom: -14px; display: flex; gap: 6px; transform: rotate(-8deg); }
+  .htile.era .st img { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; display: block; background: var(--line2); }
+  .harts { display: flex; justify-content: space-between; gap: 16px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+  .harts::-webkit-scrollbar { display: none; }
+  .hart { display: flex; flex-direction: column; align-items: center; gap: 10px; background: transparent; border: 0; color: var(--text); padding: 0; flex: none; width: 128px; border-radius: 16px; }
+  .hart .c { width: 128px; height: 128px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line2); background: color-mix(in srgb, var(--c) 16%, var(--bg)); color: var(--c); font: 700 40px var(--head); letter-spacing: -.02em; }
+  .hart:hover .c { border-color: var(--c); }
+  .hart .n { font-weight: 600; font-size: 16px; max-width: 128px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hart .k { font-size: 14px; color: var(--sec); margin-top: -6px; }
+  @media (max-width: 1240px) { .hrow.c5 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hrow.c6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hrow.side { grid-auto-columns: calc((100% - 40px) / 3); } }
+  @media (max-width: 1000px) { .htile .tl { font-size: 24px; } .htile.big { height: 210px; } .hrow { gap: 14px; } .hrow.c5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hrow.side { grid-auto-columns: calc((100% - 28px) / 3); } }
+  /* Phones: every row scrolls sideways; square 150 px tiles with two thumbnails. */
+  body.phone .home { gap: 26px; }
+  body.phone .hsh h2 { font-size: 22px; } body.phone .hsh .m { font-size: 14px; }
+  body.phone .hrow, body.phone .harts { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); scroll-padding: var(--pad); }
+  body.phone .hrow::-webkit-scrollbar { display: none; }
+  body.phone .htile { flex: none; width: 150px; height: 150px; padding: 14px; border-radius: 16px; gap: 2px; }
+  body.phone .htile .tl { font-size: 21px; gap: 6px; }
+  body.phone .htile .tl svg { width: 18px; height: 18px; }
+  body.phone .htile .tc { font-size: 13px; }
+  body.phone .htile .mos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding-top: 0; }
+  body.phone .htile .mos img:nth-child(n+3) { display: none; }
+  body.phone .htile.era .tl { font-size: 26px; }
+  body.phone .htile.era .st img { width: 72px; height: 40px; }
+  body.phone .hart, body.phone .hart .c { width: 96px; } body.phone .hart .c { height: 96px; font-size: 30px; }
+  body.phone .hart .n { font-size: 14px; max-width: 96px; } body.phone .hart .k { font-size: 12px; }
+  body.phone .home > h1 { display: none; }
+
+  /* ---- Daily Mix and Favorites pages (boards HomeDailyMix, HomeFavorites) ---- */
+  .g-mix { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 130px 90px 40px 44px; }
+  .g-favs { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
+  @media (max-width: 1000px) {
+    .g-mix { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 120px 64px 40px 44px; gap: 10px; }
+    .g-favs { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 90px 64px 40px 44px; gap: 10px; }
+  }
+  @media (max-width: 720px) {
+    .g-mix { grid-template-columns: 28px 64px minmax(0, 1fr) 120px 40px 44px; } .g-mix :is(.cr, .vw) { display: none; }
+    .g-favs { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 40px 44px; } .g-favs :is(.cr, .vw) { display: none; }
+  }
+  .srcl { justify-self: start; display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+  .srcl.s-new { color: #A6D84A; border-color: #3C4B24; background: #1A2014; }
+  .srcl.s-favorite { color: #FF9DB8; border-color: #5A2A3A; background: #22131A; }
+  .srcl.s-all_time { color: #E6C08A; border-color: #4A3A22; background: #201A10; }
+  .row .added { color: var(--sec); font-size: 14px; white-space: nowrap; }
+  .splitbar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 3px; max-width: 720px; }
+  .splitlg { display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 15px; color: #C9CCD3; }
+  .splitlg > span { display: inline-flex; align-items: center; gap: 8px; }
+  .splitlg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .favhead { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+  .favhead .seg button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+  .favhead .seg em { font-style: normal; opacity: .65; font-weight: 500; }
+  .actrow .tl-heart { display: inline-flex; align-items: center; gap: 10px; }
+  body.phone .row:is(.g-mix, .g-favs) { grid-template-columns: 96px minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row:is(.g-mix, .g-favs) :is(.srcl, .added) { display: none; }
+  body.phone .favhead .seg { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 </style>
 </head>
 <body>
@@ -844,9 +949,9 @@
       <span class="lbl">Media Center</span>
       <button id="pin" type="button" aria-label="Keep the menu open" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z"/><path d="M12 13v7"/></svg></button>
     </div>
-    <div class="langs" role="group" aria-label="Language" id="langs" data-band></div>
     <div class="places">
-      <button data-place="listen" aria-label="Listen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span class="lbl">Listen</span></button>
+      <button data-place="home" aria-label="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl">Home</span></button>
+      <button data-place="listen" aria-label="Mixer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lbl">Mixer</span></button>
       <button data-place="albums" aria-label="Albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Albums</span></button>
       <button data-place="years" aria-label="Years"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
       <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
@@ -869,7 +974,7 @@
       <!-- Phones (dashboard-mobile.md §3.1): brand and the language switch, in place of the rail. -->
       <header class="pbar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
         <span class="pname">Media Center</span><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
-      <div class="sline"><button class="x" id="qBack" type="button" aria-label="Back" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="topbar"><div class="sline"><button class="x" id="qBack" type="button" aria-label="Back" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <label class="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A7B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <span class="sr">Search</span>
@@ -877,11 +982,13 @@
         <kbd id="qKey">/</kbd>
         <button class="x" id="qClear" type="button" aria-label="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </label></div>
+      <!-- The language switch, top right (dashboard-home.md §9); phones keep it in the top bar above (हि / తె). -->
+      <div class="tlangs" role="group" aria-label="Language" id="langs" data-band></div></div>
       <div id="screen"></div>
     </div>
     <div id="sticky" hidden></div>
     <div id="mini" hidden>
-      <div class="mleft"><img class="th" id="mThumb" alt=""><div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div></div>
+      <div class="mleft"><img class="th" id="mThumb" alt=""><div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div><button class="fav" id="mFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button></div>
       <div class="mmid"><div class="mctl">
       <button class="circ" data-act="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button class="circ solid" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
@@ -896,22 +1003,23 @@
   <!-- Wide windows (≥1600 px; 1800 with the menu pinned) while something plays: the video docks here (dashboard-redesign.md). -->
   <aside id="side" aria-label="Now playing">
     <div class="svid" id="sVid"></div>
-    <div><div class="st1" id="sTitle"></div><div class="st2" id="sSub"></div></div>
+    <div class="shead"><div><div class="st1" id="sTitle"></div><div class="st2" id="sSub"></div></div><button class="fav" id="sFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button></div>
     <div class="slabel" id="sLabel"></div>
     <div class="slist" id="sList"></div>
     <div class="sfacts" id="sFacts" hidden></div>
   </aside>
   <nav id="tabs" aria-label="Main">
-    <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Listen</button>
-    <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
+    <button data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
+    <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Mixer</button>
     <button data-tab="albums"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Albums</button>
-    <button data-tab="artists"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artists</button>
+    <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
     <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
   </nav>
 </div>
 <div id="moreScrim" hidden></div>
 <div id="moreSheet" role="dialog" aria-modal="true" aria-label="More" hidden>
   <div class="grab" aria-hidden="true"></div>
+  <button class="mitem" data-place="artists"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mtx"><b>Artists</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="health"><span class="mic" style="color:var(--soulful)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="mtx"><b>Health</b><small id="moreHealth"></small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
@@ -930,6 +1038,7 @@
   <div id="pBottom" class="zone">
     <div class="dhead">
       <div class="dtxt"><div id="dTitle"></div><div id="dSub"></div></div>
+      <button class="fav" id="dFav" data-fav data-cur data-frow="1" aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button>
       <button class="qchip" id="pChip" data-act="list" data-frow="1"><span class="dot" data-qdot></span><span data-qname></span><span data-qpos></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
     <div class="pscrub">
@@ -987,14 +1096,17 @@
 const MOODC = { this_year: '#A6D84A', party: '#F5A524', romantic: '#F0719B', soulful: '#5DB7F0' };
 const ACCENT = '#FF7A59';
 const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent', pin: 'mc.pin', pip: 'mc.pip', vol: 'mc.vol' };
+/** Opening the app (dashboard-home.md §9): back to the last place while a queue is kept, otherwise Home. */
+const hadQueue = (() => { try { return !!JSON.parse(localStorage.getItem(LS.queue) || 'null')?.ids?.length; } catch { return false; } })();
 const S = {
-  data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
+  data: null, lang: localStorage.getItem(LS.lang), place: (hadQueue && localStorage.getItem(LS.place)) || 'home',
+  home: null, favMood: 'all', // Home's own pages: { kind: 'list', key } | { kind: 'fav' } | { kind: 'mix' }; the Favorites mood
   listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
-if (!['listen', 'years', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'listen';
+if (!['home', 'listen', 'years', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
 /** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
 const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false };
 const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0, sOff: null };
@@ -1007,7 +1119,7 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const moodColor = (m) => MOODC[m] ?? ACCENT;
-const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const initials = (name) => name.split(/[\s&+,\-–]+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
 const thumbUrl = (v) => `https://i.ytimg.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`;
 const thumb = (v) => `<img class="th" loading="lazy" src="${thumbUrl(v)}" alt="">`;
 const lang = () => S.data?.languages.find((l) => l.language === S.lang);
@@ -1048,7 +1160,7 @@ function norm(d, L, s, year) {
   const names = (ids) => (ids ?? []).map((id) => L.artists[id]?.name).filter(Boolean);
   const singers = names(s.singers), composers = names(s.composers), lyricists = names(s.lyricists);
   return {
-    videoId: s.videoId, song: s.song, film: s.film, tmdbId: s.tmdbId, year, releaseDate: s.releaseDate, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
+    videoId: s.videoId, songKey: s.songKey, song: s.song, film: s.film, tmdbId: s.tmdbId, year, releaseDate: s.releaseDate, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
     mood: s.playlist ?? d.moods[s.mood] ?? s.mood,
     singers, composers, lyricists, singerIds: s.singers ?? [], composerIds: s.composers ?? [],
     hay: `${s.song} ${s.film} ${singers.join(' ')} ${composers.join(' ')} ${lyricists.join(' ')}`.toLowerCase(),
@@ -1057,12 +1169,14 @@ function norm(d, L, s, year) {
 function derive(d) {
   vidIndex = new Map();
   for (const L of d.languages) {
-    L.all = []; L.byVid = new Map();
+    L.all = []; L.byVid = new Map(); L.byKey = new Map(); // byKey: song key → song (favorites, the Daily Mix)
     for (const y of L.years) for (const s of y.songs) {
       const n = norm(d, L, s, y.year);
       L.all.push(n);
       if (!L.byVid.has(n.videoId)) L.byVid.set(n.videoId, n);
+      if (n.songKey && !L.byKey.has(n.songKey)) L.byKey.set(n.songKey, n);
     }
+    L.user = d.user?.[L.language] ?? { favorites: [], dailyMix: null };
     // "In the catalog" (spec §5): in at least one collection of the language returned by /api/data.
     L.cat = new Set(L.collections.flatMap((c) => c.songs.map((s) => s.videoId)));
     for (const n of L.all) n.inCat = L.cat.has(n.videoId);
@@ -1111,6 +1225,7 @@ function derive(d) {
     for (const n of L.all) if (!vidIndex.has(n.videoId)) vidIndex.set(n.videoId, n);
     for (const l of L.lists) for (const s of l.songs) if (!vidIndex.has(s.videoId)) vidIndex.set(s.videoId, s);
   }
+  syncFavs(d);
 }
 
 // =====================================================================================================================
@@ -1132,6 +1247,7 @@ function renderBrowse(refresh = false) {
   if (!refresh) lastMount = { key: '', count: 0 };
   mountMore = () => false;
   if (S.q) renderSearch();
+  else if (S.place === 'home') renderHome();
   else if (S.place === 'listen') renderListen();
   else if (S.place === 'years') renderYears();
   else if (S.place === 'albums') S.album ? renderAlbum() : renderAlbums();
@@ -1154,20 +1270,22 @@ function renderBrowse(refresh = false) {
 }
 /** The language switch in native script (हि / తె), never "Hi" / "Te"; the name shows when the menu is expanded. */
 const GLYPH = { hindi: 'हि', telugu: 'తె' };
+/** The web switch in the top-right corner spells the language out in its own script. */
+const NATIVE = { hindi: 'हिंदी', telugu: 'తెలుగు' };
 function renderRail() {
   const d = S.data, L = lang();
   const langKey = d.languages.map((l) => l.language).join('|');
   if ($('langs').dataset.k !== langKey) { // built once: a poll must not replace a focused button
     $('langs').dataset.k = langKey;
     $('langs').innerHTML = d.languages.map((l) =>
-      `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span><span class="lbl">${esc(cap(l.language))}</span></button>`).join('');
+      `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}">${esc(NATIVE[l.language] ?? cap(l.language))}</span></button>`).join('');
   }
   if ($('plangs').dataset.k !== langKey) {
     $('plangs').dataset.k = langKey;
     $('plangs').innerHTML = d.languages.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
   }
   document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
-  const tab = S.q ? 'listen' : ['charts', 'health'].includes(S.place) ? 'more' : S.place;
+  const tab = ['artists', 'charts', 'health'].includes(S.place) ? 'more' : S.place;
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const done = L.years.filter((y) => y.status === 'complete').length, all = L.years.length;
@@ -1215,7 +1333,7 @@ function listenRow(s, i, n, md) {
     <span class="n num">${n}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw">${compact(s.views)}</span>
-    ${moreBtn(i)}</div>`;
+    ${favBtn(s)}${moreBtn(i)}</div>`;
 }
 /** Film · year: the film name takes the ellipsis, the year always shows (dashboard-mobile.md §3.3). */
 const filmYear = (s) => `<div class="sub subflex"><span class="ell">${esc(s.film)}</span><span class="yr">&nbsp;· ${s.year}</span></div>`;
@@ -1334,6 +1452,10 @@ function fromRecipe(r) {
   if (r.kind === 'album') { const d = albumData(L, r.key, r.mood); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood) }; }
   if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
   if (r.kind === 'chart') { const d = chartData(L, r); return d && { songs: d.songs, label: d.label, color: d.color }; }
+  if (r.kind === 'home' || r.kind === 'fav' || r.kind === 'mix') {
+    const d = homeQueue(L, r.kind === 'mix' ? 'mix' : r.kind === 'fav' ? `fav:${r.mood}` : r.key);
+    return d && { songs: d.songs, label: d.label, color: d.color };
+  }
   return null;
 }
 function playRecipe(r, shuffle) {
@@ -1401,7 +1523,7 @@ function selCard(color, head, body, o = {}) {
 }
 /** A mood's colour for a card header; "All moods" has none. */
 const tint = (m) => (m && m !== 'all' ? moodColor(m) : null);
-const songsHead = (md, cr = 'Singers · Music') => `<div class="rhead g-listen${md ? ' md' : ''}"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span>${md ? '<span class="mh">Mood</span>' : ''}<span style="text-align:right">Views</span><span></span></div>`;
+const songsHead = (md, cr = 'Singers · Music') => `<div class="rhead g-listen${md ? ' md' : ''}"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span>${md ? '<span class="mh">Mood</span>' : ''}<span style="text-align:right">Views</span><span></span><span></span></div>`;
 /** Rows with a year heading wherever the year changes (playlist order), or plain (most viewed). */
 function groupedRows(songs, grouped, row) {
   const out = [];
@@ -1534,7 +1656,7 @@ function renderSearch() {
     entries.push(`<div class="row g-search" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${hl(s.song)}</button><div class="sub">${hl(s.film)}</div></div>
       <div class="cr">${hl(credit(s))}</div>
-      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`);
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${favBtn(s)}${moreBtn(i)}</div>`);
   });
   mountRows($('rows'), entries, `search|${S.lang}|${S.q}|${sc.mood}|${sc.era}`);
 }
@@ -1573,7 +1695,7 @@ function renderYears() {
     <section class="cpanel ypick" aria-label="Years" data-band>${rows}</section>
     ${selCard(tint(sc.mood), `${narrowBar(L, { moods: { sel: sc.mood, count: (m) => d.all.filter((s) => m === 'all' || s.mood === m).length } })}
     ${actRow(d.title, meta, songs.length)}`,
-      '<div class="rows"><div class="rhead g-years"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Mood</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>')}`;
+      '<div class="rows"><div class="rhead g-years"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Mood</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>')}`;
   // Phones scroll each era row sideways: keep the selected year in view.
   for (const r of $('screen').querySelectorAll('.yyears')) {
     const on = r.querySelector('[aria-pressed=true]');
@@ -1584,7 +1706,7 @@ function renderYears() {
       <span class="rk">${i + 1}</span>${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${d.grouped ? filmYear(s) : `<div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div>`}</div>
       <div class="cr">${esc(credit(s))}</div>
-      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`;
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${favBtn(s)}${moreBtn(i)}</div>`;
   mountRows($('rows'), groupedRows(songs, d.grouped, row), `years|${S.lang}|${S.yera ?? S.year}|${sc.mood}`);
 }
 
@@ -1643,7 +1765,278 @@ function renderAlbum() {
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(albumSong(s))}</button></div>
     <div class="cr">${esc(s.singers.length ? s.singers.join(', ') : credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw">${compact(s.views)}</span>
-    ${moreBtn(i)}</div>`), `album|${S.lang}|${a.key}|${sc.mood}`);
+    ${favBtn(s)}${moreBtn(i)}</div>`), `album|${S.lang}|${a.key}|${sc.mood}`);
+}
+
+// =====================================================================================================================
+// Favorites (dashboard-home.md §6): one list on the dashboard server, shared by every device. Hearts change at once;
+// a write that fails puts the heart back and says so. A pending write survives the 60 s poll.
+// =====================================================================================================================
+const FAV = new Map();  // language → Map(song key → { tmdbId, songKey, videoId, addedAt })
+const FAVP = new Map(); // "<language>\n<song key>" → the pending write { on, fav }
+const FAVC = '#FF9DB8'; // Favorites' own colour (boards)
+const HEART_PATH = 'M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z';
+const ICON_HEART = (n = 20) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
+const ICON_HEART_FILL = (n, c) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
+function syncFavs(d) {
+  FAV.clear();
+  for (const L of d.languages) FAV.set(L.language, new Map((L.user?.favorites ?? []).map((f) => [f.songKey, f])));
+  for (const [k, p] of FAVP) {
+    const [lang, key] = k.split('\n'), m = FAV.get(lang);
+    if (m) { if (p.on) m.set(key, p.fav); else m.delete(key); }
+  }
+}
+const isFav = (s) => !!s?.songKey && !!FAV.get(s.lang)?.has(s.songKey);
+const favLabel = (on) => (on ? 'Remove from favorites' : 'Add to favorites');
+/** A row's heart: a mouse target (the remote and phones use ⋯). */
+const favBtn = (s) => (s.songKey
+  ? `<button class="fav" data-fav="${esc(s.songKey)}" data-flang="${esc(s.lang)}" tabindex="-1" aria-pressed="${isFav(s)}" aria-label="${favLabel(isFav(s))}">${ICON_HEART()}</button>`
+  : '<span></span>');
+/** The song a heart stands for: the playing song (player surfaces, `data-cur`) or the row's. */
+function favSong(el) {
+  if (el.dataset.cur !== undefined) return Q.items[Q.index];
+  return S.data?.languages.find((l) => l.language === el.dataset.flang)?.byKey.get(el.dataset.fav) ?? null;
+}
+/** Every heart on screen shows the current state (rows, mini bar, deck, Now playing). */
+function paintHearts() {
+  document.querySelectorAll('[data-fav]').forEach((b) => {
+    if (b.closest('#menu')) return;
+    const s = b.dataset.cur !== undefined ? Q.items[Q.index] : { lang: b.dataset.flang, songKey: b.dataset.fav };
+    const on = isFav(s);
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', favLabel(on));
+    if (b.dataset.cur !== undefined) b.hidden = !s?.songKey;
+  });
+}
+/** Lists built from favorites redraw; elsewhere only the hearts change. */
+function afterFav() {
+  if (S.place === 'home' && !S.q && (!S.home || S.home.kind === 'fav')) renderBrowse(true);
+  paintHearts();
+}
+async function toggleFav(s) {
+  if (!s?.songKey || !S.data) return;
+  const on = !isFav(s), k = `${s.lang}\n${s.songKey}`;
+  const fav = { tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId, addedAt: new Date().toISOString() };
+  const m = () => FAV.get(s.lang) ?? FAV.set(s.lang, new Map()).get(s.lang);
+  const before = m().get(s.songKey);
+  const p = { on, fav };
+  FAVP.set(k, p);
+  if (on) m().set(s.songKey, fav); else m().delete(s.songKey);
+  afterFav();
+  try {
+    const r = await fetch('/api/favorites', {
+      method: on ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ language: s.lang, tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId }),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    if (FAVP.get(k) !== p) return; // a later click on the same song owns the state now
+    FAVP.delete(k);
+    if (on && j.favorite) { m().set(s.songKey, { tmdbId: j.favorite.tmdbId, songKey: j.favorite.songKey, videoId: j.favorite.videoId, addedAt: j.favorite.addedAt }); afterFav(); }
+  } catch {
+    if (FAVP.get(k) !== p) return;
+    FAVP.delete(k);
+    if (before) m().set(s.songKey, before); else m().delete(s.songKey);
+    afterFav();
+    toast(on ? 'Could not add to favorites' : 'Could not remove from favorites');
+  }
+}
+/** A favorite's mood is its playlist mood (read from the catalog, never stored); album-only songs have none (§6.2). */
+const favMood = (s) => (s.inCat ? s.mood : null);
+/** Favorites that play now, newest hearted first (a favorite whose song is gone stays stored, hidden). */
+function favSongs(L) {
+  return [...(FAV.get(L.language)?.values() ?? [])].sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.songKey.localeCompare(b.songKey))
+    .map((f) => { const s = L.byKey.get(f.songKey); return s ? { ...s, addedAt: f.addedAt } : null; }).filter(Boolean);
+}
+function favData(L, mood) {
+  const all = favSongs(L);
+  const songs = mood === 'all' ? all : all.filter((s) => favMood(s) === mood);
+  return { all, songs, title: mood === 'all' ? 'Favorites' : `Favorites · ${moodName(mood)}`, color: mood === 'all' ? FAVC : moodColor(mood) };
+}
+
+// =====================================================================================================================
+// Home (dashboard-home.md §4): rows of tiles in the user's order. Each tile opens a list with small-thumbnail rows;
+// remote ▶ on a tile plays it straight away.
+// =====================================================================================================================
+const ALL_TIME_PER_MOOD = 50; // as the server's Daily Mix pool
+const newestYear = (L) => Math.max(...L.years.map((y) => y.year));
+/** The lists Home's tiles open: New hits × mood ("new:<mood>"), Moods × last 5 years ("mood:<mood>"), All-time hits ×
+ *  mood ("all:<mood>"). null when the key names nothing. */
+function homeData(L, key) {
+  const [kind, mood] = key.split(':');
+  const ml = L.lists.find((l) => l.key === mood && l.kind === 'mood');
+  if (!ml) return null;
+  if (kind === 'new') {
+    const order = new Map((L.newHitsOrder ?? []).map((v, i) => [v, i]));
+    const ty = L.lists.find((l) => l.key === 'this_year')?.songs ?? [];
+    const songs = ty.filter((s) => s.mood === mood).sort((a, b) => (order.get(a.videoId) ?? 1e9) - (order.get(b.videoId) ?? 1e9) || b.views - a.views);
+    return { songs, title: `New hits · ${moodName(mood)}`, meta: `${songs.length} songs · last 12 months`, color: moodColor(mood) };
+  }
+  if (kind === 'mood') {
+    const hi = newestYear(L), lo = hi - 4;
+    const songs = ml.songs.filter((s) => s.year >= lo && s.year <= hi).sort(byViews);
+    return { songs, title: `${moodName(mood)} · ${lo}–${hi}`, meta: `${songs.length} songs`, color: moodColor(mood) };
+  }
+  if (kind === 'all') {
+    const songs = [...new Map(ml.songs.map((s) => [s.videoId, s])).values()].sort(byViews).slice(0, ALL_TIME_PER_MOOD);
+    return { songs, title: `All-time hits · ${moodName(mood)}`, meta: `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, color: moodColor(mood) };
+  }
+  return null;
+}
+const MIX_LABEL = { new: 'New hit', favorite: 'Favorite', all_time: 'All-time hit' };
+const MIX_COLOR = { new: '#A6D84A', favorite: FAVC, all_time: '#E6C08A' };
+const mixDay = (date, short) => new Date(`${date}T12:00:00`).toLocaleDateString('en', short ? { month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
+/** Today's Daily Mix as stored on the server. A stored song that no longer plays is skipped, never replaced (§5.2). */
+function mixData(L) {
+  const m = L.user?.dailyMix;
+  if (!m) return { date: null, songs: [], counts: { new: 0, favorite: 0, all_time: 0 } };
+  const songs = m.songs.map((e) => { const s = L.byKey.get(e.songKey) ?? L.byVid.get(e.videoId); return s ? { ...s, source: e.source } : null; }).filter(Boolean);
+  const counts = { new: 0, favorite: 0, all_time: 0 };
+  for (const s of songs) counts[s.source]++;
+  return { date: m.date, songs, counts };
+}
+/** Tile thumbnails (§7): the first songs of the list, each from a different film; mqdefault, as song rows. */
+function mosaic(songs, k) {
+  const seen = new Set(), out = [];
+  for (const s of songs) { if (out.length >= k) break; if (seen.has(s.tmdbId)) continue; seen.add(s.tmdbId); out.push(s); }
+  return out;
+}
+const mos = (songs, k) => `<span class="mos${k === 2 ? ' m2' : ''}" aria-hidden="true">${mosaic(songs, k).map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}</span>`;
+const nSongs = (n) => `${n.toLocaleString('en')} song${n === 1 ? '' : 's'}`;
+/** Artists on Home: top singers and music directors by the views of their songs, each artist once (§4). */
+function homeArtists(L, n = 8) {
+  const m = new Map();
+  for (const s of L.catSongs) {
+    const ids = new Map([...s.singerIds.map((id) => [id, 'sung']), ...s.composerIds.map((id) => [id, 'composed'])]);
+    for (const [id, role] of ids) {
+      const a = m.get(id) ?? { id, name: L.artists[id]?.name ?? id, views: 0, songs: 0, sung: 0, composed: 0 };
+      a.views += s.views; a.songs++; a[role] += s.views; m.set(id, a);
+    }
+  }
+  return [...m.values()].sort((a, b) => b.views - a.views).slice(0, n).map((a) => ({ ...a, role: a.sung >= a.composed ? 'sung' : 'composed' }));
+}
+/** Eras row: 2020s, 2010s, 2000s × the moods, fixed (§10). An era opens the Mixer on that mood and those years. */
+function homeEras(L) {
+  const hi = newestYear(L), lo = Math.min(...L.years.map((y) => y.year));
+  return [2020, 2010, 2000].map((d) => ({ label: `${d}s`, from: Math.max(d, lo), to: Math.min(d + 9, hi) })).filter((e) => e.from <= e.to);
+}
+const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69CF4', '#5DD3C0', '#E6C08A'];
+
+function renderHome() {
+  if (S.home) { renderHomePage(); return; }
+  const L = lang(), moods = moodKeys(L);
+  setView({});
+  const tile = (o) => `<button class="htile ${o.size}${o.plain ? ' plain' : ''}" data-home="${esc(o.key)}" style="--c:${o.c}" aria-label="${esc(o.aria ?? `${o.title}, ${o.count}`)}">
+    <span class="tl">${o.icon ?? ''}${esc(o.title)}</span><span class="tc">${esc(o.count)}</span>${mos(o.songs, o.k)}</button>`;
+  const section = (name, meta, body) => (body ? `<section class="hsect" aria-label="${esc(name)}"><div class="hsh"><h2>${esc(name)}</h2>${meta ? `<span class="m">${esc(meta)}</span>` : ''}</div>${body}</section>` : '');
+  const row = (cls, tiles) => (tiles.length ? `<div class="hrow ${cls}" role="group" data-band>${tiles.join('')}</div>` : '');
+  const listTiles = (kind, size, k) => moods.map((m) => ({ m, d: homeData(L, `${kind}:${m}`) })).filter((x) => x.d?.songs.length)
+    .map(({ m, d }) => tile({ key: `${kind}:${m}`, size, k, c: moodColor(m), title: moodName(m), count: nSongs(d.songs.length), songs: d.songs }));
+
+  // Made for you: the Daily Mix, Favorites (always), then Favorites × each mood that has favorites.
+  const mix = mixData(L), favs = favData(L, 'all');
+  const made = [];
+  if (mix.songs.length) made.push(tile({ key: 'mix', size: 'big', k: 4, c: ACCENT, title: 'Daily Mix', count: `${mixDay(mix.date, isPhone())} · ${nSongs(mix.songs.length)}`, songs: mix.songs }));
+  made.push(tile({ key: 'fav:all', size: 'big', k: 4, c: FAVC, title: 'Favorites', icon: ICON_HEART_FILL(24, FAVC), count: nSongs(favs.all.length), songs: favs.all }));
+  for (const m of moods) {
+    const d = favData(L, m);
+    if (d.songs.length) made.push(tile({ key: `fav:${m}`, size: 'big', k: 4, c: moodColor(m), plain: true, title: moodName(m), icon: ICON_HEART_FILL(24, moodColor(m)),
+      count: isPhone() ? `Favorites · ${d.songs.length}` : `Favorites · ${nSongs(d.songs.length)}`, aria: `Favorites, ${moodName(m)}, ${nSongs(d.songs.length)}`, songs: d.songs }));
+  }
+
+  const hi = newestYear(L);
+  const eraTiles = homeEras(L).flatMap((e) => moods.map((m) => {
+    const ml = L.lists.find((l) => l.key === m), songs = (ml?.songs ?? []).filter((s) => s.year >= e.from && s.year <= e.to).sort(byViews);
+    if (!songs.length) return '';
+    return `<button class="htile era" data-hera="${esc(m)}|${e.from}-${e.to}" style="--c:${moodColor(m)}" aria-label="${esc(`${e.label}, ${moodName(m)}`)}">
+      <span class="tl">${esc(e.label)}</span><span class="md"><span class="dot"></span>${esc(moodName(m))}</span>
+      <span class="st" aria-hidden="true">${mosaic(songs, 2).map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}</span></button>`;
+  })).filter(Boolean);
+
+  const arts = homeArtists(L).map((a, i) => `<button class="hart" data-artist="${esc(a.id)}" data-role="${a.role}" style="--c:${ART_COLORS[i % ART_COLORS.length]}" aria-label="${esc(`${a.name}, ${nSongs(a.songs)}`)}">
+    <span class="c" aria-hidden="true">${esc(initials(a.name))}</span><span class="n">${esc(a.name)}</span><span class="k">${nSongs(a.songs)}</span></button>`);
+
+  const catYears = L.catSongs.map((s) => s.year);
+  $('screen').innerHTML = `<div class="home"><h1>Home</h1>
+    ${section('New hits', 'Last 12 months', row('c3', listTiles('new', 'big', 4)))}
+    ${section('Made for you', '', row('c5', made))}
+    ${section('Moods', `${hi - 4}–${hi}`, row('c6', listTiles('mood', 'mid', 2)))}
+    ${section('Eras', '', row('side', eraTiles))}
+    ${section('Artists', '', arts.length ? `<div class="harts" role="group" data-band>${arts.join('')}</div>` : '')}
+    ${section('All-time hits', catYears.length ? `${Math.min(...catYears)}–${Math.max(...catYears)}` : '', row('c3', listTiles('all', 'big', 4)))}
+  </div>`;
+}
+
+/** Home's own pages: a tile's list, Favorites, the Daily Mix. Back returns to Home. */
+function renderHomePage() {
+  const L = lang(), h = S.home;
+  const back = `<div><button class="linkbtn plain" data-place="home">${ICON_L(16)}Home</button></div>`;
+  if (h.kind === 'fav') { renderFavorites(L, back); return; }
+  if (h.kind === 'mix') { renderMix(L, back); return; }
+  const d = homeData(L, h.key);
+  if (!d) { S.home = null; renderHome(); return; }
+  setView({ list: d.songs, label: d.title, color: d.color, recipe: { kind: 'home', lang: S.lang, key: h.key } });
+  $('screen').innerHTML = `${back}${selCard(d.color, actRow(d.title, d.meta, d.songs.length, 'h1'), `<div class="rows">${songsHead(false)}<div id="rows"></div></div>`)}`;
+  if (!d.songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
+  mountRows($('rows'), d.songs.map((s, i) => listenRow(s, i, i + 1, false)), `home|${S.lang}|${h.key}`);
+}
+
+const addedDay = (iso) => {
+  const d = new Date(iso), t = new Date();
+  if (d.toDateString() === t.toDateString()) return 'Today';
+  if (d.toDateString() === new Date(t - 86_400_000).toDateString()) return 'Yesterday';
+  return d.toLocaleDateString('en', d.getFullYear() === t.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+};
+/** Favorites (board HomeFavorites): All, then a mood switch with counts; newest hearted first, with an Added column. */
+function renderFavorites(L, back) {
+  const moods = moodKeys(L);
+  if (S.favMood !== 'all' && !moods.includes(S.favMood)) S.favMood = 'all';
+  const mood = S.favMood, d = favData(L, mood), songs = d.songs;
+  setView({ list: songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: S.lang, mood } });
+  const count = (m) => (m === 'all' ? d.all.length : d.all.filter((s) => favMood(s) === m).length);
+  const seg = `<div class="seg" role="group" aria-label="Mood" data-band>${['all', ...moods].map((m) => `<button data-favmood="${esc(m)}" aria-pressed="${m === mood}">${m === 'all' ? '' : `<span class="dot" style="background:${moodColor(m)}"></span>`}${m === 'all' ? 'All' : esc(moodName(m))} <em>${count(m)}</em></button>`).join('')}</div>`;
+  const head = actRow(mood === 'all' ? 'All' : moodName(mood), `${nSongs(songs.length)}${songs.length > 1 ? ' · newest first' : ''}`, songs.length, 'h2')
+    .replace('<h2>', `<h2 class="tl-heart" style="color:${d.color}">${ICON_HEART_FILL(26, d.color)}`);
+  $('screen').innerHTML = `${back}<div class="favhead"><h1>Favorites</h1>${seg}</div>
+    ${selCard(d.color, head, `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`)}`;
+  if (!songs.length) { $('rows').innerHTML = `<div class="empty">No favorites</div>`; return; }
+  mountRows($('rows'), songs.map((s, i) => `<div class="row g-favs" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
+    <div class="cr">${esc(credit(s))}</div><span class="added">${esc(addedDay(s.addedAt))}</span><span class="vw">${compact(s.views)}</span>
+    ${favBtn(s)}${moreBtn(i)}</div>`), `favs|${S.lang}|${mood}|${songs.length}`);
+}
+/** The Daily Mix (board HomeDailyMix): date and count, Play, Shuffle, the actual split, a source label on each row. */
+function renderMix(L, back) {
+  const m = mixData(L), songs = m.songs;
+  setView({ list: songs, label: 'Daily Mix', color: ACCENT, recipe: { kind: 'mix', lang: S.lang } });
+  const parts = ['new', 'favorite', 'all_time'], name = { new: 'New hits', favorite: 'Favorites', all_time: 'All-time hits' };
+  const split = songs.length ? `<div class="splitbar" role="img" aria-label="${esc(parts.map((p) => `${m.counts[p]} ${name[p].toLowerCase()}`).join(', '))}">${parts.filter((p) => m.counts[p]).map((p) => `<span style="flex:${m.counts[p]} 1 0;background:${MIX_COLOR[p]}"></span>`).join('')}</div>
+    <div class="splitlg">${parts.map((p) => `<span><i style="background:${MIX_COLOR[p]}"></i>${name[p]} · ${m.counts[p]}</span>`).join('')}</div>` : '';
+  const head = actRow('Daily Mix', m.date ? `${esc(mixDay(m.date))} · ${nSongs(songs.length)}` : nSongs(0), songs.length, 'h1').replace('<h1>', `<h1 style="color:${ACCENT}">`);
+  $('screen').innerHTML = `${back}${selCard(ACCENT, `${head}${split}`, `<div class="rows"><div class="rhead g-mix"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>From</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`)}`;
+  if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
+  mountRows($('rows'), songs.map((s, i) => `<div class="row g-mix" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
+    <div class="cr">${esc(credit(s))}</div><span class="srcl s-${s.source}">${MIX_LABEL[s.source]}</span><span class="vw">${compact(s.views)}</span>
+    ${favBtn(s)}${moreBtn(i)}</div>`), `mix|${S.lang}|${m.date}`);
+}
+/** Open a Home tile: a list, Favorites (on a mood) or the Daily Mix. */
+function openHome(key) {
+  clearSearch(false);
+  S.place = 'home';
+  if (key === 'mix') S.home = { kind: 'mix' };
+  else if (key.startsWith('fav:')) { S.home = { kind: 'fav' }; S.favMood = key.slice(4); }
+  else S.home = { kind: 'list', key };
+  nav();
+}
+/** What a Home tile plays when remote ▶ starts it from Home (and what Recent replays). */
+function homeQueue(L, key) {
+  if (key === 'mix') { const m = mixData(L); return { songs: m.songs, label: 'Daily Mix', color: ACCENT, recipe: { kind: 'mix', lang: L.language } }; }
+  if (key.startsWith('fav:')) { const d = favData(L, key.slice(4)); return { songs: d.songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: L.language, mood: key.slice(4) } }; }
+  const d = homeData(L, key);
+  return d && { songs: d.songs, label: d.title, color: d.color, recipe: { kind: 'home', lang: L.language, key } };
 }
 
 function renderArtists() {
@@ -1744,7 +2137,7 @@ function chartRow(d, s, i) {
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}${tag ? `<span class="tag n">${tag}</span>` : ''}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div>${moodCell(s)}<span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
-    ${moreBtn(i)}</div>`;
+    ${favBtn(s)}${moreBtn(i)}</div>`;
 }
 const chartHead = (d, head) => songsHead(true).replace('rhead g-listen', `rhead g-listen${d.wide ? ' wide' : ''}`).replace('>Views<', `>${esc(head)}<`);
 const chartRows = (d, head) => (d.songs.length
@@ -1931,7 +2324,9 @@ function renderHealth() {
 
 // ---- Row "more" menu: the song's artists and its year ----
 function openMenu(btn, s) {
-  const items = [ // Album first, then singers, music director, year (dashboard-albums.md §3)
+  menuSong = s;
+  const items = [ // Favorites, then album, singers, music director, year (dashboard-albums.md §3, dashboard-home.md §6)
+    ...(s.songKey ? [['data-favtoggle', 'Favorites', isFav(s) ? 'Remove from favorites' : 'Add to favorites']] : []),
     [`data-album="${esc(albumKey(s))}" data-alang="${esc(s.lang)}"`, 'Album', s.film],
     ...s.singerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="sung"`, 'Singer', s.singers[k]]),
     ...s.composerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="composed"`, 'Music', s.composers[k]]),
@@ -1949,6 +2344,7 @@ function openMenu(btn, s) {
   m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
   m.querySelector('button')?.focus();
 }
+let menuSong = null; // the song the ⋯ menu was opened for
 let menuFrom = null; // the ⋯ button that opened the menu; Back returns focus to its row
 function closeMenu(refocus = false) {
   if ($('menu').hidden) return;
@@ -2248,6 +2644,7 @@ function onIdle() {
 
 // ---- Now playing: mini bar, player fades, strip, list ----
 function renderNow() {
+  paintHearts();
   const s = Q.items[Q.index];
   if (!s) return;
   const c = moodColor(s.mood);
@@ -2469,7 +2866,7 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { closeMore(false); S.place = place; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
+function go(place) { closeMore(false); S.place = place; S.home = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
@@ -2498,6 +2895,14 @@ function startFocused(t) {
     if (d?.songs.length) startQueue(d.songs, 0, { label: d.title, color: d.color, grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood: key, era } });
     return true;
   }
+  const ht = t.closest?.('#screen [data-home]');
+  if (ht) { const d = homeQueue(lang(), ht.dataset.home); if (d?.songs.length) startQueue(d.songs, 0, { label: d.label, color: d.color, recipe: d.recipe }); return true; }
+  const he = t.closest?.('#screen [data-hera]');
+  if (he) {
+    const [mood, era] = he.dataset.hera.split('|'), d = listenData(lang(), mood, era);
+    if (d?.songs.length) startQueue(d.songs, 0, { label: d.title, color: d.color, grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood, era } });
+    return true;
+  }
   const rc = t.closest?.('#screen [data-recent]');
   if (rc) { const r = loadRecent().filter((x) => x.lang === S.lang)[Number(rc.dataset.recent)]; if (r) playRecipe(r, r.shuffle); return true; }
   return false;
@@ -2506,6 +2911,17 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   lastNav = { place: S.place, year: S.year, artist: S.artist, album: S.album, key: screenKey(), y: scrollY }; // where Back from an Artist or Album page returns
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more')) closeMenu();
+  const fb = t.closest('[data-fav]');
+  if (fb) { e.stopPropagation(); toggleFav(favSong(fb)); return; }
+  if (t.closest('[data-favtoggle]')) { const s = menuSong; closeMenu(true); toggleFav(s); return; }
+  const hm = t.closest('[data-home],[data-hera],[data-favmood]');
+  if (hm) {
+    const ds = hm.dataset;
+    if (ds.home) openHome(ds.home);
+    else if (ds.hera) { const [mood, era] = ds.hera.split('|'); openListen(mood, era); }
+    else { S.favMood = ds.favmood; renderBrowse(); }
+    return;
+  }
   if (t.closest('#iMore')) { e.stopPropagation(); if ($('menu').hidden) openMenu(t.closest('#iMore'), Q.items[Q.index]); else closeMenu(); return; }
   const tabBtn = t.closest('#tabs [data-tab]');
   if (tabBtn) { if (tabBtn.dataset.tab === 'more') openMore(); else go(tabBtn.dataset.tab); return; }
@@ -2765,6 +3181,7 @@ function closeLayer(name) {
 function closePage() {
   const r = pageReturn;
   pageReturn = null;
+  if (S.place === 'home' && S.home) { S.home = null; nav('memo'); return; } // a Home page → Home
   if (r && !(r.place === 'artists' && r.artist) && !(r.place === 'albums' && r.album)) Object.assign(S, { place: r.place, artist: null, album: null });
   else { S.artist = null; S.album = null; }
   nav('memo');
@@ -2780,7 +3197,7 @@ history.replaceState({ mcDepth: 0 }, '');
 /** Year / Artist pages and search results are layers too: kept in step with S after every render. */
 function syncLayers() {
   if (!isPhone()) return;
-  const detail = (S.place === 'artists' && !!S.artist) || (S.place === 'albums' && !!S.album);
+  const detail = (S.place === 'artists' && !!S.artist) || (S.place === 'albums' && !!S.album) || (S.place === 'home' && !!S.home);
   if (detail && !layers.includes('page')) { pageReturn = lastNav; pushLayer('page'); }
   else if (!detail) dropLayer('page');
   if (S.q && !layers.includes('search')) pushLayer('search');
@@ -2855,7 +3272,7 @@ function byKey(key, root = document) {
 }
 /** A stepper button that became disabled (end of the range) hands focus to its partner. */
 const swapStep = (k) => (k && /-(prev|next)$/.test(k) ? k.replace(/-(prev|next)$/, (m, w) => (w === 'prev' ? '-next' : '-prev')) : null);
-const screenKey = () => (S.q ? 'search' : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place === 'albums' ? (S.album ? 'album' : 'albums') : S.place);
+const screenKey = () => (S.q ? 'search' : S.place === 'home' ? (S.home ? `home:${S.home.kind}:${S.home.key ?? ''}` : 'home') : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place === 'albums' ? (S.album ? 'album' : 'albums') : S.place);
 
 let keyNav = !isPhone(); // rings follow the input: shown for keys (and on a cold load, except on phones), not after a mouse click or tap
 addEventListener('pointerdown', () => { keyNav = false; }, true);
@@ -2932,6 +3349,17 @@ function navigate(dir) {
       if (n) { focusEl(n.querySelector('.play')); return; }
     }
   }
+  // Home (dashboard-home.md §9): Up / Down move between its rows of tiles, to the tile nearest across; a row below the
+  // fold is reached before the mini bar. Up from the first row and Down from the last fall through to the nearest control.
+  const hrow = !S.q && S.place === 'home' && !S.home && (dir === 'up' || dir === 'down') ? cur.closest('#screen .home [data-band]') : null;
+  if (hrow) {
+    const rows = [...$('screen').querySelectorAll('.home [data-band]')], nb = rows[rows.indexOf(hrow) + (dir === 'down' ? 1 : -1)];
+    if (nb) {
+      const r = cur.getBoundingClientRect(), cx = (r.left + r.right) / 2, mid = (el) => { const c = el.getBoundingClientRect(); return Math.abs((c.left + c.right) / 2 - cx); };
+      const best = focusables(nb).sort((x, y) => mid(x) - mid(y))[0];
+      if (best) { focusEl(best); return; }
+    }
+  }
   const n = pick(cur, dir, focusables($('main')));
   if (n) focusEl(enterBand(cur, n));
   else if (dir === 'left') openRail();
@@ -2944,6 +3372,7 @@ function initialFocus() {
   const sc = $('screen'), q = (sel) => [...sc.querySelectorAll(sel)].find((el) => el.matches(FOCUSABLE) && visible(el));
   let el;
   if (S.q) el = q('.artistcard button') ?? q('.albumcard button') ?? q('.nrow [aria-pressed=true]');
+  else if (S.place === 'home') el = S.home ? (S.home.kind === 'fav' ? q('.favhead [aria-pressed=true]') : null) ?? q('.actrow [data-entry]') : q('.htile') ?? q('.hart');
   else if (S.place === 'listen') el = q('.tile[aria-pressed=true]') ?? q('.tile');
   else if (S.place === 'years') el = q('.ypick [aria-pressed=true]') ?? q('.ybtn');
   else if (S.place === 'albums') el = S.album ? q('.nrow [aria-pressed=true]') : q('.ypick [aria-pressed=true]') ?? q('.ybtn');
@@ -3002,6 +3431,7 @@ function goBack() {
     return;
   }
   if (isPhone()) return; // no rail on phones
+  if (S.place === 'home' && S.home && !S.q) { S.home = null; nav('memo'); return; } // a Home page → Home
   openRail();
 }
 
