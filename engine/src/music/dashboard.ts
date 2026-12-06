@@ -8,6 +8,8 @@ import { musicChannels, songsForYear, sportsReserveAt, type MusicConfig } from '
 import { anniversary, buildCatalog, type CatalogCollection, type CatalogSong, type RankedSong } from './rank.ts';
 import { latestCompleteRankings, latestRanking, type RankingSnapshot } from './store.ts';
 import { creditsIndex, type SongCredits } from './credits.ts';
+import { fetchOverview } from './sources/tmdb.ts';
+import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, type NewHits, type Trending } from './views.ts';
 
 /**
@@ -20,6 +22,8 @@ export interface DashSong {
   rank: number;
   song: string;
   film: string;
+  /** TMDB film ID: the dashboard reads the film's synopsis through /api/film on demand. */
+  tmdbId: number;
   releaseDate: string;
   mood: string;
   /** Published playlist mood (config `moods`). */
@@ -221,7 +225,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
           for (const a of c.composers) credit(a, year, 'composed', kept);
           for (const a of c.lyricists) artists[a.id] ??= { id: a.id, name: a.name, sung: 0, sungKept: 0, composed: 0, composedKept: 0, firstYear: year, lastYear: year };
           return {
-            rank: s.rank, song: s.song, film: s.film, releaseDate: s.releaseDate, mood: s.mood, playlist: cfg.moods[s.mood as keyof typeof cfg.moods] ?? s.mood, views: overlaid(cur, s.videoId, s.views, shown?.createdAt),
+            rank: s.rank, song: s.song, film: s.film, tmdbId: s.tmdbId, releaseDate: s.releaseDate, mood: s.mood, playlist: cfg.moods[s.mood as keyof typeof cfg.moods] ?? s.mood, views: overlaid(cur, s.videoId, s.views, shown?.createdAt),
             videoId: s.videoId, kind: s.kind, kept, inWindow,
             singers: c.singers.map((a) => a.id), composers: c.composers.map((a) => a.id), lyricists: c.lyricists.map((a) => a.id), creditSource: c.source,
           };
@@ -297,7 +301,30 @@ function mirrorHealth(store: Store, cfg: MusicConfig): DashboardData['health']['
 
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.html');
 
-export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number; log: (line: string) => void }): http.Server {
+/**
+ * A film's synopsis for the Now playing column (/api/film?id=<tmdbId>): read from TMDB on first request and kept in
+ * memory for the life of the server, never written to the database. No token, or TMDB failing, answers an empty
+ * overview so the page simply leaves the section out.
+ */
+export function filmOverviews(tmdb: Transport | null, log: (line: string) => void): (id: number) => Promise<string> {
+  const cache = new Map<number, Promise<string>>();
+  return (id) => {
+    if (!tmdb) return Promise.resolve('');
+    let p = cache.get(id);
+    if (!p) {
+      p = fetchOverview(tmdb, id).catch((err: Error) => {
+        log(`dashboard: TMDB overview for ${id} failed (${err.message})`);
+        cache.delete(id); // try again on a later request
+        return '';
+      });
+      cache.set(id, p);
+    }
+    return p;
+  };
+}
+
+export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number; tmdb: Transport | null; log: (line: string) => void }): http.Server {
+  const overview = filmOverviews(o.tmdb, o.log);
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
@@ -313,6 +340,13 @@ export function serveDashboard(o: { dbFile: string; cfg: () => MusicConfig; dail
         } finally {
           store.close();
         }
+      } else if (url.pathname === '/api/film') {
+        const id = Number(url.searchParams.get('id'));
+        if (!Number.isInteger(id) || id <= 0) { res.writeHead(400).end('bad id'); return; }
+        void overview(id).then((text) => {
+          res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'private, max-age=86400' });
+          res.end(JSON.stringify({ overview: text, url: `https://www.themoviedb.org/movie/${id}` }));
+        });
       } else {
         res.writeHead(404).end('not found');
       }

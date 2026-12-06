@@ -274,7 +274,10 @@ async function main(argv: string[]): Promise<number> {
       const port = values.port === undefined ? 4173 : Number(values.port);
       if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a TCP port');
       loadMusicConfig(root); // fail fast on a bad config
-      const server = serveDashboard({ dbFile, cfg: () => loadMusicConfig(root), dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, log: (l) => console.log(l) });
+      const token = process.env.TMDB_API_READ_TOKEN;
+      if (!token) console.log('No TMDB_API_READ_TOKEN in .env: film synopses are left out of the Now playing column');
+      const tmdb = token ? liveTransport(10_000, { authorization: `Bearer ${token}` }) : null;
+      const server = serveDashboard({ dbFile, cfg: () => loadMusicConfig(root), dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, log: (l) => console.log(l) });
       return await new Promise<number>((resolve) => {
         server.on('error', (err) => {
           console.log(`Error: ${err.message}`);

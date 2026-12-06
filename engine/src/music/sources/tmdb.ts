@@ -27,6 +27,7 @@ const DiscoverResponse = z.object({
 
 const CreditsResponse = z.object({ crew: z.array(z.object({ name: z.string(), job: z.string() })).optional() });
 const AltTitlesResponse = z.object({ titles: z.array(z.object({ title: z.string() })).optional() });
+const MovieResponse = z.object({ overview: z.string().nullable().optional() });
 
 /**
  * Alternative titles usable as names in Latin-script YouTube titles: printable ASCII, not the main title, deduplicated.
@@ -70,6 +71,12 @@ async function call(transport: Transport, endpoint: string, params: Record<strin
     if (err instanceof HttpError && (err.status === 401 || err.status === 403)) throw new TmdbAuthError(`TMDB rejected the token (HTTP ${err.status}); check TMDB_API_READ_TOKEN`);
     throw err;
   }
+}
+
+/** A film's English synopsis ('' when TMDB has none). Read on demand by the dashboard; never stored. */
+export async function fetchOverview(transport: Transport, tmdbId: number): Promise<string> {
+  const res = MovieResponse.parse(await call(transport, `movie/${tmdbId}`, { language: 'en-US' }));
+  return (res.overview ?? '').trim();
 }
 
 /** Every film with a primary release in `year` for one original language, with composer credits. Throws on any failure. */

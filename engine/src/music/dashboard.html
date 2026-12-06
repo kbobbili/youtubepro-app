@@ -94,6 +94,7 @@
   #nowp .nl { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
   .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
+  :root { --side-w: 440px; }
   #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; margin-left: 72px; }
   body.pinned #main { margin-left: 280px; }
   .wrap { padding: 24px 40px 40px; max-width: 1240px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
@@ -345,13 +346,22 @@
   .r { text-align: right; }
 
   /* ---- Mini bar ---- */
-  #mini { position: sticky; bottom: 0; margin-top: auto; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 32px; display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
-  #mini .mtxt { flex: 1; min-width: 150px; }
+  /* Three zones: song left, transport centred over the progress line, queue label and buttons right. A click anywhere
+     outside the buttons and the progress line opens the player. */
+  #mini { position: sticky; bottom: 0; margin-top: auto; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr); align-items: center; gap: 24px; cursor: pointer; transition: background .15s; }
+  #mini:hover { background: #1C1F27; }
+  #mini .mleft { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  #mini .mtxt { min-width: 0; }
+  #mini .mmid { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+  #mini .mctl { display: flex; align-items: center; gap: 8px; }
+  #mini .mright { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+  #mini .mright .ql { margin-right: 8px; overflow: hidden; text-overflow: ellipsis; }
+  #mini #mPip[aria-pressed=true] { color: var(--accent); }
   #mini .t1 { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mini .t2 { color: var(--sec); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mini .circ { background: none; }
   #mini .circ.solid { background: var(--text); }
-  #mini .mprog { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
+  #mini .mprog { align-self: stretch; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
   #mini .ql { font-size: 12px; color: var(--sec); white-space: nowrap; }
   #mini #mExpand { background: var(--sel); }
   .prog { flex: 1; height: 4px; border-radius: 2px; background: var(--line2); cursor: pointer; position: relative; }
@@ -361,6 +371,68 @@
   /* ---- Player (full window; two states) ---- */
   #player { position: fixed; inset: 0; z-index: 50; background: #000; color: var(--text); overflow: hidden; }
   #player.off { visibility: hidden; pointer-events: none; } /* stays mounted so playback continues behind the mini bar */
+  /* Video preview: with the player closed, the same player box floats above the mini bar. Resized in place, never
+     moved in the DOM (moving the YouTube iframe reloads it). Laptop only; hidden from the ✕ or the bar's toggle. */
+  #pipBar { display: none; }
+  body.has-mini.pip:not(.phone):not(.side) #player.off { visibility: visible; pointer-events: auto; inset: auto 24px calc(var(--mini-h, 65px) + 16px) auto; width: 320px; height: 180px; z-index: 35; border-radius: 12px; border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0,0,0,.55); cursor: pointer; }
+  body.has-mini.pip:not(.phone):not(.side) #player.off > :not(#pVideo, #pipBar) { display: none; }
+  body.has-mini.pip:not(.phone):not(.side) #player.off #pVideo { transition: none; }
+  body.has-mini.pip:not(.phone):not(.side) #player.off #pipBar { display: flex; justify-content: space-between; position: absolute; inset: 0 0 auto 0; padding: 8px; background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,0)); opacity: 0; transition: opacity .15s; }
+  body.has-mini.pip:not(.phone):not(.side) #player.off:hover #pipBar { opacity: 1; }
+  #pipBar .circ { width: 36px; height: 36px; background: rgba(0,0,0,.45); }
+  /* Wide windows: a Now playing column on the right. The player box docks over its video slot (same box, moved by CSS);
+     the column shows the queue, or the song's album when the page already lists the queue. */
+  #side { display: none; }
+  body.side.has-mini #main { margin-right: var(--side-w); padding-bottom: var(--mini-h, 78px); }
+  body.side.has-mini .wrap { max-width: none; }
+  body.side.has-mini #mini { position: fixed; left: 72px; right: 0; bottom: 0; z-index: 8; }
+  body.side.has-mini.pinned #mini { left: 280px; }
+  /* A right-hand rail: the left menu's tint, from the top of the window to the bar (board C). Its edge is tinted like
+     the list boxes' borders (.selcard), with the playing queue's colour: on the queue's own page the two match. */
+  body.side.has-mini #side { position: fixed; top: 0; right: 0; bottom: var(--mini-h, 78px); width: var(--side-w); z-index: 6; box-sizing: border-box; background: var(--rail); border: solid color-mix(in srgb, var(--qc, var(--neutral)) 26%, var(--bg)); border-width: 0 1px; padding: 24px 24px 18px; display: flex; flex-direction: column; gap: 14px; }
+  #side { isolation: isolate; overflow: hidden; }
+  /* Ambient glow: the playing video's thumbnail, blurred, behind the column (changes with each song). */
+  #side::before { content: ""; position: absolute; inset: -80px; z-index: -1; background: var(--sbg, none) center / cover; filter: blur(70px) saturate(1.3); opacity: .3; }
+  #side::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(18,19,24,.2), rgba(18,19,24,.8)); }
+  #side .sfacts { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; display: flex; flex-direction: column; gap: 18px; }
+  #side .schips { display: flex; flex-wrap: wrap; gap: 8px; }
+  #side .schip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.07); font-size: 13px; font-weight: 600; }
+  #side .scredits { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); }
+  #side .scredits .wide { grid-column: 1 / -1; }
+  #side .sk { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+  #side .sv { font-size: 14px; line-height: 1.45; }
+  #side .sv .linkbtn { color: var(--text); text-decoration: none; font-size: 14px; min-height: 0; }
+  #side .sv .linkbtn:hover { color: var(--link); text-decoration: underline; }
+  #side .sfilm { display: flex; flex-direction: column; gap: 6px; }
+  #side .sfilm .fname { font: 600 17px var(--head); }
+  #side .sfilm .fmeta { font-size: 13px; color: var(--sec); }
+  #side .sfilm p { margin: 6px 0 0; font-size: 14px; line-height: 1.65; color: #C9CCD3; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+  #side .sfilm p:empty { display: none; }
+  #side .sacts { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+  #side .sacts .btn.ghost { min-height: 38px; padding: 0 16px; font-size: 14px; }
+  #side .svid { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; flex: none; }
+  #side .st1 { font: 600 22px/1.25 var(--head); }
+  #side .st2 { color: var(--sec); font-size: 14px; margin-top: 2px; }
+  #side .slabel:empty { display: none; }
+  #side .slabel { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sec); margin-top: 6px; }
+  #side .slist { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; display: flex; flex-direction: column; gap: 2px; }
+  #side .srow { display: grid; grid-template-columns: 28px 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: left; font: inherit; }
+  #side .srow:hover { background: var(--sel); }
+  #side .srow.past { opacity: .45; }
+  #side .srow.past:hover { opacity: .8; }
+  #side .srow.on { background: #1E2027; }
+  #side .srow.on b { color: var(--c, var(--accent)); }
+  #side .srow .n { color: var(--dim); font-size: 12px; text-align: right; }
+  #side .srow .th { width: 56px; height: 32px; }
+  #side .srow b { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #side .srow small { display: block; color: var(--sec); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.side.has-mini #mPip { display: none; }
+  body.side.has-mini #player.off { visibility: visible; pointer-events: auto; inset: 24px 25px auto auto; width: calc(var(--side-w) - 50px); height: auto; aspect-ratio: 16 / 9; z-index: 7; border-radius: 12px; border: 0; box-shadow: none; cursor: pointer; }
+  body.side.has-mini #player.off > :not(#pVideo, #pipBar) { display: none; }
+  body.side.has-mini #player.off #pVideo { transition: none; }
+  body.side.has-mini #player.off #pipBar { display: flex; justify-content: flex-end; position: absolute; inset: 0 0 auto 0; padding: 8px; opacity: 0; transition: opacity .15s; }
+  body.side.has-mini #player.off:hover #pipBar { opacity: 1; }
+  body.side.has-mini #player.off #pipHide { display: none; }
   #pVideo { position: absolute; left: 0; right: 0; top: 0; height: 100%; transition: height .25s ease; }
   #pVideo { overflow: hidden; }
   /* Taller than its box: YouTube's own title bar and "More videos" / logo strip (shown while paused) sit outside the view. */
@@ -438,10 +510,10 @@
     #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
     .lrows { margin: 0 18px 16px; }
     .strip { gap: 8px; --sw: calc((100% - 48px) / 7); }
-    #mini { gap: 8px 12px; }
+    #mini { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) auto; }
+    #mini .ql { display: none; }
     .tile { padding: 10px 12px; gap: 10px; } .tile .tt { font-size: 18px; }
     .yera { width: 124px; padding: 8px 12px; } .yera .tt { font-size: 17px; }
-    #mini .mprog { order: 10; flex-basis: 100%; }
   }
   @media (max-width: 720px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -591,6 +663,12 @@
   body.phone .artistcard { padding: 14px; gap: 12px; }
   /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
   body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; padding: 8px 6px 8px 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
+  body.phone #mini { display: flex; }
+  body.phone #mini:hover { background: var(--raised); }
+  body.phone #mini .mleft { flex: 1; gap: 10px; }
+  body.phone #mini :is(.mmid, .mright) { display: contents; }
+  body.phone #mini .mctl { gap: 10px; }
+  body.phone #mini #mPip { display: none; }
   body.phone #mini .th { width: 64px; height: 36px; }
   body.phone #mini .mtxt { min-width: 0; }
   body.phone #mini :is([data-act=prev], .ql, #mExpand) { display: none; }
@@ -712,16 +790,26 @@
     </div>
     <div id="sticky" hidden></div>
     <div id="mini" hidden>
-      <img class="th" id="mThumb" alt="">
-      <div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div>
+      <div class="mleft"><img class="th" id="mThumb" alt=""><div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div></div>
+      <div class="mmid"><div class="mctl">
       <button class="circ" data-act="prev" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button class="circ solid" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
       <button class="circ" data-act="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      <div class="mprog"><span data-t="cur">0:00</span><div class="prog" data-prog><div class="fill"></div></div><span data-t="dur">0:00</span></div>
-      <span class="ql" data-qlabel></span>
-      <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="mprog"><span data-t="cur">0:00</span><div class="prog" data-prog><div class="fill"></div></div><span data-t="dur">0:00</span></div></div>
+      <div class="mright"><span class="ql" data-qlabel></span>
+      <button class="circ" id="mPip" aria-label="Video preview" aria-pressed="true" title="Video preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor"/></svg></button>
+      <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     </div>
   </main>
+  <!-- Wide windows (≥1600 px; 1800 with the menu pinned) while something plays: the video docks here (dashboard-redesign.md). -->
+  <aside id="side" aria-label="Now playing">
+    <div class="svid" id="sVid"></div>
+    <div><div class="st1" id="sTitle"></div><div class="st2" id="sSub"></div></div>
+    <div class="slabel" id="sLabel"></div>
+    <div class="slist" id="sList"></div>
+    <div class="sfacts" id="sFacts" hidden></div>
+  </aside>
   <nav id="tabs" aria-label="Main">
     <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Listen</button>
     <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
@@ -739,6 +827,7 @@
 
 <div id="player" class="off" aria-hidden="true">
   <div id="pVideo"><div id="ytHost"></div><div id="pShield"></div></div>
+  <div id="pipBar"><button class="circ" id="pipOpen" tabindex="-1" aria-label="Open the player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="circ" id="pipHide" tabindex="-1" aria-label="Hide the video preview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="pTop" class="zone">
     <button class="circ" id="pBack" aria-label="Back"><svg class="ic-back" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><svg class="ic-min" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="ptxt"><div id="pTitle"></div><div id="pSub"></div></div>
@@ -761,7 +850,7 @@
     <div class="prow">
       <span class="qlabel"><span class="dot" data-qdot></span><span data-qlabel></span></span>
       <span class="grow"></span>
-      <button class="pill" id="pListBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>List</button>
+      <button class="circ" id="pListBtn" aria-label="List" title="List"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
     <div class="swrap" id="pSwrap">
       <button class="circ sarrow" data-dir="-1" aria-label="Earlier songs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -798,7 +887,7 @@
 // =====================================================================================================================
 const MOODC = { this_year: '#A6D84A', party: '#F5A524', romantic: '#F0719B', soulful: '#5DB7F0' };
 const ACCENT = '#FF7A59';
-const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent', pin: 'mc.pin' };
+const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent', pin: 'mc.pin', pip: 'mc.pip' };
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
   listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
@@ -860,9 +949,9 @@ function norm(d, L, s, year) {
   const names = (ids) => (ids ?? []).map((id) => L.artists[id]?.name).filter(Boolean);
   const singers = names(s.singers), composers = names(s.composers), lyricists = names(s.lyricists);
   return {
-    videoId: s.videoId, song: s.song, film: s.film, year, releaseDate: s.releaseDate, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
+    videoId: s.videoId, song: s.song, film: s.film, tmdbId: s.tmdbId, year, releaseDate: s.releaseDate, views: s.views, rank: s.rank, inWindow: !!s.inWindow, lang: L.language,
     mood: s.playlist ?? d.moods[s.mood] ?? s.mood,
-    singers, composers, singerIds: s.singers ?? [], composerIds: s.composers ?? [],
+    singers, composers, lyricists, singerIds: s.singers ?? [], composerIds: s.composers ?? [],
     hay: `${s.song} ${s.film} ${singers.join(' ')} ${composers.join(' ')} ${lyricists.join(' ')}`.toLowerCase(),
   };
 }
@@ -951,6 +1040,7 @@ function renderBrowse(refresh = false) {
   else if (S.place === 'charts') renderCharts();
   else renderHealth();
   markPlaying();
+  renderSide();
   syncLayers();
   watchActRow();
   const want = S.focusNext;
@@ -1832,7 +1922,9 @@ function startQueue(list, i, o) {
   $('pMsg').hidden = true;
   renderQueueList();
   playAt(Q.index, true);
-  openPlayer();
+  // Laptop and monitor: play in place (preview or column, mini bar); the full player opens only on request. Phones
+  // have no preview, so they still open the player.
+  if (isPhone()) openPlayer();
   if (o.recipe) renderBrowse(true); // Recent gains this queue
 }
 /** `wake`: show the video controls (not for a pick from the portrait queue, dashboard-mobile.md §3.6). */
@@ -1969,6 +2061,73 @@ function renderNow() {
   // The portrait queue follows the playing song unless the user moved it in the last ~10 s (dashboard-mobile.md §3.6).
   if (P.list || (portraitPlayer() && Date.now() - queueTouched > 10_000)) scrollListToCurrent();
   markPlaying();
+  renderSide();
+}
+/** Does the page already list the playing queue (same songs, any order)? Then the column shows the song's details. */
+function pageIsQueue() {
+  const ids = new Set(Q.items.map((s) => s.videoId));
+  return [V, ...Object.values(SECS)].some((v) => v.list.length === ids.size && v.list.every((s) => ids.has(s.videoId)));
+}
+const sRow = (n, s, attrs, on) => `<button class="srow${on ? ' on' : ''}" ${attrs} style="--c:${moodColor(s.mood)}"${on ? ' aria-current="true"' : ''}><span class="n num">${n}</span>${thumb(s.videoId)}<span style="min-width:0"><b>${esc(s.song)}</b><small>${esc(`${s.film} · ${s.year}`)}</small></span></button>`;
+/** The Now playing column (wide windows): the queue from the playing song on; on the queue's own page (which already
+ *  lists it), the song's film and credits instead. */
+function renderSide() {
+  const s = Q.items[Q.index];
+  if (!document.body.classList.contains('side') || !s || !S.data) return;
+  $('sTitle').textContent = s.song;
+  $('sSub').textContent = [s.film, s.year, s.singers.join(', '), s.composers.length ? `Music ${s.composers.join(', ')}` : ''].filter(Boolean).join(' · ');
+  $('side').style.setProperty('--sbg', `url("${thumbUrl(s.videoId)}")`);
+  $('side').style.setProperty('--qc', Q.color);
+  const L = lang(), onQueuePage = pageIsQueue();
+  $('sList').hidden = onQueuePage;
+  if (onQueuePage) delete $('sList').dataset.key;
+  $('sFacts').hidden = !onQueuePage;
+  if (onQueuePage) { // the page lists the queue already: the song's film and credits instead
+    const links = (names, ids, role) => names.map((n, j) => (ids[j] ? `<button class="linkbtn" data-artist="${esc(ids[j])}" data-role="${role}">${esc(n)}</button>` : esc(n))).join(', ');
+    const a = L?.albums.get(albumKey(s)), yearSongs = L ? L.catSongs.filter((x) => x.year === s.year).sort((x, y) => y.views - x.views) : [];
+    const pos = yearSongs.findIndex((x) => x.videoId === s.videoId);
+    const date = s.releaseDate ? new Date(`${s.releaseDate}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const credit = (k, v, wide) => (v ? `<div${wide ? ' class="wide"' : ''}><span class="sk">${k}</span><div class="sv">${v}</div></div>` : '');
+    const n = a ? a.songs.length : 0;
+    $('sSub').textContent = [s.film, s.year].filter(Boolean).join(' · ');
+    $('sLabel').textContent = '';
+    $('sFacts').innerHTML = `<div class="schips"><span class="schip"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>
+        <span class="schip">${compact(s.views)} views</span>${pos >= 0 ? `<span class="schip">#${pos + 1} of ${s.year}</span>` : ''}</div>
+      <div class="scredits">${credit('Singers', links(s.singers, s.singerIds, 'sung'))}${credit('Music', links(s.composers, s.composerIds, 'composed'))}${credit('Lyrics', esc((s.lyricists ?? []).join(', ')), true)}</div>
+      <div class="sfilm"><span class="sk">Film</span><div class="fname">${esc(s.film)}</div>
+        <div class="fmeta">${esc([date ? `Released ${date}` : String(s.year), n ? `${n} song${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · '))}</div>
+        <p id="sOverview"></p>
+        <div class="sacts">${a ? `<button class="btn ghost" data-album="${esc(a.key)}">Open album</button>` : ''}</div></div>`;
+    filmAbout(s);
+  } else {
+    $('sLabel').textContent = `Up next · ${Q.label}`;
+    // The whole queue, scrollable end to end; songs before the playing one greyed; opens on the playing song. Redrawn
+    // only when the queue or the song changes, so the 60 s refresh never moves a list the user scrolled.
+    const key = `${Q.label}|${Q.items.length}|${Q.index}|${Q.items[0]?.videoId}`;
+    if ($('sList').dataset.key === key) return;
+    $('sList').dataset.key = key;
+    $('sList').innerHTML = Q.items.map((x, j) => {
+      return sRow(j + 1, x, `data-qi="${j}"`, j === Q.index).replace('class="srow', `class="srow${j < Q.index ? ' past' : ''}`);
+    }).join('');
+    const cur = $('sList').querySelector('.srow.on');
+    $('sList').scrollTop = cur ? cur.offsetTop - $('sList').offsetTop : 0;
+  }
+}
+/** The film's synopsis (TMDB, read through the dashboard server on demand), under the song's details. */
+const FILMS = new Map(); // tmdbId → Promise<{ overview, url }>
+function filmAbout(s) {
+  if (!s.tmdbId) return;
+  if (!FILMS.has(s.tmdbId)) {
+    FILMS.set(s.tmdbId, fetch(`/api/film?id=${s.tmdbId}`).then((r) => (r.ok ? r.json() : { overview: '' })).catch(() => {
+      FILMS.delete(s.tmdbId); // offline: try again next time
+      return { overview: '' };
+    }));
+  }
+  FILMS.get(s.tmdbId).then((f) => {
+    const p = $('sOverview');
+    if (!p || Q.items[Q.index]?.tmdbId !== s.tmdbId || !f.overview) return; // the song moved on, or no synopsis
+    p.textContent = f.overview;
+  });
 }
 function stripToCurrent() {
   const st = $('pStrip'), cur = st.querySelector('.sitem.cur'), first = st.firstElementChild;
@@ -2192,6 +2351,7 @@ new ResizeObserver(stripEdges).observe($('pStrip'));
 $('lClose').addEventListener('click', () => closeList(true));
 // A tap on the video: on phones it shows or hides the controls and never pauses; with a mouse it plays or pauses.
 $('pShield').addEventListener('click', () => {
+  if (!P.open) { openPlayer(); return; } // the video preview
   if (Date.now() - swipedAt < 500) return; // a completed swipe is not also a tap
   if (P.list) { closeList(true); return; }
   if (isPhone()) {
@@ -2254,7 +2414,20 @@ function onSwipeDown(el, fn) {
 }
 onSwipeDown($('pShield'), () => { if (isPhone()) closePlayer(); });
 onSwipeDown($('moreSheet'), () => closeMore(true));
-$('mini').addEventListener('click', (e) => { if (isPhone() && !e.target.closest('button')) openPlayer(); });
+$('mini').addEventListener('click', (e) => {
+  if (e.target.closest('button') || (!isPhone() && e.target.closest('.mprog'))) return;
+  openPlayer();
+});
+/** Video preview (laptop): on unless turned off; the choice is remembered. */
+function setPip(on) {
+  document.body.classList.toggle('pip', on);
+  $('mPip').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem(LS.pip, on ? '1' : '0'); } catch { /* best-effort */ }
+}
+setPip(localStorage.getItem(LS.pip) !== '0');
+$('mPip').addEventListener('click', () => setPip(!document.body.classList.contains('pip')));
+$('pipHide').addEventListener('click', (e) => { e.stopPropagation(); setPip(false); });
+$('pipOpen').addEventListener('click', (e) => { e.stopPropagation(); openPlayer(); });
 $('pFs').addEventListener('click', () => {
   if (document.fullscreenElement) { document.exitFullscreen?.().catch(() => {}); return; }
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
@@ -2379,11 +2552,23 @@ function applyLayout() {
   $('pBack').setAttribute('aria-label', phone ? 'Minimise the player' : 'Back');
   if (portraitPlayer() && P.list) closeList(false); // rotation: the strip becomes the queue under the video
   if (S.data && was !== phone) { renderBrowse(true); if (Q.items.length) { renderQueueList(); renderNow(); } }
+  if (typeof applySide === 'function' && was !== phone) applySide();
   if (P.open && portraitPlayer()) requestAnimationFrame(scrollListToCurrent); // CSS only: the YouTube player is never re-created
 }
 PHONE_MQ.addEventListener('change', applyLayout);
+/** Wide windows get the Now playing column: 1600 px, or 1800 with the menu pinned open (the page keeps ~1100 px). */
+const WIDE_MQ = matchMedia('(min-width: 1600px)'), WIDE_PIN_MQ = matchMedia('(min-width: 1800px)');
+function applySide() {
+  const on = !isPhone() && (document.body.classList.contains('pinned') ? WIDE_PIN_MQ : WIDE_MQ).matches;
+  if (on === document.body.classList.contains('side')) return;
+  document.body.classList.toggle('side', on);
+  renderSide();
+}
+WIDE_MQ.addEventListener('change', applySide);
+WIDE_PIN_MQ.addEventListener('change', applySide);
 LAND_MQ.addEventListener('change', applyLayout);
 applyLayout();
+applySide();
 
 // =====================================================================================================================
 // Remote (D-pad): spatial navigation, focus memory, Back and the collapsible menu (dashboard-remote.md §3–§4).
@@ -2542,6 +2727,7 @@ function setPinned(on) {
   document.body.classList.toggle('pinned', on);
   $('pin').setAttribute('aria-pressed', String(on));
   try { localStorage.setItem(LS.pin, on ? '1' : ''); } catch { /* best-effort */ }
+  applySide();
 }
 setPinned(localStorage.getItem(LS.pin) === '1');
 $('pin').addEventListener('click', () => setPinned(!document.body.classList.contains('pinned')));

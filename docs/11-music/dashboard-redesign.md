@@ -46,7 +46,8 @@ Touch targets ≥ 44 px, visible keyboard focus, real `<button>`/`<a>`/`<input>`
 
 ```text
 BROWSE   Listen ── Search ── Years ── Health      (side rail + main column; mini bar at the bottom while playing)
-            │ click a song / expand on the mini bar
+            │ click a song / Play: plays in place (preview or column, mini bar); phones open the player
+            │ click the bar, the preview or expand
             ▼
 PLAY     Full video + list strip  ⇄  List pulled up
             │ Esc / back
@@ -70,8 +71,28 @@ card at the bottom: years curated and today's YouTube quota (used / limit). The 
   playlists grouped by film year (newest first, then views); This Year newest release first (no year groups; the canvas
   heading "Fastest rising" is superseded). Each row: number, thumbnail, song + film · year,
   singers · music director, views, a "more" button. The playing row is highlighted.
-- Mini bar (sticky bottom) while something plays: thumbnail, song, film · singers, previous / pause / next, progress,
-  "Romantic · 7 of 902", expand button → player.
+- Mini bar (sticky bottom) while something plays, in three zones (2026-12-05, user): thumbnail, song, film · singers on
+  the left; previous / pause / next centred over the progress line; "Romantic · 7 of 902", the video-preview toggle and
+  the expand button on the right (the queue label drops below 1000 px). A click anywhere on the bar opens the player,
+  except on its buttons and the progress line.
+- Video preview (laptop only; 2026-12-05, user): while the player is closed, the video keeps playing in a 320 × 180 box
+  floating above the bar's right end. Click it to open the player; on hover it shows expand and ✕. ✕ or the bar's toggle
+  hides it, and the choice is remembered (`mc.pip`). It is the one YouTube player box, shrunk in place by CSS: never
+  moved in the page, which would reload the video. The bar keeps its thumbnail with the preview showing.
+- Now playing column (wide windows only; 2026-12-05, user chose "Monitor A"): at 1600 px and up (1800 px with the menu
+  pinned), while something plays and the player is closed, a 440 px column runs from the top of the window to the mini
+  bar (which then spans the full width) as a right-hand rail: the left menu's tint, its left and right edges tinted like the list boxes' borders with the queue's colour (canvas board C,
+  user; a floating box looked stuck beside the scrolling list). The page grows to meet it. The
+  video docks at its top (the same player box as the preview, moved by CSS; the floating preview and its toggle are not
+  shown), behind it a blurred glow of the video's thumbnail. Below: the song, then
+  - on any page that does not list the queue: **Up next**: the whole queue, scrollable end to end (songs before the playing one greyed),
+    opening on the playing song; a click plays that song; the 60 s refresh never moves a list the user scrolled;
+  - on the queue's own page (the page lists the same songs, any order): chips for mood, views and its rank in that
+    year; singers, music directors (open their artist pages) and lyricists; then **Film**: name, release date, song
+    count, Open album, and the film's TMDB synopsis (up to seven lines), with no source label or Read more link (user). The synopsis is read on demand: the dashboard server calls TMDB
+    (`movie/{id}`, the `.env` read token, never sent to the page) at `/api/film?id=`, keeps it in memory for the life of
+    the server and never stores it; no token or a TMDB failure simply leaves the section out. Songs carry `tmdbId`.
+  Laptops (below 1600 px) and phones are unchanged.
 
 **Listener pages show songs, not pipeline terms (2026-12-05, user).** "Ranked", "in the catalog", "below the cut",
 snapshot versions and "curated" appear only on Health. Every other page counts *songs* (the catalog songs, §5) and

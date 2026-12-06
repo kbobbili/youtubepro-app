@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadMusicConfig, musicChannels } from '../src/music/config.ts';
-import { dashboardData } from '../src/music/dashboard.ts';
+import { dashboardData, filmOverviews } from '../src/music/dashboard.ts';
+import type { Transport } from '../src/http.ts';
 import type { RankedSong } from '../src/music/rank.ts';
 import { finishMusicRun, saveMirrorProgress, saveRanking, startMusicRun, upsertMusicVideo } from '../src/music/store.ts';
 import { Store } from '../src/store.ts';
@@ -156,5 +157,27 @@ describe('health data', () => {
     expect(h.views).toEqual({ oldest: NOW, newest: NOW });
     expect(h.history).toMatchObject({ cycle: null, read: 0, of: 3 });
     expect(d.health.mirror).toEqual({ lists: 2, unfinished: 1, oldestComplete: '2026-12-04T00:00:00.000Z', newestComplete: '2026-12-04T00:00:00.000Z' });
+  });
+});
+
+describe('film synopses (Now playing column)', () => {
+  it('reads a film once from TMDB and serves later requests from memory; no token answers empty', async () => {
+    const urls: string[] = [];
+    const tmdb: Transport = async (url) => { urls.push(url.pathname); return { status: 200, body: { overview: ' A war film. ' } }; };
+    const overview = filmOverviews(tmdb, () => {});
+    expect(await overview(42)).toBe('A war film.');
+    expect(await overview(42)).toBe('A war film.');
+    expect(urls).toEqual(['/3/movie/42']);
+    expect(await filmOverviews(null, () => {})(42)).toBe('');
+  });
+
+  it('a TMDB failure answers empty, is logged, and is retried on the next request', async () => {
+    let calls = 0;
+    const logs: string[] = [];
+    const tmdb: Transport = async () => (++calls === 1 ? { status: 404, body: {} } : { status: 200, body: { overview: 'Found.' } });
+    const overview = filmOverviews(tmdb, (l) => logs.push(l));
+    expect(await overview(7)).toBe('');
+    expect(logs).toHaveLength(1);
+    expect(await overview(7)).toBe('Found.');
   });
 });
