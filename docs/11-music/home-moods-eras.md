@@ -1,7 +1,7 @@
 # Music dashboard: Home's Moods and Eras rows
 
-Status: **proposed, 2026-12-06; reviewed by Codex the same day (its comments are applied below); awaiting the user's
-approval.** Dashboard only: no engine, catalog, playlist, weekly-run or YouTube quota change. Changes one decision in
+Status: **approved by the user, 2026-12-06 (floor: 3 calendar years), after a review by Codex the same day; not built
+yet: the user will say when to implement.** Dashboard only: no engine, catalog, playlist, weekly-run or YouTube quota change. Changes one decision in
 `dashboard-home.md` §10 (item 2, the Eras row) and the Moods row in §4.
 
 ## 1. Problem
@@ -125,11 +125,11 @@ Docs: `dashboard-home.md` §4 (Moods and Eras rows), §10 item 2 and §13; the H
 - An Eras tile still opens the Mixer on that mood and those years; ▶ plays it; Back returns to Home.
 - The tests in §5 pass.
 
-## 7. Open points for review
+## 7. Decisions and open points
 
-- **Floor size:** 3 calendar years (≈70 Hindi / 35 Telugu songs per mood at the thinnest, in January). 2 is leaner;
-  4 borrows longer.
-- **90s and 2000–2004:** appear by themselves after a catalog backfill, which is a separate decision (TMDB, YouTube
+- **Floor size — decided (user, 2026-12-06): 3 calendar years** (≈70 Hindi / 35 Telugu songs per mood at the
+  thinnest, in January). `FLOOR = 3`.
+- **90s and 2000–2004 (separate, open):** appear by themselves after a catalog backfill, which is a separate decision (TMDB, YouTube
   quota, weekly run).
 
 Resolved in review (Codex, 2026-12-06): the floor is described as calendar years with estimated counts; boundaries come

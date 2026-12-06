@@ -291,6 +291,8 @@ The open questions were settled with these defaults when the plan was approved:
 
 1. **Daily Mix:** N = 50; target shares 40% new hits / 30% favorites / 30% all-time hits; the rules in §5.2 as written.
 2. **Eras row:** all 9 tiles (2020s, 2010s, 2000s × Party, Romantic, Soulful), fixed, in one row that scrolls sideways.
+   **To be replaced** (user, 2026-12-06; not built yet): Moods = the current decade with a 3-calendar-year floor, Eras =
+   the earlier decades trimmed by Moods (`home-moods-eras.md`).
 3. **Favorites store:** option B, a separate `data/user.db` owned by the dashboard server (§6.3).
 4. **Artist pictures:** the initials monogram now. The TMDB coverage check (top 50 Hindi + top 50 Telugu artists) is run
    and reported; TMDB photos are added only if the user approves after seeing the numbers.
