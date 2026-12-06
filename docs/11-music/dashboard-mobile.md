@@ -46,7 +46,7 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 | Landscape player | Turning the phone fills the screen height with the video; title, controls and queue label over it, auto-hiding. **List** slides in a vertical queue strip (112 × 63 thumbnails) over the video, which keeps playing at full size; it closes on a pick, ✕, or ~8 s without input (as the desktop list). |
 | No horizontal strip on phones | It shows ~3 tiny songs and fights horizontal swipes. The video is never cropped to gain height (§3.6). |
 | Serving | **Tailscale** (user): the dashboard is reached from the phone over the user's tailnet. The server keeps listening on 127.0.0.1 only (§3.0). |
-| Foreground playback only | iPhone Safari pauses an embedded YouTube video when the screen locks or another app comes to the front. The phone dashboard plays only while it is open and the screen is on; background audio is not a goal. |
+| Background playback (2026-12-06, user; supersedes "foreground only") | Music keeps playing with the screen locked or another app in front, on Android and iPhone, without YouTube Premium, using a browser that lets embedded YouTube play in the background: Firefox with the "Video Background Play Fix" add-on on Android, Brave (Settings → Media → Enable Background Audio) on iPhone. Safari and Chrome stay foreground only. See §3.8. |
 
 ## 3. Work
 
@@ -135,6 +135,11 @@ the page. On phones:
   bottom padding in sync as today.
 
 ### 3.6 Player
+> **Layout superseded (2026-12-06, user; built 2026-12-06):** `dashboard-player.md` §3.4–3.5 (canvas row "Player
+> controls"). Portrait shows a clean video with a 3 px progress line, and a tap brings the controls onto the video;
+> the title moves below the video and the details block loses its transport; landscape's **List** becomes the queue
+> chip. The video box, touch, queue, rotation and full-screen rules below still apply.
+
 - **Video box and the overlay crop.** Today `#ytHost` is 128 px taller than its box (64 px above, 64 px below) so YouTube's
   title and overlays fall outside the visible area. That only hides overlays without cutting the picture when the box
   is exactly 16:9, because YouTube then fits the video to the width and letterboxes the extra height out of view. Rule
@@ -179,6 +184,38 @@ the page. On phones:
 - `docs/07-decisions.md`: move the open-decision line to resolved when built.
 - Build notes in a §7 here, including the Tailscale setup and which checks ran on a device.
 
+### 3.8 Background playback (2026-12-06, user)
+
+**Why a browser choice is needed.** The embedded player pauses itself when the page is hidden (YouTube reserves
+background play for Premium, enforced since January 2026), and the page cannot reach into YouTube's cross-origin frame
+to stop that. A browser has to make the frame believe it is still visible:
+- **Android: Firefox + "Video Background Play Fix"** (add-on 1.8.1). Its content script runs in all frames on
+  `youtube.com` and `youtube-nocookie.com`, so it reaches our embed: it reports the page as visible, swallows
+  `visibilitychange`, and fakes a key press every minute against "Are you still watching?".
+- **iPhone: Brave**, Enable Background Audio. Brave iOS injects its media-backgrounding script in all frames on every
+  site. Reported (Oct 2026): after locking, playback may need one Play on the lock screen.
+- **Not Brave on Android:** its background script runs only when the tab itself is on youtube.com, main frame only
+  (brave-core `youtube_script_injector_tab_helper.cc`, `IsYouTubeDomain`); the user confirmed it does not work here.
+
+**What the page does.**
+- **The queue lives in the player (phones and tablets only).** The page loads the queue into YouTube's player as its own playlist
+  (`loadPlaylist` with video IDs), so the player moves to the next song by itself; a hidden page's scripts are throttled
+  and may not be allowed to start a video. Queues of up to 200 songs are loaded whole and loop in the player; longer ones
+  load 200 at a time, from 10 songs before the playing one, and the page loads the next 200 when the last of a batch
+  ends (the one hand-off a locked phone might miss). Next, Previous and picks inside the loaded batch use
+  `playVideoAt`; the page follows the player's index for the mini bar, lists and resume. Blocked videos are still
+  skipped with a toast. Laptops and monitors keep loading one song at a time: a desktop browser keeps a background tab
+  playing anyway, and in playlist mode YouTube draws its own play / previous / next over the video on every play or
+  pause, which `controls: 0` does not hide (user, 2026-12-06). Covering the paused video with the thumbnail, and moving
+  our buttons off the video's centre, were both rejected (user, 2026-12-06).
+- **Lock-screen controls (Media Session):** song, singers, film · year and the thumbnail; play, pause, next, previous
+  and seek. The sound comes from YouTube's frame, so a browser may show that frame's controls instead.
+
+**Verified (2026-12-06, desktop Chrome, automation):** natural advance, Next/Previous, loop at the end, skip of a
+blocked video, the 200-song batch hand-off and resume after reload. Label videos refuse to play in an automated
+browser, so the check used YouTube's demo videos. **Still to run on the phones:** lock and app switch through at least
+two songs, lock-screen controls, Firefox (Android) and Brave (iPhone).
+
 ## 4. Verification
 
 Two levels, reported separately in the build notes. Anything not exercised on a device stays marked **unverified**.
@@ -211,8 +248,10 @@ Android width, Hindi and Telugu:
 ## 5. Risks and open points
 
 - **iPhone Safari limits:** no element full screen or orientation lock for the page; YouTube's own controls may appear
-  on first tap if autoplay is blocked (`playsinline` is already set); playback stops when the screen locks. The
+  on first tap if autoplay is blocked (`playsinline` is already set); in Safari playback stops when the screen locks (background play needs Brave, §3.8). The
   landscape layout must work without the Fullscreen API.
+- **Background play is a workaround, not a feature:** YouTube may break it again; the fix then comes from the browser
+  or add-on, not from us. The Firefox add-on was last updated November 2024.
 - **Overlay crop on a device:** the 16:9 rule in §3.6 is reasoned from how the embed letterboxes; it needs the device
   check in §4.
 - **History entries vs the current state model:** the dashboard keeps its place in memory and `localStorage`, not the URL.

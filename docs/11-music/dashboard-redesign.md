@@ -47,7 +47,7 @@ Touch targets ≥ 44 px, visible keyboard focus, real `<button>`/`<a>`/`<input>`
 ```text
 BROWSE   Listen ── Search ── Years ── Health      (side rail + main column; mini bar at the bottom while playing)
             │ click a song / Play: plays in place (preview or column, mini bar); phones open the player
-            │ click the bar, the preview or expand
+            │ click the bar, or expand (on the bar, the preview or the column)
             ▼
 PLAY     Full video + list strip  ⇄  List pulled up
             │ Esc / back
@@ -76,7 +76,10 @@ card at the bottom: years curated and today's YouTube quota (used / limit). The 
   the expand button on the right (the queue label drops below 1000 px). A click anywhere on the bar opens the player,
   except on its buttons and the progress line.
 - Video preview (laptop only; 2026-12-05, user): while the player is closed, the video keeps playing in a 320 × 180 box
-  floating above the bar's right end. Click it to open the player; on hover it shows expand and ✕. ✕ or the bar's toggle
+  floating above the bar's right end. On hover it shows expand and ✕ on top, previous / play-pause / next in the
+  middle and the progress line (seekable) at the bottom; only expand opens the player, and a click on the video plays or
+  pauses (2026-12-06, user). The Now playing column's video has the same controls, without ✕. Before a song starts
+  (loading, or cued after a reload) its thumbnail covers YouTube's own big play button. ✕ or the bar's toggle
   hides it, and the choice is remembered (`mc.pip`). It is the one YouTube player box, shrunk in place by CSS: never
   moved in the page, which would reload the video. The bar keeps its thumbnail with the preview showing.
 - Now playing column (wide windows only; 2026-12-05, user chose "Monitor A"): at 1600 px and up (1800 px with the menu
@@ -151,6 +154,10 @@ runs table with Claude cost are removed. The text below is the original design, 
 - Recent runs table: step, language, started, result, YouTube units, Claude cost.
 
 ### Player (Play row)
+> **Layout superseded (2026-12-06, user; built 2026-12-06):** the top fade, the controls row, the queue label with
+> **List ↑** and the strip below are replaced by one control deck: `dashboard-player.md` (canvas row "Player
+> controls"). The behaviour rules below (auto-hide, list pulled up, keys, embedding refused, queue rules) still apply.
+
 Two states of one screen; the YouTube IFrame player fills the window in both.
 
 **Full video + list strip (default).** Shown whenever playback starts and after every jump.
@@ -166,7 +173,8 @@ the list.
 
 **List pulled up.** Opened by List ↑ or the ↑ key.
 - Video moves to the top ~44 % and keeps playing; the current playlist slides up below, scrolled to the playing song,
-  with header (mood dot, name, count) and transport controls.
+  with header (mood dot, name, count) and transport controls. Header in three zones like the deck (2026-12-06, user):
+  name and count left, Previous / Play / Next centred, ⌄ (hide the list) on the right where the queue chip opens it.
 - Closes (back to full video) when: a song is picked (it plays), ↓ / Esc / the ↓ button, or **~8 s without input**
   (user: auto-close like the strip; scrolling or moving the mouse resets the timer). After it closes, the strip's
   ~3 s auto-hide applies as usual.
