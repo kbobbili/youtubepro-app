@@ -19,14 +19,16 @@ appeared twice (side menu playlists and a top mood bar). Thumbnails in a big gri
 
 ## 2. Principles (user decisions, 2026-12-05)
 
-- **One home per control.** Side menu = places. Top = search. Moods = the playlist tiles on Listen. Nothing appears twice.
+- **One home per control.** Side menu = places. Top = search, with the language switch in the top-right corner. Moods =
+  the playlist tiles on the Mixer (Listen until 2026-12-06). Nothing appears twice.
   (Narrowing by mood and years: one bar on every song list, §9, user 2026-12-05.)
 - **No helper text.** No explanatory sentences, mock-up notes, legends or "how this works" lines on screen. Labels and
   data only (headers like "902 songs · 2005–2026").
 - **No "Open on YouTube" link or button** anywhere.
 - **Small thumbnails in every song row** (64×36, `https://i.ytimg.com/vi/<id>/mqdefault.jpg`, lazy-loaded) on all
-  screens: Listen, Search, Years, Artists, the player strip and the pulled-up list (user). Never a grid of large tiles.
-  The one big picture is the video itself in the player.
+  screens: Mixer, Search, Years, Albums, Artists, Favorites, Daily Mix, the player strip and the pulled-up list (user).
+  Large tiles appear on Home only (`dashboard-home.md`, user 2026-12-06); every list a tile opens keeps the rows. The
+  one big picture is the video itself in the player.
 - **The playlist is the queue.** No recommendations or "more like this" rows; they pull the user out of the list.
 - Dark theme; the same structure must later carry over to a TV app (`docs/12-tv-app/plan.md`).
 
@@ -45,7 +47,8 @@ Touch targets ≥ 44 px, visible keyboard focus, real `<button>`/`<a>`/`<input>`
 ## 4. Layout and screens
 
 ```text
-BROWSE   Listen ── Search ── Years ── Health      (side rail + main column; mini bar at the bottom while playing)
+BROWSE   Home ── Mixer ── Albums ── Years ── Artists ── Charts ── Health   (+ Search; side rail + main column;
+         mini bar at the bottom while playing)
             │ click a song / Play: plays in place (preview or column, mini bar); phones open the player
             │ click the bar, or expand (on the bar, the preview or the column)
             ▼
@@ -56,8 +59,11 @@ PLAY     Full video + list strip  ⇄  List pulled up
 
 ### Side rail (every Browse screen)
 App name "Media Center" with a screen-and-play icon (user, 2026-12-05: Sports highlights will join this app later, so the
-name is not music-specific); Hindi / Telugu switch (remembered in `localStorage`); places: Listen, Years, Artists, Health; a small status
+name is not music-specific); places: Home, Mixer, Albums, Years, Artists, Charts, with Health at the bottom; a small status
 card at the bottom: years curated and today's YouTube quota (used / limit). The rail never holds moods or filters.
+Since 2026-12-06 (`dashboard-home.md` §9) the Hindi / Telugu switch (remembered in `localStorage`) sits in the top-right
+corner of the page, spelled out (हिंदी / తెలుగు); "Listen" is renamed **Mixer** (the internal place key stays `listen`).
+The app opens on **Home**, or on the last place while a queue is kept.
 
 ### Listen
 - One search box at the top ("Songs, films, artists" on every width since `dashboard-look.md`; `/` focuses it).

@@ -54,7 +54,9 @@ The choose panel and selection card (`dashboard-look.md`) are visual wrappers on
 
 | Page | Order |
 |---|---|
-| Listen | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |
+| Home | one band per row of tiles: New hits → Made for you → Moods → Eras (scrolls sideways) → Artists → All-time hits. Up / Down move between rows to the tile nearest across (a row below the fold comes before the mini bar); Left / Right within a row; OK opens a tile; ▶ / P plays it. Opening Home focuses the first tile (`dashboard-home.md` §9) |
+| Home pages (a tile's list, Favorites, Daily Mix) | (Favorites: mood switch) → Play/Shuffle → rows; Back → Home |
+| Mixer (was Listen) | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |
 | Years | era and year buttons (one band) → Mood → Play/Shuffle → rows (`dashboard-years.md`; the Years map and Year page are gone) |
 | Artists list | Singers / Music directors → rows |
 | Artist | Mood → Years → Play/Shuffle → rows |
@@ -72,6 +74,8 @@ Rules on every page:
 - **Opening a page** focuses its current choice (the selected tile, the year, the first chip), not the search box.
 - **Each page remembers** its last focused control; coming back restores it.
 - **Visible focus ring** on everything (3 px ring with a dark gap); never lost after a re-render or a data poll.
+- **Hearts** (`dashboard-home.md` §6): a row's heart is a mouse target only (one focus stop per row stays); the remote
+  hearts a row through Right → ⋯ → "Favorites", and the playing song through the deck heart (next to the queue chip).
 
 ## 4. Work
 

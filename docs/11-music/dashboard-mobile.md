@@ -36,9 +36,9 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 
 | Decision | Detail |
 |---|---|
-| Bottom tabs on phones | **Listen, Years, Artists, More.** The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
+| Bottom tabs on phones | **Home, Mixer, Albums, Years, More** (Artists, Charts and Health in More; `dashboard-home.md` §9, 2026-12-06; was Listen, Years, Artists, More). The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
 | More holds the less-used places | A bottom sheet with **Charts** and **Health** (Health's line carries years curated and today's quota, which the rail's status card showed). **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
-| Top bar | App name and icon, हि / తె switch on the right; search box below it on Listen. Search stays out of the tabs (as in `dashboard-remote.md` §2). |
+| Top bar | App name and icon, हि / తె switch on the right; search box below it on Home and the Mixer. Search stays out of the tabs (as in `dashboard-remote.md` §2). |
 | Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge. Playing row highlighted in the mood colour. Overflow rule: §3.3. |
 | Scrolled lists | The narrowing area scrolls away; a slim sticky bar keeps the title, Shuffle (icon) and Play N. |
 | Mini bar | A floating card above the tabs: thumbnail, song, film · singers, Pause, Next; a 2 px progress line on its top edge. Previous, times and the queue label move to the player. Tap opens the player. |

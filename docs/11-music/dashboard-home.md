@@ -345,3 +345,25 @@ Each runs in **Hindi and Telugu**.
 - No `user.db` yet: the app loads and favorites are empty.
 - A backup is written at start and on the first write of a day; a second restart the same day does not fail; only 14
   copies are kept.
+
+## 13. Build notes (2026-12-06)
+
+- **Store:** `engine/src/music/user-store.ts` (`data/user.db`, `meta.schema_version` migrations, `VACUUM INTO
+  data/backups/user-<date>.db` at start and before the first write of a day, 14 kept). The Daily Mix is made in
+  `daily-mix.ts` (weighted on √views, Efraimidis–Spirakis) on the first `/api/data` of the server's day and frozen in
+  `daily_mixes`; the 60 s poll carries other devices' hearts and the new day's mix. The Tailscale origin for writes is
+  `MUSIC_DASHBOARD_ORIGIN` in `.env` (kept out of git); without it only localhost and 127.0.0.1 can write.
+- **Favorites' mood:** every ranked song has a mood, so "album-only songs have no mood" (§6.2) is read as "a song not in
+  a published playlist": its favorite lists under All only. A playlist song lists under its playlist's mood.
+- **New hits × mood** needs the whole This Year list in New hits order (the chart keeps only 25), so the server sends
+  `newHitsOrder` (weekly gain, then views per day). All-time hits × mood = the mood list by views, top 50. Moods =
+  the mood list's songs from the newest year and the 4 before.
+- **Remote:** Up / Down step between Home's rows directly (spatial picking alone reached the mini bar before a row
+  below the fold). Back from a Home page returns to Home (remote and phone Back).
+- **Artists:** initials monograms (initials skip "&" and hyphenated duos: Vishal & Shekhar → VS). TMDB coverage check
+  (exact-name person search, identity not verified, no YouTube quota): **Hindi 44/50 found, 39 with a photo; Telugu
+  40/50 found, 26 with a photo.** Composer duos (Vishal & Shekhar, Sachin-Jigar, Shankar-Ehsaan-Loy) and Telugu names
+  spelled differently on TMDB (Thaman S, M. M. Keeravani) miss. Photos wait for the user's decision (§7.3).
+- **Differences from the boards:** the phone top bar keeps the app name ("Media Center") rather than a "Home" title;
+  the search placeholder stays "Songs, albums, artists".
+
