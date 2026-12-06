@@ -544,7 +544,7 @@
   body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: 96px minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row.g-list { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
   body.phone .row.g-albums { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
-  body.phone .row.g-albums .pn { display: inline; }
+  body.phone .row.g-albums .pn { display: inline; } body.phone .row.g-albums .nomus { display: none; }
   body.phone .ybtn .yn { font-size: 12px; } body.phone .ybtn .ynw { display: none; }
   body.phone .ident.alb h1 { font-size: 22px; line-height: 1.2; } body.phone .ident.alb .meta { font-size: 14px; }
   body.phone .ident .athumb { width: 112px; height: 63px; border-radius: 10px; }
@@ -1432,8 +1432,8 @@ function renderAlbums() {
   if (!list.length) { $('rows').innerHTML = '<div class="empty">No albums</div>'; return; }
   mountRows($('rows'), groupedRows(list, !!S.aera, (a, i) => { const m = albumMusic(a), n = `${a.songs.length} song${a.songs.length === 1 ? '' : 's'}`;
     return `<div class="row g-albums" data-album="${esc(a.key)}"><span class="n num">${i + 1}</span>${thumb(a.songs[0].videoId)}
-    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${esc(albumSong(a.songs[0]))}</div></div>
-    <div class="cr">${esc(m || '—')}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`; }), `albums|${S.lang}|${S.aera ?? S.ayear}`);
+    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button></div>
+    <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`; }), `albums|${S.lang}|${S.aera ?? S.ayear}`);
 }
 function renderAlbum() {
   const L = lang(), sc = S.sc.album;

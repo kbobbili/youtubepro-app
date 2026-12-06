@@ -43,7 +43,7 @@ director or year, but not to its film, and Search was the only way to gather a f
   buttons with their album counts ("2023 · 112 albums"). A year lists its albums, most viewed first; an era lists newest
   year first, most viewed within a year, with year headings (as Years does). Back from an album opened here returns to
   that year or era. The card below: the year, "N albums · N songs", then the albums,
-  most viewed first (total views of their songs): number, thumbnail (top song's video), album, top song, music director
+  most viewed first (total views of their songs): number, thumbnail (top song's video), album, music director
   (two names, then "+N"), songs, views. No Play on the list: you open an album and play that. Opens on the newest year;
   the chosen year or era is kept while the dashboard is open.
 - **Album page.** Back link "Albums · 2023"; identity (thumbnail, "Album", name, "2023 · Music: Pritam · 14 songs");
