@@ -271,6 +271,15 @@
   .seg button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
   .g-artists { grid-template-columns: 36px minmax(0, 2fr) 140px 140px; }
 
+  /* ---- Albums ---- */
+  .g-albums { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 80px 90px; }
+  .g-albums .pn { display: none; }
+  .yera.lab { background: none; border-color: transparent; cursor: default; }
+  .ybtn .yn { font-size: 13px; color: var(--sec); }
+  .ybtn[aria-pressed=true] .yn { color: #3A3D46; }
+  .athumb { width: 160px; height: 90px; border-radius: 12px; object-fit: cover; flex: none; background: #2C2F38; }
+  .athumb.sm { width: 128px; height: 72px; border-radius: 10px; }
+
   /* ---- Health ---- */
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   /* Health cards share the containers' surface, border and radius; the header shows status (green OK, amber needs you). */
@@ -425,6 +434,7 @@
     .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
     .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
     .g-artists { grid-template-columns: 36px minmax(0, 2fr) 110px 110px; gap: 10px; }
+    .g-albums { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 72px; gap: 10px; }
     .cards { grid-template-columns: 1fr 1fr; }
     #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
     .lrows { margin: 0 18px 16px; }
@@ -446,6 +456,7 @@
     .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px 44px; } .g-years .cr { display: none; }
     .stepper .sval { font-size: 28px; min-width: 90px; }
     .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
+    .g-albums { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 64px; } .g-albums .cr { display: none; }
     .g-list.md { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 56px; }
   }
 
@@ -533,11 +544,17 @@
   body.phone .rhead { display: none; }
   body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: 96px minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row.g-list { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
+  body.phone .row.g-albums { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-albums .pn { display: inline; }
+  body.phone .ybtn .yn { font-size: 12px; } body.phone .ybtn .ynw { display: none; }
+  body.phone .ident.alb h1 { font-size: 22px; line-height: 1.2; } body.phone .ident.alb .meta { font-size: 14px; }
+  body.phone .ident .athumb { width: 112px; height: 63px; border-radius: 10px; }
   body.phone .row .th { grid-area: th; width: 96px; height: 54px; border-radius: 8px; }
   body.phone .row .tt { grid-area: tt; align-self: end; }
   body.phone .row .cr { grid-area: cr; align-self: start; display: block; color: var(--dim); }
   body.phone .row .more { grid-area: more; visibility: visible; margin-right: -12px; }
   body.phone .row :is(.n, .rk, .vw, .pl) { display: none; }
+  body.phone .yera.lab { width: 76px; padding: 4px 2px; }
   body.phone .row.chart .cr { display: none; }
   body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
   body.phone .row .play { font-size: 16px; }
@@ -663,6 +680,7 @@
     <div class="places">
       <button data-place="listen" aria-label="Listen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span class="lbl">Listen</span></button>
       <button data-place="years" aria-label="Years"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
+      <button data-place="albums" aria-label="Albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Albums</span></button>
       <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
       <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
     </div>
@@ -708,6 +726,7 @@
   <nav id="tabs" aria-label="Main">
     <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Listen</button>
     <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
+    <button data-tab="albums"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Albums</button>
     <button data-tab="artists"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artists</button>
     <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
   </nav>
@@ -784,10 +803,11 @@ const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.s
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
   listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
+  ayear: null, album: null, // Albums: the chosen film year; album: "<year>|<film>" when an album page is open
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
-if (!['listen', 'years', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'listen';
+if (!['listen', 'years', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'listen';
 /** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
 const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false };
 const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0 };
@@ -865,6 +885,26 @@ function derive(d) {
     }));
     const order = ['this_year', 'party', 'romantic', 'soulful'];
     L.lists.sort((a, b) => (order.indexOf(a.key) + 1 || 99) - (order.indexOf(b.key) + 1 || 99));
+    // Albums (dashboard-albums.md): every ranked song of a film, playlist or not, one video each; keyed "<year>|<film>".
+    L.albums = new Map();
+    for (const n of L.all) {
+      const k = albumKey(n);
+      const a = L.albums.get(k) ?? L.albums.set(k, { key: k, film: n.film, year: n.year, songs: [], seen: new Set(), views: 0 }).get(k);
+      if (a.seen.has(n.videoId)) continue;
+      a.seen.add(n.videoId); a.songs.push(n); a.views += n.views;
+    }
+    for (const a of L.albums.values()) {
+      a.songs.sort((x, y) => y.views - x.views);
+      const c = new Map();
+      for (const x of a.songs) for (const id of x.composerIds) c.set(id, (c.get(id) ?? 0) + 1);
+      // Music director: names on at least half the songs (some credit sources list singers as composers too); else
+      // the two most credited, "+N" for the others on two or more songs.
+      const ranked = [...c.entries()].sort((x, y) => y[1] - x[1]), name = ([id]) => L.artists[id]?.name;
+      const main = ranked.filter(([, n]) => n * 2 >= a.songs.length).slice(0, 2);
+      a.music = (main.length ? main : ranked.slice(0, 2)).map(name).filter(Boolean);
+      a.musicMore = main.length ? 0 : ranked.slice(2).filter(([, n]) => n >= 2).length;
+      delete a.seen;
+    }
     // Catalog songs once each (any collection), for Charts.
     L.catByVid = new Map();
     for (const l of L.lists) for (const s of l.songs) if (!L.catByVid.has(s.videoId)) L.catByVid.set(s.videoId, s);
@@ -897,7 +937,7 @@ function renderBrowse(refresh = false) {
   localStorage.setItem(LS.lang, S.lang);
   localStorage.setItem(LS.place, S.place);
   renderRail();
-  $('q').placeholder = 'Songs, films, artists';
+  $('q').placeholder = 'Songs, albums, artists';
   document.body.dataset.place = S.q ? 'search' : S.place;
   $('qBack').hidden = !(isPhone() && S.q);
   $('qClear').hidden = !S.q;
@@ -907,6 +947,7 @@ function renderBrowse(refresh = false) {
   if (S.q) renderSearch();
   else if (S.place === 'listen') renderListen();
   else if (S.place === 'years') renderYears();
+  else if (S.place === 'albums') S.album ? renderAlbum() : renderAlbums();
   else if (S.place === 'artists') S.artist ? renderArtist() : renderArtists();
   else if (S.place === 'charts') renderCharts();
   else renderHealth();
@@ -992,7 +1033,7 @@ function listenRow(s, i, n, md) {
 const filmYear = (s) => `<div class="sub subflex"><span class="ell">${esc(s.film)}</span><span class="yr">&nbsp;· ${s.year}</span></div>`;
 const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
-const SC0 = { listen: { era: 'all' }, year: { mood: 'all' }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' },
+const SC0 = { listen: { era: 'all' }, year: { mood: 'all' }, album: { mood: 'all' }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' },
   charts: { era: 'all', year: null, role: 'sung', win: 'all' } }; // charts: Biggest's years, Year in songs, Artists on top
 S.sc = (() => {
   let saved = {};
@@ -1000,7 +1041,7 @@ S.sc = (() => {
   return Object.fromEntries(Object.entries(SC0).map(([k, v]) => [k, Object.fromEntries(Object.keys(v).map((f) => [f, saved[k]?.[f] ?? v[f]]))]));
 })();
 const saveScope = () => { try { localStorage.setItem(LS.scope, JSON.stringify(S.sc)); } catch { /* best-effort */ } };
-const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'years' ? 'year' : S.place === 'charts' ? 'charts' : 'artist');
+const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'years' ? 'year' : S.place === 'albums' ? 'album' : S.place === 'charts' ? 'charts' : 'artist');
 const byViews = (a, b) => b.views - a.views;
 const byNewest = (a, b) => b.year - a.year || b.views - a.views;
 const title = (...parts) => parts.filter(Boolean).join(' · ');
@@ -1058,6 +1099,18 @@ function artistData(L, id, role, mood, era) {
   const a = L.stats[id];
   return { a, all, songs, title: title(a?.name, mood === 'all' ? '' : moodName(mood), eraLabel(L, era)), grouped: false };
 }
+const albumKey = (s) => `${s.year}|${s.film}`;
+/** "Pritam" or "Manan Bhardwaj, Vishal Mishra +4". */
+const albumMusic = (a) => (a.music.length ? `${a.music.join(', ')}${a.musicMore ? ` +${a.musicMore}` : ''}` : '');
+/** On the album's own page the title drops "(From "<film>")": the page already names the film. */
+const albumSong = (s) => s.song.replace(/\s*[([]\s*from\s+["“'][^"”']*["”']\s*[)\]]\s*$/i, '') || s.song;
+/** An album's songs: the film's whole soundtrack as found on the label channels, most viewed first. */
+function albumData(L, key, mood) {
+  const a = L.albums.get(key);
+  const all = a ? a.songs : [];
+  const songs = all.filter((s) => mood === 'all' || s.mood === mood);
+  return { a, all, songs, title: title(a?.film, mood === 'all' ? '' : moodName(mood)) };
+}
 function searchIn(L, q, below) {
   q = q.toLowerCase();
   const seen = new Set();
@@ -1090,6 +1143,7 @@ function fromRecipe(r) {
   if (r.kind === 'listen') { const d = listenData(L, r.mood, r.era); return d && { songs: d.songs, label: d.title, color: d.color, grouped: d.grouped }; }
   if (r.kind === 'year') { const d = yearsData(L, r.era ? { era: r.era } : { year: r.year }, r.mood); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
   if (r.kind === 'artist') { const d = artistData(L, r.id, r.role, r.mood, r.era); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
+  if (r.kind === 'album') { const d = albumData(L, r.key, r.mood); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood) }; }
   if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
   if (r.kind === 'chart') { const d = chartData(L, r); return d && { songs: d.songs, label: d.label, color: d.color }; }
   return null;
@@ -1263,9 +1317,20 @@ function renderSearch() {
       <button class="btn ghost" data-artist="${esc(top.id)}" data-role="${r}">Open artist</button>
       ${artists.length > 1 ? `<div class="also">Also matching: ${artists.slice(1, 6).map((a) => `<button class="linkbtn" data-artist="${esc(a.id)}" data-role="${roleOf(a)}">${esc(a.name)}</button>`).join(' · ')}</div>` : ''}</section>`;
   }
+  // Matching albums: the most viewed gets a card; others are links.
+  const albums = [...L.albums.values()].filter((a) => a.film.toLowerCase().includes(q)).sort((a, b) => b.views - a.views);
+  const ta = albums[0];
+  if (ta) {
+    const m = albumMusic(ta);
+    card += `<section class="artistcard albumcard" aria-label="Matching album"><img class="athumb sm" src="${thumbUrl(ta.songs[0].videoId)}" alt="">
+      <div style="flex:1;min-width:200px"><div class="role">Album</div><div class="aname">${esc(ta.film)}</div>
+      <div class="sec" style="font-size:14px">${ta.year}${m ? ` · Music: ${esc(m)}` : ''} · ${ta.songs.length} song${ta.songs.length === 1 ? '' : 's'}</div></div>
+      <button class="btn ghost" data-album="${esc(ta.key)}">Open album</button>
+      ${albums.length > 1 ? `<div class="also">Also matching: ${albums.slice(1, 6).map((a) => `<button class="linkbtn" data-album="${esc(a.key)}">${esc(a.film)} (${a.year})</button>`).join(' · ')}</div>` : ''}</section>`;
+  }
   const inScope = (mood, era) => d.found.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
   const meta = `<span>${songs.length} song${songs.length === 1 ? '' : 's'} · all ${esc(cap(L.language))} years</span>${others.map(({ o, n }) => `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>Also ${n} in ${esc(cap(o.language))} →</button>`).join(' ')}`;
-  // artist card → narrow (Mood, Years) → act → results
+  // artist and album cards → narrow (Mood, Years) → act → results
   $('screen').innerHTML = `${card}${selCard(tint(sc.mood),
     `${narrowBar(L, {
       moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
@@ -1333,6 +1398,61 @@ function renderYears() {
       <div class="cr">${esc(credit(s))}</div>
       <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`;
   mountRows($('rows'), groupedRows(songs, d.grouped, row), `years|${S.lang}|${S.yera ?? S.year}|${sc.mood}`);
+}
+
+/** Albums (dashboard-albums.md): pick a film year; its albums, most viewed first. An album opens its page. */
+function renderAlbums() {
+  const L = lang(), buckets = eraBuckets(L);
+  const per = new Map();
+  for (const a of L.albums.values()) (per.get(a.year) ?? per.set(a.year, []).get(a.year)).push(a);
+  if (!per.has(S.ayear)) S.ayear = Math.max(...per.keys());
+  setView({});
+  const rows = buckets.map((b) => {
+    const [lo, hi] = eraRange(b.key), ys = L.years.map((y) => y.year).filter((y) => y >= lo && y <= hi).sort((x, y) => y - x);
+    const n = ys.reduce((t, y) => t + (per.get(y)?.length ?? 0), 0);
+    const yb = ys.map((y) => {
+      const c = per.get(y)?.length ?? 0, on = y === S.ayear;
+      return `<button class="ybtn" data-ayear="${y}" aria-pressed="${on}" aria-label="${y}, ${c} albums"${c ? '' : ' disabled'}><span class="yv">${y}</span><span class="yn">${c}<span class="ynw"> albums</span></span></button>`;
+    }).join('');
+    return `<div class="yrow"><div class="yera lab"><span class="tt">${esc(b.label)}</span><span class="n">${n.toLocaleString('en')} albums</span></div>
+      <span class="ysep" aria-hidden="true"></span><div class="yyears" role="group" aria-label="${esc(b.label)}">${yb}</div></div>`;
+  }).join('');
+  const list = (per.get(S.ayear) ?? []).sort((x, y) => y.views - x.views);
+  const nSongs = list.reduce((t, a) => t + a.songs.length, 0);
+  $('screen').innerHTML = `<h1>Albums</h1>
+    <section class="cpanel ypick" aria-label="Years" data-band>${rows}</section>
+    ${selCard(null, actRow(String(S.ayear), `${list.length} albums · ${nSongs.toLocaleString('en')} songs`, 0),
+      '<div class="rows"><div class="rhead g-albums"><span>#</span><span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div><div id="rows"></div></div>')}`;
+  for (const r of $('screen').querySelectorAll('.yyears')) {
+    const on = r.querySelector('[aria-pressed=true]');
+    if (on && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 8);
+  }
+  if (!list.length) { $('rows').innerHTML = '<div class="empty">No albums</div>'; return; }
+  mountRows($('rows'), list.map((a, i) => { const m = albumMusic(a), n = `${a.songs.length} song${a.songs.length === 1 ? '' : 's'}`;
+    return `<div class="row g-albums" data-album="${esc(a.key)}"><span class="n num">${i + 1}</span>${thumb(a.songs[0].videoId)}
+    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${esc(albumSong(a.songs[0]))}</div></div>
+    <div class="cr">${esc(m || '—')}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`; }), `albums|${S.lang}|${S.ayear}`);
+}
+function renderAlbum() {
+  const L = lang(), sc = S.sc.album;
+  if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
+  const d = albumData(L, S.album, sc.mood), a = d.a;
+  if (!a) { S.album = null; renderAlbums(); return; }
+  const songs = d.songs, md = sc.mood === 'all', m = albumMusic(a);
+  setView({ list: songs, label: d.title, color: moodColor(sc.mood), recipe: { kind: 'album', lang: S.lang, key: a.key, mood: sc.mood } });
+  // identity → narrow (Mood) → act → rows (most viewed first)
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="albums">${ICON_L(16)}Albums · ${a.year}</button></div>
+    <div class="cpanel"><div class="ident alb"><img class="athumb" src="${thumbUrl(a.songs[0].videoId)}" alt=""><div><div class="role">Album</div><h1>${esc(a.film)}</h1>
+      <div class="meta">${a.year}${m ? ` · Music: ${esc(m)}` : ''} · ${a.songs.length} song${a.songs.length === 1 ? '' : 's'}</div></div></div>
+    ${narrowBar(L, { moods: { sel: sc.mood, count: (x) => d.all.filter((s) => x === 'all' || s.mood === x).length } })}</div>
+    ${selCard(tint(sc.mood), actRow(md ? 'All moods' : moodName(sc.mood), `${songs.length} song${songs.length === 1 ? '' : 's'}`, songs.length),
+      `<div class="rows">${songsHead(md, 'Singers')}<div id="rows"></div></div>`)}`;
+  if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
+  mountRows($('rows'), songs.map((s, i) => `<div class="row g-listen${md ? ' md' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(albumSong(s))}</button></div>
+    <div class="cr">${esc(s.singers.length ? s.singers.join(', ') : credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw">${compact(s.views)}</span>
+    ${moreBtn(i)}</div>`), `album|${S.lang}|${a.key}|${sc.mood}`);
 }
 
 function renderArtists() {
@@ -1620,7 +1740,8 @@ function renderHealth() {
 
 // ---- Row "more" menu: the song's artists and its year ----
 function openMenu(btn, s) {
-  const items = [
+  const items = [ // Album first, then singers, music director, year (dashboard-albums.md §3)
+    [`data-album="${esc(albumKey(s))}" data-alang="${esc(s.lang)}"`, 'Album', s.film],
     ...s.singerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="sung"`, 'Singer', s.singers[k]]),
     ...s.composerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="composed"`, 'Music', s.composers[k]]),
     [`data-goyear="${s.year}"`, 'Year', String(s.year)],
@@ -1937,7 +2058,7 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { closeMore(false); S.place = place; S.artist = null; S.customOpen = false; clearSearch(false); nav('memo'); }
+function go(place) { closeMore(false); S.place = place; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
@@ -1972,7 +2093,7 @@ function startFocused(t) {
 }
 document.addEventListener('click', (e) => {
   const t = e.target;
-  lastNav = { place: S.place, year: S.year, artist: S.artist, key: screenKey(), y: scrollY }; // where Back from an Artist page returns
+  lastNav = { place: S.place, year: S.year, artist: S.artist, album: S.album, key: screenKey(), y: scrollY }; // where Back from an Artist or Album page returns
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more')) closeMenu();
   if (t.closest('#iMore')) { e.stopPropagation(); if ($('menu').hidden) openMenu(t.closest('#iMore'), Q.items[Q.index]); else closeMenu(); return; }
   const tabBtn = t.closest('#tabs [data-tab]');
@@ -1988,10 +2109,10 @@ document.addEventListener('click', (e) => {
     else if (a === 'shuffle') { const v = viewOf(act); startQueue(shuffled(v.play), 0, { label: v.label, color: v.color, shuffle: true, recipe: v.recipe }); }
     return;
   }
-  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-album],[data-ayear],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
   if (!el || el === document.body) return; // <body data-place> marks the current place for CSS: not a control
   const ds = el.dataset;
-  if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; renderBrowse(); }
+  if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; S.album = null; renderBrowse(); }
   else if (ds.place) go(ds.place);
   else if (ds.listen) {
     S.listen = ds.listen;
@@ -2020,6 +2141,14 @@ document.addEventListener('click', (e) => {
     Object.assign(S.sc.artist, { mood: 'all', era: ds.aera || 'all' }); S.customOpen = false; saveScope(); // Charts "Last 12 months" opens on those years
     nav();
   }
+  else if (ds.album) {
+    closeMenu(); closePlayer(); clearSearch(false);
+    if (ds.alang && S.data.languages.some((l) => l.language === ds.alang)) S.lang = ds.alang;
+    S.place = 'albums'; S.album = ds.album; S.ayear = Number(ds.album.split('|')[0]); S.artist = null;
+    S.sc.album.mood = 'all'; saveScope();
+    nav();
+  }
+  else if (ds.ayear) { S.ayear = Number(ds.ayear); renderBrowse(); } // the picker: the page stays, focus too
   else if (ds.arole) { S.role = ds.arole; renderBrowse(); }
   else if (ds.cyear) { S.sc.charts.year = Number(ds.cyear); saveScope(); renderBrowse(); } // focus stays on the same ◀ or ▶
   else if (ds.crole) { S.sc.charts.role = ds.crole; saveScope(); renderBrowse(); }
@@ -2198,8 +2327,8 @@ function closeLayer(name) {
 function closePage() {
   const r = pageReturn;
   pageReturn = null;
-  if (r && !(r.place === 'artists' && r.artist)) Object.assign(S, { place: r.place, artist: null });
-  else S.artist = null;
+  if (r && !(r.place === 'artists' && r.artist) && !(r.place === 'albums' && r.album)) Object.assign(S, { place: r.place, artist: null, album: null });
+  else { S.artist = null; S.album = null; }
   nav('memo');
   if (r && r.key === screenKey()) scrollTo(0, r.y);
 }
@@ -2213,7 +2342,7 @@ history.replaceState({ mcDepth: 0 }, '');
 /** Year / Artist pages and search results are layers too: kept in step with S after every render. */
 function syncLayers() {
   if (!isPhone()) return;
-  const detail = S.place === 'artists' && !!S.artist;
+  const detail = (S.place === 'artists' && !!S.artist) || (S.place === 'albums' && !!S.album);
   if (detail && !layers.includes('page')) { pageReturn = lastNav; pushLayer('page'); }
   else if (!detail) dropLayer('page');
   if (S.q && !layers.includes('search')) pushLayer('search');
@@ -2276,7 +2405,7 @@ function byKey(key, root = document) {
 }
 /** A stepper button that became disabled (end of the range) hands focus to its partner. */
 const swapStep = (k) => (k && /-(prev|next)$/.test(k) ? k.replace(/-(prev|next)$/, (m, w) => (w === 'prev' ? '-next' : '-prev')) : null);
-const screenKey = () => (S.q ? 'search' : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place);
+const screenKey = () => (S.q ? 'search' : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place === 'albums' ? (S.album ? 'album' : 'albums') : S.place);
 
 let keyNav = !isPhone(); // rings follow the input: shown for keys (and on a cold load, except on phones), not after a mouse click or tap
 addEventListener('pointerdown', () => { keyNav = false; }, true);
@@ -2364,9 +2493,10 @@ $('screen').addEventListener('focusin', (e) => { const k = fkey(e.target); if (k
 function initialFocus() {
   const sc = $('screen'), q = (sel) => [...sc.querySelectorAll(sel)].find((el) => el.matches(FOCUSABLE) && visible(el));
   let el;
-  if (S.q) el = q('.artistcard button') ?? q('.nrow [aria-pressed=true]');
+  if (S.q) el = q('.artistcard button') ?? q('.albumcard button') ?? q('.nrow [aria-pressed=true]');
   else if (S.place === 'listen') el = q('.tile[aria-pressed=true]') ?? q('.tile');
   else if (S.place === 'years') el = q('.ypick [aria-pressed=true]') ?? q('.ybtn');
+  else if (S.place === 'albums') el = S.album ? q('.nrow [aria-pressed=true]') : q('.ypick [aria-pressed=true]') ?? q('.ybtn');
   else if (S.place === 'artists') el = S.artist ? q('.nrow [aria-pressed=true]') : q('.seg [aria-pressed=true]');
   else if (S.place === 'charts') el = q('[data-act=play-all]'); // Rising now's Play
   else el = q('.card button') ?? null; // Health is read-only: nothing to focus but the page
