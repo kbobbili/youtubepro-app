@@ -1,0 +1,347 @@
+# Music dashboard: Home
+
+Status: **approved for build, 2026-12-06** (user, after reviews by Claude and Codex). The defaults for §10 are in §10.
+No engine, playlist, weekly-run or YouTube quota change. The dashboard server gains its first writes, for favorites
+(§6.3), in a store of its own; the optional artist photo source is §7.3.
+
+**Design canvas:** "Music catalog dashboard redesign", https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud, row "Home:
+entry tiles in rows; the Mixer (today's Listen) stays off Home". Open questions are on the orange sticky beside the row.
+
+| Artboard | Shows |
+| --- | --- |
+| [`HomeWeb`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-HomeWeb) | Home on the web: every section in order, language switch top right |
+| [`HomeDailyMix`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-HomeDailyMix) | The Daily Mix page: the split bar, a label on each row saying where its song came from, hearts. The ratio and length are adjustable tweaks |
+| [`HomeFavorites`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-HomeFavorites) | The Favorites page (mood switch), hearts on rows and in the mini bar |
+| [`HomeMobile`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-HomeMobile) | Home on a phone: rows that scroll sideways, Home as the first bottom tab |
+
+## 1. Why
+
+The dashboard opens on Listen, which is a mixer: pick a mood tile, narrow by years, play. That suits a listener who
+already knows what they want, but not one who just wants to press play. Music apps such as JioSaavn open on a page of
+ready-made entries (new hits, mixes, moods, eras, artists), each one tile and one click. Home gives the dashboard that
+starting page from data we already have. Listen stays as the **Mixer** for building your own queue.
+
+A grid of tiles is also how a TV app is navigated with a D-pad, so Home carries over to the TV plan (`docs/12-tv-app/plan.md`)
+better than lists do.
+
+## 2. Decisions so far (user, 2026-12-06)
+
+- **Section order:** New hits → Made for you → Moods → Eras → Artists → All-time hits.
+- **The Mixer is not on Home.** Today's Listen page becomes the Mixer, reached from the menu.
+- **One Daily Mix,** made from new hits, favorites and all-time hits. The ratio and the randomness are still to be
+  decided (§5).
+- **The Daily Mix is not personalized** to listening taste for now: no play history and no taste model.
+- **Favorites is a new feature across the whole app,** not just a Home section (§6).
+- **The language switch moves out of the left menu to the top-right corner** of the app (user liked it on the boards).
+- **Favorites are stored on the dashboard server,** so every device sees the same list. The store method is §6.3.
+- **Hearted album-only songs count as favorites,** in the Daily Mix too (§3, §6.2).
+- **The moods repeating across rows is fine for now;** more moods are coming (§8).
+- **Phone tabs:** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts and Health.
+- **Mood rooms are undecided** (§8). Settle a finite set of moods first, so the lines between them are clear. Then
+  decide how to combine JioSaavn's human-curated lists with Claude's tagging.
+
+## 3. Rules Home keeps
+
+- **Song lists are unchanged.** Every list a tile opens keeps the small-thumbnail rows (`dashboard-redesign.md` §2). The
+  rule "never a grid of large tiles" changes **for Home only**. That needs a recorded decision before build.
+- **No helper text, and no pipeline words.** Tiles carry a title and a count ("38 songs", "Sat, Dec 6 · 50 songs"),
+  nothing else.
+- **Only songs the dashboard already plays.** Home adds no new source of songs. Catalog tiles hold playlist songs only.
+  Favorites are the one exception: a hearted album-only song (from an album page, `dashboard-albums.md`) counts as a
+  favorite everywhere, and that includes the Daily Mix (user, 2026-12-06).
+- **The moods repeat across rows for now.** New hits, Moods, Eras and All-time hits all show the same three moods. The
+  user accepts this until more moods are added (§8).
+- **Nothing is published to YouTube.** The Daily Mix and Favorites play in the dashboard's own player, which costs no
+  YouTube quota. Three daily mixes published as YouTube playlists would have cost about 7,500 units a day, against the
+  quota sports has priority on.
+- Per language: Home follows the हिंदी / తెలుగు switch like every other page.
+
+## 4. Sections
+
+Counts on the boards are samples.
+
+| # | Section | Tiles | Each tile opens | Period |
+| --- | --- | --- | --- | --- |
+| 1 | **New hits** | 3: Party, Romantic, Soulful | That mood's songs from the last 12 months, in the New hits order (`chart-playlists.md`) | Last 12 months |
+| 2 | **Made for you** | Daily Mix + Favorites (always) + Favorites × each mood that has favorites | The Daily Mix page (§5), Favorites on All, or Favorites filtered to the mood (§6) | — |
+| 3 | **Moods** | Today's 3 moods, plus empty slots for the future set (§8) | That mood, most viewed first | Last 5 years (2022–2026 today) |
+| 4 | **Eras** | 6–8 era × mood tiles (boards: 2020s, 2010s, 2000s × the moods, 8 tiles) | That era × mood scope, as the Mixer already plays it | By era |
+| 5 | **Artists** | 8 circles: top singers and music directors by views | The artist page | All years |
+| 6 | **All-time hits** | 3: Party, Romantic, Soulful | That mood within Biggest of all time | 2005 to now |
+
+Notes:
+- **Which lists are new.** Eras tiles open existing Mixer scopes. Three kinds of list are new, though each is a simple
+  cut of catalog songs: New hits × mood (This Year filtered to the mood, in New hits order), Moods × 5 years, and
+  All-time hits × mood (the top 50 *within* the mood, while Biggest of all time is the top 50 overall). The Daily Mix
+  and Favorites are new features.
+- **The 5-year window** for Moods is a rolling window: the current year and the four before it.
+- **Which era tiles to show** is open: a fixed set (for example, every era × mood minus the thinnest) or a set that
+  rotates daily.
+- Telugu has at most 50 songs a year, so its tiles hold fewer songs. No tile drops out unless it is empty.
+- **Favorites always has a tile.** The Favorites tile opening All is always shown, even with no favorites (it then
+  opens an empty Favorites page). Otherwise a new user, or one who has hearted only album songs (no mood), would have
+  no way in. Mood Favorites tiles follow the empty-tile rule.
+- **`[MOOD]` slots are board annotations only.** They mark where future moods go and are never built as controls.
+
+## 5. Daily Mix
+
+### 5.1 Composition
+
+Each day there is one mix of N songs (boards: 50), drawn from three pools:
+
+| Pool | Source | Default share (boards) |
+| --- | --- | --- |
+| New hits | The whole This Year list (last 12 months, any mood: 125 Hindi songs today, fewer for Telugu). **Not** the 25-song New hits chart | 40% |
+| Favorites | The user's hearted songs, album-only songs included | 30% |
+| All-time hits | The three All-time hits × mood lists together (top 50 per mood, 150 songs). **Not** the 50-song Biggest of all time chart | 30% |
+
+The shares are a hypothesis. The `HomeDailyMix` board has tweaks for both percentages and N, so ratios can be tried
+before one is chosen.
+
+### 5.2 Randomness (proposal)
+
+- **New each day, the same all day.** The server makes the mix the first time it is asked for on a new day and stores
+  it (`daily_mixes`, §6.3). Every reload and every device then gets that stored copy, even if the weekly run changes
+  the catalog that day. The day follows the dashboard server's local date. Each language has its own mix.
+- **What is frozen:** the songs, their order and their source labels. A favorite hearted today first counts in
+  tomorrow's mix; unhearting a song today leaves it in today's mix.
+- **A stored song that stops playing** (the label removed the video, or the weekly run dropped the song) is skipped
+  when the queue reaches it. It is not replaced, so the mix never changes partway through the day.
+- **Weighted picks:** within a pool, more-viewed songs are more likely to be picked, but any song in the pool can be.
+- **No song from yesterday's mix,** for the New hits and All-time hits pools. Favorites are exempt, because the list is
+  small and repeating your own picks is expected.
+- **No duplicates across pools.** A favorite that is also a new hit counts once, in Favorites.
+- **Spread out:** no two songs from the same film back to back. Sources are interleaved, not played in blocks.
+- **Favorites share is capped:** at most about a third of your favorites go into one mix (with 30 favorites, about
+  10). The share that is not used goes to New hits. So a short list is not played in full every day, and with very
+  few favorites the mix is mostly New hits.
+- **When a pool falls short** (most likely Telugu, or a quiet stretch), fill in this order and stop as soon as the mix
+  has N songs:
+  1. Pick from each pool after removing duplicates and yesterday's songs.
+  2. Give a pool's missing songs to the other pools (New hits first, then All-time hits).
+  3. Allow yesterday's songs again.
+  4. Make a shorter mix.
+  The header count and the split bar show the **actual** numbers, not the target shares.
+
+### 5.3 Page
+
+The page has a header (Daily Mix, date, song count, Play, Shuffle) with a bar showing the split. Each row carries a
+label: New hit, Favorite or All-time hit. Rows have hearts like every other list.
+
+## 6. Favorites (app-wide)
+
+### 6.1 Where the heart appears
+
+- On every song row on every page (Mixer, Years, Albums, Artists, Charts, Search, Home lists).
+- In the mini bar, the player deck and the Now playing column.
+- In the ⋯ menu on phones, where rows have no room for a heart.
+- With a remote: ⋯ on the focused row (`dashboard-remote.md`). There is no dedicated key.
+
+### 6.2 Favorites page
+
+The page is reached from Home's Favorites tiles (the always-present tile opens All, §4). It has a mood switch with counts (Party 12 · Romantic 27 · Soulful 9),
+a header in the mood's colour, Play and Shuffle, and the newest-hearted songs first with an Added column. A song shows
+under its own mood.
+
+**Songs with no mood.** An album-only song has no mood tag. The mood switch gains an **All** option, first, which
+lists every favorite, songs with no mood included. Mood options list only songs tagged with that mood. Home's Favorites
+tiles stay per mood. The `HomeFavorites` board shows it (All 51: the 48 mood favorites plus 3 album-only songs).
+
+### 6.3 Storage: on the server (decided); store method (proposal)
+
+**Decision (user, 2026-12-06):** favorites live on the dashboard server, not in the browser. One list is shared by the
+laptop, the phone (over Tailscale) and later the TV app. This matters because favorites feed the Daily Mix, and
+per-browser favorites would give each device a different mix.
+
+**The dashboard today is read-only.** It reads the engine's SQLite database (`data/sportscenter.db`) on every request,
+never writes and never takes the engine lock. SQLite's WAL mode lets it read while a music run writes. It listens on
+127.0.0.1 only, and phones reach it through `tailscale serve`. Favorites are its first writes.
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| **A. A table in the engine database** (schema v7) | One file; the existing migration and backup-on-migrate code; joins the catalog directly | Breaks the dashboard's read-only rule. Puts your data in the database the engine owns and sports shares; rebuilding or resetting that database takes favorites with it. Writes compete with music runs |
+| **B. A separate SQLite file, `data/user.db`, owned by the dashboard server** | Uses `node:sqlite`, already in use, so no new dependency. Transactional writes. Your data stays apart from data the pipeline can rebuild. The engine database stays read-only to the dashboard. Easy to back up | A second file to back up; its own small migration list. Joins with the catalog happen in code, by song key |
+| **C. A JSON file, `data/favorites.json`** (write a temp file, then rename) | Simplest; readable and editable by hand | Rewrites the whole file on every change; no queries; gets awkward once the stored Daily Mix and later state (§6.4) join it |
+
+**Recommendation: B.** For a personal app the deciding facts are:
+- Favorites are the only data here that **can't be rebuilt**. Everything in the engine database can be fetched or
+  derived again.
+- The dashboard should keep its "never writes the engine database" rule.
+
+SQLite gives safe concurrent writes from two devices at almost no cost.
+
+Proposed shape of `data/user.db`:
+
+| Table | Columns | Purpose |
+| --- | --- | --- |
+| `favorites` | `language`, `tmdb_id`, `song_key`, `video_id`, `added_at`; primary key (`language`, `tmdb_id`, `song_key`) | The hearted songs |
+| `daily_mixes` | `language`, `date`, `position`, `tmdb_id`, `song_key`, `video_id`, `source` (new / favorite / all_time); primary key (`language`, `date`, `position`) | Today's mix, generated once and stored, so it stays the same all day even if the weekly run changes the catalog that day. Also the record behind "no song from yesterday's mix". Keeps the last 7 days |
+| `meta` | `schema_version` | Its own migrations, separate from the engine's `user_version` |
+
+Rules:
+- **Key by song, not by video.** The key is `song_key` = the catalog's song identity (film + normalized merged song
+  name), so a favorite survives the catalog choosing a different upload. The engine already computes it, but the song
+  data the dashboard sends today (`DashSong`, and the album page's songs) does not include it. **The server adds the
+  key to every song it sends;** the browser never rebuilds it.
+- **When the key changes.** `video_id` is kept as a fallback match: if a favorite's key no longer matches but its video
+  does, the favorite is moved to the new key. If two favorites end up as the same song, they become one and keep the
+  earlier `added_at`. **Known limit:** if a merge renames a song *and* the catalog picks a different video in the same
+  run, the favorite can no longer be matched. That is rare and accepted.
+- **A favorite whose song is gone** (no longer among the songs the dashboard plays, playlist or album) stays stored but
+  is hidden until it returns.
+- **Making the mix is atomic.** The day's mix is written in one transaction. If two devices ask for it at the same moment,
+  the primary key lets only the first write succeed, and the second request reads the stored mix.
+- **Mood is read from the catalog** when a list is shown, never stored, so re-tagging moves a favorite to its new mood.
+- **Endpoints:** `GET /api/favorites?lang=`, then `POST` and `DELETE` with a JSON body.
+- **Writes are checked.** Writes are accepted only with a JSON content type and an `Origin` on an allowlist. Otherwise
+  any web page open in the same browser could post to localhost (cross-site request forgery). The allowlist holds the
+  local address (`http://127.0.0.1:<port>`, `http://localhost:<port>`) **and** the Tailscale address the phone uses
+  (`https://<machine>.<tailnet>.ts.net`). Through `tailscale serve` the Origin is the Tailscale hostname, so a
+  localhost-only check would reject every write from the phone. The Tailscale origin comes from configuration, never
+  from the request. The bind stays 127.0.0.1, reached remotely only through Tailscale.
+- **Backups:** `VACUUM INTO data/backups/user-<date>.db` on server start **and on the first write of each day**,
+  keeping the last 14 copies. A server that runs for weeks still gets a fresh copy of the one store that can't be
+  rebuilt. If today's file already exists (a second restart the same day), the backup is skipped: `VACUUM INTO` refuses
+  to overwrite a file. `data/` is git-ignored, so favorites are never committed.
+- **Failure behaviour:** if a write fails, the heart reverts and a short error shows. Reads never block the page: with
+  no `user.db` yet, favorites are simply empty.
+
+### 6.4 Later use of the same store (not proposed now)
+
+Play history, if the Daily Mix is ever personalized, and settings that should follow you between devices (language,
+last place). Today these stay in `localStorage`.
+
+## 7. Thumbnails
+
+Tiles use the YouTube thumbnails of the songs inside them. We have one for every song
+(`i.ytimg.com/vi/<id>/mqdefault.jpg`, 320 × 180, as song rows use today). They are fetched from YouTube's image server,
+so they use no API quota.
+
+### 7.1 Which songs a tile shows
+
+| Tile | Thumbnails |
+| --- | --- |
+| New hits / All-time hits × mood | The top 4 songs of that list |
+| Moods | The top 2 songs |
+| Eras | The top 2 songs of that era × mood |
+| Daily Mix | The first 4 songs of today's mix (changes daily) |
+| Favorites × mood | The 4 most recently hearted songs |
+| Artists | See §7.3 |
+
+### 7.2 Picking rules
+
+- Each song shown in a tile comes from a different film, so one soundtrack doesn't fill a tile with near-identical frames.
+- Use the song's **full video** thumbnail. Lyric thumbnails are mostly text, and audio uploads are usually a poster.
+  Fall back to the lyrical upload, then the audio upload.
+- Use `mqdefault`: it has no letterbox bars, and its centre crops cleanly into the square phone tiles.
+- Tiles change only when their list does: weekly for catalog lists, daily for the Daily Mix, right away for Favorites.
+
+### 7.3 Artist pictures: open
+
+A film song's thumbnail shows the actors, not the singer or composer. A circle labelled "Arijit Singh" would show
+whoever stars in his top song.
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| TMDB person profile photo | Official API we already use (film anchors, synopsis) | Coverage unknown, especially Telugu singers; attribution |
+| Wikimedia Commons | Free licences | Uneven coverage; some licences need credit |
+| JioSaavn artist images | Best coverage | Unofficial API; their images |
+| Initials monogram on the tile colour | Always works | Plain |
+
+**Recommendation:** use the TMDB photo where one exists and initials otherwise. First, measure TMDB photo coverage for
+the top 50 Hindi and top 50 Telugu artists. That uses no YouTube quota. Like the synopsis, photos would be read on demand
+by the dashboard server, not stored by the engine.
+
+## 8. Mood rooms (undecided)
+
+The Moods row shows today's three moods plus empty `[MOOD]` slots. Before rooms like Workout, Chill, Heartbreak,
+Devotional or Unplugged:
+
+1. **Settle a finite set of moods** whose edges are clear enough to tag consistently. Today Claude tags four moods per
+   song, from the song name, film and top video title only (ADR-022, ADR-023), with 89% self-consistency on Hindi 2012.
+   Finer moods will be fuzzier.
+2. **Decide how to combine JioSaavn's human-curated lists with Claude.** One way: JioSaavn's editorial mood lists as
+   evidence or a benchmark. Their songs are matched to our catalog by film and song name and only our official videos
+   are played, so their covers, dubs and indie singles drop out. Claude then tags every catalog song against the chosen
+   set.
+3. **Record a decision.** Using JioSaavn beyond naming changes ADR-019 ("JioSaavn supply track lists for naming only",
+   "no hand curation"). Any change to tagging bumps the tag prompt version, and Hindi is pinned to v5.
+
+Until then the Moods row uses the three published moods. Adding moods later changes only the tiles, not the page.
+
+## 9. Navigation changes
+
+- **Web menu:** Home first, and Listen is renamed **Mixer**. Today's menu is Listen, Albums, Years, Artists, Charts,
+  Health, so it becomes Home, Mixer, Albums, Years, Artists, Charts, Health (boards updated 2026-12-06).
+- **Language switch:** in the top bar's right corner on web (हिंदी / తెలుగు) and phone (हि / తె), and removed from the
+  menu. It is still remembered in `mc.lang`.
+- **Opening the app** lands on Home, unless a queue is playing and the last place was another page. Today the last
+  place is remembered (`mc.place`). Whether Home should always win is open.
+- **Phone tabs (decided, user 2026-12-06):** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts
+  and Health; artists are also reachable from Home's row. Adding Home this way keeps five tabs. Not drawn: the More sheet
+  gaining Artists (today's `MobileMore` board shows Charts and Health).
+- **Charts** keeps Trending this week and the full lists. Home's New hits and All-time hits tiles are mood cuts of the
+  same charts.
+- **Remote focus order:** Home is rows of tiles. Down moves between sections, Left and Right move within a row, OK opens
+  a tile, and remote ▶ plays a tile directly (as on Listen today).
+
+## 10. Decisions for build (user, 2026-12-06)
+
+The open questions were settled with these defaults when the plan was approved:
+
+1. **Daily Mix:** N = 50; target shares 40% new hits / 30% favorites / 30% all-time hits; the rules in §5.2 as written.
+2. **Eras row:** all 9 tiles (2020s, 2010s, 2000s × Party, Romantic, Soulful), fixed, in one row that scrolls sideways.
+3. **Favorites store:** option B, a separate `data/user.db` owned by the dashboard server (§6.3).
+4. **Artist pictures:** the initials monogram now. The TMDB coverage check (top 50 Hindi + top 50 Telugu artists) is run
+   and reported; TMDB photos are added only if the user approves after seeing the numbers.
+5. **App start:** today's behaviour stays (return to the last place, `mc.place`, when a queue is playing); otherwise
+   the app opens on Home.
+6. **Moods:** the three published moods. `[MOOD]` slots are board notes only and are never built.
+
+Still open: the mood set and how JioSaavn's curated lists combine with Claude (§8).
+
+## 11. Build outline (once approved)
+
+1. Record the decision in `docs/07-decisions.md`: Home, Mixer rename, tile grid on Home only, Favorites.
+2. **Favorites:** `song_key` on every song the server sends, `data/user.db` with its migrations and backups, the three
+   endpoints with the origin check, hearts in every song row and the player surfaces, the Favorites page with its All
+   option and empty state (§6).
+3. **Home page:** sections built from the existing scopes and charts, tile thumbnails (§7.1–7.2), web and phone layouts,
+   remote focus.
+4. **Daily Mix:** generated once a day per language, stored in `daily_mixes` (§5, §6.3), and its page.
+5. **Artist pictures**, after the coverage check (§7.3).
+6. **Navigation:** menu order, Mixer rename, language switch top right, phone tabs.
+7. Update `dashboard-redesign.md` §2 and §4, `dashboard-mobile.md` (tabs) and `dashboard-remote.md` (Home focus order).
+
+## 12. Acceptance checks (before calling it done)
+
+Each runs in **Hindi and Telugu**.
+
+**Home**
+- Every section renders with real data. A tile with no songs is hidden; the Favorites (All) tile is always there.
+- Phone: rows scroll sideways, Home is the first tab. Remote: Down moves between sections, Left / Right within a row,
+  OK opens a tile, ▶ plays it.
+
+**Favorites**
+- Hearting from a song row, the mini bar, the player deck, Now playing and the phone ⋯ menu updates every other
+  surface, and the change shows on a second device after reload.
+- An album-only song can be hearted and shows under All only.
+- No favorites: the Favorites page shows an empty state; the Daily Mix is New hits + All-time hits.
+- Two devices hearting different songs at the same moment: both are kept.
+- A write that fails (server stopped): the heart reverts and an error shows.
+- A write from an origin not on the allowlist is refused; writes from localhost and the Tailscale address succeed.
+- A favorite survives the catalog choosing a different video for its song.
+
+**Daily Mix**
+- Reloading, and opening on a second device, give the same mix all day; a new mix appears after midnight (server
+  time), with no New hits or All-time hits song from yesterday when the pools allow it.
+- Two devices opening it at the same moment on a new day get the same mix.
+- A small pool (Telugu, few favorites, no favorites) still yields a mix, following the fill order in §5.2, and the
+  header and split bar show the actual counts.
+- A weekly run that changes the catalog mid-day leaves today's mix unchanged; a song that can no longer play is
+  skipped.
+
+**Store**
+- No `user.db` yet: the app loads and favorites are empty.
+- A backup is written at start and on the first write of a day; a second restart the same day does not fail; only 14
+  copies are kept.
