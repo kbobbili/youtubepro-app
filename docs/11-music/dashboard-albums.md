@@ -37,7 +37,7 @@ director or year, but not to its film, and Search was the only way to gather a f
 
 ## 3. Design
 
-- **Albums in the main menu** between Years and Artists (disc icon); on phones a fifth bottom tab (Listen, Years, Albums,
+- **Albums in the main menu** between Listen and Years (disc icon); on phones a fifth bottom tab (Listen, Years, Albums,
   Artists, More).
 - **Albums page.** The Years choose panel, one row per era: the era button ("2010–14 · 351 albums"), then its year
   buttons with their album counts ("2023 · 112 albums"). A year lists its albums, most viewed first; an era lists newest
