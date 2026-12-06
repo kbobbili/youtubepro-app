@@ -1,7 +1,7 @@
 # Music dashboard: Home's Moods and Eras rows
 
-Status: **approved by the user, 2026-12-06 (floor: 3 calendar years), after a review by Codex the same day; not built
-yet: the user will say when to implement.** Dashboard only: no engine, catalog, playlist, weekly-run or YouTube quota change. Changes one decision in
+Status: **built 2026-12-06** (approved by the user the same day, floor: 3 calendar years, after a review by Codex).
+Build notes: §8. Dashboard only: no engine, catalog, playlist, weekly-run or YouTube quota change. Changes one decision in
 `dashboard-home.md` §10 (item 2, the Eras row) and the Moods row in §4.
 
 ## 1. Problem
@@ -19,9 +19,11 @@ across all years), so this one pair is the only real duplication.
 
 ## 2. Facts the rule must respect
 
-- **A song joins its mood playlist at its film's first anniversary**, one song at a time; until then it is a New hit.
-  So the current calendar year is never in a mood list, and the previous year fills up through the current one: in
-  December 2026, 2025 holds 97 of 100 Hindi songs and 46 of 50 Telugu; in January it holds very few.
+- **A song joins its mood playlist for good at its film's first anniversary**, one song at a time; until then it is a
+  New hit. The previous year fills up through the current one: in December 2026, 2025 holds 97 of 100 Hindi songs and
+  46 of 50 Telugu; in January it holds very few. *Corrected at build:* the top This Year songs (New hits) also sit in
+  their mood playlist while in the window (125 per language; 122 Hindi and 121 Telugu from 2026 today). The current
+  year's are on the New hits tiles only, never on Moods or Eras (user, 2026-12-06).
 - A finished year holds about 100 Hindi songs (≈33 per mood) and 50 Telugu (≈16 per mood). These are estimates; the
   real split by mood varies by year.
 - **The catalog starts in 2005.** "2000s" covers 2005–2009 until a backfill; the 90s have no songs yet.
@@ -121,7 +123,8 @@ Docs: `dashboard-home.md` §4 (Moods and Eras rows), §10 item 2 and §13; the H
 
 - Moods reads "2020–2025" and holds each mood's playlist songs from 2020–2025; Eras shows 2010s and "2000s
   (2005–2009)" only.
-- Every song in a mood's playlist is on exactly one Moods or Eras tile of that mood.
+- Every song in a mood's playlist that is not still a New hit is on exactly one Moods or Eras tile of that mood
+  (current-year New hits are on New hits only; see §2).
 - An Eras tile still opens the Mixer on that mood and those years; ▶ plays it; Back returns to Home.
 - The tests in §5 pass.
 
@@ -135,3 +138,19 @@ Docs: `dashboard-home.md` §4 (Moods and Eras rows), §10 item 2 and §13; the H
 Resolved in review (Codex, 2026-12-06): the floor is described as calendar years with estimated counts; boundaries come
 from `Y − 1`, not catalog contents; trimmed and partial Eras show their range; tests check song membership, January
 rollover and sparse catalogs; the moving Moods length is stated as accepted behavior.
+
+## 8. Build notes (2026-12-06)
+
+- **One copy of the rule, on the server:** `homeRanges(year, firstYear, floor = 3)` in `engine/src/music/dashboard.ts`.
+  `year` is the server's local calendar year (the Daily Mix day boundary); `firstYear` is the first configured year
+  (`ranking.songsPerYear[0].from`, 2005), not the oldest year with songs. `/api/data` sends the result per language as
+  `home`; the page filters each mood playlist by it and hides tiles with no songs.
+- **Labels:** Moods' meta line shows its range; a partial Eras tile shows its range beside the decade, on its own line
+  on phones (150 px tiles).
+- **Checks (Hindi and Telugu, 1440 px and 390 px):** Moods "2020–2025"; Eras 2010s and "2000s 2005–2009" only; on the
+  live catalog every mood-playlist song outside New hits is on exactly one tile (Hindi 2,097, Telugu 1,046); an Eras
+  tile opens the Mixer on its mood and years, plays on P, and Back returns to Home; the Eras row's ‹ › show while it
+  overflows. Tests in `engine/test/music-home.test.ts`.
+- **Edge:** on a server behind UTC, for the hours of 31 December after UTC midnight, a song whose film came out on
+  1 January of that year has matured (the catalog uses the UTC date) but its year is not yet in Moods (the local year).
+  It is on no tile until local midnight. A server ahead of UTC (India) has no gap.
