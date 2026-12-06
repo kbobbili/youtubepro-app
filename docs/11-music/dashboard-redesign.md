@@ -73,6 +73,13 @@ card at the bottom: years curated and today's YouTube quota (used / limit). The 
 - Mini bar (sticky bottom) while something plays: thumbnail, song, film · singers, previous / pause / next, progress,
   "Romantic · 7 of 902", expand button → player.
 
+**Listener pages show songs, not pipeline terms (2026-12-05, user).** "Ranked", "in the catalog", "below the cut",
+snapshot versions and "curated" appear only on Health. Every other page counts *songs* (the catalog songs, §5) and
+shows film years: Search has no below-the-cut checkbox, artists read "163 songs · 2006–2026", a Year page lists that
+year's songs most viewed first (no rank column, cut line or faded rows), the Years map has no Ranked, Catalog or This
+Year columns, and the menu's curated/quota box is gone. The bullets below that mention those terms describe the
+first build and are superseded on these points.
+
 ### Search
 - Typing in the search box searches **the whole language** (all years, song, film, singer, music director, lyricist), never just
   the selected year or artist. Results grouped by year, newest first, then views; Play all and Shuffle play the results.

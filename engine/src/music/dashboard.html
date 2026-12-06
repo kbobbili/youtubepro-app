@@ -81,8 +81,6 @@
   .places button > svg { flex: none; width: 22px; }
   .places button[aria-current=page] { background: var(--sel); color: var(--text); }
   .places button:hover { color: var(--text); }
-  .status { display: none; background: var(--raised); border-radius: 12px; padding: 12px; flex-direction: column; gap: 8px; font-size: 12px; color: var(--sec); white-space: nowrap; }
-  body.rail-open .status, body.pinned .status { display: flex; }
   /* Footer level with the mini bar: same height (kept in sync from #mini) and the same top line. */
   #rfoot { flex: none; margin: 0 -10px; padding: 0 10px; height: var(--mini-h, 65px); border-top: 1px solid var(--line); background: var(--panel); display: flex; align-items: center; }
   body.rail-open #rfoot, body.pinned #rfoot { margin: 0 -14px; padding: 0 14px; }
@@ -190,7 +188,6 @@
   .row { cursor: pointer; }
   .row:hover { background: #191B21; }
   .row.on { background: #1E2027; }
-  .row.out { opacity: .45; }
   .row .n { color: var(--dim); font-size: 14px; }
   .row .rk { font: 600 16px var(--head); }
   .row .tt { min-width: 0; }
@@ -214,8 +211,6 @@
   .ghead { padding: 18px 12px 8px; font: 600 16px var(--head); color: var(--sec); }
   .ghead.first { padding-top: 6px; }
   .ghead.line { border-bottom: 1px solid var(--line); margin-bottom: 2px; }
-  .cut { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--link); font-size: 12px; font-weight: 600; }
-  .cut::before, .cut::after { content: ""; flex: 1; border-top: 1px dashed var(--link); }
   .sentinel { height: 1px; }
 
   /* ---- Narrowing bar (mood × years), Recent ---- */
@@ -238,7 +233,7 @@
   /* ---- Years map: film years by era × playlists ---- */
   .mapbox { overflow-x: auto; }
   .map { min-width: 600px; display: flex; flex-direction: column; }
-  .mrow { display: grid; grid-template-columns: 100px 76px 80px repeat(4, minmax(72px, 1fr)); gap: 6px; align-items: center; padding: 1px 0; }
+  .mrow { display: grid; grid-template-columns: 100px repeat(3, minmax(72px, 1fr)); gap: 6px; align-items: center; padding: 1px 0; }
   .mhead { padding-bottom: 8px; border-bottom: 1px solid var(--line); align-items: end; }
   .mhead > span { font-size: 13px; color: var(--dim); }
   .ml { padding-left: 12px; text-align: left; }
@@ -261,8 +256,6 @@
   .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 40px; font-size: 15px; font-weight: 500; }
   .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #111216; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--sec); min-height: 40px; }
-  .check input { width: 18px; height: 18px; accent-color: var(--accent); }
   .artistcard { display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; flex-wrap: wrap; }
   .avatar { width: 64px; height: 64px; border-radius: 50%; background: #2C2F38; display: flex; align-items: center; justify-content: center; font: 600 22px var(--head); flex: none; }
   .avatar.sm { width: 36px; height: 36px; font-size: 13px; }
@@ -276,7 +269,7 @@
   .seg { display: inline-flex; background: var(--raised); border-radius: 10px; padding: 4px; gap: 4px; }
   .seg button { border: 0; border-radius: 7px; padding: 0 16px; min-height: 36px; background: transparent; color: var(--sec); font-weight: 500; }
   .seg button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
-  .g-artists { grid-template-columns: 36px minmax(0, 2fr) 140px 110px 90px; }
+  .g-artists { grid-template-columns: 36px minmax(0, 2fr) 140px 140px; }
 
   /* ---- Health ---- */
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -428,13 +421,13 @@
     .g-listen { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 44px; gap: 10px; }
     .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
     .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
-    .g-artists { grid-template-columns: 36px minmax(0, 2fr) 120px 96px; gap: 10px; } .g-artists > :nth-child(5) { display: none; }
+    .g-artists { grid-template-columns: 36px minmax(0, 2fr) 110px 110px; gap: 10px; }
     .cards { grid-template-columns: 1fr 1fr; }
     #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
     .lrows { margin: 0 18px 16px; }
     .strip { gap: 8px; --sw: calc((100% - 48px) / 7); }
     #mini { gap: 8px 12px; }
-    .mrow { grid-template-columns: 76px 60px 64px repeat(4, minmax(72px, 1fr)); gap: 4px; }
+    .mrow { grid-template-columns: 76px repeat(3, minmax(72px, 1fr)); gap: 4px; }
     .mcol { padding: 0 8px; font-size: 13px; white-space: nowrap; overflow: hidden; }
     .mcol .sec, .mcol .grow { display: none; }
     .mcell { padding: 0 8px; }
@@ -549,7 +542,6 @@
   body.phone .row .play::after { border-radius: 0; }
   body.phone .row :is(.sub, .cr) { font-size: 14px; }
   body.phone .ghead { padding: 14px 0 6px; }
-  body.phone .cut { padding: 10px 0; }
   body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row:is(.g-artists, .g-cart) > * { grid-area: auto; align-self: center; } /* the song rows' named areas (th, tt, cr, more) are not theirs */
   body.phone .g-artists > :nth-child(n+4) { display: none; }
@@ -561,10 +553,9 @@
   #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
   #menu .mhd b { font-weight: 600; font-size: 15px; }
   #menu .mhd span { font-size: 13px; color: var(--sec); }
-  /* Years map: year column + the four playlists (no Ranked / Catalog columns). */
+  /* Years map: year column + the three mood playlists. */
   body.phone .map { min-width: 0; }
-  body.phone .mrow { grid-template-columns: 58px repeat(4, minmax(0, 1fr)); gap: 4px; }
-  body.phone .mrow > .mn { display: none; }
+  body.phone .mrow { grid-template-columns: 58px repeat(3, minmax(0, 1fr)); gap: 4px; }
   body.phone .mcol { padding: 0 4px; gap: 5px; font-size: 11px; min-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 44px; }
   body.phone .mcol .dot { display: none; }
   body.phone .mcol .sec, body.phone .mcol .grow { display: none; }
@@ -674,7 +665,6 @@
       <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
     </div>
     <div class="grow"></div>
-    <div class="status" id="status"></div>
     <!-- Health is internal (charts-health.md §4): at the bottom of the menu, out of the listening places. -->
     <div class="places">
       <button data-place="health" aria-label="Health"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Health</span></button>
@@ -792,7 +782,7 @@ const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.s
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
   listen: null, year: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
-  q: '', qBelow: false, customOpen: false,
+  q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
 if (!['listen', 'years', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'listen';
@@ -883,9 +873,9 @@ function derive(d) {
       if (seen.has(n.videoId)) continue;
       seen.add(n.videoId);
       const bump = (ids, role) => { for (const id of ids) {
-        const a = (L.stats[id] ??= { id, name: L.artists[id]?.name ?? id, sung: 0, sungCat: 0, composed: 0, composedCat: 0, first: n.year, last: n.year });
-        a[role]++; if (n.inCat) a[role + 'Cat']++;
-        a.first = Math.min(a.first, n.year); a.last = Math.max(a.last, n.year);
+        const a = (L.stats[id] ??= { id, name: L.artists[id]?.name ?? id, sung: 0, sungCat: 0, composed: 0, composedCat: 0, sungFirst: Infinity, sungLast: -Infinity, composedFirst: Infinity, composedLast: -Infinity });
+        a[role]++;
+        if (n.inCat) { a[role + 'Cat']++; a[role + 'First'] = Math.min(a[role + 'First'], n.year); a[role + 'Last'] = Math.max(a[role + 'Last'], n.year); }
       } };
       bump(n.singerIds, 'sung'); bump(n.composerIds, 'composed');
     }
@@ -950,10 +940,6 @@ function renderRail() {
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const done = L.years.filter((y) => y.status === 'complete').length, all = L.years.length;
-  const pct = d.quota.limit > 0 ? Math.min(100, (100 * d.quota.used) / d.quota.limit) : 100;
-  $('status').innerHTML = `<div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${done === all ? 'var(--ok)' : 'var(--warn)'}"></span><span>${done === all ? `All ${all} years curated` : `${done} of ${all} years curated`}</span></div>
-    <div>YouTube quota today</div><div class="bar"><div style="width:${pct}%"></div></div>
-    <div style="color:var(--text)">${compact(d.quota.used)} of ${compact(d.quota.limit)} units</div>`;
   $('moreHealth').textContent = `${done} of ${all} years · quota ${d.quota.used.toLocaleString('en')} / ${d.quota.limit.toLocaleString('en')}`;
 }
 
@@ -1034,6 +1020,8 @@ function eraLabel(L, era) {
   if (!r) return '';
   return eraBuckets(L).find((b) => b.key === era)?.label ?? (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
 }
+/** An artist's film years in a role: "2006–2026". */
+const yearsOf = (a, role) => { const f = a[`${role}First`], l = a[`${role}Last`]; return f === l ? `${f}` : `${f}–${l}`; };
 const moodName = (m) => (m === 'this_year' ? 'This Year' : cap(m));
 
 // ---- The lists every screen and "Recent" play: one builder per way in ----
@@ -1048,7 +1036,7 @@ function yearData(L, year, mood) {
   const y = L.years.find((x) => x.year === year);
   const all = y ? y.songs.map((s) => L.byVid.get(s.videoId)).filter(Boolean) : [];
   const songs = mood === 'all' ? all : all.filter((s) => s.mood === mood);
-  return { y, all, songs, catalog: songs.filter((s) => s.inCat), title: title(String(year), mood === 'all' ? '' : moodName(mood)) };
+  return { y, all, songs, catalog: songs.filter((s) => s.inCat).sort(byViews), title: title(String(year), mood === 'all' ? '' : moodName(mood)) };
 }
 /** An artist's catalog songs, most viewed first. */
 function artistData(L, id, role, mood, era) {
@@ -1064,8 +1052,8 @@ function searchIn(L, q, below) {
   const seen = new Set();
   return L.all.filter((s) => (below || s.inCat) && s.hay.includes(q) && !seen.has(s.videoId) && seen.add(s.videoId)).sort(byNewest);
 }
-function searchData(L, q, mood, era, below) {
-  const found = searchIn(L, q, below);
+function searchData(L, q, mood, era) {
+  const found = searchIn(L, q, false); // listener pages show the catalog only (old Recent entries may carry below: true)
   const songs = found.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s));
   return { found, songs, title: title(`Search “${q}”`, mood === 'all' ? '' : moodName(mood), eraLabel(L, era)) };
 }
@@ -1091,7 +1079,7 @@ function fromRecipe(r) {
   if (r.kind === 'listen') { const d = listenData(L, r.mood, r.era); return d && { songs: d.songs, label: d.title, color: d.color, grouped: d.grouped }; }
   if (r.kind === 'year') { const d = yearData(L, r.year, r.mood); return { songs: d.catalog, label: d.title, color: moodColor(r.mood) }; }
   if (r.kind === 'artist') { const d = artistData(L, r.id, r.role, r.mood, r.era); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
-  if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era, r.below); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
+  if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
   if (r.kind === 'chart') { const d = chartData(L, r); return d && { songs: d.songs, label: d.label, color: d.color }; }
   return null;
 }
@@ -1246,21 +1234,21 @@ function renderListen() {
 function renderSearch() {
   const L = lang(), sc = S.sc.search;
   if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
-  const d = searchData(L, S.q, sc.mood, sc.era, S.qBelow);
+  const d = searchData(L, S.q, sc.mood, sc.era);
   const songs = d.songs, q = S.q.toLowerCase();
-  setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: true, recipe: { kind: 'search', lang: S.lang, q: S.q, mood: sc.mood, era: sc.era, below: S.qBelow } });
-  const others = S.data.languages.filter((o) => o.language !== L.language).map((o) => ({ o, n: searchIn(o, S.q, S.qBelow).length })).filter((x) => x.n);
+  setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: true, recipe: { kind: 'search', lang: S.lang, q: S.q, mood: sc.mood, era: sc.era } });
+  const others = S.data.languages.filter((o) => o.language !== L.language).map((o) => ({ o, n: searchIn(o, S.q, false).length })).filter((x) => x.n);
   // Matching artists: the best (most catalog songs) gets a card; others are links.
-  const artists = Object.values(L.stats).filter((a) => a.name.toLowerCase().includes(q))
+  const artists = Object.values(L.stats).filter((a) => a.sungCat + a.composedCat > 0 && a.name.toLowerCase().includes(q))
     .sort((a, b) => (b.sungCat + b.composedCat) - (a.sungCat + a.composedCat) || (b.sung + b.composed) - (a.sung + a.composed));
   const top = artists[0];
-  const roleOf = (a) => (a.sung >= a.composed ? 'sung' : 'composed');
+  const roleOf = (a) => (a.sungCat >= a.composedCat ? 'sung' : 'composed');
   let card = '';
   if (top) {
-    const r = roleOf(top), inCat = r === 'sung' ? top.sungCat : top.composedCat, ranked = r === 'sung' ? top.sung : top.composed;
+    const r = roleOf(top), n = r === 'sung' ? top.sungCat : top.composedCat;
     card = `<section class="artistcard" aria-label="Matching artist"><div class="avatar">${esc(initials(top.name))}</div>
       <div style="flex:1;min-width:200px"><div class="role">${r === 'sung' ? 'Singer' : 'Music director'}</div><div class="aname">${esc(top.name)}</div>
-      <div class="sec" style="font-size:13px">${inCat} songs in the catalog · ${ranked} ranked</div></div>
+      <div class="sec" style="font-size:14px">${n} song${n === 1 ? '' : 's'} · ${yearsOf(top, r)}</div></div>
       <button class="btn ghost" data-artist="${esc(top.id)}" data-role="${r}">Open artist</button>
       ${artists.length > 1 ? `<div class="also">Also matching: ${artists.slice(1, 6).map((a) => `<button class="linkbtn" data-artist="${esc(a.id)}" data-role="${roleOf(a)}">${esc(a.name)}</button>`).join(' · ')}</div>` : ''}</section>`;
   }
@@ -1271,7 +1259,6 @@ function renderSearch() {
     `${narrowBar(L, {
       moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
       eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
-      extra: `<label class="check"><input type="checkbox" id="qBelow" ${S.qBelow ? 'checked' : ''}>Include songs below the cut</label>`,
     })}
     ${actRow(d.title, meta, songs.length, 'h1')}`,
     '<div class="rows" id="rows"></div>')}`;
@@ -1280,44 +1267,43 @@ function renderSearch() {
   let year = null;
   songs.forEach((s, i) => {
     if (s.year !== year) { entries.push(`<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>`); year = s.year; }
-    entries.push(`<div class="row g-search${s.inCat ? '' : ' out'}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
+    entries.push(`<div class="row g-search" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${hl(s.song)}</button><div class="sub">${hl(s.film)}</div></div>
       <div class="cr">${hl(credit(s))}</div>
       <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`);
   });
-  mountRows($('rows'), entries, `search|${S.lang}|${S.q}|${sc.mood}|${sc.era}|${S.qBelow}`);
+  mountRows($('rows'), entries, `search|${S.lang}|${S.q}|${sc.mood}|${sc.era}`);
 }
 
 function renderYears() { if (S.year && lang().years.some((y) => y.year === S.year)) renderYear(); else { S.year = null; renderYearsMap(); } }
-/** Years landing: film years grouped by era × playlists, catalog counts with a bar; every cell opens that slice. */
+/** Years landing: film years grouped by era × the mood playlists, song counts with a bar; every cell opens that slice.
+ *  Ranked and catalog counts are internal (Health only); This Year lives on Listen. */
 function renderYearsMap() {
   const L = lang();
   setView({});
-  const cols = [...L.lists.filter((l) => l.kind === 'mood'), ...L.lists.filter((l) => l.kind === 'this_year')];
+  const cols = L.lists.filter((l) => l.kind === 'mood');
   const counts = cols.map((c) => { const m = new Map(); for (const s of c.songs) m.set(s.year, (m.get(s.year) ?? 0) + 1); return m; });
-  const catOf = (y) => new Set(y.songs.filter((s) => L.cat.has(s.videoId)).map((s) => s.videoId)).size;
-  const yearRows = L.years.map((y) => ({ y, ranked: y.status === 'pending' ? null : y.songs.length, cat: catOf(y), cells: counts.map((m) => m.get(y.year) ?? 0) }));
-  const maxY = Math.max(1, ...yearRows.flatMap((r) => r.cells.slice(0, -1))), maxT = Math.max(1, ...yearRows.map((r) => r.cells[r.cells.length - 1]));
+  const yearRows = L.years.map((y) => ({ y, cells: counts.map((m) => m.get(y.year) ?? 0) }));
+  const maxY = Math.max(1, ...yearRows.flatMap((r) => r.cells));
   const buckets = eraBuckets(L);
   const eraRows = buckets.map((b) => {
     const [lo, hi] = eraRange(b.key), rs = yearRows.filter((r) => r.y.year >= lo && r.y.year <= hi);
-    const sum = (f) => rs.reduce((a, r) => a + (f(r) ?? 0), 0);
-    return { b, rs, ranked: sum((r) => r.ranked), cat: sum((r) => r.cat), cells: cols.map((_, i) => sum((r) => r.cells[i])) };
+    return { b, rs, cells: cols.map((_, i) => rs.reduce((a, r) => a + r.cells[i], 0)) };
   });
   const maxE = Math.max(1, ...eraRows.flatMap((r) => r.cells));
   const cell = (c, n, max, attr, label, era) => `<button class="mcell${era ? ' era' : ''}" data-cell="${attr}" aria-label="${esc(`${label}: ${n}`)}"${n ? '' : ' disabled'}>
       <span class="num">${n || '—'}</span><span class="mbar"><span style="width:${Math.round((100 * n) / max)}%;background:${moodColor(c.key)}"></span></span></button>`;
-  const totalRanked = yearRows.reduce((a, r) => a + (r.ranked ?? 0), 0);
-  let html = `<div class="phead"><div class="t"><h1>Years</h1><div class="meta">${yearSpan(L.years.map((y) => ({ year: y.year })))} · ${totalRanked.toLocaleString('en')} ranked · ${L.cat.size.toLocaleString('en')} in the catalog</div></div></div>
-    <section class="selcard neutral plain"><div class="scbody"><div class="mapbox"><div class="map" role="table" aria-label="Catalog songs by film year and playlist">
-      <div class="mrow mhead" role="row"><span role="columnheader" class="ml">Year</span><span role="columnheader" class="mn">Ranked</span><span role="columnheader" class="mn">Catalog</span>
+  const total = new Set(cols.flatMap((c) => c.songs.map((s) => s.videoId))).size;
+  let html = `<div class="phead"><div class="t"><h1>Years</h1><div class="meta">${yearSpan(L.years.map((y) => ({ year: y.year })))} · ${total.toLocaleString('en')} songs</div></div></div>
+    <section class="selcard neutral plain"><div class="scbody"><div class="mapbox"><div class="map" role="table" aria-label="Songs by film year and mood">
+      <div class="mrow mhead" role="row"><span role="columnheader" class="ml">Year</span>
         ${cols.map((c) => `<button role="columnheader" class="mcol" data-col="${esc(c.key)}"><span class="dot" style="background:${moodColor(c.key)}"></span>${esc(c.title)}<span class="grow"></span><span class="sec">${c.songs.length}</span></button>`).join('')}</div>`;
   for (const e of eraRows) {
-    html += `<div class="mrow eraRow" role="row"><span role="rowheader" class="ml eralabel">${esc(e.b.label)}</span><span class="mn sec">${e.ranked.toLocaleString('en')}</span><span class="mn">${e.cat.toLocaleString('en')}</span>
+    html += `<div class="mrow eraRow" role="row"><span role="rowheader" class="ml eralabel">${esc(e.b.label)}</span>
       ${cols.map((c, i) => cell(c, e.cells[i], maxE, `${c.key}|era|${e.b.key}`, `${c.title} ${e.b.label}`, true)).join('')}</div>`;
     for (const r of e.rs) {
-      html += `<div class="mrow" role="row"><button role="rowheader" class="ml ylabel" data-yopen="${r.y.year}">${r.y.year}</button><span class="mn sec">${r.ranked ?? '—'}</span><span class="mn">${r.ranked === null ? '—' : r.cat}</span>
-        ${cols.map((c, i) => cell(c, r.cells[i], c.kind === 'this_year' ? maxT : maxY, `${c.key}|year|${r.y.year}`, `${c.title} ${r.y.year}`, false)).join('')}</div>`;
+      html += `<div class="mrow" role="row"><button role="rowheader" class="ml ylabel" data-yopen="${r.y.year}">${r.y.year}</button>
+        ${cols.map((c, i) => cell(c, r.cells[i], maxY, `${c.key}|year|${r.y.year}`, `${c.title} ${r.y.year}`, false)).join('')}</div>`;
     }
   }
   $('screen').innerHTML = html + '</div></div></div></section>';
@@ -1325,33 +1311,25 @@ function renderYearsMap() {
 function renderYear() {
   const L = lang(), sc = S.sc.year;
   if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
-  const d = yearData(L, S.year, sc.mood), y = d.y;
+  const d = yearData(L, S.year, sc.mood);
   const years = L.years.map((x) => x.year), newer = years.includes(S.year + 1) ? S.year + 1 : null, older = years.includes(S.year - 1) ? S.year - 1 : null;
   const color = moodColor(sc.mood);
   const recipe = { kind: 'year', lang: S.lang, year: S.year, mood: sc.mood };
-  setView({
-    list: d.songs, play: d.catalog, label: d.title, color, recipe,
-    onPlay: (i) => {
-      const s = d.songs[i];
-      if (s.inCat) startQueue(d.catalog, d.catalog.indexOf(s), { label: d.title, color, recipe });
-      else startQueue(d.songs, i, { label: `${d.title} · ranked`, color });
-    },
-  });
-  const snap = y.status === 'incomplete' ? `<span style="color:var(--warn)">v${y.catalogVersion ?? '—'} · latest v${y.version} incomplete</span>` : '';
-  const meta = `<span>${y.status === 'pending' ? 'Not curated' : `${d.songs.length} ranked · ${d.catalog.length} in the catalog`}</span>${snap}`;
-  // ◀ 2012 ▶ (the page title; ◀ older, ▶ newer) → Mood → act → ranked rows
+  const songs = d.catalog;
+  setView({ list: songs, label: d.title, color, recipe });
+  const meta = `${songs.length} song${songs.length === 1 ? '' : 's'}`;
+  // ◀ 2012 ▶ (the page title; ◀ older, ▶ newer) → Mood → act → rows, most viewed first
   $('screen').innerHTML = `<div><button class="linkbtn plain" data-yback>${ICON_L(16)}Years</button></div>
     <div class="cpanel"><h1 style="margin:0">${stepper({ label: 'Year', fk: 'ystep', value: S.year,
       prev: older ? `data-yopen="${older}" data-keepmood` : null, prevLabel: String(older ?? ''), next: newer ? `data-yopen="${newer}" data-keepmood` : null, nextLabel: String(newer ?? '') })}</h1>
-    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => (m === 'all' ? d.all.length : d.all.filter((s) => s.mood === m).length) } })}</div>
-    ${selCard(tint(sc.mood), actRow(d.title, meta, d.catalog.length),
-      '<div class="rows"><div class="rhead g-years"><span>Rank</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>')}`;
-  if (!d.songs.length) { $('rows').innerHTML = `<div class="empty">${y.status === 'pending' ? 'Not curated' : 'No songs'}</div>`; return; }
+    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => d.all.filter((s) => s.inCat && (m === 'all' || s.mood === m)).length } })}</div>
+    ${selCard(tint(sc.mood), actRow(d.title, meta, songs.length),
+      '<div class="rows"><div class="rhead g-years"><span>#</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>')}`;
+  if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   const entries = [];
-  d.songs.forEach((s, i) => {
-    if (i > 0 && s.rank > y.topN && d.songs[i - 1].rank <= y.topN) entries.push(`<div class="cut">Top ${y.topN}</div>`);
-    entries.push(`<div class="row g-years${s.inCat ? '' : ' out'}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-      <span class="rk">${s.rank}</span>${thumb(s.videoId)}
+  songs.forEach((s, i) => {
+    entries.push(`<div class="row g-years" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+      <span class="rk">${i + 1}</span>${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div></div>
       <div class="cr">${esc(s.singers.join(', ') || '—')}</div>
       <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`);
@@ -1361,16 +1339,16 @@ function renderYear() {
 
 function renderArtists() {
   const L = lang(), role = S.role, cat = role === 'sung' ? 'sungCat' : 'composedCat';
-  const all = Object.values(L.stats).filter((a) => a[role] > 0).sort((a, b) => b[cat] - a[cat] || b[role] - a[role] || a.name.localeCompare(b.name));
+  const all = Object.values(L.stats).filter((a) => a[cat] > 0).sort((a, b) => b[cat] - a[cat] || b[role] - a[role] || a.name.localeCompare(b.name));
   setView({});
   $('screen').innerHTML = `<h1>Artists</h1>
     <div class="cpanel"><div class="seg" role="group" aria-label="Role" data-band style="align-self:flex-start"><button data-arole="sung" aria-pressed="${role === 'sung'}">Singers</button><button data-arole="composed" aria-pressed="${role === 'composed'}">Music directors</button></div></div>
     ${selCard(null, actRow(role === 'sung' ? 'Singers' : 'Music directors', `${all.length} ${role === 'sung' ? 'singers' : 'music directors'}`, 0),
-      '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>In the catalog</span><span>Ranked</span><span>Years</span></div><div id="rows"></div></div>')}`;
+      '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>Songs</span><span>Years</span></div><div id="rows"></div></div>')}`;
   if (!all.length) { $('rows').innerHTML = '<div class="empty">No credits</div>'; return; }
   mountRows($('rows'), all.map((a) => `<div class="row g-artists" data-artist="${esc(a.id)}" data-role="${role}">
     <span class="avatar sm">${esc(initials(a.name))}</span><div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${role}">${esc(a.name)}</button></div>
-    <span class="num">${a[cat]}</span><span class="num sec">${a[role]}</span><span class="sec">${a.first === a.last ? a.first : `${a.first}–${a.last}`}</span></div>`), `artists|${S.lang}|${role}`);
+    <span class="num">${a[cat]} song${a[cat] === 1 ? '' : 's'}</span><span class="sec num">${yearsOf(a, role)}</span></div>`), `artists|${S.lang}|${role}`);
 }
 function renderArtist() {
   const L = lang(), { id, role } = S.artist, sc = S.sc.artist;
@@ -1383,7 +1361,7 @@ function renderArtist() {
   // identity → narrow (Mood, Years) → act → rows (most viewed first)
   $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists">${ICON_L(16)}Artists</button></div>
     <div class="cpanel"><div class="ident"><div class="avatar">${esc(initials(a.name))}</div><div><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(a.name)}</h1>
-      <div class="meta">${d.all.length} in the catalog · ${a[role]} ranked</div></div></div>
+      <div class="meta">${d.all.length} song${d.all.length === 1 ? '' : 's'} · ${yearSpan(d.all)}</div></div></div>
     ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) } })}</div>
     ${selCard(tint(sc.mood), `${narrowBar(L, { eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
     ${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}`,
@@ -1505,7 +1483,7 @@ function renderCharts() {
       <div class="mixbar" role="img" aria-label="${esc(mix.map(([m, n]) => `${moodName(m)} ${n}`).join(', '))}">${mix.filter(([, n]) => n).map(([m, n]) => `<span style="flex:${n} 1 0;background:${moodColor(m)}"></span>`).join('')}</div>
       <div class="mixlab">${mix.map(([m, n]) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}<span class="num">${n}</span></span>`).join('')}</div></div>` : '';
     html += chartSection('year', d, {
-      name: 'Year in songs', title: d.label, tag: 'h3', meta: `${yearSongs.length} songs in the catalog`, shuffle: false, recipe: rc('year', { year: Y }),
+      name: 'Year in songs', title: d.label, tag: 'h3', meta: `${yearSongs.length} songs`, shuffle: false, recipe: rc('year', { year: Y }),
       before: `<h2>Year in songs</h2><div>${stepper({ label: 'Year', fk: 'cyear', value: Y,
         prev: older ? `data-cyear="${older}"` : null, prevLabel: String(older ?? ''), next: newer ? `data-cyear="${newer}"` : null, nextLabel: String(newer ?? '') })}</div>`,
       body: `<div class="yband"><div>${chartRows(d, 'Views')}</div><div class="yside">${acard('sung', top('sung'))}${acard('composed', top('composed'))}${mixHtml}</div></div>`,
@@ -2057,7 +2035,6 @@ document.addEventListener('click', (e) => {
   else if (ds.i !== undefined) viewOf(el).onPlay?.(Number(ds.i));
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'qBelow') { S.qBelow = e.target.checked; renderBrowse(); }
 });
 let qT = 0;
 $('q').addEventListener('input', (e) => {
