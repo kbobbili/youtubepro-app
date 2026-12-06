@@ -861,13 +861,21 @@
   .hsh { display: flex; align-items: baseline; gap: 14px; }
   .hsh h2 { margin: 0; font: 700 28px/1.1 var(--head); letter-spacing: -.02em; }
   .hsh .m { font-size: 15px; color: var(--sec); }
-  .hrow { display: grid; gap: 20px; min-width: 0; }
-  .hrow.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hrow.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .hrow.c6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-  /* Eras: one row that scrolls sideways, four tiles in view. */
-  .hrow.side { grid-auto-flow: column; grid-auto-columns: calc((100% - 60px) / 4); overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; scroll-padding: 4px; }
-  .hrow.side::-webkit-scrollbar { display: none; }
+  /* Every Home row is one line: --n tiles in view, the rest scroll sideways (‹ › in the section header when a row
+     overflows; the D-pad scrolls by moving focus). Padding keeps the focus ring inside the scroller. */
+  .hrow { --n: 3; --g: 20px; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--n) - 1) * var(--g)) / var(--n)); gap: var(--g); min-width: 0; }
+  .hrow.c5 { --n: 5; }
+  .hrow.c6 { --n: 6; --g: 16px; }
+  .hrow.side { --n: 4; }
+  .hrow, .harts { overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; scroll-padding: 4px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+  .hrow::-webkit-scrollbar { display: none; }
+  .hrow > *, .harts > * { scroll-snap-align: start; }
+  .hscroll { margin-left: auto; align-self: center; display: flex; gap: 8px; }
+  .hscroll[hidden] { display: none; }
+  .hsb { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line2); background: var(--raised); color: var(--text); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .hsb:hover:not(:disabled) { background: #2C2F38; }
+  .hsb:disabled { opacity: .35; cursor: default; }
+  body.phone .hscroll { display: none; }
   .htile { --c: var(--accent); position: relative; text-align: left; border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); background: color-mix(in srgb, var(--c) 10%, var(--bg)); color: var(--text); border-radius: 20px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; min-width: 0; }
   .htile.plain { background: var(--panel); border-color: var(--line2); }
   .htile:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--bg)); }
@@ -893,12 +901,12 @@
   .hart:hover .c { border-color: var(--c); }
   .hart .n { font-weight: 600; font-size: 16px; max-width: 128px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hart .k { font-size: 14px; color: var(--sec); margin-top: -6px; }
-  @media (max-width: 1240px) { .hrow.c5 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hrow.c6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hrow.side { grid-auto-columns: calc((100% - 40px) / 3); } }
-  @media (max-width: 1000px) { .htile .tl { font-size: 24px; } .htile.big { height: 210px; } .hrow { gap: 14px; } .hrow.c5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hrow.side { grid-auto-columns: calc((100% - 28px) / 3); } }
+  @media (max-width: 1240px) { .hrow.c5 { --n: 4; } .hrow.c6 { --n: 3; } .hrow.side { --n: 3; } }
+  @media (max-width: 1000px) { .htile .tl { font-size: 24px; } .htile.big { height: 210px; } .hrow, .hrow.c6 { --g: 14px; } .hrow.c5 { --n: 3; } }
   /* Phones: every row scrolls sideways; square 150 px tiles with two thumbnails. */
   body.phone .home { gap: 26px; }
   body.phone .hsh h2 { font-size: 22px; } body.phone .hsh .m { font-size: 14px; }
-  body.phone .hrow, body.phone .harts { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); scroll-padding: var(--pad); }
+  body.phone .hrow, body.phone .harts { scroll-snap-type: none; display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); scroll-padding: var(--pad); }
   body.phone .hrow::-webkit-scrollbar { display: none; }
   body.phone .htile { flex: none; width: 150px; height: 150px; padding: 14px; border-radius: 16px; gap: 2px; }
   body.phone .htile .tl { font-size: 21px; gap: 6px; }
@@ -1922,13 +1930,50 @@ function homeEras(L) {
 }
 const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69CF4', '#5DD3C0', '#E6C08A'];
 
+/** ‹ › for a Home row that is wider than the page (web; phones swipe). Mouse targets only: the D-pad scrolls a row by
+ *  moving focus along it, and the buttons never take a focus stop. Shown only while the row overflows. */
+const HSCROLL = `<span class="hscroll" hidden><button class="hsb" data-hscroll="-1" tabindex="-1" aria-label="Scroll left">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'}</button><button class="hsb" data-hscroll="1" tabindex="-1" aria-label="Scroll right">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button></span>`;
+const hScroller = (sec) => sec.querySelector('.hrow, .harts');
+let homeRO = null;
+function syncHScroll(sec) {
+  const r = hScroller(sec), box = sec.querySelector('.hscroll');
+  if (!r || !box) return;
+  const over = r.scrollWidth > r.clientWidth + 1;
+  box.hidden = !over;
+  if (!over) return;
+  const [l, rt] = box.querySelectorAll('.hsb');
+  l.disabled = r.scrollLeft <= 1;
+  rt.disabled = r.scrollLeft + r.clientWidth >= r.scrollWidth - 1;
+}
+/** Scroll a row by the tiles in view (whole tiles: the row snaps to a tile's start). */
+function pageHRow(sec, dir) {
+  const r = hScroller(sec), first = r?.firstElementChild;
+  if (!r || !first) return;
+  const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(r).columnGap || '0');
+  r.scrollBy({ left: dir * Math.max(step, Math.floor((r.clientWidth + 1) / step) * step), behavior: 'smooth' });
+}
+function watchHomeRows() {
+  homeRO?.disconnect();
+  const secs = [...$('screen').querySelectorAll('.home .hsect')];
+  homeRO = new ResizeObserver(() => secs.forEach(syncHScroll));
+  for (const sec of secs) {
+    const r = hScroller(sec);
+    if (!r) continue;
+    r.addEventListener('scroll', () => syncHScroll(sec), { passive: true });
+    homeRO.observe(r);
+    syncHScroll(sec);
+  }
+}
+
 function renderHome() {
   if (S.home) { renderHomePage(); return; }
+  // A redraw (the 60 s poll, a heart) keeps each row where it was scrolled.
+  const kept = new Map([...$('screen').querySelectorAll('.home .hsect')].map((sec) => [sec.getAttribute('aria-label'), hScroller(sec)?.scrollLeft ?? 0]));
   const L = lang(), moods = moodKeys(L);
   setView({});
   const tile = (o) => `<button class="htile ${o.size}${o.plain ? ' plain' : ''}" data-home="${esc(o.key)}" style="--c:${o.c}" aria-label="${esc(o.aria ?? `${o.title}, ${o.count}`)}">
     <span class="tl">${o.icon ?? ''}${esc(o.title)}</span><span class="tc">${esc(o.count)}</span>${mos(o.songs, o.k)}</button>`;
-  const section = (name, meta, body) => (body ? `<section class="hsect" aria-label="${esc(name)}"><div class="hsh"><h2>${esc(name)}</h2>${meta ? `<span class="m">${esc(meta)}</span>` : ''}</div>${body}</section>` : '');
+  const section = (name, meta, body) => (body ? `<section class="hsect" aria-label="${esc(name)}"><div class="hsh"><h2>${esc(name)}</h2>${meta ? `<span class="m">${esc(meta)}</span>` : ''}${HSCROLL}</div>${body}</section>` : '');
   const row = (cls, tiles) => (tiles.length ? `<div class="hrow ${cls}" role="group" data-band>${tiles.join('')}</div>` : '');
   const listTiles = (kind, size, k) => moods.map((m) => ({ m, d: homeData(L, `${kind}:${m}`) })).filter((x) => x.d?.songs.length)
     .map(({ m, d }) => tile({ key: `${kind}:${m}`, size, k, c: moodColor(m), title: moodName(m), count: nSongs(d.songs.length), songs: d.songs }));
@@ -1965,6 +2010,8 @@ function renderHome() {
     ${section('Artists', '', arts.length ? `<div class="harts" role="group" data-band>${arts.join('')}</div>` : '')}
     ${section('All-time hits', catYears.length ? `${Math.min(...catYears)}–${Math.max(...catYears)}` : '', row('c3', listTiles('all', 'big', 4)))}
   </div>`;
+  for (const sec of $('screen').querySelectorAll('.home .hsect')) { const x = kept.get(sec.getAttribute('aria-label')); if (x) hScroller(sec).scrollLeft = x; }
+  watchHomeRows();
 }
 
 /** Home's own pages: a tile's list, Favorites, the Daily Mix. Back returns to Home. */
@@ -2914,6 +2961,8 @@ document.addEventListener('click', (e) => {
   const fb = t.closest('[data-fav]');
   if (fb) { e.stopPropagation(); toggleFav(favSong(fb)); return; }
   if (t.closest('[data-favtoggle]')) { const s = menuSong; closeMenu(true); toggleFav(s); return; }
+  const hs = t.closest('[data-hscroll]');
+  if (hs) { pageHRow(hs.closest('.hsect'), Number(hs.dataset.hscroll)); return; }
   const hm = t.closest('[data-home],[data-hera],[data-favmood]');
   if (hm) {
     const ds = hm.dataset;
