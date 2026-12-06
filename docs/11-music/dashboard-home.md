@@ -65,7 +65,7 @@ Counts on the boards are samples.
 | 1 | **New hits** | 3: Party, Romantic, Soulful | That mood's songs from the last 12 months, in the New hits order (`chart-playlists.md`) | Last 12 months |
 | 2 | **Made for you** | Daily Mix + Favorites (always) + Favorites × each mood that has favorites | The Daily Mix page (§5), Favorites on All, or Favorites filtered to the mood (§6) | — |
 | 3 | **Moods** | Today's 3 moods, plus empty slots for the future set (§8) | That mood, most viewed first | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |
-| 4 | **Eras** | Earlier decades × the moods, trimmed by Moods (today 6: 2010s, "2000s 2005–2009") | That era × mood scope, as the Mixer already plays it | By decade |
+| 4 | **Eras** | Earlier decades × the moods, trimmed by Moods (today 6: 2010s, 2000s) | That era × mood scope, as the Mixer already plays it | By decade |
 | 5 | **Artists** | 8 circles: top singers and music directors by views | The artist page | All years |
 | 6 | **All-time hits** | 3: Party, Romantic, Soulful | That mood within Biggest of all time | 2005 to now |
 
@@ -76,7 +76,7 @@ Notes:
   and Favorites are new features.
 - **Moods and Eras split the years** (`home-moods-eras.md` §3): Moods covers the current decade up to last year, at
   least 3 calendar years (borrowed from the previous decade early in a decade); Eras cover the earlier decades, trimmed
-  by Moods, and a tile that covers less than its decade shows its range. Each mood-playlist song is on one tile;
+  by Moods, each tile showing its decade only (2000s = 2005–2009 today). Each mood-playlist song is on one tile;
   current-year New hits, which also sit in their mood playlist, are on New hits only.
 - Telugu has at most 50 songs a year, so its tiles hold fewer songs. No tile drops out unless it is empty.
 - **Favorites always has a tile.** The Favorites tile opening All is always shown, even with no favorites (it then
@@ -292,8 +292,8 @@ The open questions were settled with these defaults when the plan was approved:
 
 1. **Daily Mix:** N = 50; target shares 40% new hits / 30% favorites / 30% all-time hits; the rules in §5.2 as written.
 2. **Eras row** (replaced 2026-12-06, `home-moods-eras.md`): Moods = the current decade up to last year with a
-   3-calendar-year floor; Eras = the earlier decades × the moods, trimmed by Moods, a partial tile showing its range
-   ("2000s 2005–2009"), in one row that scrolls sideways. Was: all 9 tiles (2020s, 2010s, 2000s × the moods), fixed.
+   3-calendar-year floor; Eras = the earlier decades × the moods, trimmed by Moods, each tile showing its decade only,
+   in one row that scrolls sideways. Was: all 9 tiles (2020s, 2010s, 2000s × the moods), fixed.
 3. **Favorites store:** option B, a separate `data/user.db` owned by the dashboard server (§6.3).
 4. **Artist pictures:** the initials monogram now. The TMDB coverage check (top 50 Hindi + top 50 Telugu artists) is run
    and reported; TMDB photos are added only if the user approves after seeing the numbers.
@@ -363,8 +363,8 @@ Each runs in **Hindi and Telugu**.
   the mood list's songs in the Moods range (below).
 - **Moods and Eras ranges** (2026-12-06): the server computes them (`homeRanges` in `dashboard.ts`) from its local
   calendar year and the first configured year, and sends them per language as `home` in `/api/data`; the page only
-  filters each mood list by them. Range labels: Moods' meta line ("2020–2025"); a partial Eras tile adds its range
-  beside the decade (on its own line on phones).
+  filters each mood list by them. Moods' meta line shows its range ("2020–2025"); Eras tiles show the
+  decade only.
 - **Remote:** Up / Down step between Home's rows directly (spatial picking alone reached the mini bar before a row
   below the fold). Back from a Home page returns to Home (remote and phone Back).
 - **Back to Home from everywhere it leads:** a page opened from Home or one of its lists (Eras → Mixer, an artist circle,

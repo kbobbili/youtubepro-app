@@ -257,7 +257,7 @@ describe('dashboard server: favorites over HTTP', () => {
 
 describe("Home's Moods and Eras ranges (home-moods-eras.md §3)", () => {
   const r = (y: number, first = 2005) => homeRanges(y, first);
-  const eras = (y: number, first = 2005) => r(y, first).eras.map((e) => [e.label, e.from, e.to, e.whole]);
+  const eras = (y: number, first = 2005) => r(y, first).eras.map((e) => [e.label, e.from, e.to]);
 
   it('Moods: the current decade to last year, at least 3 calendar years', () => {
     expect([2026, 2029, 2030, 2031, 2032, 2033].map((y) => r(y).moods)).toEqual([
@@ -267,18 +267,18 @@ describe("Home's Moods and Eras ranges (home-moods-eras.md §3)", () => {
   });
 
   it('Eras: earlier decades, trimmed by Moods and by the first catalog year (2005)', () => {
-    expect(eras(2026)).toEqual([['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
-    expect(eras(2029)).toEqual([['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
-    expect(eras(2030)).toEqual([['2020s', 2020, 2026, false], ['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
-    expect(eras(2031)[0]).toEqual(['2020s', 2020, 2027, false]);
-    expect(eras(2032)[0]).toEqual(['2020s', 2020, 2028, false]);
-    expect(eras(2033)).toEqual([['2020s', 2020, 2029, true], ['2010s', 2010, 2019, true], ['2000s', 2005, 2009, false]]);
+    expect(eras(2026)).toEqual([['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
+    expect(eras(2029)).toEqual([['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
+    expect(eras(2030)).toEqual([['2020s', 2020, 2026], ['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
+    expect(eras(2031)[0]).toEqual(['2020s', 2020, 2027]);
+    expect(eras(2032)[0]).toEqual(['2020s', 2020, 2028]);
+    expect(eras(2033)).toEqual([['2020s', 2020, 2029], ['2010s', 2010, 2019], ['2000s', 2005, 2009]]);
   });
 
   it('a catalog from 1990: whole 2000s and 1990s eras', () => {
-    expect(eras(2026, 1990)).toEqual([['2010s', 2010, 2019, true], ['2000s', 2000, 2009, true], ['1990s', 1990, 1999, true]]);
+    expect(eras(2026, 1990)).toEqual([['2010s', 2010, 2019], ['2000s', 2000, 2009], ['1990s', 1990, 1999]]);
     expect(eras(2030, 1990).map((e) => e[0])).toEqual(['2020s', '2010s', '2000s', '1990s']);
-    expect(eras(2033, 1990)[0]).toEqual(['2020s', 2020, 2029, true]);
+    expect(eras(2033, 1990)[0]).toEqual(['2020s', 2020, 2029]);
   });
 
   it('every year from the first catalog year to last year is in exactly one range', () => {

@@ -114,22 +114,22 @@ export interface DashLanguage {
 
 /** Moods' floor in calendar years (home-moods-eras.md §7, decided 2026-12-06). */
 export const HOME_MOODS_FLOOR = 3;
-export interface HomeEra { label: string; from: number; to: number; whole: boolean }
+export interface HomeEra { label: string; from: number; to: number }
 export interface HomeRanges { moods: { from: number; to: number }; eras: HomeEra[] }
 
 /**
  * Home's Moods and Eras ranges for the calendar year `year` (home-moods-eras.md §3). Moods: the current decade up to last
- * year, but at least `floor` calendar years (borrowed from the previous decade). Eras: each earlier decade from the first
- * catalog year on, newest first, trimmed by Moods; an empty range is left out. Every year from `firstYear` to
- * `year − 1` is in exactly one range.
+ * year (this year's songs are on New hits), at least `floor` calendar years (borrowed from the previous decade). Eras:
+ * each earlier decade from the first catalog year on, newest first, trimmed by Moods; an empty range is left out. Every
+ * year from `firstYear` to `year − 1` is in exactly one range.
  */
 export function homeRanges(year: number, firstYear: number, floor = HOME_MOODS_FLOOR): HomeRanges {
   const decade = Math.floor(year / 10) * 10;
-  const moods = { from: Math.min(decade, year - floor), to: year - 1 };
+  const moods = { from: Math.min(decade, year - floor), to: year - 1 }; // this year's songs are on New hits
   const eras: HomeEra[] = [];
   for (let d = decade - 10; d + 9 >= firstYear; d -= 10) {
     const from = Math.max(d, firstYear), to = Math.min(d + 9, moods.from - 1);
-    if (from <= to) eras.push({ label: `${d}s`, from, to, whole: from === d && to === d + 9 });
+    if (from <= to) eras.push({ label: `${d}s`, from, to });
   }
   return { moods, eras };
 }

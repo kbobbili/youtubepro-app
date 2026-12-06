@@ -890,8 +890,6 @@
   .htile.mid .tl { font-size: 26px; }
   .htile.era { height: 150px; }
   .htile.era .tl { font-size: 34px; color: var(--text); }
-  .htile.era .tl { align-items: baseline; }
-  .htile.era .rg { font: 600 16px var(--body); letter-spacing: 0; color: var(--sec); }
   .htile.era .md { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--c); }
   .htile.era .md .dot { background: var(--c); width: 9px; height: 9px; }
   .htile.era .st { position: absolute; right: -18px; bottom: -14px; display: flex; gap: 6px; transform: rotate(-8deg); }
@@ -917,8 +915,6 @@
   body.phone .htile .mos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding-top: 0; }
   body.phone .htile .mos img:nth-child(n+3) { display: none; }
   body.phone .htile.era .tl { font-size: 26px; }
-  body.phone .htile.era .tl { flex-wrap: wrap; row-gap: 2px; }
-  body.phone .htile.era .rg { font-size: 13px; flex-basis: 100%; }
   body.phone .htile.era .st img { width: 72px; height: 40px; }
   body.phone .hart, body.phone .hart .c { width: 96px; } body.phone .hart .c { height: 96px; font-size: 30px; }
   body.phone .hart .n { font-size: 14px; max-width: 96px; } body.phone .hart .k { font-size: 12px; }
@@ -1933,8 +1929,8 @@ function homeArtists(L, n = 8) {
   }
   return [...m.values()].sort((a, b) => b.views - a.views).slice(0, n).map((a) => ({ ...a, role: a.sung >= a.composed ? 'sung' : 'composed' }));
 }
-/** Eras row: the decades before Moods × the moods, ranges from the server (home-moods-eras.md §3). A tile that covers
- *  less than its decade shows its range. An era opens the Mixer on that mood and those years. */
+/** Eras row: the decades before Moods × the moods, ranges from the server (home-moods-eras.md §3). A tile shows its
+ *  decade only. An era opens the Mixer on that mood and those years. */
 const homeEras = (L) => L.home.eras;
 const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69CF4', '#5DD3C0', '#E6C08A'];
 
@@ -2000,8 +1996,8 @@ function renderHome() {
   const eraTiles = homeEras(L).flatMap((e) => moods.map((m) => {
     const ml = L.lists.find((l) => l.key === m), songs = (ml?.songs ?? []).filter((s) => s.year >= e.from && s.year <= e.to).sort(byViews);
     if (!songs.length) return '';
-    return `<button class="htile era" data-hera="${esc(m)}|${e.from}-${e.to}" style="--c:${moodColor(m)}" aria-label="${esc(`${e.label}${e.whole ? '' : ` ${span(e)}`}, ${moodName(m)}`)}">
-      <span class="tl">${esc(e.label)}${e.whole ? '' : `<span class="rg">${esc(span(e))}</span>`}</span><span class="md"><span class="dot"></span>${esc(moodName(m))}</span>
+    return `<button class="htile era" data-hera="${esc(m)}|${e.from}-${e.to}" style="--c:${moodColor(m)}" aria-label="${esc(`${e.label}, ${moodName(m)}`)}">
+      <span class="tl">${esc(e.label)}</span><span class="md"><span class="dot"></span>${esc(moodName(m))}</span>
       <span class="st" aria-hidden="true">${mosaic(songs, 2).map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}</span></button>`;
   })).filter(Boolean);
 
