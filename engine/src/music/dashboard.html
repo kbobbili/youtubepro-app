@@ -1108,6 +1108,7 @@ const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.s
 const hadQueue = (() => { try { return !!JSON.parse(localStorage.getItem(LS.queue) || 'null')?.ids?.length; } catch { return false; } })();
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: (hadQueue && localStorage.getItem(LS.place)) || 'home',
+  from: null, // a page opened from Home (or one of its lists): { home, y }; Back and its "←" link return there
   home: null, favMood: 'all', // Home's own pages: { kind: 'list', key } | { kind: 'fav' } | { kind: 'mix' }; the Favorites mood
   listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
@@ -1262,6 +1263,11 @@ function renderBrowse(refresh = false) {
   else if (S.place === 'artists') S.artist ? renderArtist() : renderArtists();
   else if (S.place === 'charts') renderCharts();
   else renderHealth();
+  if (S.from && !S.q && S.place !== 'home') { // opened from Home: its "←" link returns there, replacing the page's own
+    const html = `<div><button class="linkbtn plain" data-backhome>${ICON_L(16)}${esc(fromLabel(S.from))}</button></div>`;
+    const own = $('screen').firstElementChild?.querySelector(':scope > .linkbtn[data-place]');
+    if (own) own.parentElement.outerHTML = html; else $('screen').insertAdjacentHTML('afterbegin', html);
+  }
   markPlaying();
   renderSide();
   syncLayers();
@@ -2068,6 +2074,23 @@ function renderMix(L, back) {
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div><span class="srcl s-${s.source}">${MIX_LABEL[s.source]}</span><span class="vw">${compact(s.views)}</span>
     ${favBtn(s)}${moreBtn(i)}</div>`), `mix|${S.lang}|${m.date}`);
+}
+/** Where Back returns when a page was opened from Home: Home itself, or the Home list it was opened from. */
+const homeFrom = () => (S.place === 'home' && !S.q ? { home: S.home, y: scrollY } : null);
+function fromLabel(f) {
+  const h = f?.home;
+  if (!h) return 'Home';
+  if (h.kind === 'mix') return 'Daily Mix';
+  if (h.kind === 'fav') return 'Favorites';
+  return homeData(lang(), h.key)?.title ?? 'Home';
+}
+function backHome() {
+  const f = S.from;
+  S.from = null; S.place = 'home'; S.home = f?.home ?? null; S.artist = null; S.album = null;
+  clearSearch(false);
+  S.focusNext = 'memo';
+  renderBrowse();
+  scrollTo(0, f?.y ?? 0);
 }
 /** Open a Home tile: a list, Favorites (on a mood) or the Daily Mix. */
 function openHome(key) {
@@ -2913,7 +2936,7 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { closeMore(false); S.place = place; S.home = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
+function go(place) { closeMore(false); S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
@@ -2961,13 +2984,14 @@ document.addEventListener('click', (e) => {
   const fb = t.closest('[data-fav]');
   if (fb) { e.stopPropagation(); toggleFav(favSong(fb)); return; }
   if (t.closest('[data-favtoggle]')) { const s = menuSong; closeMenu(true); toggleFav(s); return; }
+  if (t.closest('[data-backhome]')) { backHome(); return; }
   const hs = t.closest('[data-hscroll]');
   if (hs) { pageHRow(hs.closest('.hsect'), Number(hs.dataset.hscroll)); return; }
   const hm = t.closest('[data-home],[data-hera],[data-favmood]');
   if (hm) {
     const ds = hm.dataset;
     if (ds.home) openHome(ds.home);
-    else if (ds.hera) { const [mood, era] = ds.hera.split('|'); openListen(mood, era); }
+    else if (ds.hera) { const [mood, era] = ds.hera.split('|'); const f = homeFrom(); openListen(mood, era); S.from = f; renderBrowse(); }
     else { S.favMood = ds.favmood; renderBrowse(); }
     return;
   }
@@ -3013,14 +3037,16 @@ document.addEventListener('click', (e) => {
   else if (ds.col) openListen(ds.col, 'all');
   else if (ds.yopen) { S.year = Number(ds.yopen); S.yera = null; renderBrowse(); } // the picker: the page stays, focus too
   else if (ds.yera) { S.yera = ds.yera; renderBrowse(); }
-  else if (ds.goyear) { closeMenu(); closePlayer(); openYear(Number(ds.goyear), 'all'); }
+  else if (ds.goyear) { const f = homeFrom(); closeMenu(); closePlayer(); S.from = f; openYear(Number(ds.goyear), 'all'); }
   else if (ds.artist) {
+    S.from = homeFrom();
     closeMenu(); closePlayer(); clearSearch(false); S.place = 'artists'; S.artist = { id: ds.artist, role: ds.role || 'sung' }; S.role = S.artist.role;
     Object.assign(S.sc.artist, { mood: 'all', era: ds.aera || 'all' }); S.customOpen = false; saveScope(); // Charts "Last 12 months" opens on those years
     nav();
   }
   else if (ds.album) {
     const fromList = S.place === 'albums' && !S.album && !S.q && !el.closest('#menu'); // from the Albums list: Back returns to its year or era
+    S.from = homeFrom();
     closeMenu(); closePlayer(); clearSearch(false);
     if (ds.alang && S.data.languages.some((l) => l.language === ds.alang)) S.lang = ds.alang;
     S.place = 'albums'; S.album = ds.album; S.artist = null;
@@ -3230,6 +3256,7 @@ function closeLayer(name) {
 function closePage() {
   const r = pageReturn;
   pageReturn = null;
+  if (S.from && S.place !== 'home') { backHome(); return; } // a page opened from Home → back there
   if (S.place === 'home' && S.home) { S.home = null; nav('memo'); return; } // a Home page → Home
   if (r && !(r.place === 'artists' && r.artist) && !(r.place === 'albums' && r.album)) Object.assign(S, { place: r.place, artist: null, album: null });
   else { S.artist = null; S.album = null; }
@@ -3246,7 +3273,7 @@ history.replaceState({ mcDepth: 0 }, '');
 /** Year / Artist pages and search results are layers too: kept in step with S after every render. */
 function syncLayers() {
   if (!isPhone()) return;
-  const detail = (S.place === 'artists' && !!S.artist) || (S.place === 'albums' && !!S.album) || (S.place === 'home' && !!S.home);
+  const detail = (S.place === 'artists' && !!S.artist) || (S.place === 'albums' && !!S.album) || (S.place === 'home' && !!S.home) || (!!S.from && S.place !== 'home');
   if (detail && !layers.includes('page')) { pageReturn = lastNav; pushLayer('page'); }
   else if (!detail) dropLayer('page');
   if (S.q && !layers.includes('search')) pushLayer('search');
@@ -3481,6 +3508,7 @@ function goBack() {
   }
   if (isPhone()) return; // no rail on phones
   if (S.place === 'home' && S.home && !S.q) { S.home = null; nav('memo'); return; } // a Home page → Home
+  if (S.from && !S.q) { backHome(); return; } // a page opened from Home → back there
   openRail();
 }
 

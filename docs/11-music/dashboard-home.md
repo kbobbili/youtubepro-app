@@ -360,6 +360,10 @@ Each runs in **Hindi and Telugu**.
   the mood list's songs from the newest year and the 4 before.
 - **Remote:** Up / Down step between Home's rows directly (spatial picking alone reached the mini bar before a row
   below the fold). Back from a Home page returns to Home (remote and phone Back).
+- **Back to Home from everywhere it leads:** a page opened from Home or one of its lists (Eras → Mixer, an artist circle,
+  ⋯ → album / artist / year) shows "← Home" (or "← Daily Mix", "← Favorites", "← New hits · Party") in place of its own
+  back link; that link, remote Back and phone Back return there at the same scroll position. Choosing a place in the
+  menu or tabs drops it.
 - **Artists:** initials monograms (initials skip "&" and hyphenated duos: Vishal & Shekhar → VS). TMDB coverage check
   (exact-name person search, identity not verified, no YouTube quota): **Hindi 44/50 found, 39 with a photo; Telugu
   40/50 found, 26 with a photo.** Composer duos (Vishal & Shekhar, Sachin-Jigar, Shankar-Ehsaan-Loy) and Telugu names
