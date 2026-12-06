@@ -230,27 +230,23 @@
   .tile.dim { opacity: .45; }
   .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 15px; min-height: 44px; }
 
-  /* ---- Years map: film years by era × playlists ---- */
-  .mapbox { overflow-x: auto; }
-  .map { min-width: 600px; display: flex; flex-direction: column; }
-  .mrow { display: grid; grid-template-columns: 100px repeat(3, minmax(72px, 1fr)); gap: 6px; align-items: center; padding: 1px 0; }
-  .mhead { padding-bottom: 8px; border-bottom: 1px solid var(--line); align-items: end; }
-  .mhead > span { font-size: 13px; color: var(--dim); }
-  .ml { padding-left: 12px; text-align: left; }
-  .mn { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; padding-right: 8px; }
-  .mcol { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 44px; font-weight: 600; text-align: left; }
-  .mcol:hover { border-color: var(--line2); }
-  .mcol .sec { font-weight: 500; font-size: 13px; }
-  .eraRow { padding-top: 14px; }
-  .eralabel { font: 600 17px var(--head); white-space: nowrap; }
-  .ylabel { background: none; border: 0; color: var(--sec); padding: 0 12px 0 24px; min-height: 38px; font-size: 14px; font-weight: 500; text-align: left; }
-  .ylabel:hover { color: var(--text); }
-  .mcell { display: flex; flex-direction: column; justify-content: center; gap: 5px; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0 12px; min-height: 38px; text-align: left; font-size: 13px; font-weight: 500; }
-  .mcell.era { background: var(--raised); border-color: var(--line2); min-height: 48px; font-size: 14px; font-weight: 600; }
-  .mcell:hover:not(:disabled) { background: var(--sel); }
-  .mcell:disabled { color: #5F6470; cursor: default; }
-  .mbar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-  .mbar > span { display: block; height: 100%; border-radius: 2px; }
+
+  /* ---- Years (dashboard-years.md): a choose panel with one row per era (the era, then its years), then the card ---- */
+  .ypick { gap: 10px; }
+  .yrow { display: flex; gap: 10px; align-items: stretch; }
+  .yera { flex: none; width: 168px; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; background: var(--raised); color: var(--text); border: 1px solid var(--line2); border-radius: 14px; padding: 10px 16px; }
+  .yera .tt { font: 600 20px/1.15 var(--head); white-space: nowrap; }
+  .yera .n { font-size: 14px; color: var(--sec); white-space: nowrap; }
+  .ysep { flex: none; width: 1px; background: var(--line2); margin: 4px; }
+  .yyears { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+  .ybtn { display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--raised); color: var(--text); border: 1px solid var(--line2); border-radius: 14px; padding: 12px 14px 13px; min-height: 56px; }
+  .ybtn .yv { font: 600 20px/1 var(--head); font-variant-numeric: tabular-nums; }
+  .ymix { display: flex; gap: 2px; height: 4px; }
+  .ymix > span:first-child { border-radius: 2px 0 0 2px; } .ymix > span:last-child { border-radius: 0 2px 2px 0; }
+  .ybtn:disabled { opacity: .35; cursor: default; }
+  :is(.yera, .ybtn):not([aria-pressed=true]):not(:disabled):hover { border-color: #4A4E5A; }
+  :is(.yera, .ybtn)[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #111216; }
+  .yera[aria-pressed=true] .n { color: #111216; opacity: .75; }
 
   /* ---- Search ---- */
   .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -427,13 +423,8 @@
     .lrows { margin: 0 18px 16px; }
     .strip { gap: 8px; --sw: calc((100% - 48px) / 7); }
     #mini { gap: 8px 12px; }
-    .mrow { grid-template-columns: 76px repeat(3, minmax(72px, 1fr)); gap: 4px; }
-    .mcol { padding: 0 8px; font-size: 13px; white-space: nowrap; overflow: hidden; }
-    .mcol .sec, .mcol .grow { display: none; }
-    .mcell { padding: 0 8px; }
-    .ylabel { padding-left: 16px; }
-    .eralabel { font-size: 15px; padding-left: 8px; }
     .tile { padding: 10px 12px; gap: 10px; } .tile .tt { font-size: 18px; }
+    .yera { width: 124px; padding: 8px 12px; } .yera .tt { font-size: 17px; }
     #mini .mprog { order: 10; flex-basis: 100%; }
   }
   @media (max-width: 720px) {
@@ -553,16 +544,16 @@
   #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
   #menu .mhd b { font-weight: 600; font-size: 15px; }
   #menu .mhd span { font-size: 13px; color: var(--sec); }
-  /* Years map: year column + the three mood playlists. */
-  body.phone .map { min-width: 0; }
-  body.phone .mrow { grid-template-columns: 58px repeat(3, minmax(0, 1fr)); gap: 4px; }
-  body.phone .mcol { padding: 0 4px; gap: 5px; font-size: 11px; min-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 44px; }
-  body.phone .mcol .dot { display: none; }
-  body.phone .mcol .sec, body.phone .mcol .grow { display: none; }
-  body.phone .mcell { padding: 0 6px; min-height: 44px; }
-  body.phone .ylabel { padding: 0 4px; min-height: 44px; }
-  body.phone .eralabel { font-size: 12px; padding-left: 0; }
-  body.phone .ml { padding-left: 4px; }
+  /* Years: each era row scrolls sideways to the panel's edge (the selected year is scrolled into view). */
+  body.phone .ypick { padding: 12px 0 12px 12px; gap: 8px; }
+  body.phone .yrow { gap: 8px; }
+  body.phone .ysep { display: none; }
+  body.phone .yera { width: 92px; padding: 6px 10px; border-radius: 12px; }
+  body.phone .yera .tt { font-size: 16px; } body.phone .yera .n { font-size: 12px; }
+  body.phone .yyears { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-right: 12px; }
+  body.phone .yyears::-webkit-scrollbar { display: none; }
+  body.phone .ybtn { flex: none; width: 68px; min-height: 52px; padding: 8px 10px; gap: 8px; border-radius: 12px; }
+  body.phone .ybtn .yv { font-size: 16px; } body.phone .ymix { height: 3px; }
   /* Charts, Health: one column. */
   body.phone .hbar { grid-template-columns: 110px minmax(0, 1fr) 56px; }
   body.phone :is(.card, .lrows) { margin: 0; }
@@ -781,7 +772,7 @@ const ACCENT = '#FF7A59';
 const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent', pin: 'mc.pin' };
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: localStorage.getItem(LS.place) || 'listen',
-  listen: null, year: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
+  listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
@@ -1032,11 +1023,18 @@ function listenData(L, key, era) {
   let songs = l.songs.filter(inEra(era));
   return { l, songs, title: title(l.title, eraLabel(L, era)), color: moodColor(l.key), grouped: l.kind === 'mood' };
 }
-function yearData(L, year, mood) {
-  const y = L.years.find((x) => x.year === year);
-  const all = y ? y.songs.map((s) => L.byVid.get(s.videoId)).filter(Boolean) : [];
-  const songs = mood === 'all' ? all : all.filter((s) => s.mood === mood);
-  return { y, all, songs, catalog: songs.filter((s) => s.inCat).sort(byViews), title: title(String(year), mood === 'all' ? '' : moodName(mood)) };
+/** A year's or an era's songs (catalog), in one mood or all. A year: most viewed first. An era: newest year first, most
+ *  viewed within a year (the mood playlists' order), with year headings. `sel` is { year } or { era }. */
+function yearsData(L, sel, mood) {
+  const [lo, hi] = sel.era ? eraRange(sel.era) : [sel.year, sel.year];
+  const seen = new Set(), all = [];
+  for (const y of L.years) if (y.year >= lo && y.year <= hi) for (const x of y.songs) {
+    const s = L.byVid.get(x.videoId);
+    if (s?.inCat && !seen.has(s.videoId)) { seen.add(s.videoId); all.push(s); }
+  }
+  const songs = all.filter((s) => mood === 'all' || s.mood === mood).sort(sel.era ? byNewest : byViews);
+  const name = sel.era ? eraLabel(L, sel.era) : String(sel.year);
+  return { all, songs, title: title(name, mood === 'all' ? '' : moodName(mood)), grouped: !!sel.era };
 }
 /** An artist's catalog songs, most viewed first. */
 function artistData(L, id, role, mood, era) {
@@ -1077,7 +1075,7 @@ function fromRecipe(r) {
   const L = S.data.languages.find((l) => l.language === r.lang);
   if (!L) return null;
   if (r.kind === 'listen') { const d = listenData(L, r.mood, r.era); return d && { songs: d.songs, label: d.title, color: d.color, grouped: d.grouped }; }
-  if (r.kind === 'year') { const d = yearData(L, r.year, r.mood); return { songs: d.catalog, label: d.title, color: moodColor(r.mood) }; }
+  if (r.kind === 'year') { const d = yearsData(L, r.era ? { era: r.era } : { year: r.year }, r.mood); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
   if (r.kind === 'artist') { const d = artistData(L, r.id, r.role, r.mood, r.era); return d.a && { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: d.grouped }; }
   if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
   if (r.kind === 'chart') { const d = chartData(L, r); return d && { songs: d.songs, label: d.label, color: d.color }; }
@@ -1275,66 +1273,53 @@ function renderSearch() {
   mountRows($('rows'), entries, `search|${S.lang}|${S.q}|${sc.mood}|${sc.era}`);
 }
 
-function renderYears() { if (S.year && lang().years.some((y) => y.year === S.year)) renderYear(); else { S.year = null; renderYearsMap(); } }
-/** Years landing: film years grouped by era × the mood playlists, song counts with a bar; every cell opens that slice.
- *  Ranked and catalog counts are internal (Health only); This Year lives on Listen. */
-function renderYearsMap() {
-  const L = lang();
-  setView({});
-  const cols = L.lists.filter((l) => l.kind === 'mood');
-  const counts = cols.map((c) => { const m = new Map(); for (const s of c.songs) m.set(s.year, (m.get(s.year) ?? 0) + 1); return m; });
-  const yearRows = L.years.map((y) => ({ y, cells: counts.map((m) => m.get(y.year) ?? 0) }));
-  const maxY = Math.max(1, ...yearRows.flatMap((r) => r.cells));
-  const buckets = eraBuckets(L);
-  const eraRows = buckets.map((b) => {
-    const [lo, hi] = eraRange(b.key), rs = yearRows.filter((r) => r.y.year >= lo && r.y.year <= hi);
-    return { b, rs, cells: cols.map((_, i) => rs.reduce((a, r) => a + r.cells[i], 0)) };
-  });
-  const maxE = Math.max(1, ...eraRows.flatMap((r) => r.cells));
-  const cell = (c, n, max, attr, label, era) => `<button class="mcell${era ? ' era' : ''}" data-cell="${attr}" aria-label="${esc(`${label}: ${n}`)}"${n ? '' : ' disabled'}>
-      <span class="num">${n || '—'}</span><span class="mbar"><span style="width:${Math.round((100 * n) / max)}%;background:${moodColor(c.key)}"></span></span></button>`;
-  const total = new Set(cols.flatMap((c) => c.songs.map((s) => s.videoId))).size;
-  let html = `<div class="phead"><div class="t"><h1>Years</h1><div class="meta">${yearSpan(L.years.map((y) => ({ year: y.year })))} · ${total.toLocaleString('en')} songs</div></div></div>
-    <section class="selcard neutral plain"><div class="scbody"><div class="mapbox"><div class="map" role="table" aria-label="Songs by film year and mood">
-      <div class="mrow mhead" role="row"><span role="columnheader" class="ml">Year</span>
-        ${cols.map((c) => `<button role="columnheader" class="mcol" data-col="${esc(c.key)}"><span class="dot" style="background:${moodColor(c.key)}"></span>${esc(c.title)}<span class="grow"></span><span class="sec">${c.songs.length}</span></button>`).join('')}</div>`;
-  for (const e of eraRows) {
-    html += `<div class="mrow eraRow" role="row"><span role="rowheader" class="ml eralabel">${esc(e.b.label)}</span>
-      ${cols.map((c, i) => cell(c, e.cells[i], maxE, `${c.key}|era|${e.b.key}`, `${c.title} ${e.b.label}`, true)).join('')}</div>`;
-    for (const r of e.rs) {
-      html += `<div class="mrow" role="row"><button role="rowheader" class="ml ylabel" data-yopen="${r.y.year}">${r.y.year}</button>
-        ${cols.map((c, i) => cell(c, r.cells[i], maxY, `${c.key}|year|${r.y.year}`, `${c.title} ${r.y.year}`, false)).join('')}</div>`;
-    }
-  }
-  $('screen').innerHTML = html + '</div></div></div></section>';
-}
-function renderYear() {
+/** Years (dashboard-years.md): choose a year or an era in the panel; the card narrows by mood and plays it. */
+function renderYears() {
   const L = lang(), sc = S.sc.year;
   if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
-  const d = yearData(L, S.year, sc.mood);
-  const years = L.years.map((x) => x.year), newer = years.includes(S.year + 1) ? S.year + 1 : null, older = years.includes(S.year - 1) ? S.year - 1 : null;
-  const color = moodColor(sc.mood);
-  const recipe = { kind: 'year', lang: S.lang, year: S.year, mood: sc.mood };
-  const songs = d.catalog;
-  setView({ list: songs, label: d.title, color, recipe });
-  const meta = `${songs.length} song${songs.length === 1 ? '' : 's'}`;
-  // ◀ 2012 ▶ (the page title; ◀ older, ▶ newer) → Mood → act → rows, most viewed first
-  $('screen').innerHTML = `<div><button class="linkbtn plain" data-yback>${ICON_L(16)}Years</button></div>
-    <div class="cpanel"><h1 style="margin:0">${stepper({ label: 'Year', fk: 'ystep', value: S.year,
-      prev: older ? `data-yopen="${older}" data-keepmood` : null, prevLabel: String(older ?? ''), next: newer ? `data-yopen="${newer}" data-keepmood` : null, nextLabel: String(newer ?? '') })}</h1>
-    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => d.all.filter((s) => s.inCat && (m === 'all' || s.mood === m)).length } })}</div>
-    ${selCard(tint(sc.mood), actRow(d.title, meta, songs.length),
-      '<div class="rows"><div class="rhead g-years"><span>#</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>')}`;
+  const buckets = eraBuckets(L);
+  if (S.yera && !buckets.some((b) => b.key === S.yera)) S.yera = null;
+  if (!S.yera && !L.years.some((y) => y.year === S.year)) S.year = Math.max(...L.years.map((y) => y.year));
+  const sel = S.yera ? { era: S.yera } : { year: S.year };
+  const d = yearsData(L, sel, sc.mood), songs = d.songs;
+  setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: d.grouped, recipe: { kind: 'year', lang: S.lang, ...sel, mood: sc.mood } });
+  // Per film year: catalog songs and their mood mix, for the year buttons.
+  const moods = moodKeys(L), per = new Map();
+  for (const y of L.years) per.set(y.year, Object.fromEntries([['n', 0], ...moods.map((m) => [m, 0])]));
+  for (const s of new Map(L.all.filter((x) => x.inCat).map((x) => [x.videoId, x])).values()) {
+    const c = per.get(s.year);
+    if (c) { c.n++; if (s.mood in c) c[s.mood]++; }
+  }
+  const rows = buckets.map((b) => {
+    const [lo, hi] = eraRange(b.key), ys = L.years.map((y) => y.year).filter((y) => y >= lo && y <= hi).sort((a, b2) => b2 - a);
+    const n = ys.reduce((a, y) => a + per.get(y).n, 0);
+    const yb = ys.map((y) => {
+      const c = per.get(y), on = !S.yera && y === S.year;
+      return `<button class="ybtn" data-yopen="${y}" aria-pressed="${on}" aria-label="${y}, ${c.n} songs"${c.n ? '' : ' disabled'}><span class="yv">${y}</span>
+        <span class="ymix" aria-hidden="true">${moods.filter((m) => c[m]).map((m) => `<span style="flex:${c[m]} 1 0;background:${moodColor(m)}"></span>`).join('')}</span></button>`;
+    }).join('');
+    return `<div class="yrow"><button class="yera" data-yera="${esc(b.key)}" aria-pressed="${S.yera === b.key}"${n ? '' : ' disabled'}><span class="tt">${esc(b.label)}</span><span class="n">${n.toLocaleString('en')} songs</span></button>
+      <span class="ysep" aria-hidden="true"></span><div class="yyears" role="group" aria-label="${esc(b.label)}">${yb}</div></div>`;
+  }).join('');
+  const meta = `${songs.length.toLocaleString('en')} song${songs.length === 1 ? '' : 's'}`;
+  // choose (an era or a year) → Mood → act → rows
+  $('screen').innerHTML = `<h1>Years</h1>
+    <section class="cpanel ypick" aria-label="Years" data-band>${rows}</section>
+    ${selCard(tint(sc.mood), `${narrowBar(L, { moods: { sel: sc.mood, count: (m) => d.all.filter((s) => m === 'all' || s.mood === m).length } })}
+    ${actRow(d.title, meta, songs.length)}`,
+      '<div class="rows"><div class="rhead g-years"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Mood</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>')}`;
+  // Phones scroll each era row sideways: keep the selected year in view.
+  for (const r of $('screen').querySelectorAll('.yyears')) {
+    const on = r.querySelector('[aria-pressed=true]');
+    if (on && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 8);
+  }
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
-  const entries = [];
-  songs.forEach((s, i) => {
-    entries.push(`<div class="row g-years" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+  const row = (s, i) => `<div class="row g-years" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
       <span class="rk">${i + 1}</span>${thumb(s.videoId)}
-      <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div></div>
-      <div class="cr">${esc(s.singers.join(', ') || '—')}</div>
-      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`);
-  });
-  mountRows($('rows'), entries, `year|${S.lang}|${S.year}|${sc.mood}`);
+      <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${d.grouped ? filmYear(s) : `<div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div>`}</div>
+      <div class="cr">${esc(credit(s))}</div>
+      <span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(cap(s.mood))}</span><span class="vw">${compact(s.views)}</span>${moreBtn(i)}</div>`;
+  mountRows($('rows'), groupedRows(songs, d.grouped, row), `years|${S.lang}|${S.yera ?? S.year}|${sc.mood}`);
 }
 
 function renderArtists() {
@@ -1938,14 +1923,13 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { closeMore(false); S.place = place; S.artist = null; S.customOpen = false; if (place === 'years') S.year = null; clearSearch(false); nav('memo'); }
+function go(place) { closeMore(false); S.place = place; S.artist = null; S.customOpen = false; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
 function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); nav(); }
-function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); nav(); }
-/** Stepping the year keeps the page (and focus on the same ◀ or ▶); only the year changes. */
-function stepYear(year) { S.year = year; renderBrowse(); }
+/** Years with a year selected (from a row's ⋯ menu or a Charts mood column). */
+function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; S.yera = null; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); nav(); }
 /** "From – to" steppers: move one end by a year; the other end follows so the range never inverts. */
 function stepEra(end, by) {
   const L = lang(), years = L.years.map((y) => y.year), lo = Math.min(...years), hi = Math.max(...years);
@@ -1974,7 +1958,7 @@ function startFocused(t) {
 }
 document.addEventListener('click', (e) => {
   const t = e.target;
-  lastNav = { place: S.place, year: S.year, artist: S.artist, key: screenKey(), y: scrollY }; // where Back from a Year or Artist page returns
+  lastNav = { place: S.place, year: S.year, artist: S.artist, key: screenKey(), y: scrollY }; // where Back from an Artist page returns
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more')) closeMenu();
   if (t.closest('#iMore')) { e.stopPropagation(); if ($('menu').hidden) openMenu(t.closest('#iMore'), Q.items[Q.index]); else closeMenu(); return; }
   const tabBtn = t.closest('#tabs [data-tab]');
@@ -1990,7 +1974,7 @@ document.addEventListener('click', (e) => {
     else if (a === 'shuffle') { const v = viewOf(act); startQueue(shuffled(v.play), 0, { label: v.label, color: v.color, shuffle: true, recipe: v.recipe }); }
     return;
   }
-  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yback],[data-artist],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-goyear],[data-more],[data-qi],.row[data-i]');
   if (!el) return;
   const ds = el.dataset;
   if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; renderBrowse(); }
@@ -2014,8 +1998,8 @@ document.addEventListener('click', (e) => {
     else openYear(Number(at), key);
   }
   else if (ds.col) openListen(ds.col, 'all');
-  else if (ds.yopen) { if (ds.keepmood !== undefined && S.year && !S.q) stepYear(Number(ds.yopen)); else openYear(Number(ds.yopen), 'all'); }
-  else if (ds.yback !== undefined) { S.year = null; nav('memo'); }
+  else if (ds.yopen) { S.year = Number(ds.yopen); S.yera = null; renderBrowse(); } // the picker: the page stays, focus too
+  else if (ds.yera) { S.yera = ds.yera; renderBrowse(); }
   else if (ds.goyear) { closeMenu(); closePlayer(); openYear(Number(ds.goyear), 'all'); }
   else if (ds.artist) {
     closeMenu(); closePlayer(); clearSearch(false); S.place = 'artists'; S.artist = { id: ds.artist, role: ds.role || 'sung' }; S.role = S.artist.role;
@@ -2196,12 +2180,11 @@ function closeLayer(name) {
   else if (name === 'search') { S.focusNext = 'memo'; clearSearch(); }
   else if (name === 'page') closePage();
 }
-/** Back from a Year or Artist page: to the page it was opened from, at the same scroll position. */
+/** Back from an Artist page: to the page it was opened from, at the same scroll position. */
 function closePage() {
   const r = pageReturn;
   pageReturn = null;
-  if (r && !(r.place === 'years' && r.year) && !(r.place === 'artists' && r.artist)) Object.assign(S, { place: r.place, year: null, artist: null });
-  else if (S.place === 'years') S.year = null;
+  if (r && !(r.place === 'artists' && r.artist)) Object.assign(S, { place: r.place, artist: null });
   else S.artist = null;
   nav('memo');
   if (r && r.key === screenKey()) scrollTo(0, r.y);
@@ -2216,7 +2199,7 @@ history.replaceState({ mcDepth: 0 }, '');
 /** Year / Artist pages and search results are layers too: kept in step with S after every render. */
 function syncLayers() {
   if (!isPhone()) return;
-  const detail = (S.place === 'years' && !!S.year) || (S.place === 'artists' && !!S.artist);
+  const detail = S.place === 'artists' && !!S.artist;
   if (detail && !layers.includes('page')) { pageReturn = lastNav; pushLayer('page'); }
   else if (!detail) dropLayer('page');
   if (S.q && !layers.includes('search')) pushLayer('search');
@@ -2279,7 +2262,7 @@ function byKey(key, root = document) {
 }
 /** A stepper button that became disabled (end of the range) hands focus to its partner. */
 const swapStep = (k) => (k && /-(prev|next)$/.test(k) ? k.replace(/-(prev|next)$/, (m, w) => (w === 'prev' ? '-next' : '-prev')) : null);
-const screenKey = () => (S.q ? 'search' : S.place === 'years' ? (S.year ? 'year' : 'years') : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place);
+const screenKey = () => (S.q ? 'search' : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place);
 
 let keyNav = !isPhone(); // rings follow the input: shown for keys (and on a cold load, except on phones), not after a mouse click or tap
 addEventListener('pointerdown', () => { keyNav = false; }, true);
@@ -2369,7 +2352,7 @@ function initialFocus() {
   let el;
   if (S.q) el = q('.artistcard button') ?? q('.nrow [aria-pressed=true]');
   else if (S.place === 'listen') el = q('.tile[aria-pressed=true]') ?? q('.tile');
-  else if (S.place === 'years') el = S.year ? q('[data-fk=ystep-prev]') ?? q('[data-fk=ystep-next]') ?? q('.chip') : q('.mcol');
+  else if (S.place === 'years') el = q('.ypick [aria-pressed=true]') ?? q('.ybtn');
   else if (S.place === 'artists') el = S.artist ? q('.nrow [aria-pressed=true]') : q('.seg [aria-pressed=true]');
   else if (S.place === 'charts') el = q('[data-act=play-all]'); // Rising now's Play
   else el = q('.card button') ?? null; // Health is read-only: nothing to focus but the page
@@ -2423,7 +2406,6 @@ function goBack() {
     if (p) focusEl(p); else focusPage('initial');
     return;
   }
-  if (!S.q && S.place === 'years' && S.year) { S.year = null; nav('memo'); return; }
   if (isPhone()) return; // no rail on phones
   openRail();
 }

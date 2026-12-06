@@ -92,6 +92,8 @@ first build and are superseded on these points.
 - Clearing the search returns to the screen you were on.
 
 ### Years
+Superseded 2026-12-05 by `dashboard-years.md` (one page: pick a year or an era, then mood, Play, songs). The original
+description follows.
 - A horizontal strip of year tabs (2026 … 2005) with ranked counts replaces the old side list.
 - Header: year, "320 ranked · 100 in the catalog" — the second number is the actual catalog count for that year (§5),
   not the configured size, so thin years, recent years and incomplete snapshots show the truth. "Play" plays that

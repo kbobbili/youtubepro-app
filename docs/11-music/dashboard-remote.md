@@ -55,8 +55,7 @@ The choose panel and selection card (`dashboard-look.md`) are visual wrappers on
 | Page | Order |
 |---|---|
 | Listen | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |
-| Years map | column headers → era and year cells (a 2-D grid; no change) |
-| Year | ◀ 2012 ▶ → Mood → Play/Shuffle → ranked rows |
+| Years | era and year buttons (one band) → Mood → Play/Shuffle → rows (`dashboard-years.md`; the Years map and Year page are gone) |
 | Artists list | Singers / Music directors → rows |
 | Artist | Mood → Years → Play/Shuffle → rows |
 | Search | artist card → Mood → Years (+ below-the-cut) → Play/Shuffle → rows |

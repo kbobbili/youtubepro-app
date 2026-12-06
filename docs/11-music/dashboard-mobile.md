@@ -123,7 +123,9 @@ the page. On phones:
   Shuffle and Play N.
 
 ### 3.4 Pages not drawn on the canvas
-- **Years map:** the compact grid on `MobileYearsMap` (year column + four mood columns, era rows tinted).
+- **Years map:** the compact grid on `MobileYearsMap` (year column + four mood columns, era rows tinted). Superseded
+  2026-12-05 by the one-page Years (`dashboard-years.md`): era rows that scroll sideways, then the selection card; no
+  Year page layer.
 - **Year, Artist:** Listen's order (stepper / artist card → chips → action row → rows) in the phone row style.
 - **Artists list, Charts, Health:** single column; cards stack. No new design: follow the phone row and chip styles.
 
