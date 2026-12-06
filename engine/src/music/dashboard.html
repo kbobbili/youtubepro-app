@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Media Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
@@ -18,6 +18,13 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
   body.noscroll { overflow: hidden; }
+  /* Scrollbars: a slim rounded thumb on a clear track, brighter under the pointer (page and the pulled-up list). */
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #3A3E49; border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; min-height: 48px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: #5A5F6D; }
+  ::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+  @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #3A3E49 transparent; } }
   button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   a { color: var(--link); }
@@ -344,11 +351,20 @@
   .prow { display: flex; align-items: center; gap: 12px; }
   .qlabel { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
   .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.12); border: 0; border-radius: 999px; padding: 0 16px; min-height: 40px; color: var(--text); }
-  .strip { display: flex; gap: 12px; align-items: flex-end; }
-  .sitem { flex: 1 1 0; min-width: 0; background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
+  /* The strip scrolls through the whole queue; ◀ ▶ page it and the edges fade where more songs sit off-screen. */
+  .swrap { position: relative; --fl: 0px; --fr: 0px; }
+  .swrap.fl { --fl: 72px; } .swrap.fr { --fr: 72px; }
+  .strip { display: flex; gap: 12px; align-items: flex-end; overflow-x: auto; scrollbar-width: none; padding-top: 6px; --sw: calc((100% - 72px) / 7);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+  .strip::-webkit-scrollbar { display: none; }
+  .sarrow { position: absolute; top: var(--ay, 50%); transform: translateY(-50%); z-index: 1; background: rgba(20,22,27,.85); }
+  .sarrow[data-dir="-1"] { left: 4px; } .sarrow[data-dir="1"] { right: 4px; }
+  .swrap:not(.fl) .sarrow[data-dir="-1"], .swrap:not(.fr) .sarrow[data-dir="1"] { visibility: hidden; }
+  .sitem { flex: 0 0 var(--sw); min-width: 0; background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
   .sitem img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 8px; background: var(--line2); }
   .sitem span { display: block; font-size: 12px; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sitem.cur { flex-grow: 1.35; }
+  .sitem.cur { flex-basis: calc(var(--sw) * 1.35); }
   .sitem.cur img { outline: 3px solid var(--ring); outline-offset: 2px; }
   .sitem.past { opacity: .5; }
   #player.idle #pTop, #player.idle #pBottom { opacity: 0; pointer-events: none; }
@@ -389,7 +405,7 @@
     .cards { grid-template-columns: 1fr 1fr; }
     #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
     .lrows { padding: 0 18px 16px; }
-    .strip { gap: 8px; }
+    .strip { gap: 8px; --sw: calc((100% - 48px) / 7); }
     #mini { gap: 8px 12px; }
     .mrow { grid-template-columns: 76px 60px 64px repeat(4, minmax(72px, 1fr)); gap: 4px; }
     .mcol { padding: 0 8px; font-size: 13px; white-space: nowrap; overflow: hidden; }
@@ -411,6 +427,198 @@
     .stepper .sval { font-size: 28px; min-width: 90px; }
     .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
   }
+
+  /* ---- Phones (dashboard-mobile.md): body.phone below 600 px wide, or a phone turned sideways (body.land). ----
+     Set from script (applyLayout) so CSS and script agree. Desktop, the 800 px layout and the remote flow never see it. */
+  :root { --tabs-h: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .pbar, #tabs, #pListTop, #pFs, #pInfo, #lPos, .ic-min, .ic-x, .shic { display: none; }
+  .sline, .ptrans, .pscrub { display: contents; }
+  .row .subflex .yr { flex: none; white-space: nowrap; }
+  body.phone { --pad: 16px; }
+  html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; }
+  body.phone #app, body.phone #main { min-height: 100vh; min-height: 100dvh; }
+  body.phone #rail, body.phone #scrim { display: none !important; }
+  body.phone #main, body.phone.pinned #main { margin-left: 0; padding-bottom: calc(var(--tabs-h) + 8px); }
+  body.phone.has-mini #main { padding-bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 20px); }
+  body.phone .wrap { padding: 0 max(var(--pad), env(safe-area-inset-right)) 16px max(var(--pad), env(safe-area-inset-left)); gap: 16px; }
+  body.phone #err { margin: 12px 16px 0; }
+  body.phone h1 { font-size: 24px; }
+  body.phone .phead .t { min-width: 0; }
+  /* Top bar: brand and हि / తె; scrolls away with the page. */
+  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: 52px; padding-top: env(safe-area-inset-top, 0px); }
+  .pname { font: 600 18px var(--head); white-space: nowrap; }
+  .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+  .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
+  .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
+  .plangs button[aria-pressed=true] { background: var(--text); color: #111216; }
+  /* Search: on Listen and while searching (with Back); 16 px text so iPhone Safari does not zoom on focus. */
+  body.phone .sline { display: flex; align-items: center; gap: 4px; }
+  body.phone:not([data-place=listen]):not([data-place=search]) .sline { display: none; }
+  body.phone .sline .search { flex: 1; min-width: 0; }
+  body.phone #qBack { flex: none; margin-left: -10px; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; }
+  body.phone .search input { font-size: 16px; }
+  body.phone .search kbd { display: none; }
+  /* Tabs: Listen, Years, Artists, More. */
+  body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
+  #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 11px Inter, system-ui, sans-serif; }
+  #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
+  #tabs:has([aria-expanded=true]) [aria-current=page]:not([aria-expanded=true]) { color: var(--sec); font-weight: 500; }
+  /* More: a bottom sheet above the tabs (and the mini bar); the page behind is inert. */
+  #moreScrim { position: fixed; inset: 0; z-index: 44; background: rgba(5,6,8,.62); }
+  #moreSheet { position: fixed; left: 0; right: 0; bottom: var(--tabs-h); z-index: 45; background: var(--raised); border: 1px solid var(--line2); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 8px max(8px, env(safe-area-inset-right)) 12px max(8px, env(safe-area-inset-left)); touch-action: none; }
+  body.has-mini #moreSheet { bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 16px); border-radius: 20px; border-bottom: 1px solid var(--line2); margin: 0 8px; }
+  #moreSheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 0 auto 8px; }
+  .mitem { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: var(--text); text-align: left; }
+  .mitem:hover { background: var(--sel); }
+  .mic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #23252D; display: flex; align-items: center; justify-content: center; }
+  .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .mtx b { font-weight: 600; font-size: 16px; }
+  .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Chips, Recent: one sideways-scrolling row each; labels go (the canvas shows none). */
+  body.phone .nlab { display: none; }
+  body.phone :is(.nrow, .recent) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); }
+  body.phone :is(.nrow, .recent)::-webkit-scrollbar { display: none; }
+  body.phone .nrow > *, body.phone .recent .rchip { flex: none; }
+  body.phone .recent .rchip { max-width: 220px; }
+  body.phone :is(.chip, .rchip) { min-height: 44px; }
+  body.phone .narrow { padding-top: 10px; }
+  body.phone .tile { min-height: 52px; }
+  body.phone .tile .tt { font-size: 15px; }
+  /* Action row: title and count, Shuffle as an icon, Play N. */
+  body.phone .actrow { flex-wrap: nowrap; gap: 10px; padding: 12px 0; }
+  body.phone .actrow .at { flex: 1; min-width: 0; }
+  body.phone .actrow :is(h1, h2, h3) { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone .actrow .meta { font-size: 13px; }
+  body.phone .actrow .acts { flex: none; gap: 8px; }
+  body.phone :is(.actrow, #sticky) .btn { min-height: 48px; padding: 0 18px; font-size: 15px; gap: 8px; }
+  body.phone :is(.actrow, #sticky) .shuf { order: -1; width: 48px; padding: 0; justify-content: center; }
+  body.phone :is(.actrow, #sticky) .shuf .slbl { display: none; }
+  body.phone .shic { display: block; }
+  #sticky { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background: var(--bg); border-bottom: 1px solid var(--line); }
+  #sticky .at { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #sticky b { font: 600 16px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sticky small { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sticky .acts { display: flex; gap: 8px; flex: none; }
+  /* Song rows: 96 × 54 thumbnail, three lines (song; film · year; credits or the chart figure), ⋯. No number, no views. */
+  body.phone .rhead { display: none; }
+  body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: 96px minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-list { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
+  body.phone .row .th { grid-area: th; width: 96px; height: 54px; border-radius: 8px; }
+  body.phone .row .tt { grid-area: tt; align-self: end; }
+  body.phone .row .cr { grid-area: cr; align-self: start; display: block; color: var(--dim); }
+  body.phone .row .more { grid-area: more; visibility: visible; margin-right: -12px; }
+  body.phone .row :is(.n, .rk, .vw, .pl) { display: none; }
+  body.phone .row.chart .cr { display: none; }
+  body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
+  body.phone .row .play { font-size: 15px; }
+  body.phone .row .play::after { border-radius: 0; }
+  body.phone .row :is(.sub, .cr) { font-size: 13px; }
+  body.phone .ghead { padding: 14px 0 6px; }
+  body.phone .cut { padding: 10px 0; }
+  body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row:is(.g-artists, .g-cart) > * { grid-area: auto; align-self: center; } /* the song rows' named areas (th, tt, cr, more) are not theirs */
+  body.phone .g-artists > :nth-child(n+4) { display: none; }
+  body.phone .row.g-cart { grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; }
+  body.phone .g-cart > :nth-child(4) { display: none; }
+  body.phone .row.g-cart :is(.n, .vw) { display: block; } /* Artists on top keeps its rank and views */
+  body.phone #menu { max-width: calc(100vw - 16px); z-index: 55; }
+  body.phone #menu button { min-height: 48px; }
+  #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
+  #menu .mhd b { font-weight: 600; font-size: 15px; }
+  #menu .mhd span { font-size: 13px; color: var(--sec); }
+  /* Years map: year column + the four playlists (no Ranked / Catalog columns). */
+  body.phone .map { min-width: 0; }
+  body.phone .mrow { grid-template-columns: 58px repeat(4, minmax(0, 1fr)); gap: 4px; }
+  body.phone .mrow > .mn { display: none; }
+  body.phone .mcol { padding: 0 4px; gap: 5px; font-size: 11px; min-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 44px; }
+  body.phone .mcol .dot { display: none; }
+  body.phone .mcol .sec, body.phone .mcol .grow { display: none; }
+  body.phone .mcell { padding: 0 6px; min-height: 44px; }
+  body.phone .ylabel { padding: 0 4px; min-height: 44px; }
+  body.phone .eralabel { font-size: 12px; padding-left: 0; }
+  body.phone .ml { padding-left: 4px; }
+  /* Charts, Health: one column. */
+  body.phone .csec > h2 { font-size: 22px; }
+  body.phone .hbar { grid-template-columns: 110px minmax(0, 1fr) 56px; }
+  body.phone .card { padding: 16px; }
+  body.phone .mlabels { display: none; }
+  body.phone .artistcard { padding: 14px; gap: 12px; }
+  /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
+  body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; padding: 8px 6px 8px 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
+  body.phone #mini .th { width: 64px; height: 36px; }
+  body.phone #mini .mtxt { min-width: 0; }
+  body.phone #mini :is([data-act=prev], .ql, #mExpand) { display: none; }
+  body.phone #mini .mprog { position: absolute; left: 0; right: 0; top: 0; min-width: 0; height: 2px; gap: 0; order: 0; flex-basis: auto; }
+  body.phone #mini .mprog [data-t] { display: none; }
+  body.phone #mini .prog { height: 2px; border-radius: 0; pointer-events: none; }
+  body.phone #mini .prog .fill { border-radius: 0; }
+  body.phone #toast { bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 28px); max-width: calc(100vw - 32px); }
+  body.phone .prog::before { inset: -20px 0; }
+
+  /* ---- Phone player. The video box is always exactly 16:9: #ytHost's 64 px overscan then hides YouTube's overlays
+     without cutting the picture (dashboard-mobile.md §3.6). ---- */
+  body.phone #player { --vt: env(safe-area-inset-top, 0px); --vh: calc(100vw * 9 / 16); }
+  body.phone #pVideo, body.phone #pTop, body.phone #pBottom { touch-action: none; }
+  body.phone #pTop { z-index: 3; } /* above #pBottom, whose layer covers the whole video */
+  body.phone .ic-back { display: none; } body.phone .ic-min { display: block; }
+  body.phone #pBack { background: transparent; color: #fff; }
+  body.phone .ptrans { display: flex; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); justify-content: center; align-items: center; gap: 36px; pointer-events: none; }
+  body.phone .ptrans .circ { pointer-events: auto; width: 52px; height: 52px; background: rgba(0,0,0,.35); color: #fff; }
+  body.phone .ptrans .circ.big { width: 64px; height: 64px; background: rgba(0,0,0,.45); }
+  body.phone #pBottom > .pctl { position: absolute; inset: 0; display: block; pointer-events: none; } /* taps on empty video reach the shield */
+  body.phone .pscrub { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; pointer-events: none; }
+  body.phone .pscrub .time { position: absolute; bottom: 12px; font-size: 12px; color: #fff; }
+  body.phone .pscrub [data-t=cur] { left: 14px; } body.phone .pscrub [data-t=dur] { right: 14px; }
+  body.phone .pscrub .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; pointer-events: auto; background: rgba(255,255,255,.25); }
+  body.phone .pscrub .prog::before { inset: -41px 0 0; }  /* a 44 px tall touch area over the 3 px line */
+  body.phone .pscrub .prog .fill { border-radius: 0; position: relative; }
+  body.phone .pscrub .prog .fill::after { content: ""; position: absolute; right: -6px; top: -5px; width: 13px; height: 13px; border-radius: 50%; background: var(--c, var(--accent)); }
+  body.phone .swrap, body.phone #pListBtn { display: none; }
+  /* Portrait: video edge to edge under the safe area; controls on the video; details and the queue below. */
+  body.phone:not(.land) #player { background: var(--bg); }
+  body.phone:not(.land) #player::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--vt); background: #000; }
+  body.phone:not(.land) #pVideo { top: var(--vt); height: var(--vh); transition: none; background: #000; }
+  body.phone:not(.land) #pTop { top: var(--vt); padding: 6px; background: none; align-items: center; }
+  body.phone:not(.land) #pTop .ptxt { display: none; }
+  body.phone.can-fs #pFs { display: inline-flex; background: transparent; color: #fff; }
+  body.phone:not(.land) #pFs { margin-left: auto; }
+  body.phone:not(.land) #pBottom { top: var(--vt); bottom: auto; height: var(--vh); padding: 0; background: rgba(0,0,0,.35); z-index: 2; } /* above the details panel, so the scrubber knob is not cut */
+  body.phone:not(.land) .prow { display: none; }
+  body.phone:not(.land) #pList { top: calc(var(--vt) + var(--vh)); transform: none; transition: none; border-radius: 0; border-top: 0; }
+  body.phone:not(.land) #pInfo { display: flex; align-items: flex-start; gap: 8px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+  #pInfo .itx { flex: 1; min-width: 0; }
+  #pInfo h2 { margin: 0; font: 600 20px/1.25 var(--head); }
+  #iSub { margin-top: 4px; font-size: 13px; color: var(--sec); line-height: 1.4; }
+  #iMore { flex: none; width: 44px; height: 44px; margin-right: -10px; background: transparent; border: 0; color: var(--sec); }
+  body.phone .lhead { padding: 10px 16px 4px; gap: 8px; flex-wrap: nowrap; }
+  body.phone .lhead h2 { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  body.phone .lhead :is([data-act], #lMeta) { display: none; }
+  body.phone #lPos { display: inline; font-size: 13px; white-space: nowrap; }
+  body.phone:not(.land) #lClose { display: none; }
+  body.phone .lrows { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); }
+  body.phone #lRows .row { padding: 8px 16px; }
+  body.phone #lRows .row.past { opacity: .5; }
+  body.phone #lRows .ghead { padding: 14px 16px 6px; border: 0; margin: 0; }
+  /* Landscape: the video fills the height (pillarboxed); title, List and full screen on top; transport in the middle. */
+  body.phone.land #pVideo, body.phone.land #player.list #pVideo { inset: 0; margin: auto; width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); transition: none; }
+  body.phone.land #pTop { padding: 10px max(16px, env(safe-area-inset-right)) 40px max(12px, env(safe-area-inset-left)); align-items: center; gap: 10px; }
+  body.phone.land #pTitle { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone.land #pSub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone.land #pListTop { display: inline-flex; background: transparent; color: #fff; }
+  body.phone.land #pBottom { inset: 0; padding: 0; background: rgba(0,0,0,.3); }
+  body.phone.land .pscrub { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } /* the knob stays on screen */
+  body.phone.land .prow { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 44px; pointer-events: none; }
+  body.phone.land #pList { top: 0; bottom: 0; left: auto; right: 0; width: min(380px, 48vw); border-radius: 16px 0 0 16px; border-top: 0; border-left: 1px solid var(--line2); background: rgba(14,15,19,.95); transform: translateX(105%); }
+  body.phone.land #player.list #pList { transform: none; }
+  body.phone.land #pList { z-index: 3; }
+  body.phone.land #player.list #pTop { right: min(380px, 48vw); }
+  body.phone.land #player.list :is(#pListTop, #pFs) { display: none; }
+  body.phone.land #lClose { order: 9; background: transparent; }
+  body.phone.land #lClose .ic-down { display: none; } body.phone.land #lClose .ic-x { display: block; }
+  body.phone.land #lRows .row { grid-template-columns: 112px minmax(0, 1fr); grid-template-areas: "th tt"; }
+  body.phone.land #lRows .row .th { width: 112px; height: 63px; }
+  body.phone.land #lRows .row .cr { display: none; }
+  body.phone.land #lRows .row.on .th { outline: 2px solid var(--c); outline-offset: 0; }
 </style>
 </head>
 <body>
@@ -443,15 +651,20 @@
   <main id="main">
     <div id="err" hidden></div>
     <div class="wrap">
+      <!-- Phones (dashboard-mobile.md §3.1): brand and the language switch, in place of the rail. -->
+      <header class="pbar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
+        <span class="pname">Media Center</span><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
+      <div class="sline"><button class="x" id="qBack" type="button" aria-label="Back" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <label class="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A7B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <span class="sr">Search</span>
         <input id="q" type="search" autocomplete="off" spellcheck="false">
         <kbd id="qKey">/</kbd>
         <button class="x" id="qClear" type="button" aria-label="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </label>
+      </label></div>
       <div id="screen"></div>
     </div>
+    <div id="sticky" hidden></div>
     <div id="mini" hidden>
       <img class="th" id="mThumb" alt="">
       <div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div>
@@ -463,37 +676,62 @@
       <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </main>
+  <nav id="tabs" aria-label="Main">
+    <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Listen</button>
+    <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
+    <button data-tab="artists"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artists</button>
+    <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+  </nav>
+</div>
+<div id="moreScrim" hidden></div>
+<div id="moreSheet" role="dialog" aria-modal="true" aria-label="More" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="mitem" data-place="health"><span class="mic" style="color:var(--soulful)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="mtx"><b>Health</b><small id="moreHealth"></small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
 
 <div id="player" class="off" aria-hidden="true">
   <div id="pVideo"><div id="ytHost"></div><div id="pShield"></div></div>
   <div id="pTop" class="zone">
-    <button class="circ" id="pBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="circ" id="pBack" aria-label="Back"><svg class="ic-back" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><svg class="ic-min" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="ptxt"><div id="pTitle"></div><div id="pSub"></div></div>
+    <button class="circ" id="pListTop" aria-label="Queue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button class="circ" id="pFs" aria-label="Full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div id="pBottom" class="zone">
     <div class="pctl">
+      <div class="ptrans">
       <button class="circ" data-act="prev" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button class="circ solid big" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
       <button class="circ" data-act="next" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="pscrub">
       <span class="time" data-t="cur">0:00</span>
       <div class="prog" data-prog><div class="fill"></div></div>
       <span class="time" data-t="dur">0:00</span>
+      </div>
     </div>
     <div class="prow">
       <span class="qlabel"><span class="dot" data-qdot></span><span data-qlabel></span></span>
       <span class="grow"></span>
       <button class="pill" id="pListBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>List</button>
     </div>
-    <div class="strip" id="pStrip"></div>
+    <div class="swrap" id="pSwrap">
+      <button class="circ sarrow" data-dir="-1" aria-label="Earlier songs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="strip" id="pStrip"></div>
+      <button class="circ sarrow" data-dir="1" aria-label="Later songs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
   </div>
   <section id="pList" class="zone" aria-label="Playlist">
+    <!-- Phone portrait (dashboard-mobile.md §3.6): the playing song's details above the queue. -->
+    <div id="pInfo"><div class="itx"><h2 id="iTitle"></h2><div id="iSub"></div></div><button class="more" id="iMore" aria-label="More" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
     <div class="lhead">
-      <button class="circ" id="lClose" aria-label="Hide the list"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="circ" id="lClose" aria-label="Hide the list"><svg class="ic-down" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="ic-x" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <span class="dot" data-qdot style="width:10px;height:10px"></span>
       <h2 id="lTitle"></h2>
       <span class="sec" id="lMeta"></span>
       <span class="grow"></span>
+      <span class="sec num" id="lPos"></span>
       <button class="circ" data-act="prev" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button class="circ solid" data-act="toggle" aria-label="Play or pause"><svg class="ic-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
       <button class="circ" data-act="next" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
@@ -540,6 +778,7 @@ const lang = () => S.data?.languages.find((l) => l.language === S.lang);
 const shuffled = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 const yearSpan = (songs) => { if (!songs.length) return ''; const ys = songs.map((s) => s.year); const lo = Math.min(...ys), hi = Math.max(...ys); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
 const ICON_MORE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+const ICON_SHUF = '<svg class="shic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 
 // =====================================================================================================================
@@ -629,7 +868,9 @@ function renderBrowse(refresh = false) {
   localStorage.setItem(LS.lang, S.lang);
   localStorage.setItem(LS.place, S.place);
   renderRail();
-  $('q').placeholder = `Search every ${cap(S.lang)} song, film or singer`;
+  $('q').placeholder = isPhone() ? 'Songs, films, singers' : `Search every ${cap(S.lang)} song, film or singer`;
+  document.body.dataset.place = S.q ? 'search' : S.place;
+  $('qBack').hidden = !(isPhone() && S.q);
   $('qClear').hidden = !S.q;
   $('qKey').hidden = !!S.q;
   if (!refresh) lastMount = { key: '', count: 0 };
@@ -641,6 +882,8 @@ function renderBrowse(refresh = false) {
   else if (S.place === 'charts') renderCharts();
   else renderHealth();
   markPlaying();
+  syncLayers();
+  watchActRow();
   const want = S.focusNext;
   S.focusNext = null;
   if (want === 'initial' || want === 'memo') focusPage(want);
@@ -661,13 +904,20 @@ function renderRail() {
     $('langs').innerHTML = d.languages.map((l) =>
       `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span><span class="lbl">${esc(cap(l.language))}</span></button>`).join('');
   }
-  $('langs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
+  if ($('plangs').dataset.k !== langKey) {
+    $('plangs').dataset.k = langKey;
+    $('plangs').innerHTML = d.languages.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
+  }
+  document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
+  const tab = S.q ? 'listen' : ['charts', 'health'].includes(S.place) ? 'more' : S.place;
+  document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const done = L.years.filter((y) => y.status === 'complete').length, all = L.years.length;
   const pct = d.quota.limit > 0 ? Math.min(100, (100 * d.quota.used) / d.quota.limit) : 100;
   $('status').innerHTML = `<div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${done === all ? 'var(--ok)' : 'var(--warn)'}"></span><span>${done === all ? `All ${all} years curated` : `${done} of ${all} years curated`}</span></div>
     <div>YouTube quota today</div><div class="bar"><div style="width:${pct}%"></div></div>
     <div style="color:var(--text)">${compact(d.quota.used)} of ${compact(d.quota.limit)} units</div>`;
+  $('moreHealth').textContent = `${done} of ${all} years · quota ${d.quota.used.toLocaleString('en')} / ${d.quota.limit.toLocaleString('en')}`;
 }
 
 // ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll ----
@@ -707,10 +957,12 @@ function hl(text) {
 function listenRow(s, i, n) {
   return `<div class="row g-listen" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${n}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button><div class="sub">${esc(s.film)} · ${s.year}</div></div>
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div><span class="vw">${compact(s.views)}</span>
     ${moreBtn(i)}</div>`;
 }
+/** Film · year: the film name takes the ellipsis, the year always shows (dashboard-mobile.md §3.3). */
+const filmYear = (s) => `<div class="sub subflex"><span class="ell">${esc(s.film)}</span><span class="yr">&nbsp;· ${s.year}</span></div>`;
 const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
 const SC0 = { listen: { era: 'all' }, year: { mood: 'all' }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' },
@@ -860,7 +1112,7 @@ function narrowBar(L, o) {
 }
 /** The action row: scoped title and meta on the left, then Play N and Shuffle right after it; above the first row. */
 function actRow(t, meta, n, tag = 'h2', shuffle = true) {
-  const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? '<button class="btn ghost" data-act="shuffle">Shuffle</button>' : ''}</div>` : '';
+  const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? `<button class="btn ghost shuf" data-act="shuffle" aria-label="Shuffle">${ICON_SHUF}<span class="slbl">Shuffle</span></button>` : ''}</div>` : '';
   return `<div class="actrow" data-band><div class="at"><${tag}>${esc(t)}</${tag}><div class="meta">${meta}</div></div>${btns}</div>`;
 }
 const songsHead = (cr = 'Singers · Music') => `<div class="rhead g-listen"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span><span style="text-align:right">Views</span><span></span></div>`;
@@ -1152,9 +1404,9 @@ function tallyArtists(L, songs, role) {
 function chartRow(d, s, i) {
   const tag = d.tags ? viewsTag(s.views) : '';
   const [main, dim] = d.fig.get(s.videoId) ?? [''];
-  return `<div class="row g-listen${d.wide ? ' wide' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+  return `<div class="row chart g-listen${d.wide ? ' wide' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}${tag ? `<span class="tag n">${tag}</span>` : ''}</button><div class="sub">${esc(s.film)} · ${s.year}</div></div>
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}${tag ? `<span class="tag n">${tag}</span>` : ''}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
     ${moreBtn(i)}</div>`;
 }
@@ -1349,7 +1601,9 @@ function openMenu(btn, s) {
   const m = $('menu');
   menuFrom = btn;
   btn.setAttribute('aria-expanded', 'true');
-  m.innerHTML = items.map(([attr, role, name]) => `<button role="menuitem" ${attr}><small>${esc(role)}</small>${esc(name)}</button>`).join('');
+  const head = isPhone() ? `<div class="mhd" role="presentation"><b>${esc(s.song)}</b><span>${esc(s.film)} · ${s.year}</span><span>${esc(credit(s))}</span></div>` : '';
+  m.innerHTML = head + items.map(([attr, role, name]) => `<button role="menuitem" ${attr}><small>${esc(role)}</small>${esc(name)}</button>`).join('');
+  if (!layers.includes('menu')) pushLayer('menu');
   m.hidden = false;
   const r = btn.getBoundingClientRect();
   m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
@@ -1360,6 +1614,7 @@ let menuFrom = null; // the ⋯ button that opened the menu; Back returns focus 
 function closeMenu(refocus = false) {
   if ($('menu').hidden) return;
   $('menu').hidden = true;
+  dropLayer('menu');
   const b = menuFrom;
   menuFrom = null;
   if (b) b.removeAttribute('aria-expanded');
@@ -1373,21 +1628,25 @@ window.onYouTubeIframeAPIReady = () => { if (P.want && !P.yt) createPlayer(); };
 function createPlayer() {
   P.yt = new YT.Player('ytHost', {
     width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
-    playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, origin: location.origin },
+    playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0, origin: location.origin },
     events: {
       onReady: () => { P.ytReady = true; applyWant(); },
       onStateChange: (e) => {
         const st = e.data;
         P.playing = st === 1 || st === 3;
-        if (st === 1) { P.started = true; P.fails = 0; $('pMsg').hidden = true; }
+        if (st === 1) { P.started = true; P.fails = 0; $('pMsg').hidden = true; noCaptions(); }
         document.body.classList.toggle('playing', P.playing);
         if (st === 0) step(1);
       },
+      onApiChange: noCaptions,
       onError: (e) => onPlayError(e.data),
       onAutoplayBlocked: () => { P.playing = false; document.body.classList.remove('playing'); },
     },
   });
 }
+/** No captions: the cropped frame (see #ytHost) cuts them off at the window's bottom edge, and these songs don't need them.
+ *  unloadModule is undocumented; if YouTube drops it, captions come back but nothing breaks. */
+function noCaptions() { try { P.yt.unloadModule('captions'); P.yt.unloadModule('cc'); } catch { /* best-effort */ } }
 function loadVideo(videoId, start, autoplay) {
   P.want = { videoId, start, autoplay };
   if (!window.YT?.Player) return; // the API calls onYouTubeIframeAPIReady when it arrives
@@ -1413,7 +1672,7 @@ function onPlayError(code) {
     return;
   }
   toast(`Skipped: ${s.song}, can't play here`);
-  playAt(Q.index + 1, true);
+  playAt(Q.index + 1, true, !portraitPlayer());
 }
 function startQueue(list, i, o) {
   if (!list.length) return;
@@ -1426,7 +1685,8 @@ function startQueue(list, i, o) {
   openPlayer();
   if (o.recipe) renderBrowse(true); // Recent gains this queue
 }
-function playAt(i, autoplay = true) {
+/** `wake`: show the video controls (not for a pick from the portrait queue, dashboard-mobile.md §3.6). */
+function playAt(i, autoplay = true, wake = true) {
   const n = Q.items.length;
   if (!n) return;
   Q.index = ((i % n) + n) % n;
@@ -1434,7 +1694,7 @@ function playAt(i, autoplay = true) {
   loadVideo(Q.items[Q.index].videoId, 0, autoplay);
   renderNow();
   saveQueue();
-  activity();
+  if (wake) activity();
 }
 const step = (d) => { if (Q.items.length) { P.fails = 0; playAt(Q.index + d, true); } };
 function toggle() {
@@ -1446,35 +1706,48 @@ function seekBy(sec) { if (P.ytReady && P.yt.getDuration) P.yt.seekTo(Math.max(0
 
 let playerReturn = null; // focus key to restore when the player closes
 function openPlayer() {
-  if (!P.open) {
+  const was = P.open;
+  if (!was) {
     const a = document.activeElement;
-    playerReturn = a && $('main').contains(a) ? fkey(a) : null;
+    playerReturn = a && ($('main').contains(a) || a === $('mini')) ? fkey(a) : null;
     if (a && a !== document.body) a.blur(); // OK must not re-trigger the button under the player
   }
+  closeMenu();
+  closeMore(false);
   P.open = true;
   $('player').classList.remove('off');
   $('player').setAttribute('aria-hidden', 'false');
   document.body.classList.add('noscroll');
-  $('mini').hidden = true;
-  closeMenu();
+  showMini(false);
+  if (!was && isPhone()) {
+    document.documentElement.classList.add('lock'); // no pull-to-refresh while the player is open
+    pushLayer('player');
+    scrollListToCurrent();
+    if (!keyNav) $('pBack').focus({ preventScroll: true, focusVisible: false });
+  }
   activity();
 }
 function closePlayer() {
+  if (!P.open) return;
   P.open = false;
   closeList(false);
   $('player').classList.add('off', 'idle');
   $('player').setAttribute('aria-hidden', 'true');
   document.body.classList.remove('noscroll');
+  if ($('moreSheet').hidden) document.documentElement.classList.remove('lock');
   clearTimeout(P.idleT);
+  dropLayer('player');
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   if (document.activeElement && $('player').contains(document.activeElement)) document.activeElement.blur();
-  $('mini').hidden = !Q.items.length;
+  showMini(!!Q.items.length);
   const el = playerReturn && byKey(playerReturn, $('main'));
   playerReturn = null;
   if (el) focusEl(el); else focusPage('memo');
 }
 function openList() {
-  if (!P.open) return;
+  if (!P.open || P.list || portraitPlayer()) return; // portrait phones show the queue under the video instead
   P.list = true;
+  if (isPhone()) pushLayer('list');
   $('player').classList.add('list');
   setSub();
   scrollListToCurrent();
@@ -1483,8 +1756,10 @@ function openList() {
 function closeList(arm = true) {
   if (!P.list) return;
   P.list = false;
+  dropLayer('list');
   $('player').classList.remove('list');
   setSub();
+  stripToCurrent(); // the strip had no layout while the list covered it
   if (arm) activity();
 }
 
@@ -1493,6 +1768,7 @@ const ZONES = () => [$('pTop'), $('pBottom'), $('pList')];
 function holding() {
   const a = document.activeElement;
   const keyboardFocus = a && a !== document.body && a.matches(':focus-visible') && ZONES().some((z) => z.contains(a));
+  if (isPhone()) return keyboardFocus; // touch leaves :hover stuck on the last tapped control
   return keyboardFocus || ZONES().some((z) => z.matches(':hover') && getComputedStyle(z).opacity !== '0' && !(z.id === 'pBottom' && P.list));
 }
 function activity() {
@@ -1520,26 +1796,42 @@ function renderNow() {
   $('mThumb').src = thumbUrl(s.videoId);
   $('mTitle').textContent = s.song;
   $('mSub').textContent = [s.film, s.singers.join(', ')].filter(Boolean).join(' · ');
+  $('iTitle').textContent = s.song;
+  $('iSub').textContent = sub;
+  $('lPos').textContent = `${Q.index + 1} of ${Q.items.length}`;
   const ql = `${Q.label} · ${Q.index + 1} of ${Q.items.length}`;
   document.querySelectorAll('[data-qlabel]').forEach((e) => { e.textContent = ql; });
   document.querySelectorAll('[data-qdot]').forEach((e) => { e.style.background = Q.color; });
   document.querySelectorAll('.prog').forEach((e) => e.style.setProperty('--c', c));
-  $('mini').hidden = P.open || !Q.items.length;
+  showMini(!P.open && !!Q.items.length);
   $('rfoot').hidden = false; // Now playing in the menu whenever a queue exists
   $('nowp').querySelector('.nic').style.color = Q.color;
   $('nowT').textContent = s.song;
   $('nowL').textContent = ql;
-  // Strip: 7 neighbouring songs of the current list.
-  const n = Q.items.length, i = Q.index;
-  const start = Math.max(0, Math.min(i - 3, n - 7)), end = Math.min(n, start + 7);
-  $('pStrip').innerHTML = Q.items.slice(start, end).map((x, k) => {
-    const j = start + k;
+  // Strip: the whole list, scrolled so the current song sits fourth from the left.
+  const i = Q.index;
+  $('pStrip').innerHTML = Q.items.map((x, j) => {
     return `<button class="sitem${j === i ? ' cur' : ''}${j < i ? ' past' : ''}" data-qi="${j}" style="--ring:${moodColor(x.mood)}" aria-label="${esc(`${j + 1} ${x.song}`)}"${j === i ? ' aria-current="true"' : ''}>
-      <img src="${thumbUrl(x.videoId)}" alt=""><span>${j + 1}&nbsp;&nbsp;${esc(x.song)}</span></button>`;
+      <img src="${thumbUrl(x.videoId)}" alt="" loading="lazy"><span>${j + 1}&nbsp;&nbsp;${esc(x.song)}</span></button>`;
   }).join('');
-  document.querySelectorAll('#lRows .row').forEach((r) => r.classList.toggle('on', Number(r.dataset.qi) === i));
-  if (P.list) scrollListToCurrent();
+  stripToCurrent();
+  document.querySelectorAll('#lRows .row').forEach((r) => { const j = Number(r.dataset.qi); r.classList.toggle('on', j === i); r.classList.toggle('past', j < i); });
+  // The portrait queue follows the playing song unless the user moved it in the last ~10 s (dashboard-mobile.md §3.6).
+  if (P.list || (portraitPlayer() && Date.now() - queueTouched > 10_000)) scrollListToCurrent();
   markPlaying();
+}
+function stripToCurrent() {
+  const st = $('pStrip'), cur = st.querySelector('.sitem.cur'), first = st.firstElementChild;
+  if (cur && first) st.scrollLeft = Math.max(0, st.querySelector(`.sitem[data-qi="${Math.max(0, Q.index - 3)}"]`).offsetLeft - first.offsetLeft);
+  stripEdges();
+}
+/** Fades and arrows only on a side with songs beyond it. */
+function stripEdges() {
+  const st = $('pStrip'), max = st.scrollWidth - st.clientWidth;
+  const img = st.querySelector('.sitem:not(.cur) img'); // arrows centred on the regular thumbnails, not the taller current one
+  if (img?.offsetHeight) $('pSwrap').style.setProperty('--ay', `${img.getBoundingClientRect().top - $('pSwrap').getBoundingClientRect().top + img.offsetHeight / 2}px`);
+  $('pSwrap').classList.toggle('fl', st.scrollLeft > 2);
+  $('pSwrap').classList.toggle('fr', st.scrollLeft < max - 2);
 }
 function renderQueueList() {
   $('lTitle').textContent = Q.label;
@@ -1548,10 +1840,15 @@ function renderQueueList() {
   $('lRows').innerHTML = Q.items.map((s, j) => {
     const head = Q.grouped && s.year !== year ? `<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>` : '';
     year = s.year;
-    return `${head}<div class="row g-list" data-qi="${j}" style="--c:${moodColor(s.mood)}"><span class="n num" style="text-align:right">${j + 1}</span>${thumb(s.videoId)}
-      <div class="tt"><button class="play" data-qi="${j}">${esc(s.song)}</button><div class="sub" style="font-size:12px">${esc(s.film)}</div></div>
+    return `${head}<div class="row g-list${j < Q.index ? ' past' : ''}${j === Q.index ? ' on' : ''}" data-qi="${j}" style="--c:${moodColor(s.mood)}"><span class="n num" style="text-align:right">${j + 1}</span>${thumb(s.videoId)}
+      <div class="tt"><button class="play" data-qi="${j}">${esc(s.song)}</button>${isPhone() ? filmYear(s) : `<div class="sub" style="font-size:12px">${esc(s.film)}</div>`}</div>
       <div class="cr">${esc(credit(s))}</div><span class="vw sec">${compact(s.views)}</span></div>`;
   }).join('');
+}
+let queueTouched = 0; // last time the user scrolled or tapped the portrait queue
+function showMini(on) {
+  $('mini').hidden = !on;
+  document.body.classList.toggle('has-mini', on);
 }
 function scrollListToCurrent() {
   const r = $('lRows').querySelector(`.row[data-qi="${Q.index}"]`);
@@ -1612,7 +1909,7 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { S.place = place; S.artist = null; S.customOpen = false; if (place === 'years') S.year = null; clearSearch(false); nav('memo'); }
+function go(place) { closeMore(false); S.place = place; S.artist = null; S.customOpen = false; if (place === 'years') S.year = null; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
@@ -1648,7 +1945,11 @@ function startFocused(t) {
 }
 document.addEventListener('click', (e) => {
   const t = e.target;
+  lastNav = { place: S.place, year: S.year, artist: S.artist, key: screenKey(), y: scrollY }; // where Back from a Year or Artist page returns
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more')) closeMenu();
+  if (t.closest('#iMore')) { e.stopPropagation(); if ($('menu').hidden) openMenu(t.closest('#iMore'), Q.items[Q.index]); else closeMenu(); return; }
+  const tabBtn = t.closest('#tabs [data-tab]');
+  if (tabBtn) { if (tabBtn.dataset.tab === 'more') openMore(); else go(tabBtn.dataset.tab); return; }
   const act = t.closest('[data-act]');
   if (act) {
     const a = act.dataset.act;
@@ -1686,9 +1987,9 @@ document.addEventListener('click', (e) => {
   else if (ds.col) openListen(ds.col, 'all');
   else if (ds.yopen) { if (ds.keepmood !== undefined && S.year && !S.q) stepYear(Number(ds.yopen)); else openYear(Number(ds.yopen), 'all'); }
   else if (ds.yback !== undefined) { S.year = null; nav('memo'); }
-  else if (ds.goyear) { closeMenu(); openYear(Number(ds.goyear), 'all'); }
+  else if (ds.goyear) { closeMenu(); closePlayer(); openYear(Number(ds.goyear), 'all'); }
   else if (ds.artist) {
-    closeMenu(); clearSearch(false); S.place = 'artists'; S.artist = { id: ds.artist, role: ds.role || 'sung' }; S.role = S.artist.role;
+    closeMenu(); closePlayer(); clearSearch(false); S.place = 'artists'; S.artist = { id: ds.artist, role: ds.role || 'sung' }; S.role = S.artist.role;
     Object.assign(S.sc.artist, { mood: 'all', era: ds.aera || 'all' }); S.customOpen = false; saveScope(); // Charts "Last 12 months" opens on those years
     nav();
   }
@@ -1699,7 +2000,7 @@ document.addEventListener('click', (e) => {
   else if (ds.more !== undefined) { e.stopPropagation(); openMenu(el, viewOf(el).list[Number(ds.more)]); }
   else if (ds.qi !== undefined) { // a strip song or a list row: play it; the list closes when a song is picked from it
     const fromList = !!el.closest('#pList');
-    playAt(Number(ds.qi), true);
+    playAt(Number(ds.qi), true, !(fromList && portraitPlayer())); // the portrait queue stays and leaves the controls alone
     if (fromList) closeList(true);
   }
   else if (ds.i !== undefined) viewOf(el).onPlay?.(Number(ds.i));
@@ -1716,17 +2017,214 @@ $('qClear').addEventListener('click', () => { clearSearch(); $('q').focus(); });
 $('mExpand').addEventListener('click', openPlayer);
 $('pBack').addEventListener('click', closePlayer);
 $('pListBtn').addEventListener('click', openList);
+$('pListTop').addEventListener('click', openList);
+$('qBack').addEventListener('click', () => { S.focusNext = 'memo'; clearSearch(); });
+$('pStrip').addEventListener('scroll', stripEdges, { passive: true });
+$('pStrip').addEventListener('wheel', (e) => { // a mouse wheel scrolls the strip sideways
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+  e.preventDefault(); $('pStrip').scrollLeft += e.deltaY;
+}, { passive: false });
+$('pSwrap').querySelectorAll('.sarrow').forEach((b) => b.addEventListener('click', () => {
+  const st = $('pStrip');
+  st.scrollBy({ left: Number(b.dataset.dir) * st.clientWidth * 0.85, behavior: 'smooth' });
+}));
+new ResizeObserver(stripEdges).observe($('pStrip'));
 $('lClose').addEventListener('click', () => closeList(true));
-$('pShield').addEventListener('click', () => { if (P.list) closeList(true); else toggle(); activity(); });
-document.addEventListener('click', (e) => {
-  const p = e.target.closest('[data-prog]');
-  if (!p || !P.ytReady) return;
-  const r = p.getBoundingClientRect(), dur = P.yt.getDuration?.() || 0;
-  if (dur) { if (!P.started) P.yt.playVideo(); P.yt.seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur, true); }
+// A tap on the video: on phones it shows or hides the controls and never pauses; with a mouse it plays or pauses.
+$('pShield').addEventListener('click', () => {
+  if (Date.now() - swipedAt < 500) return; // a completed swipe is not also a tap
+  if (P.list) { closeList(true); return; }
+  if (isPhone()) {
+    if ($('player').classList.contains('idle')) activity();
+    else { clearTimeout(P.idleT); $('player').classList.add('idle'); }
+    return;
+  }
+  toggle(); activity();
 });
-['pointermove', 'pointerdown', 'wheel'].forEach((ev) => $('player').addEventListener(ev, activity, { passive: true }));
-$('lRows').addEventListener('scroll', activity, { passive: true });
-ZONES().forEach((z) => { z.addEventListener('pointerleave', activity); z.addEventListener('focusout', activity); });
+// Scrubber: drag previews the position, release seeks (a plain click or tap seeks too).
+let scrub = null;
+function scrubAt(e) {
+  const f = Math.max(0, Math.min(1, (e.clientX - scrub.r.left) / scrub.r.width));
+  scrub.f = f;
+  const dur = P.yt.getDuration?.() || 0;
+  document.querySelectorAll('.prog .fill').forEach((x) => { x.style.width = `${f * 100}%`; });
+  document.querySelectorAll('[data-t=cur]').forEach((x) => { x.textContent = fmtT(f * dur); });
+}
+document.addEventListener('pointerdown', (e) => {
+  const p = e.target.closest('[data-prog]');
+  if (!p || !P.ytReady || !(P.yt.getDuration?.() > 0) || (isPhone() && p.closest('#mini'))) return;
+  scrub = { r: p.getBoundingClientRect(), id: e.pointerId, f: 0 };
+  p.setPointerCapture?.(e.pointerId);
+  scrubAt(e);
+});
+document.addEventListener('pointermove', (e) => { if (scrub && e.pointerId === scrub.id) scrubAt(e); });
+document.addEventListener('pointerup', (e) => {
+  if (!scrub || e.pointerId !== scrub.id) return;
+  const dur = P.yt.getDuration?.() || 0, f = scrub.f;
+  scrub = null;
+  if (dur) { if (!P.started) P.yt.playVideo(); P.yt.seekTo(f * dur, true); }
+});
+document.addEventListener('pointercancel', () => { scrub = null; });
+// What wakes the controls: anything in the player with a mouse; on phones only the controls themselves (and the
+// landscape queue strip while open): the portrait queue and taps on the video do not (dashboard-mobile.md §3.6).
+const wakes = (t) => !isPhone() || !!t.closest?.('#pTop, #pBottom') || (P.list && !!t.closest?.('#pList'));
+['pointermove', 'pointerdown', 'wheel'].forEach((ev) => $('player').addEventListener(ev, (e) => { if (wakes(e.target)) activity(); }, { passive: true }));
+$('lRows').addEventListener('scroll', () => { if (!portraitPlayer()) activity(); }, { passive: true });
+['pointerdown', 'wheel', 'touchstart'].forEach((ev) => $('lRows').addEventListener(ev, () => { queueTouched = Date.now(); }, { passive: true }));
+ZONES().forEach((z) => {
+  const wake = () => { if (!(portraitPlayer() && z.id === 'pList')) activity(); };
+  z.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' || !isPhone()) wake(); });
+  z.addEventListener('focusout', wake);
+});
+
+// ---- Phones: gestures, the mini bar, full screen, the More sheet ----
+let swipedAt = 0;
+/** Swipe down (touch or pen): more than ~10 px of movement makes it a swipe, never also a tap; 60 px down closes. */
+function onSwipeDown(el, fn) {
+  let st = null;
+  el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') st = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  el.addEventListener('pointermove', (e) => { if (st && e.pointerId === st.id && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) swipedAt = Date.now(); });
+  el.addEventListener('pointerup', (e) => {
+    if (!st || e.pointerId !== st.id) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    st = null;
+    if (dy > 60 && Math.abs(dx) < dy) { swipedAt = Date.now(); fn(); }
+  });
+  el.addEventListener('pointercancel', () => { st = null; });
+}
+onSwipeDown($('pShield'), () => { if (isPhone()) closePlayer(); });
+onSwipeDown($('moreSheet'), () => closeMore(true));
+$('mini').addEventListener('click', (e) => { if (isPhone() && !e.target.closest('button')) openPlayer(); });
+$('pFs').addEventListener('click', () => {
+  if (document.fullscreenElement) { document.exitFullscreen?.().catch(() => {}); return; }
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+    .then(() => screen.orientation?.lock?.('landscape').catch(() => {})) // Android Chrome; elsewhere turning the phone works
+    .catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => {
+  $('pFs').setAttribute('aria-label', document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+  if (!document.fullscreenElement) try { screen.orientation?.unlock?.(); } catch { /* not supported */ }
+});
+function openMore() {
+  if (!$('moreSheet').hidden) return;
+  closeMenu();
+  $('moreSheet').hidden = false; $('moreScrim').hidden = false;
+  $('app').inert = true; // the page, the tabs and the mini bar stay visible but take no taps and are not announced
+  $('tabs').querySelector('[data-tab=more]').setAttribute('aria-expanded', 'true');
+  document.documentElement.classList.add('lock');
+  pushLayer('more');
+  $('moreSheet').querySelector('button').focus({ preventScroll: true, focusVisible: keyNav });
+}
+function closeMore(refocus = true) {
+  if ($('moreSheet').hidden) return;
+  $('moreSheet').hidden = true; $('moreScrim').hidden = true;
+  $('app').inert = false;
+  $('tabs').querySelector('[data-tab=more]').setAttribute('aria-expanded', 'false');
+  if (!P.open) document.documentElement.classList.remove('lock');
+  dropLayer('more');
+  if (refocus) $('tabs').querySelector('[data-tab=more]').focus({ preventScroll: true, focusVisible: keyNav });
+}
+$('moreScrim').addEventListener('click', () => closeMore(true));
+// Focus stays inside the open sheet.
+$('moreSheet').addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const b = focusables($('moreSheet')), i = b.indexOf(document.activeElement);
+  e.preventDefault();
+  b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length]?.focus();
+});
+
+// ---- Back on phones (dashboard-mobile.md §3.2): each open layer is one history entry; the device Back closes the top
+// one. Entries only mark layers: the place itself stays in S and localStorage, never in the URL. ----
+const layers = []; // open layers, oldest first: 'page' (Year / Artist), 'search', 'player', 'list', 'more', 'menu'
+const popIgnore = { n: 0, at: 0 };
+let lastNav = null, pageReturn = null;
+let pendingBack = 0; // entries to take off the history once the current tap is handled
+function pushLayer(name) {
+  if (!isPhone()) return;
+  layers.push(name);
+  // One layer replacing another in the same tap (a ⋯ menu pick opening an Artist page) reuses the closed layer's
+  // entry: a history.back() queued before a pushState can land on the wrong entry.
+  if (pendingBack > 0) { pendingBack--; history.replaceState({ mcDepth: layers.length }, ''); }
+  else history.pushState({ mcDepth: layers.length }, '');
+}
+/** A layer closed from the page (✕, scrim, swipe, a pick): take its entry back off the history too. */
+function dropLayer(name) {
+  const i = layers.lastIndexOf(name);
+  if (i < 0) return;
+  layers.splice(i, 1);
+  if (!pendingBack++) setTimeout(() => {
+    const n = pendingBack;
+    pendingBack = 0;
+    if (!n) return;
+    popIgnore.n++; popIgnore.at = Date.now();
+    history.go(-n);
+  }, 0);
+}
+function closeLayer(name) {
+  if (name === 'menu') closeMenu(true);
+  else if (name === 'more') closeMore(true);
+  else if (name === 'list') closeList(true);
+  else if (name === 'player') closePlayer();
+  else if (name === 'search') { S.focusNext = 'memo'; clearSearch(); }
+  else if (name === 'page') closePage();
+}
+/** Back from a Year or Artist page: to the page it was opened from, at the same scroll position. */
+function closePage() {
+  const r = pageReturn;
+  pageReturn = null;
+  if (r && !(r.place === 'years' && r.year) && !(r.place === 'artists' && r.artist)) Object.assign(S, { place: r.place, year: null, artist: null });
+  else if (S.place === 'years') S.year = null;
+  else S.artist = null;
+  nav('memo');
+  if (r && r.key === screenKey()) scrollTo(0, r.y);
+}
+addEventListener('popstate', (e) => {
+  if (popIgnore.n > 0 && Date.now() - popIgnore.at < 1500) { popIgnore.n--; return; }
+  popIgnore.n = 0;
+  const d = e.state?.mcDepth ?? 0;
+  while (layers.length > d) closeLayer(layers.pop()); // a forward step (or a stale entry after a reload) changes nothing
+});
+history.replaceState({ mcDepth: 0 }, '');
+/** Year / Artist pages and search results are layers too: kept in step with S after every render. */
+function syncLayers() {
+  if (!isPhone()) return;
+  const detail = (S.place === 'years' && !!S.year) || (S.place === 'artists' && !!S.artist);
+  if (detail && !layers.includes('page')) { pageReturn = lastNav; pushLayer('page'); }
+  else if (!detail) dropLayer('page');
+  if (S.q && !layers.includes('search')) pushLayer('search');
+  else if (!S.q) dropLayer('search');
+}
+
+// ---- Sticky slim bar: once the action row scrolls away, its title, Shuffle and Play N stay at the top ----
+let actObs = null;
+function watchActRow() {
+  actObs?.disconnect(); actObs = null;
+  const rows = $('screen').querySelectorAll('.actrow'), a = rows[0];
+  if (!isPhone() || rows.length !== 1 || !a.querySelector('.acts')) { $('sticky').hidden = true; return; }
+  const t = a.querySelector('h1, h2, h3')?.textContent ?? '', meta = a.querySelector('.meta')?.firstChild?.textContent ?? '';
+  $('sticky').innerHTML = `<span class="dot" style="background:${esc(V.color)}"></span><div class="at"><b>${esc(t)}</b><small>${esc(meta)}</small></div>${a.querySelector('.acts').outerHTML.replace(' data-entry', '')}`;
+  actObs = new IntersectionObserver(([en]) => { $('sticky').hidden = en.isIntersecting || en.boundingClientRect.top > 0; });
+  actObs.observe(a);
+}
+
+// ---- Layout: one phone layout below 600 px wide, or a phone turned sideways (dashboard-mobile.md §3.1) ----
+const PHONE_MQ = matchMedia('(max-width: 599px), (max-height: 500px) and (pointer: coarse)');
+const LAND_MQ = matchMedia('(orientation: landscape)');
+function isPhone() { return document.body.classList.contains('phone'); }
+function portraitPlayer() { return isPhone() && !document.body.classList.contains('land'); }
+function applyLayout() {
+  const was = isPhone(), phone = PHONE_MQ.matches, land = phone && LAND_MQ.matches;
+  document.body.classList.toggle('phone', phone);
+  document.body.classList.toggle('land', land);
+  document.body.classList.toggle('can-fs', !!document.documentElement.requestFullscreen);
+  $('pBack').setAttribute('aria-label', phone ? 'Minimise the player' : 'Back');
+  if (portraitPlayer() && P.list) closeList(false); // rotation: the strip becomes the queue under the video
+  if (S.data && was !== phone) { renderBrowse(true); if (Q.items.length) { renderQueueList(); renderNow(); } }
+  if (P.open && portraitPlayer()) requestAnimationFrame(scrollListToCurrent); // CSS only: the YouTube player is never re-created
+}
+PHONE_MQ.addEventListener('change', applyLayout);
+LAND_MQ.addEventListener('change', applyLayout);
+applyLayout();
 
 // =====================================================================================================================
 // Remote (D-pad): spatial navigation, focus memory, Back and the collapsible menu (dashboard-remote.md §3–§4).
@@ -1755,7 +2253,7 @@ function byKey(key, root = document) {
 const swapStep = (k) => (k && /-(prev|next)$/.test(k) ? k.replace(/-(prev|next)$/, (m, w) => (w === 'prev' ? '-next' : '-prev')) : null);
 const screenKey = () => (S.q ? 'search' : S.place === 'years' ? (S.year ? 'year' : 'years') : S.place === 'artists' ? (S.artist ? 'artist' : 'artists') : S.place);
 
-let keyNav = true; // rings follow the input: shown for keys (and on a cold load), not after a mouse click
+let keyNav = !isPhone(); // rings follow the input: shown for keys (and on a cold load, except on phones), not after a mouse click or tap
 addEventListener('pointerdown', () => { keyNav = false; }, true);
 /** Geometry of a control: a row's single stop stands for the whole row; the search input for its box. */
 function rectOf(el) {
@@ -1898,6 +2396,7 @@ function goBack() {
     return;
   }
   if (!S.q && S.place === 'years' && S.year) { S.year = null; nav('memo'); return; }
+  if (isPhone()) return; // no rail on phones
   openRail();
 }
 
@@ -1923,6 +2422,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   const back = isBack(k);
+  if (!$('moreSheet').hidden) { if (back) { e.preventDefault(); closeMore(true); } return; }
   if (!$('menu').hidden) { // the row's ⋯ menu: Up/Down move, OK picks, Back or Left closes
     const items = focusables($('menu')), i = items.indexOf(document.activeElement);
     if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, i + (k === 'ArrowDown' ? 1 : -1)))]?.focus(); }

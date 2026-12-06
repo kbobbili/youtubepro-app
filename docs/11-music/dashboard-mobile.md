@@ -1,0 +1,275 @@
+# Music dashboard: phone layout — plan
+
+Status: **built 2026-12-05** (design approved by the user and plan revised after review the same day). Verified in
+Chrome device emulation; the device pass over Tailscale (§4) has not run yet. Build notes: §7. Builds on
+`dashboard-redesign.md`, `dashboard-remote.md`, `charts-health.md` and `chart-playlists.md`. Desktop, the 800 px tablet
+layout and the remote (D-pad) flow stay as they are.
+
+**Design canvas (source of truth for the look):** "Music catalog dashboard redesign",
+https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud (private to the user), row **"Mobile (iPhone 16, 393 × 852)"**:
+
+| Board | Shows |
+|---|---|
+| `MobileListen` | Top bar, search, Recent, mood tiles, Years chips, action row, rows, mini bar, tab bar |
+| `MobileListScrolled` | Scrolled list: the slim sticky bar (title, Shuffle, Play N) |
+| `MobilePlayer` | Portrait player: video edge to edge, controls over the video, vertical queue |
+| `MobilePlayerLand` | Landscape player: video fills the height, controls over it |
+| `MobilePlayerLandList` | Landscape player with the vertical queue strip slid in from the right |
+| `MobileYearsMap` | Years as a compact year × mood grid |
+| `MobileSearch` | Search results, artist card, mood chips |
+| `MobileMore` | The More sheet: Charts, Health |
+| `MobileRailAlt` | Rejected alternative (72 px rail on a phone), kept for comparison |
+
+The canvas uses sample data and colour blocks for thumbnails; the build uses live data. The canvas board
+"Health (internal, desktop only)" predates this plan: on phones Health is reached through More (§2).
+
+## 1. Problem
+
+Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px layout squeezed:
+
+- Song text is cut off: the row spends its width on the number, views and a 72 px rail.
+- The mini bar wraps into a disorganised block (transport, progress, queue label, expand).
+- The rail takes about 18% of a 393 px screen and sits away from the thumb.
+- The player keeps the desktop shape: a small video and a horizontal strip of tiny thumbnails.
+
+## 2. Decisions (user, 2026-12-05)
+
+| Decision | Detail |
+|---|---|
+| Bottom tabs on phones | **Listen, Years, Artists, More.** The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
+| More holds the less-used places | A bottom sheet with **Charts** and **Health** (Health's line carries years curated and today's quota, which the rail's status card showed). **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
+| Top bar | App name and icon, हि / తె switch on the right; search box below it on Listen. Search stays out of the tabs (as in `dashboard-remote.md` §2). |
+| Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge. Playing row highlighted in the mood colour. Overflow rule: §3.3. |
+| Scrolled lists | The narrowing area scrolls away; a slim sticky bar keeps the title, Shuffle (icon) and Play N. |
+| Mini bar | A floating card above the tabs: thumbnail, song, film · singers, Pause, Next; a 2 px progress line on its top edge. Previous, times and the queue label move to the player. Tap opens the player. |
+| Portrait player | Video full width (16:9) directly under the safe area, no header row. Previous / Pause / Next and the scrubber sit on the video and auto-hide (~3 s, as on desktop). Below: title, one credits line, the queue name with "N of M", then the **queue as a vertical list** in the same row style, scrolled to the playing song, played songs faded. Swipe down on the video → mini bar. |
+| Landscape player | Turning the phone fills the screen height with the video; title, controls and queue label over it, auto-hiding. **List** slides in a vertical queue strip (112 × 63 thumbnails) over the video, which keeps playing at full size; it closes on a pick, ✕, or ~8 s without input (as the desktop list). |
+| No horizontal strip on phones | It shows ~3 tiny songs and fights horizontal swipes. The video is never cropped to gain height (§3.6). |
+| Serving | **Tailscale** (user): the dashboard is reached from the phone over the user's tailnet. The server keeps listening on 127.0.0.1 only (§3.0). |
+| Foreground playback only | iPhone Safari pauses an embedded YouTube video when the screen locks or another app comes to the front. The phone dashboard plays only while it is open and the screen is on; background audio is not a goal. |
+
+## 3. Work
+
+### 3.0 Serving over Tailscale
+- `tailscale serve` on the computer proxies the tailnet HTTPS address to the local dashboard port. The server's
+  `127.0.0.1` bind does not change: nothing new listens on the home LAN, and only the user's tailnet devices can reach
+  the page. The phone needs the Tailscale app, signed in to the same tailnet.
+- HTTPS from Tailscale gives a secure context (needed by the Fullscreen and Screen Orientation APIs on Android).
+- The page and `/api/data` already use relative URLs and `origin: location.origin` for the embed; check the embed plays
+  from the `*.ts.net` origin. `localStorage` (language, scope, queue snapshot) is per origin, so the phone keeps its
+  own state.
+- Setup steps go in the build notes (§7), not in code. This is the user's setup; the build only verifies through it.
+
+### 3.1 Phone layout and shell
+- **One phone layout**, chosen by `(max-width: 599px), (max-height: 500px) and (pointer: coarse)`: portrait phones,
+  and phones turned sideways. A rotated phone (852 × 393) keeps the bottom tabs and phone rows on every page, so
+  minimising the landscape player never swaps the navigation for the rail. The 600–1000 px tablet layout is unchanged
+  for everything else.
+- **Landscape browse** (phone layout, short and wide): the top bar scrolls away with the page; the tab bar stays, with
+  `env(safe-area-inset-left/right)` padding; rows keep the phone template at the wider width. The player uses its
+  landscape variant (§3.6).
+- `viewport-fit=cover` and `env(safe-area-inset-*)` paddings for the notch and home indicator; `100dvh` instead of
+  `100vh` so the browser bars do not hide the tabs.
+- Hide `#rail` and the scrim on phones; add a bottom `<nav>` tab bar (Listen, Years, Artists, More) with
+  `aria-current` on the active place (More stays current while Charts or Health is shown).
+- Top bar: brand and the language switch move out of the rail into a header on phones (same buttons, same
+  `localStorage` key).
+- `overscroll-behavior-y: none` on the page while the player is open, and on the More sheet, so a swipe down never
+  triggers Android Chrome's pull-to-refresh (which reloads the page and stops playback).
+
+### 3.2 Back and dialogs (phone navigation contract)
+The dashboard handles keyboard Back keys (`goBack()`) but writes no browser history, so the device Back today leaves
+the page. On phones:
+
+- **Layers.** Opening one of these pushes one history entry: the row ⋯ menu, the More sheet, the player, the landscape
+  queue strip, search results, a Year page (from the Years map), an Artist page (from the Artists list). Switching tabs
+  replaces the entry instead, so Back does not walk back through tabs.
+- **Device / browser Back** (Android Back, iPhone edge swipe, the browser button) → `popstate` closes the top open layer,
+  in this order: ⋯ menu → More sheet → queue strip → player (to the mini bar; playback continues) → search → Year or
+  Artist page (back to the page it was opened from, at the scroll position it left: the Years map, the Artists list,
+  or Listen when an artist was opened from a row's ⋯). With no layer open, Back is left to the browser.
+- **Closing from the page** (✕, scrim tap, swipe down, picking an item) calls `history.back()` so the history entries
+  stay in step with what is on screen.
+- **Esc and keyboard Back** keep `goBack()`. On phones its last step (open the rail) does nothing, because there is no
+  rail.
+- **More sheet as a dialog:** opening moves focus to Charts; focus stays inside the sheet; the page and tab bar behind it
+  are `inert` (no taps, no scroll, not announced). The scrim tap, swipe down, Back or Esc closes it and focus returns
+  to the More tab. Picking Charts or Health closes the sheet and opens that page. The mini bar, when shown, stays
+  visible above the scrim but is inert while the sheet is open.
+- **Player focus:** opening from the mini bar or a row moves focus to the minimise button; closing returns focus to the
+  element that opened it (as today, `playerReturn`).
+- After a reload no layer is reopened; the place, scope and queue snapshot restore as today.
+
+### 3.3 Rows and lists
+- Phone row template for Listen, Year, Artist, Search and chart lists: 96 × 54 thumbnail, three text lines, ⋯ (44 px
+  target); no number or views column. Same `mountRows` chunking and focus keys.
+- **Overflow rule.** At 360 px the text gets about 176 px (360 − 2 × 16 padding − 96 thumbnail − 12 gap − 44 ⋯).
+  - Line 1, song: one line, ellipsis at the end.
+  - Line 2, film · year: the film name takes the ellipsis; "· year" is a separate, never-shrinking part, always visible.
+  - Line 3, singers · music director: one line, ellipsis at the end.
+  - Full text is always available in the player's details block (title and credits wrap, never truncate) and in the
+    header of the row's ⋯ menu.
+  - Nothing wraps, overlaps the ⋯ button or pushes it off the row.
+- Year page: the cut line and faded below-the-cut rows stay; the rank number goes (the cut line still shows the
+  boundary).
+- Chart lists (New hits, Trending, Biggest): their figure (e.g. "+1.2M this week") replaces the credits line; the credits
+  stay in the ⋯ menu header and the player.
+- Mood and chart tiles: two columns. Recent, Years and Mood chips: one horizontally scrolling row each (no wrap).
+- Action row: title and count on the left, Shuffle as a 48 px icon button, Play N as the accent button.
+- Sticky slim bar once the action row scrolls out of view (IntersectionObserver), with the mood dot, title, count,
+  Shuffle and Play N.
+
+### 3.4 Pages not drawn on the canvas
+- **Years map:** the compact grid on `MobileYearsMap` (year column + four mood columns, era rows tinted).
+- **Year, Artist:** Listen's order (stepper / artist card → chips → action row → rows) in the phone row style.
+- **Artists list, Charts, Health:** single column; cards stack. No new design: follow the phone row and chip styles.
+
+### 3.5 Mini bar
+- Phone variant of `#mini`: floating card 8 px from the edges above the tab bar; thumbnail, two lines, Pause, Next;
+  progress as a 2 px line on the top edge. Tap outside the buttons opens the player. `--mini-h` keeps the list's
+  bottom padding in sync as today.
+
+### 3.6 Player
+- **Video box and the overlay crop.** Today `#ytHost` is 128 px taller than its box (64 px above, 64 px below) so YouTube's
+  title and overlays fall outside the visible area. That only hides overlays without cutting the picture when the box
+  is exactly 16:9, because YouTube then fits the video to the width and letterboxes the extra height out of view. Rule
+  on phones: **keep the overscan, and keep the video box exactly 16:9 in both orientations.**
+  - Portrait: the box is full width × width·9/16 (393 × 221) under the top safe area.
+  - Landscape: the box is full height × height·16/9 (about 699 × 393), centred; the black bars sit outside the box. A
+    full-width landscape box would crop about 43 px from the top and bottom of the picture.
+  - If the overlays or a cut picture still show on a device, a phone-specific override of the `#ytHost` offsets is the
+    fallback; record which in the build notes.
+- **Portrait:** the controls zone overlays the video (centre transport, scrubber on the bottom edge, minimise top-left,
+  full screen top-right). Under it a details block (title and full credits, the canvas's ⋯ opens the row menu for the
+  playing song) and the queue list in the phone row style. The horizontal strip is not shown.
+- **Portrait queue rules** (unlike the desktop pulled-up list):
+  - It is always visible: never closes on a pick and never closes after inactivity.
+  - A pick plays that song; the list stays where it is and only the highlight moves.
+  - It scrolls independently of the video, and scrolling or tapping it never resets or shows the video controls.
+  - On a song change it scrolls to the playing song, unless the user scrolled the queue in the last ~10 s.
+- **Touch on the video:**
+  - A tap shows the controls without pausing; a tap while they are shown hides them. Play and pause only through the
+    Pause button (on desktop a click on the video still toggles playback, as today).
+  - A pointer that moves more than ~10 px is a swipe, not a tap: a completed swipe never also fires a tap, a seek or a
+    control.
+  - **Swipe down** on the video closes the player to the mini bar (same as Back / Esc).
+  - The ~3 s auto-hide timer and the focus/pointer pause rules from `dashboard-redesign.md` §4 still apply.
+  - The video zone uses `touch-action: none` so the browser does not scroll or zoom; the shield keeps every gesture away
+    from the iframe.
+- **Scrubber:** the visible line stays thin (3 px), with a 44 px tall hit area; dragging previews the position and seeks
+  on release.
+- **Landscape:** overlay top bar (minimise, title, credits, **List**), centre transport, bottom scrubber with times and
+  queue label. **List** opens the vertical queue strip (`openList()` with a phone variant); closing rules as the desktop
+  list (pick, ✕, ~8 s idle). No right-edge swipe: on iPhone Safari that edge can mean "history forward".
+- **Rotation** is a layout change by CSS only: the YouTube player is not re-created, so the playback position, queue
+  order and playing song carry over, and the portrait queue opens scrolled to the playing song.
+- **Full screen button:** requests full screen and `screen.orientation.lock('landscape')` where the browser allows
+  (Android Chrome); where it does not (iPhone Safari), the landscape layout still applies when the user turns the
+  phone.
+- Embedding refused, queue snapshot, resume after reload: unchanged.
+
+### 3.7 Docs
+- `dashboard-redesign.md`: point at this plan for phone widths.
+- `charts-health.md` and `dashboard-remote.md`: note that on phones Health is reached through More (this plan, §2).
+- `docs/07-decisions.md`: move the open-decision line to resolved when built.
+- Build notes in a §7 here, including the Tailscale setup and which checks ran on a device.
+
+## 4. Verification
+
+Two levels, reported separately in the build notes. Anything not exercised on a device stays marked **unverified**.
+
+**Emulation (layout confidence).** Chrome device emulation at iPhone 16 (393 × 852, both orientations) and a 360 px
+Android width, Hindi and Telugu:
+- Browse every tab, open More, play from Listen, Year, Search and a chart list; scroll a long list (the sticky bar
+  appears); mini bar → player → swipe down; portrait controls auto-hide and come back on tap, without pausing.
+- Portrait queue: pick a song (list stays, highlight moves), wait past 8 s (list stays), scroll it (video controls stay
+  hidden).
+- **Rotation journey:** play in portrait → rotate to landscape (song and position continue) → open and auto-close the
+  queue strip → minimise → still bottom tabs and phone rows → rotate back.
+- **Back journey** (emulated Back button): ⋯ menu → More sheet → player → Year page → Years map, in that dismissal order;
+  Back with nothing open leaves the page.
+- **Rows:** take the 20 longest song titles and the 20 longest credit lines per language from the catalog; at 360 px each
+  row keeps the year and the ⋯ visible, truncates only as §3.3 allows, and the full text reads correctly in the player
+  details and ⋯ menu.
+- A 60 s poll during playback leaves the song and queue alone.
+- Touch targets ≥ 44 px (scrubber included); focus ring still visible.
+- 1440 px and 800 px layouts unchanged (spot check Listen, Player, menu, keyboard navigation, click-to-pause).
+- `pnpm typecheck` and `pnpm test` pass.
+
+**Device (over Tailscale, §3.0).** A real iPhone (Safari) and, if available, an Android phone (Chrome):
+- First play with autoplay blocked; video fills the box with no YouTube title or overlay and no cut picture, in both
+  orientations.
+- Safe areas and browser bars: tabs and mini bar are never hidden behind the home indicator or toolbar.
+- Landscape without the Fullscreen API (iPhone); full screen with orientation lock (Android).
+- Gestures: swipe down closes the player and never reloads the page; the device Back follows §3.2.
+
+## 5. Risks and open points
+
+- **iPhone Safari limits:** no element full screen or orientation lock for the page; YouTube's own controls may appear
+  on first tap if autoplay is blocked (`playsinline` is already set); playback stops when the screen locks. The
+  landscape layout must work without the Fullscreen API.
+- **Overlay crop on a device:** the 16:9 rule in §3.6 is reasoned from how the embed letterboxes; it needs the device
+  check in §4.
+- **History entries vs the current state model:** the dashboard keeps its place in memory and `localStorage`, not the URL.
+  The history entries in §3.2 mark layers only; they must not become a second source of truth for the place.
+- **Remote / keyboard on phones:** spatial navigation stays active but is not designed for the tab bar; arrow keys on
+  phones are not a goal.
+
+## 7. Build notes (2026-12-05)
+
+All in `engine/src/music/dashboard.html`; no server or data change.
+
+- **One switch.** `applyLayout()` sets `body.phone` (and `body.land` when sideways) from the §3.1 media query; every
+  phone rule is scoped to those classes, so the desktop, 800 px and remote layouts keep their own rules. Layout changes
+  and rotation are CSS only: the YouTube player is never re-created.
+- **Shared markup with desktop.** New elements are hidden off phones (`.pbar`, `#tabs`, `#moreSheet`, `#sticky`,
+  `#pInfo`, `#pListTop`, `#pFs`, `#lPos`); the transport and scrubber gained `display: contents` wrappers
+  (`.ptrans`, `.pscrub`) that leave the desktop layout unchanged. Rows reuse the existing markup with a phone grid
+  (thumbnail spanning two rows, `.tt` then `.cr`); chart rows carry a `chart` class so their figure takes the credits
+  line. Small desktop-visible changes: "film · year" keeps the year when the film name is cut off, the Shuffle button
+  carries a hidden icon, and the scrubber seeks on pointer release (drag to preview) instead of on click.
+- **Back.** `pushLayer` / `dropLayer` / `syncLayers` keep one history entry per open layer (`mcDepth` in
+  `history.state`); `popstate` closes layers down to that depth. Closing a layer from the page queues `history.go(-n)`
+  after the tap; a layer opened in the same tap reuses the entry (`replaceState`), because a `history.back()` queued
+  before a `pushState` landed on the wrong entry in Chrome (found in testing: Back from an Artist opened through ⋯ would
+  have left the page).
+- **Player rules.** On phones only the controls themselves (and the open landscape strip) wake the auto-hide timer;
+  `holding()` ignores `:hover` (touch leaves it stuck); a pick from the portrait queue plays without waking the
+  controls (`playAt(..., wake)`), as does a skipped song. The portrait queue follows the playing song unless touched in
+  the last 10 s.
+- **Full screen button** shows only where `requestFullscreen` exists (not iPhone Safari).
+
+**Verified (Chrome device emulation, iPhone 14 390 × 844 and 360 × 780; Hindi, with the longest entries of both
+languages):**
+- Listen, Years map, Year page, Search, Charts through More; sticky bar on scroll; More sheet (focus to Charts, page
+  inert, Back / Esc / pick closes it, More tab highlighted).
+- Portrait player: video 390 × 219 under the top, no YouTube title bar, queue below with played songs faded and
+  "N of M"; auto-hide after 3 s; tap shows and hides without pausing; queue scroll and pick leave the controls hidden and
+  the list in place; still there after 8 s; swipe down closes to the mini bar without a tap.
+- Landscape (844 × 390, phone classes set by hand because the emulator reports a fine pointer): tabs kept on browse
+  pages; video pillarboxed at exactly 16:9 (693 × 390); List opens the strip over the full-size video, closes after
+  ~8 s; Back then closes the player.
+- Back journeys: ⋯ menu; Year page → map; player → More → Year page → map; Artist opened from ⋯ → back to Listen.
+- Rows at 360 px: the 20 longest titles, 20 longest credit lines and 5 longest film names per language: year and ⋯
+  always visible, one row height (73 px), nothing wraps.
+- 1440 px and 800 px: rail, text Shuffle, mini bar and the desktop player with its strip unchanged; no history entries.
+- `pnpm typecheck` and `pnpm test` (399 tests) pass.
+
+**Not verified yet (needs the device pass, §4):** iPhone Safari playback and autoplay, safe areas and browser bars,
+the `(pointer: coarse)` landscape rule on a real phone, landscape without the Fullscreen API, Android full screen with
+orientation lock, pull-to-refresh suppression, device Back gestures, and the embed from the Tailscale origin.
+
+**Small deviations from the canvas:** chips and the language buttons are 44 px tall (touch targets) instead of 40 / 36;
+the Years map hides the playlist dots in its header so the names fit at 360 px; the action row's count line wraps to
+two lines at 360 px.
+
+**Fixes after the user's first test (2026-12-05):** the portrait scrubber knob was cut by the details panel below the
+video (the controls layer now sits above it; landscape lifts the scrubber 8 px off the screen edge); artist rows
+(Artists, Charts' Artists on top) picked up the song rows' named grid areas, which pushed the name to the right, and
+now use their own columns, centred; Artists on top keeps its rank and views on phones; the landscape queue button is
+icon only (user). Raising the controls layer then covered the top buttons, because a desktop rule (`#pBottom > *`)
+made its full-video wrapper catch taps; the wrapper now lets taps through and the top bar sits above it.
+
+**Landscape zoom, considered and declined (user, 2026-12-05):** many film songs carry black bands inside their 16:9
+frame, so landscape shows them small. Zoom-to-fill (crops the top and bottom of normal videos), a per-video toggle,
+and an automatic zoom that trims only measured bands were all offered; the user chose to keep never zooming.

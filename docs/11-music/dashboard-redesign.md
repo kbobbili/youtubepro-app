@@ -3,7 +3,8 @@
 Status: **built 2026-12-05** (`engine/src/music/dashboard.html`, `pnpm music dashboard`). The remote (D-pad) layout
 (`dashboard-remote.md`, built the same day) replaces the header-first layout described here: Play and Shuffle now sit
 in an action row after the narrowing bar, and the side rail is a collapsible 72 px menu. The data side
-(`engine/src/music/dashboard.ts`, `/api/data`) stays and is extended only where noted. Build notes: §8.
+(`engine/src/music/dashboard.ts`, `/api/data`) stays and is extended only where noted. Build notes: §8. Phones (below
+600 px wide, or a phone turned sideways) get their own layout: `dashboard-mobile.md`.
 
 **Design canvas (source of truth for the look):** "Music catalog dashboard redesign",
 https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud (private to the user). Artboards: Listen, Search, Years, Health

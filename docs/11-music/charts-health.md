@@ -13,7 +13,7 @@ Today's Health page mixes things a listener never needs (the playlist-size previ
 with half of what an operator needs. The user asked for two pages:
 
 - **Charts**, for listening: what's rising, the biggest songs, who's on top. In the main menu.
-- **Health**, internal: is the pipeline working, and does anything need me? Desktop only, out of the listening flow.
+- **Health**, internal: is the pipeline working, and does anything need me? Desktop only, out of the listening flow (on phones: through More, `dashboard-mobile.md` §2).
 
 ## 2. Decisions (user, 2026-12-05)
 
@@ -60,7 +60,7 @@ Long sections are short (≤ 50 rows), so no chunked rendering is needed.
 
 ## 4. Health page (internal)
 
-Desktop only; at the bottom of the menu. Read-only.
+Desktop only; at the bottom of the menu. Read-only. On phones it opens from the More sheet (`dashboard-mobile.md` §2).
 
 **4.1 Status strip.** One verdict line ("All good" / "2 need attention"), then cards that turn amber only when
 something needs the user. Thresholds are hypotheses (CLAUDE.md): put them in one constant block in the page.

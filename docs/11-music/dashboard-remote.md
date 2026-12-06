@@ -58,7 +58,7 @@ Menu ◄─ Left │
 | Artist | Mood → Years → Play/Shuffle → rows |
 | Search | artist card → Mood → Years (+ below-the-cut) → Play/Shuffle → rows |
 | Charts | per section: (Years chips / ◀ year ▶ / switches) → Play/Shuffle → rows (`charts-health.md`) |
-| Health | read-only; nothing to act on (desktop only) |
+| Health | read-only; nothing to act on (desktop only; on phones through More, `dashboard-mobile.md`) |
 
 Rules on every page:
 
