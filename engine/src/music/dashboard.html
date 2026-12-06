@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Media Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
 <style>
   /* Design: docs/11-music/dashboard-redesign.md §3, the remote (D-pad) layout in dashboard-remote.md, and the
-     "Music catalog dashboard redesign" canvas (row "Remote (D-pad)"). */
+     "Music catalog dashboard redesign" canvas (row "Remote (D-pad)"). Type, brand and the choose panel / selection card
+     grouping: dashboard-look.md. */
   :root {
     --bg: #0E0F13; --panel: #16181E; --raised: #1A1C22; --rail: #121318; --sel: #22252D; --line: #23252D; --line2: #2A2D36;
     --text: #ECEDEF; --sec: #A3A7B2; --dim: #7D8290; --accent: #FF7A59; --on-accent: #1A0E0A; --link: #FF9B80;
     --ok: #3FCF8E; --warn: #F5A524; --this_year: #A6D84A; --party: #F5A524; --romantic: #F0719B; --soulful: #5DB7F0;
-    --head: 'Space Grotesk', Inter, system-ui, sans-serif;
+    --head: 'Space Grotesk', Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif; --body: Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, -apple-system, "Segoe UI", sans-serif;
+    --cpanel: #14161B; --neutral: #8A8F9C;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--body); }
   body.noscroll { overflow: hidden; }
   /* Scrollbars: a slim rounded thumb on a clear track, brighter under the pointer (page and the pulled-up list). */
   ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -60,7 +62,7 @@
   body.rail-open:not(.pinned) #scrim { display: block; }
   #rail .lbl { display: none; white-space: nowrap; }
   body.rail-open #rail .lbl, body.pinned #rail .lbl { display: inline; }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 0 15px; min-height: 40px; font: 600 17px var(--head); white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; font: 700 22px var(--head); letter-spacing: -.02em; white-space: nowrap; }
   body.rail-open .brand, body.pinned .brand { padding: 0 6px; }
   .brand .lbl { flex: 1; }
   #pin { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--sec); flex: none; }
@@ -89,8 +91,8 @@
   #nowp .nic { display: flex; width: 40px; height: 40px; flex: none; border-radius: 8px; background: var(--line2); align-items: center; justify-content: center; }
   #nowp .ntx { display: none; min-width: 0; flex-direction: column; gap: 2px; }
   body.rail-open #nowp .ntx, body.pinned #nowp .ntx { display: flex; }
-  #nowp small { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
-  #nowp b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #nowp small { font-size: 12px; color: var(--dim); }
+  #nowp b { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #nowp .nl { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
   .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
@@ -104,26 +106,26 @@
   .search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; font-size: 15px; min-height: 46px; }
   .search input::placeholder { color: var(--dim); }
   .search input::-webkit-search-cancel-button { display: none; }
-  .search kbd { font: 12px Inter, sans-serif; color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 6px; margin-right: 10px; }
+  .search kbd { font: 12px var(--body); color: var(--dim); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 6px; margin-right: 10px; }
   .search .x { background: none; border: 0; color: var(--sec); min-width: 44px; min-height: 44px; }
   #screen { display: flex; flex-direction: column; gap: 20px; }
   #err { margin: 18px 32px 0; padding: 12px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
-  h1 { margin: 0; font: 600 32px var(--head); }
+  h1 { margin: 0; font: 700 40px/1.15 var(--head); letter-spacing: -.01em; }
   .phead { display: flex; align-items: flex-end; gap: 12px 16px; flex-wrap: wrap; }
   .phead .t { flex: 1; min-width: 240px; }
-  .phead .meta { color: var(--sec); font-size: 14px; margin-top: 4px; }
+  .phead .meta { color: var(--sec); font-size: 15px; margin-top: 4px; }
   .empty { color: var(--sec); padding: 28px 12px; }
   /* Action row: the scoped title on the left, then Play and Shuffle right after it; directly above the first row. */
   .actrow { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .actrow .at { min-width: 0; }
-  .actrow h1, .actrow h2 { margin: 0; font: 600 26px var(--head); }
-  .actrow .meta { color: var(--sec); font-size: 14px; margin-top: 2px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; }
+  .actrow h1, .actrow h2 { margin: 0; font: 600 30px/1.2 var(--head); }
+  .actrow .meta { color: var(--sec); font-size: 15px; margin-top: 2px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; }
   .actrow .acts { display: flex; gap: 12px; }
   .actrow .btn { min-height: 52px; font-size: 16px; padding: 0 26px; gap: 10px; }
   .actrow .btn.ghost { padding: 0 22px; }
   .ident { display: flex; align-items: center; gap: 18px; }
-  .ident h1 { font-size: 32px; }
-  .ident .meta { color: var(--sec); font-size: 14px; }
+  .ident h1 { font-size: 40px; }
+  .ident .meta { color: var(--sec); font-size: 15px; }
   /* Year steppers: ◀ and ▶ are their own buttons (no edit mode). */
   .stepper { display: inline-flex; align-items: center; gap: 10px; }
   .sbtn { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line2); color: var(--text); flex: none; }
@@ -131,29 +133,54 @@
   .stepper .sval { font: 600 34px var(--head); min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
   .stepper.sm { gap: 6px; }
   .stepper.sm .sbtn { width: 40px; height: 40px; border-radius: 10px; }
-  .stepper.sm .sval { font: 600 14px Inter, sans-serif; min-width: 44px; }
+  .stepper.sm .sval { font: 600 15px var(--body); min-width: 44px; }
   .range { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border: 1px solid var(--line2); border-radius: 14px; min-height: 48px; }
   .range[aria-pressed=true] { border-color: var(--text); }
   .range .to { color: var(--dim); }
 
   /* ---- Listen ---- */
+  /* Choose panel: moods and charts on one row split by a hairline when there are two chart tiles and room
+     (dashboard-look.md §3.4); otherwise the charts wrap to a second row inside the panel. */
+  .lgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* 1080 px of panel (a window of about 1270 px with the menu collapsed): below that the mood names would truncate. */
+  @container panel (min-width: 1080px) {
+    .lgrid.split { grid-template-columns: minmax(0, 4fr) minmax(0, 2.8fr); gap: 0; }
+    .lgrid.split .tile { padding: 10px 14px; gap: 10px; }
+    .lgrid.split .tiles.charts { grid-template-columns: repeat(2, minmax(0, 1fr)); border-left: 1px solid var(--line2); margin-left: 18px; padding-left: 18px; }
+  }
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .tile { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 18px; border-radius: 12px; min-height: 60px; background: var(--panel); color: var(--text); border: 1px solid var(--line); min-width: 0; }
+  .tiles.charts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 16px; border-radius: 14px; min-height: 68px; background: var(--raised); color: var(--text); border: 1px solid var(--line2); min-width: 0; }
   .tile .dot { width: 10px; height: 10px; background: var(--c); }
-  .tile .tt { font: 600 18px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tile .n { margin-left: auto; font-size: 14px; opacity: .8; font-variant-numeric: tabular-nums; flex: none; }
+  .tile .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tile .tt { font: 600 20px/1.15 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile.chart .tt { white-space: normal; }
+  .tile .n { font-size: 14px; color: var(--sec); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tile[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #111216; }
   .tile[aria-pressed=true] .dot { background: #111216; }
+  .tile[aria-pressed=true] .n { color: #111216; opacity: .75; }
   .tile:hover { border-color: var(--c); }
-  .trow { display: flex; align-items: center; gap: 8px; }
-  .trow .tiles { flex: 1; min-width: 0; }
   .tile .ic { display: flex; color: var(--sec); flex: none; }
   .tile[aria-pressed=true] .ic { color: #111216; }
+
+  /* ---- Containers (dashboard-look.md §3.3): a choose panel, then a selection card whose header takes the colour of
+     what it holds (--c; neutral when it holds no colour). One level of nesting at most. ---- */
+  .cpanel { background: var(--cpanel); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 16px; container: panel / inline-size; min-width: 0; }
+  .cpanel .narrow { padding: 0; border: 0; }
+  .selcard { --c: var(--neutral); display: flex; flex-direction: column; min-width: 0; background: var(--rail); border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: 20px; }
+  .schead { display: flex; flex-direction: column; gap: 14px; padding: 18px 22px; background: color-mix(in srgb, var(--c) 10%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: 19px 19px 0 0; }
+  .selcard.plain .schead { display: none; }
+  .scbody { padding: 10px 10px 12px; min-width: 0; }
+  .selcard.plain .scbody { padding: 16px; }
+  .schead .narrow, .schead .actrow { padding: 0; border: 0; }
+  .schead > h2 { margin: 0; font: 600 30px/1.2 var(--head); }
+  .schead .range .to { color: var(--sec); } /* --dim is under 4.5:1 on the tints */
+  .scbody > .rows > .rhead, .scbody > .rhead { padding-top: 8px; }
 
   /* ---- Song rows (64×36 thumbnails, never tile grids) ---- */
   .rows { display: flex; flex-direction: column; }
   .row, .rhead { display: grid; gap: 14px; align-items: center; padding: 6px 12px; border-radius: 10px; position: relative; }
-  .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+  .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line); }
   .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 44px; }
   .g-listen.wide { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 170px 44px; }
   .row .vw .dim { color: var(--sec); }
@@ -164,18 +191,18 @@
   .row:hover { background: #191B21; }
   .row.on { background: #1E2027; }
   .row.out { opacity: .45; }
-  .row .n { color: var(--dim); font-size: 13px; }
-  .row .rk { font: 600 15px var(--head); }
+  .row .n { color: var(--dim); font-size: 14px; }
+  .row .rk { font: 600 16px var(--head); }
   .row .tt { min-width: 0; }
-  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .row .play::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
   .row .play:focus-visible { outline: 0; }
   .row .play:focus-visible::after { outline: 3px solid var(--text); outline-offset: 1px; }
   .row:focus-within { background: #1E2027; }
   .row.on .play { color: var(--c, var(--accent)); }
-  .row .sub, .row .cr { color: var(--sec); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .vw { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .row .pl { font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .row .sub, .row .cr { color: var(--sec); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .vw { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .row .pl { font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   /* One focus stop per row: ⋯ shows on the focused or hovered row and opens with Right. */
   .row .more { position: relative; z-index: 1; background: none; border: 0; color: var(--dim); min-height: 44px; min-width: 44px; visibility: hidden; }
   .row:hover .more, .row:focus-within .more, .row .more[aria-expanded=true] { visibility: visible; }
@@ -184,7 +211,7 @@
   .row .subflex .ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .row .tag { flex: none; font-size: 11px; color: var(--this_year); border: 1px solid #3C4A1E; border-radius: 4px; padding: 0 5px; margin-left: 6px; font-weight: 500; vertical-align: 1px; }
   .row mark { background: rgba(255,122,89,.25); color: var(--text); border-radius: 3px; padding: 0 2px; }
-  .ghead { padding: 18px 12px 8px; font: 600 15px var(--head); color: var(--sec); }
+  .ghead { padding: 18px 12px 8px; font: 600 16px var(--head); color: var(--sec); }
   .ghead.first { padding-top: 6px; }
   .ghead.line { border-bottom: 1px solid var(--line); margin-bottom: 2px; }
   .cut { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--link); font-size: 12px; font-weight: 600; }
@@ -194,7 +221,6 @@
   /* ---- Narrowing bar (mood × years), Recent ---- */
   .narrow { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--line); }
   .nrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .nlab { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; width: 56px; flex: none; }
   .chip .cn { opacity: .7; }
   .chip:disabled { opacity: .4; cursor: default; }
   .chip.dashed { border-style: dashed; background: transparent; color: var(--sec); }
@@ -203,18 +229,18 @@
   .recent { display: flex; align-items: center; gap: 8px; overflow: hidden; }
   .recent .rchip { flex: 0 1 auto; min-width: 0; max-width: 260px; white-space: nowrap; }
   .rchip .rl { overflow: hidden; text-overflow: ellipsis; }
-  .rchip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 16px 0 6px; min-height: 40px; font-size: 14px; font-weight: 500; }
+  .rchip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 16px 0 6px; min-height: 40px; font-size: 15px; font-weight: 500; }
   .rchip:hover { border-color: var(--line2); background: var(--raised); }
   .rdot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; flex: none; }
   .tile.dim { opacity: .45; }
-  .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 14px; min-height: 44px; }
+  .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 15px; min-height: 44px; }
 
   /* ---- Years map: film years by era × playlists ---- */
   .mapbox { overflow-x: auto; }
   .map { min-width: 600px; display: flex; flex-direction: column; }
   .mrow { display: grid; grid-template-columns: 100px 76px 80px repeat(4, minmax(72px, 1fr)); gap: 6px; align-items: center; padding: 1px 0; }
   .mhead { padding-bottom: 8px; border-bottom: 1px solid var(--line); align-items: end; }
-  .mhead > span { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .mhead > span { font-size: 13px; color: var(--dim); }
   .ml { padding-left: 12px; text-align: left; }
   .mn { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; padding-right: 8px; }
   .mcol { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 44px; font-weight: 600; text-align: left; }
@@ -233,15 +259,15 @@
 
   /* ---- Search ---- */
   .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 40px; font-size: 14px; font-weight: 500; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 40px; font-size: 15px; font-weight: 500; }
   .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #111216; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sec); min-height: 40px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--sec); min-height: 40px; }
   .check input { width: 18px; height: 18px; accent-color: var(--accent); }
   .artistcard { display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; flex-wrap: wrap; }
   .avatar { width: 64px; height: 64px; border-radius: 50%; background: #2C2F38; display: flex; align-items: center; justify-content: center; font: 600 22px var(--head); flex: none; }
   .avatar.sm { width: 36px; height: 36px; font-size: 13px; }
-  .role { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
-  .aname { font: 600 22px var(--head); }
+  .role { font-size: 13px; color: var(--dim); }
+  .aname { font: 600 24px var(--head); }
   .linkbtn { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; min-height: 24px; font-size: inherit; }
   .also { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sec); }
 
@@ -254,8 +280,11 @@
 
   /* ---- Health ---- */
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .card h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--sec); }
+  /* Health cards share the containers' surface, border and radius; the header shows status (green OK, amber needs you). */
+  .card { --c: var(--neutral); background: var(--rail); border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: 20px; display: flex; flex-direction: column; min-width: 0; }
+  .card.ok { --c: var(--ok); } .card.amber { --c: var(--warn); }
+  .card .cb { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
   .big { font: 600 30px var(--head); }
   .big small { font-size: 16px; color: var(--sec); font-weight: 500; }
   .cells { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 3px; }
@@ -263,40 +292,38 @@
   .cells .complete { background: var(--ok); } .cells .incomplete { background: var(--warn); }
   .covrow { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
   .cov .bar { margin: 4px 0 10px; } .cov .bar > div { background: var(--text); }
-  .card.amber { background: #1F1A10; border-color: var(--warn); }
-  .card .chd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .hst { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ok); white-space: nowrap; }
+  .card .chd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 20px; background: color-mix(in srgb, var(--c) 10%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: 19px 19px 0 0; }
+  .hst { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ok); white-space: nowrap; }
   .amber .hst, .verdict.amber { color: var(--warn); }
   .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; } .kv > :first-child { color: var(--sec); } .kv > :last-child { font-variant-numeric: tabular-nums; text-align: right; }
   .hhead { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
   .verdict { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--ok); }
-  .card h2.lg, .hsec { margin: 0; font: 600 20px var(--head); color: var(--text); }
+  .card h2.lg, .hsec { margin: 0; font: 600 22px var(--head); color: var(--text); }
   .hgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .hgrid h3 { margin: 0; font: 600 18px var(--head); }
-  .hgrid h4 { margin: 8px 0 0; font-size: 12px; font-weight: 500; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .hgrid h3 { margin: 0; font: 600 20px var(--head); }
+  .hgrid h4 { margin: 8px 0 0; font-size: 13px; font-weight: 500; color: var(--dim); }
   .hbar { display: grid; grid-template-columns: 170px minmax(0, 1fr) 72px; gap: 12px; align-items: center; font-size: 13px; }
   .hbar > :first-child { color: var(--sec); } .hbar > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .hbar .bar { height: 8px; border-radius: 4px; } .hbar .bar > div { background: var(--text); border-radius: 4px; min-width: 2px; }
 
   /* ---- Charts ---- */
-  .csec { display: flex; flex-direction: column; gap: 16px; padding-top: 12px; }
-  .csec > h2 { margin: 0; font: 600 26px var(--head); }
-  .actrow h3 { margin: 0; font: 600 22px var(--head); }
+  .actrow h3 { margin: 0; font: 600 24px/1.2 var(--head); }
+  .csec .yband { padding: 4px 6px 0; }
   .row .tag.n { color: var(--text); border-color: var(--line2); }
   .yband { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
-  .yside { display: flex; flex-direction: column; gap: 12px; padding-top: 30px; }
-  .acard { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-height: 72px; color: var(--text); }
+  .yside { display: flex; flex-direction: column; gap: 12px; padding-top: 28px; }
+  .acard { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-height: 72px; color: var(--text); }
   .acard:hover { border-color: var(--line2); }
   .acard .avatar { width: 44px; height: 44px; font-size: 16px; }
-  .acard .an { font: 600 17px var(--head); display: block; }
-  .acard .am { font-size: 13px; color: var(--sec); display: block; }
-  .mix { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .acard .an { font: 600 18px var(--head); display: block; }
+  .acard .am { font-size: 14px; color: var(--sec); display: block; }
+  .mix { background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   .mixbar { display: flex; gap: 2px; height: 16px; }
   .mixbar > span { border-radius: 0; } .mixbar > span:first-child { border-radius: 4px 0 0 4px; } .mixbar > span:last-child { border-radius: 0 4px 4px 0; } .mixbar > span:only-child { border-radius: 4px; }
   .mixlab { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
   .mixlab > span { display: inline-flex; align-items: center; gap: 6px; } .mixlab .num { color: var(--sec); }
   .g-cart { grid-template-columns: 40px 36px minmax(0, 1fr) 120px 110px; }
-  .row .an2 { font-weight: 600; font-size: 15px; }
+  .row .an2 { font-weight: 600; font-size: 16px; }
   /* Mood through the years: one 100 % stacked column per film year; segments open Year × mood. */
   .mchart { display: flex; gap: 16px; align-items: flex-start; padding-top: 8px; }
   .mcols { flex: 1; display: flex; gap: 4px; min-width: 0; }
@@ -311,7 +338,7 @@
   .myear { text-align: center; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
   .mlabels { position: relative; width: 92px; height: 220px; flex: none; }
   .mlabels > span { position: absolute; left: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; transform: translateY(-50%); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
   th { color: var(--dim); text-align: left; font-weight: 500; padding: 8px 8px 8px 0; }
   td { border-top: 1px solid var(--line); padding: 10px 8px 10px 0; }
   .r { text-align: right; }
@@ -319,8 +346,8 @@
   /* ---- Mini bar ---- */
   #mini { position: sticky; bottom: 0; margin-top: auto; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 32px; display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
   #mini .mtxt { flex: 1; min-width: 150px; }
-  #mini .t1 { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #mini .t2 { color: var(--sec); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mini .t1 { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mini .t2 { color: var(--sec); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mini .circ { background: none; }
   #mini .circ.solid { background: var(--text); }
   #mini .mprog { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
@@ -381,14 +408,14 @@
   .lhead { display: flex; align-items: center; gap: 14px; padding: 14px 28px 10px; flex-wrap: wrap; }
   .lhead .circ { background: #1F2229; }
   .lhead .circ.solid { background: var(--text); width: 48px; height: 48px; }
-  .lhead h2 { margin: 0; font: 600 22px var(--head); }
-  .lrows { flex: 1; overflow-y: auto; padding: 0 28px 20px; }
+  .lhead h2 { margin: 0; font: 600 24px var(--head); }
+  .lrows { flex: 1; overflow-y: auto; margin: 0 28px 20px; padding: 8px 10px; background: var(--rail); border: 1px solid var(--line); border-radius: 20px; }
   #pMsg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,.82); font: 600 20px var(--head); }
   #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; background: #2C2F38; color: var(--text); border-radius: 10px; padding: 10px 16px; font-size: 13px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
   #menu { position: fixed; z-index: 40; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: 0 10px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; }
   #menu button { background: none; border: 0; text-align: left; padding: 8px 12px; min-height: 40px; border-radius: 8px; color: var(--text); display: flex; flex-direction: column; }
   #menu button:hover, #menu button:focus-visible { background: var(--sel); }
-  #menu small { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  #menu small { color: var(--dim); font-size: 12px; }
 
   /* ---- Narrow windows (~800 px): icon rail, fewer columns ---- */
   @media (max-width: 1000px) {
@@ -404,7 +431,7 @@
     .g-artists { grid-template-columns: 36px minmax(0, 2fr) 120px 96px; gap: 10px; } .g-artists > :nth-child(5) { display: none; }
     .cards { grid-template-columns: 1fr 1fr; }
     #pTop, #pBottom, .lhead { padding-left: 18px; padding-right: 18px; }
-    .lrows { padding: 0 18px 16px; }
+    .lrows { margin: 0 18px 16px; }
     .strip { gap: 8px; --sw: calc((100% - 48px) / 7); }
     #mini { gap: 8px 12px; }
     .mrow { grid-template-columns: 76px 60px 64px repeat(4, minmax(72px, 1fr)); gap: 4px; }
@@ -413,8 +440,7 @@
     .mcell { padding: 0 8px; }
     .ylabel { padding-left: 16px; }
     .eralabel { font-size: 15px; padding-left: 8px; }
-    .tile { padding: 0 12px; gap: 8px; } .tile .tt { font-size: 15px; }
-    .tile.chart .tt { white-space: normal; line-height: 1.15; }
+    .tile { padding: 10px 12px; gap: 10px; } .tile .tt { font-size: 18px; }
     #mini .mprog { order: 10; flex-basis: 100%; }
   }
   @media (max-width: 720px) {
@@ -442,11 +468,11 @@
   body.phone.has-mini #main { padding-bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 20px); }
   body.phone .wrap { padding: 0 max(var(--pad), env(safe-area-inset-right)) 16px max(var(--pad), env(safe-area-inset-left)); gap: 16px; }
   body.phone #err { margin: 12px 16px 0; }
-  body.phone h1 { font-size: 24px; }
+  body.phone h1 { font-size: 30px; }
   body.phone .phead .t { min-width: 0; }
   /* Top bar: brand and हि / తె; scrolls away with the page. */
-  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: 52px; padding-top: env(safe-area-inset-top, 0px); }
-  .pname { font: 600 18px var(--head); white-space: nowrap; }
+  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: 60px; padding-top: env(safe-area-inset-top, 0px); }
+  .pname { font: 700 21px var(--head); letter-spacing: -.02em; white-space: nowrap; }
   .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
   .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
   .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
@@ -460,7 +486,7 @@
   body.phone .search kbd { display: none; }
   /* Tabs: Listen, Years, Artists, More. */
   body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
-  #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 11px Inter, system-ui, sans-serif; }
+  #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 12px var(--body); }
   #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
   #tabs:has([aria-expanded=true]) [aria-current=page]:not([aria-expanded=true]) { color: var(--sec); font-weight: 500; }
   /* More: a bottom sheet above the tabs (and the mini bar); the page behind is inert. */
@@ -474,21 +500,30 @@
   .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .mtx b { font-weight: 600; font-size: 16px; }
   .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Chips, Recent: one sideways-scrolling row each; labels go (the canvas shows none). */
-  body.phone .nlab { display: none; }
+  /* Chips, Recent: one sideways-scrolling row each, no labels. */
   body.phone :is(.nrow, .recent) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); }
   body.phone :is(.nrow, .recent)::-webkit-scrollbar { display: none; }
   body.phone .nrow > *, body.phone .recent .rchip { flex: none; }
   body.phone .recent .rchip { max-width: 220px; }
   body.phone :is(.chip, .rchip) { min-height: 44px; }
-  body.phone .narrow { padding-top: 10px; }
-  body.phone .tile { min-height: 52px; }
-  body.phone .tile .tt { font-size: 15px; }
+  /* Containers sit 12 px from the screen edge; rows and chip rows reach the card's edges (--pad is its inset). */
+  body.phone :is(.cpanel, .selcard) { margin: 0 -4px; border-radius: 18px; }
+  body.phone .cpanel { padding: 12px; gap: 12px; }
+  body.phone .schead { --pad: 12px; padding: 14px 12px; gap: 12px; border-radius: 17px 17px 0 0; }
+  body.phone .scbody { --pad: 12px; padding: 4px 12px 8px; }
+  body.phone .selcard.plain .scbody { padding: 10px 8px; }
+  body.phone .schead > h2 { font-size: 22px; }
+  /* Mood and chart tiles: the count beside the name, as before. */
+  body.phone .tile { min-height: 52px; padding: 0 14px; gap: 10px; border-radius: 12px; }
+  body.phone .tile .tx { flex-direction: row; align-items: center; gap: 8px; }
+  body.phone .tile .tt { font-size: 17px; }
+  body.phone .tile .n { margin-left: auto; flex: none; }
+  body.phone .tile .nw { display: none; }
   /* Action row: title and count, Shuffle as an icon, Play N. */
-  body.phone .actrow { flex-wrap: nowrap; gap: 10px; padding: 12px 0; }
+  body.phone .actrow { flex-wrap: nowrap; gap: 10px; }
   body.phone .actrow .at { flex: 1; min-width: 0; }
-  body.phone .actrow :is(h1, h2, h3) { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.phone .actrow .meta { font-size: 13px; }
+  body.phone .actrow :is(h1, h2, h3) { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone .actrow .meta { font-size: 14px; }
   body.phone .actrow .acts { flex: none; gap: 8px; }
   body.phone :is(.actrow, #sticky) .btn { min-height: 48px; padding: 0 18px; font-size: 15px; gap: 8px; }
   body.phone :is(.actrow, #sticky) .shuf { order: -1; width: 48px; padding: 0; justify-content: center; }
@@ -510,9 +545,9 @@
   body.phone .row :is(.n, .rk, .vw, .pl) { display: none; }
   body.phone .row.chart .cr { display: none; }
   body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
-  body.phone .row .play { font-size: 15px; }
+  body.phone .row .play { font-size: 16px; }
   body.phone .row .play::after { border-radius: 0; }
-  body.phone .row :is(.sub, .cr) { font-size: 13px; }
+  body.phone .row :is(.sub, .cr) { font-size: 14px; }
   body.phone .ghead { padding: 14px 0 6px; }
   body.phone .cut { padding: 10px 0; }
   body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
@@ -538,9 +573,11 @@
   body.phone .eralabel { font-size: 12px; padding-left: 0; }
   body.phone .ml { padding-left: 4px; }
   /* Charts, Health: one column. */
-  body.phone .csec > h2 { font-size: 22px; }
   body.phone .hbar { grid-template-columns: 110px minmax(0, 1fr) 56px; }
-  body.phone .card { padding: 16px; }
+  body.phone :is(.card, .lrows) { margin: 0; }
+  body.phone .card { margin: 0 -4px; border-radius: 18px; }
+  body.phone .card .chd { padding: 12px 14px; border-radius: 17px 17px 0 0; }
+  body.phone .card .cb { padding: 14px; }
   body.phone .mlabels { display: none; }
   body.phone .artistcard { padding: 14px; gap: 12px; }
   /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
@@ -595,7 +632,7 @@
   body.phone .lhead :is([data-act], #lMeta) { display: none; }
   body.phone #lPos { display: inline; font-size: 13px; white-space: nowrap; }
   body.phone:not(.land) #lClose { display: none; }
-  body.phone .lrows { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); }
+  body.phone .lrows { margin: 0; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); background: transparent; border: 0; border-radius: 0; }
   body.phone #lRows .row { padding: 8px 16px; }
   body.phone #lRows .row.past { opacity: .5; }
   body.phone #lRows .ghead { padding: 14px 16px 6px; border: 0; margin: 0; }
@@ -625,7 +662,7 @@
 <div id="app">
   <nav id="rail" aria-label="Main">
     <div class="brand">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
       <span class="lbl">Media Center</span>
       <button id="pin" type="button" aria-label="Keep the menu open" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z"/><path d="M12 13v7"/></svg></button>
     </div>
@@ -652,7 +689,7 @@
     <div id="err" hidden></div>
     <div class="wrap">
       <!-- Phones (dashboard-mobile.md §3.1): brand and the language switch, in place of the rail. -->
-      <header class="pbar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
+      <header class="pbar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
         <span class="pname">Media Center</span><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
       <div class="sline"><button class="x" id="qBack" type="button" aria-label="Back" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <label class="search">
@@ -868,7 +905,7 @@ function renderBrowse(refresh = false) {
   localStorage.setItem(LS.lang, S.lang);
   localStorage.setItem(LS.place, S.place);
   renderRail();
-  $('q').placeholder = isPhone() ? 'Songs, films, singers' : `Search every ${cap(S.lang)} song, film or singer`;
+  $('q').placeholder = 'Songs, films, artists';
   document.body.dataset.place = S.q ? 'search' : S.place;
   $('qBack').hidden = !(isPhone() && S.q);
   $('qClear').hidden = !S.q;
@@ -1091,7 +1128,7 @@ function narrowBar(L, o) {
   const rows = [];
   if (o.moods) {
     const { sel, count } = o.moods;
-    rows.push(`<span class="nlab">Mood</span>${chip('data-nmood', 'all', sel === 'all', 'Any mood', count('all'))}${moodKeys(L).map((m) => chip('data-nmood', m, sel === m, moodName(m), count(m), moodColor(m))).join('')}`);
+    rows.push(['Mood', `${chip('data-nmood', 'all', sel === 'all', 'Any mood', count('all'))}${moodKeys(L).map((m) => chip('data-nmood', m, sel === m, moodName(m), count(m), moodColor(m))).join('')}`]);
   }
   if (o.eras) {
     const { sel, count } = o.eras;
@@ -1105,16 +1142,24 @@ function narrowBar(L, o) {
           prev: f > lo ? 'data-erstep="from:-1"' : null, prevLabel: String(f - 1), next: f < hi ? 'data-erstep="from:1"' : null, nextLabel: String(f + 1) })}<span class="to">to</span>${stepper({ sm: true, label: 'To', fk: 'era-to', value: t,
           prev: t > lo ? 'data-erstep="to:-1"' : null, prevLabel: String(t - 1), next: t < hi ? 'data-erstep="to:1"' : null, nextLabel: String(t + 1) })}</span>`
       : `<button class="chip dashed" data-ecustom aria-pressed="${custom}">${custom ? esc(eraLabel(L, sel)) : 'From – to'}</button>`;
-    rows.push(`<span class="nlab">Years</span>${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map((b) => chip('data-nera', b.key, sel === b.key, b.label, count(b.key))).join('')}${range}`);
+    rows.push(['Years', `${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map((b) => chip('data-nera', b.key, sel === b.key, b.label, count(b.key))).join('')}${range}`]);
   }
-  if (o.extra && rows.length) rows[rows.length - 1] += `<span class="grow"></span>${o.extra}`;
-  return `<div class="narrow" role="group" aria-label="Narrow">${rows.map((r) => `<div class="nrow" data-band>${r}</div>`).join('')}</div>`;
+  if (o.extra && rows.length) rows[rows.length - 1][1] += `<span class="grow"></span>${o.extra}`;
+  return `<div class="narrow" role="group" aria-label="Narrow">${rows.map(([label, r]) => `<div class="nrow" role="group" aria-label="${label}" data-band>${r}</div>`).join('')}</div>`;
 }
 /** The action row: scoped title and meta on the left, then Play N and Shuffle right after it; above the first row. */
 function actRow(t, meta, n, tag = 'h2', shuffle = true) {
   const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? `<button class="btn ghost shuf" data-act="shuffle" aria-label="Shuffle">${ICON_SHUF}<span class="slbl">Shuffle</span></button>` : ''}</div>` : '';
   return `<div class="actrow" data-band><div class="at"><${tag}>${esc(t)}</${tag}><div class="meta">${meta}</div></div>${btns}</div>`;
 }
+/** The selection card (dashboard-look.md §3.3): narrowing chips, title and Play in a header tinted with `color` (null:
+ *  neutral), the rows below. `o.plain` drops the header; `o.cls` / `o.attrs` decorate the section. */
+function selCard(color, head, body, o = {}) {
+  const cls = `selcard${color ? '' : ' neutral'}${o.plain ? ' plain' : ''}${o.cls ? ` ${o.cls}` : ''}`;
+  return `<section class="${cls}"${color ? ` style="--c:${color}"` : ''}${o.attrs ?? ''}><div class="schead">${head}</div><div class="scbody">${body}</div></section>`;
+}
+/** A mood's colour for a card header; "All moods" has none. */
+const tint = (m) => (m && m !== 'all' ? moodColor(m) : null);
 const songsHead = (cr = 'Singers · Music') => `<div class="rhead g-listen"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span><span style="text-align:right">Views</span><span></span></div>`;
 /** Rows with a year heading wherever the year changes (playlist order), or plain (most viewed). */
 function groupedRows(songs, grouped, row) {
@@ -1149,35 +1194,37 @@ function renderListen() {
   const valid = (k) => L.lists.some((l) => l.key === k) || !!listenChart(L, k, sc.era);
   if (!S.listen || !valid(S.listen)) S.listen = (L.lists.find((l) => l.key === 'romantic') ?? L.lists[0])?.key;
   const recent = loadRecent().filter((r) => r.lang === S.lang).slice(0, RECENT_MAX);
-  const recentHtml = recent.length ? `<div class="recent"><span class="nlab">Recent</span>${recent.map((r, i) =>
+  const recentHtml = recent.length ? `<div class="recent" role="group" aria-label="Recent">${recent.map((r, i) =>
     `<button class="rchip" data-recent="${i}"><span class="rdot" style="background:${esc(r.color)}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#111216" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg></span><span class="rl">${esc(r.label)}${r.shuffle ? ' · Shuffle' : ''}</span></button>`).join('')}</div>` : '';
   // Two separate bands: entering one lands on its selected tile, or on its first (data-entry) when the choice is in the other.
-  const band = (label, tiles) => {
+  const band = (label, cls, tiles) => {
     if (!tiles.length) return '';
     if (!tiles.some((t) => t.on)) tiles[0].entry = true;
-    return `<div class="trow"><span class="nlab">${label}</span><section class="tiles" aria-label="${label}" data-band>${tiles.map((t) => t.html(t.entry)).join('')}</section></div>`;
+    return `<section class="tiles ${cls}" aria-label="${label}" data-band>${tiles.map((t) => t.html(t.entry)).join('')}</section>`;
   };
+  const count = (n) => (n ? `<span class="num">${n}</span><span class="nw"> song${n === 1 ? '' : 's'}</span>` : '—');
   const moodTiles = L.lists.map((l) => {
     const n = l.songs.filter(inEra(sc.era)).length, on = l.key === S.listen;
     return { on, html: (entry) => `<button class="tile${n ? '' : ' dim'}" data-listen="${esc(l.key)}" aria-pressed="${on}"${entry ? ' data-entry' : ''} style="--c:${moodColor(l.key)}">
-      <span class="dot"></span><span class="tt">${esc(l.title)}</span><span class="n">${n || '—'}</span></button>` };
+      <span class="dot"></span><span class="tx"><span class="tt">${esc(l.title)}</span><span class="n">${count(n)}</span></span></button>` };
   });
   const chartTiles = CHART_TILES.map((c) => ({ c, d: listenChart(L, c.key, sc.era) })).filter((x) => x.d).map(({ c, d }) => {
     const on = c.key === S.listen;
     return { on, html: (entry) => `<button class="tile chart" data-listen="${c.key}" aria-pressed="${on}"${entry ? ' data-entry' : ''} style="--c:#ECEDEF">
-      <span class="ic">${c.icon}</span><span class="tt">${esc(c.title)}</span><span class="n">${d.songs.length || '—'}</span></button>` };
+      <span class="ic">${c.icon}</span><span class="tx"><span class="tt">${esc(c.title)}</span><span class="n">${count(d.songs.length)}</span></span></button>` };
   });
-  const tiles = `${band('Moods', moodTiles)}${band('Charts', chartTiles)}`;
+  // The choose panel: moods and charts; one row split by a hairline with two chart tiles, else charts wrap (§3.4).
+  const tiles = `<div class="cpanel"><div class="lgrid${chartTiles.length === 2 ? ' split' : ''}">${band('Moods', 'moods', moodTiles)}${band('Charts', `charts n${chartTiles.length}`, chartTiles)}</div></div>`;
 
   const ch = listenChart(L, S.listen, sc.era);
   if (ch) {
     // choose (Recent, tiles) → narrow (Years, Biggest only) → act → list
     const big = ch.c.chart === 'alltime';
     setView({ list: ch.songs, label: ch.label, color: ch.color, recipe: ch.r });
-    $('screen').innerHTML = `${recentHtml}${tiles}
-      ${big ? narrowBar(L, { eras: { sel: sc.era, count: (e) => L.catSongs.filter(inEra(e)).length } }) : ''}
-      ${actRow(big ? title('Biggest of all time', eraLabel(L, sc.era) || 'All years') : ch.label, chartMeta(L, ch.c.chart, ch, sc.era), ch.songs.length, 'h1')}
-      <div class="rows">${chartHead(ch, big ? 'Views' : ch.c.chart === 'new_hits' && L.newHits.basis === 'day' ? 'Per day' : 'This week')}<div id="rows"></div></div>`;
+    $('screen').innerHTML = `${recentHtml}${tiles}${selCard(ch.color,
+      `${big ? narrowBar(L, { eras: { sel: sc.era, count: (e) => L.catSongs.filter(inEra(e)).length } }) : ''}
+      ${actRow(big ? title('Biggest of all time', eraLabel(L, sc.era) || 'All years') : ch.label, chartMeta(L, ch.c.chart, ch, sc.era), ch.songs.length, 'h1')}`,
+      `<div class="rows">${chartHead(ch, big ? 'Views' : ch.c.chart === 'new_hits' && L.newHits.basis === 'day' ? 'Per day' : 'This week')}<div id="rows"></div></div>`)}`;
     if (!ch.songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
     mountRows($('rows'), ch.songs.map((s, i) => chartRow(ch, s, i)), `listen|${S.lang}|${S.listen}|${big ? sc.era : ''}`);
     return;
@@ -1188,10 +1235,10 @@ function renderListen() {
   setView({ list: songs, label: d.title, color: d.color, grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood: S.listen, era: sc.era } });
   const meta = d.l.kind === 'this_year' && sc.era === 'all' ? `${songs.length} songs · last 12 months` : `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`;
   // choose (Recent, tiles) → narrow (Years) → act (title, Play, Shuffle) → list
-  $('screen').innerHTML = `${recentHtml}${tiles}
-    ${narrowBar(L, { eras: { sel: sc.era, count: (e) => d.l.songs.filter(inEra(e)).length } })}
-    ${actRow(d.title, meta, songs.length, 'h1')}
-    <div class="rows">${songsHead()}<div id="rows"></div></div>`;
+  $('screen').innerHTML = `${recentHtml}${tiles}${selCard(d.color,
+    `${narrowBar(L, { eras: { sel: sc.era, count: (e) => d.l.songs.filter(inEra(e)).length } })}
+    ${actRow(d.title, meta, songs.length, 'h1')}`,
+    `<div class="rows">${songsHead()}<div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `listen|${S.lang}|${S.listen}|${sc.era}`);
 }
@@ -1220,14 +1267,14 @@ function renderSearch() {
   const inScope = (mood, era) => d.found.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
   const meta = `<span>${songs.length} song${songs.length === 1 ? '' : 's'} · all ${esc(cap(L.language))} years</span>${others.map(({ o, n }) => `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>Also ${n} in ${esc(cap(o.language))} →</button>`).join(' ')}`;
   // artist card → narrow (Mood, Years) → act → results
-  $('screen').innerHTML = `${card}
-    ${narrowBar(L, {
+  $('screen').innerHTML = `${card}${selCard(tint(sc.mood),
+    `${narrowBar(L, {
       moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
       eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
       extra: `<label class="check"><input type="checkbox" id="qBelow" ${S.qBelow ? 'checked' : ''}>Include songs below the cut</label>`,
     })}
-    ${actRow(d.title, meta, songs.length, 'h1')}
-    <div class="rows" id="rows"></div>`;
+    ${actRow(d.title, meta, songs.length, 'h1')}`,
+    '<div class="rows" id="rows"></div>')}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No matches</div>'; return; }
   const entries = [];
   let year = null;
@@ -1262,7 +1309,7 @@ function renderYearsMap() {
       <span class="num">${n || '—'}</span><span class="mbar"><span style="width:${Math.round((100 * n) / max)}%;background:${moodColor(c.key)}"></span></span></button>`;
   const totalRanked = yearRows.reduce((a, r) => a + (r.ranked ?? 0), 0);
   let html = `<div class="phead"><div class="t"><h1>Years</h1><div class="meta">${yearSpan(L.years.map((y) => ({ year: y.year })))} · ${totalRanked.toLocaleString('en')} ranked · ${L.cat.size.toLocaleString('en')} in the catalog</div></div></div>
-    <div class="mapbox"><div class="map" role="table" aria-label="Catalog songs by film year and playlist">
+    <section class="selcard neutral plain"><div class="scbody"><div class="mapbox"><div class="map" role="table" aria-label="Catalog songs by film year and playlist">
       <div class="mrow mhead" role="row"><span role="columnheader" class="ml">Year</span><span role="columnheader" class="mn">Ranked</span><span role="columnheader" class="mn">Catalog</span>
         ${cols.map((c) => `<button role="columnheader" class="mcol" data-col="${esc(c.key)}"><span class="dot" style="background:${moodColor(c.key)}"></span>${esc(c.title)}<span class="grow"></span><span class="sec">${c.songs.length}</span></button>`).join('')}</div>`;
   for (const e of eraRows) {
@@ -1273,7 +1320,7 @@ function renderYearsMap() {
         ${cols.map((c, i) => cell(c, r.cells[i], c.kind === 'this_year' ? maxT : maxY, `${c.key}|year|${r.y.year}`, `${c.title} ${r.y.year}`, false)).join('')}</div>`;
     }
   }
-  $('screen').innerHTML = html + '</div></div>';
+  $('screen').innerHTML = html + '</div></div></div></section>';
 }
 function renderYear() {
   const L = lang(), sc = S.sc.year;
@@ -1294,11 +1341,11 @@ function renderYear() {
   const meta = `<span>${y.status === 'pending' ? 'Not curated' : `${d.songs.length} ranked · ${d.catalog.length} in the catalog`}</span>${snap}`;
   // ◀ 2012 ▶ (the page title; ◀ older, ▶ newer) → Mood → act → ranked rows
   $('screen').innerHTML = `<div><button class="linkbtn plain" data-yback>${ICON_L(16)}Years</button></div>
-    <h1 style="margin:0">${stepper({ label: 'Year', fk: 'ystep', value: S.year,
+    <div class="cpanel"><h1 style="margin:0">${stepper({ label: 'Year', fk: 'ystep', value: S.year,
       prev: older ? `data-yopen="${older}" data-keepmood` : null, prevLabel: String(older ?? ''), next: newer ? `data-yopen="${newer}" data-keepmood` : null, nextLabel: String(newer ?? '') })}</h1>
-    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => (m === 'all' ? d.all.length : d.all.filter((s) => s.mood === m).length) } })}
-    ${actRow(d.title, meta, d.catalog.length)}
-    <div class="rows"><div class="rhead g-years"><span>Rank</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>`;
+    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => (m === 'all' ? d.all.length : d.all.filter((s) => s.mood === m).length) } })}</div>
+    ${selCard(tint(sc.mood), actRow(d.title, meta, d.catalog.length),
+      '<div class="rows"><div class="rhead g-years"><span>Rank</span><span></span><span>Song</span><span class="cr">Singers</span><span>Playlist</span><span style="text-align:right">Views</span><span></span></div><div id="rows"></div></div>')}`;
   if (!d.songs.length) { $('rows').innerHTML = `<div class="empty">${y.status === 'pending' ? 'Not curated' : 'No songs'}</div>`; return; }
   const entries = [];
   d.songs.forEach((s, i) => {
@@ -1316,9 +1363,10 @@ function renderArtists() {
   const L = lang(), role = S.role, cat = role === 'sung' ? 'sungCat' : 'composedCat';
   const all = Object.values(L.stats).filter((a) => a[role] > 0).sort((a, b) => b[cat] - a[cat] || b[role] - a[role] || a.name.localeCompare(b.name));
   setView({});
-  $('screen').innerHTML = `<div class="phead"><div class="t"><h1>Artists</h1><div class="meta">${all.length} ${role === 'sung' ? 'singers' : 'music directors'}</div></div>
-      <div class="seg" role="group" aria-label="Role" data-band><button data-arole="sung" aria-pressed="${role === 'sung'}">Singers</button><button data-arole="composed" aria-pressed="${role === 'composed'}">Music directors</button></div></div>
-    <div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>In the catalog</span><span>Ranked</span><span>Years</span></div><div id="rows"></div></div>`;
+  $('screen').innerHTML = `<h1>Artists</h1>
+    <div class="cpanel"><div class="seg" role="group" aria-label="Role" data-band style="align-self:flex-start"><button data-arole="sung" aria-pressed="${role === 'sung'}">Singers</button><button data-arole="composed" aria-pressed="${role === 'composed'}">Music directors</button></div></div>
+    ${selCard(null, actRow(role === 'sung' ? 'Singers' : 'Music directors', `${all.length} ${role === 'sung' ? 'singers' : 'music directors'}`, 0),
+      '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>In the catalog</span><span>Ranked</span><span>Years</span></div><div id="rows"></div></div>')}`;
   if (!all.length) { $('rows').innerHTML = '<div class="empty">No credits</div>'; return; }
   mountRows($('rows'), all.map((a) => `<div class="row g-artists" data-artist="${esc(a.id)}" data-role="${role}">
     <span class="avatar sm">${esc(initials(a.name))}</span><div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${role}">${esc(a.name)}</button></div>
@@ -1334,11 +1382,12 @@ function renderArtist() {
   const inScope = (mood, era) => d.all.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
   // identity → narrow (Mood, Years) → act → rows (most viewed first)
   $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists">${ICON_L(16)}Artists</button></div>
-    <div class="ident"><div class="avatar">${esc(initials(a.name))}</div><div><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(a.name)}</h1>
+    <div class="cpanel"><div class="ident"><div class="avatar">${esc(initials(a.name))}</div><div><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(a.name)}</h1>
       <div class="meta">${d.all.length} in the catalog · ${a[role]} ranked</div></div></div>
-    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) }, eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
-    ${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}
-    <div class="rows">${songsHead(role === 'sung' ? 'Singers · Music' : 'Singers · Music')}<div id="rows"></div></div>`;
+    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) } })}</div>
+    ${selCard(tint(sc.mood), `${narrowBar(L, { eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
+    ${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}`,
+      `<div class="rows">${songsHead()}<div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}`);
 }
@@ -1417,7 +1466,8 @@ const chartRows = (d, head) => (d.songs.length
 /** A playable section: its own view (Play, Shuffle, rows, ⋯) and an action row directly above its rows. */
 function chartSection(sec, d, o) {
   SECS[sec] = mkView({ list: d.songs, label: d.label, color: d.color, recipe: o.recipe });
-  return `<section class="csec" data-sec="${sec}" aria-label="${esc(o.name)}">${o.before ?? ''}${actRow(o.title, o.meta, d.songs.length, o.tag ?? 'h2', o.shuffle !== false)}${o.body ?? chartRows(d, o.head)}</section>`;
+  return selCard(d.color, `${o.before ?? ''}${actRow(o.title, o.meta, d.songs.length, o.tag ?? 'h2', o.shuffle !== false)}`, o.body ?? chartRows(d, o.head),
+    { cls: 'csec', attrs: ` data-sec="${sec}" aria-label="${esc(o.name)}"` });
 }
 
 function renderCharts() {
@@ -1467,14 +1517,15 @@ function renderCharts() {
   const win = sc.win === '12m' ? L.catSongs.filter((s) => s.releaseDate >= from) : L.catSongs;
   const aera = sc.win === '12m' ? `${from.slice(0, 4)}-${today.toISOString().slice(0, 4)}` : '';
   const arts = tallyArtists(L, win, sc.role).sort((a, b) => b.views - a.views).slice(0, CHART_ARTISTS);
-  html += `<section class="csec" aria-label="Artists on top"><h2>Artists on top</h2>
+  html += selCard(null, `<h2>Artists on top</h2>
     <div class="nrow" style="gap:12px">
       <div class="seg" role="group" aria-label="Role" data-band><button data-crole="sung" aria-pressed="${sc.role === 'sung'}">Singers</button><button data-crole="composed" aria-pressed="${sc.role === 'composed'}">Music directors</button></div>
-      <div class="seg" role="group" aria-label="Window" data-band><button data-cwin="all" aria-pressed="${sc.win !== '12m'}">All years</button><button data-cwin="12m" aria-pressed="${sc.win === '12m'}">Last 12 months</button></div></div>
-    ${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
+      <div class="seg" role="group" aria-label="Window" data-band><button data-cwin="all" aria-pressed="${sc.win !== '12m'}">All years</button><button data-cwin="12m" aria-pressed="${sc.win === '12m'}">Last 12 months</button></div></div>`,
+    `${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
       ${arts.map((a, i) => `<div class="row g-cart" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"><span class="n num">${i + 1}</span><span class="avatar sm">${esc(initials(a.name))}</span>
         <div class="tt"><button class="play an2" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>
-        <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}</section>`;
+        <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}`,
+    { cls: 'csec', attrs: ' aria-label="Artists on top"' });
 
   // Mood through the years: share of Party / Romantic / Soulful in the mood playlists, per film year.
   const lists = Object.fromEntries(CHART_MOODS.map((m) => [m, L.lists.find((l) => l.key === m)?.songs ?? []]));
@@ -1493,7 +1544,7 @@ function renderCharts() {
     const labels = CHART_MOODS.filter((m) => last.c[m]).map((m) => { const mid = acc + last.c[m] / 2; acc += last.c[m]; return `<span style="top:${((100 * mid) / last.t).toFixed(1)}%"><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`; }).join('');
     chart = `<div class="mchart"><div class="mcols" role="group" aria-label="Mood share by film year">${cols}</div><div class="mlabels" aria-hidden="true">${labels}</div></div>`;
   }
-  html += `<section class="csec" aria-label="Mood through the years"><h2>Mood through the years</h2>${chart}</section>`;
+  html += selCard(null, '<h2>Mood through the years</h2>', chart, { cls: 'csec', attrs: ' aria-label="Mood through the years"' });
   $('screen').innerHTML = html;
 }
 
@@ -1515,7 +1566,7 @@ const langNames = (s) => (s ? s.split(',').map(cap).join(', ') : '—');
 function renderHealth() {
   const d = S.data, now = d.generatedAt;
   setView({});
-  const card = (name, amber, body) => `<section class="card${amber ? ' amber' : ''}"><div class="chd"><h2>${esc(name)}</h2><span class="hst">${amber ? `${ICON_WARN}Needs attention` : `${ICON_OK}OK`}</span></div>${body}</section>`;
+  const card = (name, amber, body) => `<section class="card ${amber ? 'amber' : 'ok'}"><div class="chd"><h2>${esc(name)}</h2><span class="hst">${amber ? `${ICON_WARN}Needs attention` : `${ICON_OK}OK`}</span></div><div class="cb">${body}</div></section>`;
   const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v}</span></div>`;
   const cards = [];
 
@@ -1561,10 +1612,10 @@ function renderHealth() {
   const verdict = amber ? `<span class="verdict amber">${ICON_WARN}${amber} need${amber === 1 ? 's' : ''} attention</span>` : `<span class="verdict">${ICON_OK}All good</span>`;
 
   const pr = d.problems;
-  const problems = pr.length ? `<section class="card"><h2 class="lg">Problems <span class="sec" style="font-weight:500">· ${pr.length}</span></h2><div style="overflow-x:auto"><table>
+  const problems = pr.length ? `<section class="card amber"><div class="chd"><h2 class="lg">Problems <span class="sec" style="font-weight:500">· ${pr.length}</span></h2></div><div class="cb"><div style="overflow-x:auto"><table>
     <thead><tr><th>Step</th><th>Language</th><th>Year</th><th>Started</th><th>Status</th><th class="r">YouTube units</th></tr></thead>
     <tbody>${pr.map((r) => `<tr><td>${esc(STEP_LABEL[r.step] ?? human(r.step))}</td><td>${esc(langNames(r.language))}</td><td>${r.year ?? '—'}</td><td>${esc(fmtStart(r.startedAt))}</td>
-      <td style="color:${r.status ? 'var(--warn)' : 'var(--sec)'}">${esc(r.status ? STATUS_LABEL[r.status] ?? human(r.status) : 'Unfinished')}</td><td class="r num">${r.youtubeUnits.toLocaleString('en')}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+      <td style="color:${r.status ? 'var(--warn)' : 'var(--sec)'}">${esc(r.status ? STATUS_LABEL[r.status] ?? human(r.status) : 'Unfinished')}</td><td class="r num">${r.youtubeUnits.toLocaleString('en')}</td></tr>`).join('')}</tbody></table></div></div></section>` : '';
 
   const cov = (l, key) => {
     const songs = [...new Map(l.all.filter((s) => s.inCat).map((s) => [s.videoId, s])).values()];
@@ -1577,11 +1628,11 @@ function renderHealth() {
     const tl = Object.entries(h.tracklists).sort((a, b) => Object.keys(TRACKLIST_LABEL).indexOf(a[0]) - Object.keys(TRACKLIST_LABEL).indexOf(b[0]));
     const tlMax = Math.max(1, ...tl.map(([, n]) => n));
     const sg = cov(l, 'singerIds'), md = cov(l, 'composerIds');
-    return `<section class="card"><h3>${esc(cap(l.language))}</h3>
+    return `<section class="card"><div class="chd"><h3>${esc(cap(l.language))}</h3></div><div class="cb">
       <h4>Funnel</h4>${hbar('Uploads mirrored', f.mirrored, f.mirrored)}${hbar('Read as film songs', f.filmSongs, f.mirrored)}${hbar('Ranked', f.ranked, f.mirrored)}${hbar('In the catalog', f.catalog, f.mirrored)}
       <h4>Exclusion reasons</h4>${ex.length ? ex.map((x) => hbar(REASON_LABEL[x.reason] ?? human(x.reason), x.count, exMax)).join('') : '<div class="sec">—</div>'}
       <h4>Track lists</h4>${tl.length ? tl.map(([k, n]) => hbar(TRACKLIST_LABEL[k] ?? human(k), n, tlMax)).join('') : '<div class="sec">—</div>'}
-      <h4>Artist credits</h4>${hbar('Singers', sg, 100, `${sg}%`)}${hbar('Music director', md, 100, `${md}%`)}</section>`;
+      <h4>Artist credits</h4>${hbar('Singers', sg, 100, `${sg}%`)}${hbar('Music director', md, 100, `${md}%`)}</div></section>`;
   }).join('');
 
   $('screen').innerHTML = `<div class="hhead"><h1>Health</h1>${verdict}</div>

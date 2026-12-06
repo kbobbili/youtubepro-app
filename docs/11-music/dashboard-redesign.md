@@ -38,7 +38,7 @@ appeared twice (side menu playlists and a top mood bar). Thumbnails in a big gri
 | Text / secondary / dim | `#ECEDEF` / `#A3A7B2` / `#7D8290` |
 | Accent (primary button) | `#FF7A59` on `#1A0E0A` text |
 | Moods | This Year `#A6D84A`, Party `#F5A524`, Romantic `#F0719B`, Soulful `#5DB7F0` (Feel-Good publishes in Soulful) |
-| Type | Inter (body), Space Grotesk (headings, numbers) |
+| Type | Figtree (body), Space Grotesk (headings, numbers); sizes and the choose panel / selection card grouping: `dashboard-look.md` |
 
 Touch targets ≥ 44 px, visible keyboard focus, real `<button>`/`<a>`/`<input>`; text contrast ≥ 4.5:1.
 
@@ -59,7 +59,7 @@ name is not music-specific); Hindi / Telugu switch (remembered in `localStorage`
 card at the bottom: years curated and today's YouTube quota (used / limit). The rail never holds moods or filters.
 
 ### Listen
-- One search box at the top ("Search every Hindi song, film or singer"; `/` focuses it).
+- One search box at the top ("Songs, films, artists" on every width since `dashboard-look.md`; `/` focuses it).
 - Four mood tiles: This Year, Party, Romantic, Soulful, each with its song count; the selected tile is filled with its
   mood colour. Tiles are the only way to pick a playlist.
 - A second row, **Charts** (`chart-playlists.md`): New hits, Trending this week (hidden until it has songs), Biggest

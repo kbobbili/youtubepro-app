@@ -49,6 +49,9 @@ Menu ◄─ Left │
         rows …                 Right on a row → ⋯
 ```
 
+The choose panel and selection card (`dashboard-look.md`) are visual wrappers only: the order below and the
+`data-band` order in the DOM are unchanged, and there are no group labels to step over.
+
 | Page | Order |
 |---|---|
 | Listen | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |

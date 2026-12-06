@@ -115,6 +115,9 @@ the page. On phones:
 - Chart lists (New hits, Trending, Biggest): their figure (e.g. "+1.2M this week") replaces the credits line; the credits
   stay in the ⋯ menu header and the player.
 - Mood and chart tiles: two columns. Recent, Years and Mood chips: one horizontally scrolling row each (no wrap).
+- Since `dashboard-look.md` (2026-12-05): the tiles sit in a choose panel and the chips, action row and rows in a
+  mood-tinted selection card, both 12 px from the screen edge; the top bar is 60 px with a 26 px icon and a 21 px
+  title; body text is Figtree; the search hint is "Songs, films, artists".
 - Action row: title and count on the left, Shuffle as a 48 px icon button, Play N as the accent button.
 - Sticky slim bar once the action row scrolls out of view (IntersectionObserver), with the mood dot, title, count,
   Shuffle and Play N.
