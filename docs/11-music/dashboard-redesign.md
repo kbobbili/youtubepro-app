@@ -80,6 +80,12 @@ year's songs most viewed first (no rank column, cut line or faded rows), the Yea
 Year columns, and the menu's curated/quota box is gone. The bullets below that mention those terms describe the
 first build and are superseded on these points.
 
+**A Mood column on every song list not already narrowed to one mood (2026-12-05, user).** Years and Search had it;
+now This Year, New hits, Trending, Biggest of all time, the Charts year top 10, an artist page set to Any mood, and the
+player queue (when it holds more than one mood) show it too, as a mood dot and name before Views. A mood playlist
+or a list with a mood chip picked has no Mood column. Wide windows only: phones never show it, and below 720 px the
+New hits and Trending charts drop it so the song name keeps its room.
+
 ### Search
 - Typing in the search box searches **the whole language** (all years, song, film, singer, music director, lyricist), never just
   the selected year or artist. Results grouped by year, newest first, then views; Play all and Shuffle play the results.

@@ -181,10 +181,14 @@
   .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line); }
   .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 44px; }
   .g-listen.wide { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 170px 44px; }
+  /* .md: a Mood column before Views, on any list not already narrowed to one mood. */
+  .g-listen.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 90px 44px; }
+  .g-listen.wide.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 170px 44px; }
   .row .vw .dim { color: var(--sec); }
   .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 44px; }
   .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 44px; }
   .g-list { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 70px; }
+  .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 70px; }
   .row { cursor: pointer; }
   .row:hover { background: #191B21; }
   .row.on { background: #1E2027; }
@@ -415,6 +419,9 @@
     .hbar { grid-template-columns: 140px minmax(0, 1fr) 64px; }
     .myear { font-size: 10px; } .mlabels { width: 80px; }
     .g-listen { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 44px; gap: 10px; }
+    .g-listen.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; }
+    .g-listen.wide.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 150px 44px; gap: 10px; }
+    .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
     .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
     .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 44px; gap: 10px; }
     .g-artists { grid-template-columns: 36px minmax(0, 2fr) 110px 110px; gap: 10px; }
@@ -432,10 +439,14 @@
     .cards { grid-template-columns: 1fr; }
     .g-listen { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 44px; } .g-listen .cr { display: none; }
     .g-listen.wide { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 44px; }
+    .g-listen.md { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 56px 44px; }
+    /* The wide chart figure leaves no room for Mood here: the song name keeps it. */
+    .g-listen.wide.md { grid-template-columns: 28px 64px minmax(0, 1fr) 150px 44px; } .g-listen.wide.md > :is(.pl, .mh) { display: none; }
     .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px 44px; } .g-search .cr { display: none; }
     .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px 44px; } .g-years .cr { display: none; }
     .stepper .sval { font-size: 28px; min-width: 90px; }
     .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
+    .g-list.md { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 56px; }
   }
 
   /* ---- Phones (dashboard-mobile.md): body.phone below 600 px wide, or a phone turned sideways (body.land). ----
@@ -968,11 +979,13 @@ function hl(text) {
   const q = esc(S.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return t.replace(new RegExp(q, 'gi'), (m) => `<mark>${m}</mark>`);
 }
-function listenRow(s, i, n) {
-  return `<div class="row g-listen" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+/** A song's mood: dot and name, as on Years and Search. Hidden on phones. */
+const moodCell = (s) => `<span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>`;
+function listenRow(s, i, n, md) {
+  return `<div class="row g-listen${md ? ' md' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${n}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div><span class="vw">${compact(s.views)}</span>
+    <div class="cr">${esc(credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw">${compact(s.views)}</span>
     ${moreBtn(i)}</div>`;
 }
 /** Film · year: the film name takes the ellipsis, the year always shows (dashboard-mobile.md §3.3). */
@@ -1146,7 +1159,7 @@ function selCard(color, head, body, o = {}) {
 }
 /** A mood's colour for a card header; "All moods" has none. */
 const tint = (m) => (m && m !== 'all' ? moodColor(m) : null);
-const songsHead = (cr = 'Singers · Music') => `<div class="rhead g-listen"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span><span style="text-align:right">Views</span><span></span></div>`;
+const songsHead = (md, cr = 'Singers · Music') => `<div class="rhead g-listen${md ? ' md' : ''}"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span>${md ? '<span class="mh">Mood</span>' : ''}<span style="text-align:right">Views</span><span></span></div>`;
 /** Rows with a year heading wherever the year changes (playlist order), or plain (most viewed). */
 function groupedRows(songs, grouped, row) {
   const out = [];
@@ -1224,9 +1237,9 @@ function renderListen() {
   $('screen').innerHTML = `${recentHtml}${tiles}${selCard(d.color,
     `${narrowBar(L, { eras: { sel: sc.era, count: (e) => d.l.songs.filter(inEra(e)).length } })}
     ${actRow(d.title, meta, songs.length, 'h1')}`,
-    `<div class="rows">${songsHead()}<div id="rows"></div></div>`)}`;
+    `<div class="rows">${songsHead(d.l.kind !== 'mood')}<div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
-  mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `listen|${S.lang}|${S.listen}|${sc.era}`);
+  mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, d.l.kind !== 'mood')), `listen|${S.lang}|${S.listen}|${sc.era}`);
 }
 
 function renderSearch() {
@@ -1350,9 +1363,9 @@ function renderArtist() {
     ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) } })}</div>
     ${selCard(tint(sc.mood), `${narrowBar(L, { eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
     ${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}`,
-      `<div class="rows">${songsHead()}<div id="rows"></div></div>`)}`;
+      `<div class="rows">${songsHead(sc.mood === 'all')}<div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
-  mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1)), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}`);
+  mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, sc.mood === 'all')), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}`);
 }
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
@@ -1416,13 +1429,13 @@ function tallyArtists(L, songs, role) {
 function chartRow(d, s, i) {
   const tag = d.tags ? viewsTag(s.views) : '';
   const [main, dim] = d.fig.get(s.videoId) ?? [''];
-  return `<div class="row chart g-listen${d.wide ? ' wide' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+  return `<div class="row chart g-listen md${d.wide ? ' wide' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}${tag ? `<span class="tag n">${tag}</span>` : ''}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
+    <div class="cr">${esc(credit(s))}</div>${moodCell(s)}<span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
     ${moreBtn(i)}</div>`;
 }
-const chartHead = (d, head) => songsHead().replace('rhead g-listen', `rhead g-listen${d.wide ? ' wide' : ''}`).replace('>Views<', `>${esc(head)}<`);
+const chartHead = (d, head) => songsHead(true).replace('rhead g-listen', `rhead g-listen${d.wide ? ' wide' : ''}`).replace('>Views<', `>${esc(head)}<`);
 const chartRows = (d, head) => (d.songs.length
   ? `<div class="rows">${chartHead(d, head)}${d.songs.map((s, i) => chartRow(d, s, i)).join('')}</div>`
   : '<div class="empty">No songs</div>');
@@ -1851,12 +1864,13 @@ function renderQueueList() {
   $('lTitle').textContent = Q.label;
   $('lMeta').textContent = Q.grouped && Q.items.length > 1 && yearSpan(Q.items).includes('–') ? `${Q.items.length} songs · ${yearSpan(Q.items)}` : `${Q.items.length} songs`;
   let year = null;
+  const md = new Set(Q.items.map((s) => s.mood)).size > 1;
   $('lRows').innerHTML = Q.items.map((s, j) => {
     const head = Q.grouped && s.year !== year ? `<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>` : '';
     year = s.year;
-    return `${head}<div class="row g-list${j < Q.index ? ' past' : ''}${j === Q.index ? ' on' : ''}" data-qi="${j}" style="--c:${moodColor(s.mood)}"><span class="n num" style="text-align:right">${j + 1}</span>${thumb(s.videoId)}
+    return `${head}<div class="row g-list${md ? ' md' : ''}${j < Q.index ? ' past' : ''}${j === Q.index ? ' on' : ''}" data-qi="${j}" style="--c:${moodColor(s.mood)}"><span class="n num" style="text-align:right">${j + 1}</span>${thumb(s.videoId)}
       <div class="tt"><button class="play" data-qi="${j}">${esc(s.song)}</button>${isPhone() ? filmYear(s) : `<div class="sub" style="font-size:12px">${esc(s.film)}</div>`}</div>
-      <div class="cr">${esc(credit(s))}</div><span class="vw sec">${compact(s.views)}</span></div>`;
+      <div class="cr">${esc(credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw sec">${compact(s.views)}</span></div>`;
   }).join('');
 }
 let queueTouched = 0; // last time the user scrolled or tapped the portrait queue
