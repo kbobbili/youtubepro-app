@@ -1339,6 +1339,7 @@ async function load() {
     derive(d);
     S.data = d;
     LISTEN.applyLoad(d.user, d.languages.map((L) => L.language), listenToken); // also sends what is waiting
+    if (!!d.spike !== SPIKE.on) { SPIKE.on = !!d.spike; spike('spike-on', { ua: navigator.userAgent, bg: BG_QUEUE }); } // TEMPORARY (phase 3 spike)
     syncFavs();
     load.okAt = Date.now();
     load.failSince = 0;
@@ -3128,6 +3129,7 @@ function createPlayer() {
       onReady: () => { P.ytReady = true; applyVol(); applyWant(); },
       onStateChange: (e) => {
         const st = e.data;
+        spike('state', { s: st });
         syncIndex();
         P.playing = st === 1 || st === 3;
         if (st === 1) { P.started = true; P.fails = 0; $('pMsg').hidden = true; noCaptions(); applyVol(true); }
@@ -3139,7 +3141,7 @@ function createPlayer() {
         if (st === 0) onEnded();
       },
       onApiChange: noCaptions,
-      onError: (e) => onPlayError(e.data),
+      onError: (e) => { spike('error', { code: e.data }); onPlayError(e.data); },
       onAutoplayBlocked: () => { P.playing = false; document.body.classList.remove('playing'); },
     },
   });
@@ -3204,6 +3206,7 @@ function syncIndex() {
   if (qi === Q.index) return;
   const vid = P.yt.getVideoData?.()?.video_id;
   if (vid && vid !== Q.items[qi].videoId) return;
+  spike('index', { from: Q.index, to: qi });
   Q.index = qi;
   P.started = false; P.savedPos = 0;
   renderNow();
@@ -3254,6 +3257,7 @@ function startQueue(list, i, o) {
 function playAt(i, autoplay = true, wake = true) {
   const n = Q.items.length;
   if (!n) return;
+  spike('playAt', { i: ((i % n) + n) % n, autoplay });
   Q.index = ((i % n) + n) % n;
   P.started = false; P.savedPos = 0;
   const k = autoplay ? winIndex(Q.index) : -1;
@@ -3305,14 +3309,64 @@ function seekBy(sec) { if (P.ytReady && P.yt.getDuration) P.yt.seekTo(Math.max(0
 const MS = 'mediaSession' in navigator ? navigator.mediaSession : null;
 if (MS) {
   const on = (a, f) => { try { MS.setActionHandler(a, f); } catch { /* action not supported by this browser */ } };
-  on('play', () => { if (P.ytReady && Q.items.length) P.yt.playVideo(); });
-  on('pause', () => { if (P.ytReady) P.yt.pauseVideo(); });
-  on('nexttrack', () => step(1));
-  on('previoustrack', () => step(-1));
-  on('seekto', (d) => { if (P.ytReady && d.seekTime != null) P.yt.seekTo(d.seekTime, true); });
+  on('play', () => { spike('ms-play'); if (P.ytReady && Q.items.length) P.yt.playVideo(); });
+  on('pause', () => { spike('ms-pause'); if (P.ytReady) P.yt.pauseVideo(); });
+  on('nexttrack', () => { spike('ms-next'); step(1); });
+  on('previoustrack', () => { spike('ms-prev'); step(-1); });
+  on('seekto', (d) => { spike('ms-seek', { to: d.seekTime }); if (P.ytReady && d.seekTime != null) P.yt.seekTo(d.seekTime, true); });
   on('seekbackward', (d) => seekBy(-(d.seekOffset || 10)));
   on('seekforward', (d) => seekBy(d.seekOffset || 10));
 }
+
+// ---- TEMPORARY: the phase 3 phone spike (listener-data.md §12). On only while the server runs with --spike (/api/data
+// says so). Logs what the player and the page report, with the time, so a locked phone's run can be read afterwards:
+// whether events arrive on time, and whether the playlist index moves one song at a time. Remove with the spike. ----
+const SPIKE = { on: false, key: 'mc.spike.log', tab: Math.random().toString(36).slice(2, 8), lastTick: 0, beat: 0, sending: false };
+function spike(ev, extra) {
+  if (!SPIKE.on) return;
+  let e = { t: Date.now(), tab: SPIKE.tab, ev, hid: document.hidden, qi: Q.index, qn: Q.items.length };
+  try {
+    if (P.yt && P.ytReady) Object.assign(e, { k: P.yt.getPlaylistIndex?.(), st: P.yt.getPlayerState?.(), pos: Math.round((P.yt.getCurrentTime?.() || 0) * 10) / 10, dur: Math.round(P.yt.getDuration?.() || 0), vid: P.yt.getVideoData?.()?.video_id });
+  } catch { /* the player is gone */ }
+  if (extra) e = { ...e, ...extra };
+  try {
+    const log = JSON.parse(localStorage.getItem(SPIKE.key) || '[]');
+    log.push(e);
+    localStorage.setItem(SPIKE.key, JSON.stringify(log.slice(-5000)));
+  } catch { /* storage full */ }
+}
+async function spikeSend(keepalive = false) {
+  if (!SPIKE.on || SPIKE.sending || !S.lang) return;
+  let log;
+  try { log = JSON.parse(localStorage.getItem(SPIKE.key) || '[]'); } catch { log = []; }
+  if (!log.length) return;
+  SPIKE.sending = true;
+  const device = `${/iPhone|iPad/.test(navigator.userAgent) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop'} ${navigator.userAgent.slice(0, 120)}`;
+  try {
+    const r = await fetch('/api/spike', { method: 'POST', keepalive, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: S.lang, device, entries: log.slice(0, 1500) }) });
+    if (r.ok) {
+      const rest = JSON.parse(localStorage.getItem(SPIKE.key) || '[]');
+      localStorage.setItem(SPIKE.key, JSON.stringify(rest.slice(Math.min(log.length, 1500))));
+    }
+  } catch { /* sent on a later try */ }
+  SPIKE.sending = false;
+}
+function spikeTick() {
+  if (!SPIKE.on) return;
+  const now = Date.now(), gap = SPIKE.lastTick ? now - SPIKE.lastTick : 0;
+  SPIKE.lastTick = now;
+  if (gap > 2000) spike('tick-gap', { gap }); // the page was frozen or throttled
+  else if (now - SPIKE.beat >= 10_000) { SPIKE.beat = now; spike('beat'); }
+}
+setInterval(spikeTick, 500);
+setInterval(() => { if (!document.hidden) void spikeSend(); }, 15_000);
+document.addEventListener('visibilitychange', () => { spike(document.hidden ? 'hidden' : 'visible'); if (!document.hidden) void spikeSend(); });
+addEventListener('pagehide', (e) => { spike('pagehide', { persisted: e.persisted }); void spikeSend(true); });
+addEventListener('pageshow', (e) => spike('pageshow', { persisted: e.persisted }));
+document.addEventListener('freeze', () => spike('freeze'));
+document.addEventListener('resume', () => spike('resume'));
+addEventListener('online', () => spike('online'));
+addEventListener('offline', () => spike('offline'));
 function mediaMeta(s) {
   if (!MS || !window.MediaMetadata) return;
   const art = (q, size) => ({ src: `https://i.ytimg.com/vi/${encodeURIComponent(s.videoId)}/${q}.jpg`, sizes: size, type: 'image/jpeg' });
@@ -4043,7 +4097,7 @@ document.addEventListener('pointerup', (e) => {
   if (!scrub || e.pointerId !== scrub.id) return;
   const dur = P.yt.getDuration?.() || 0, f = scrub.f;
   endScrub();
-  if (dur) { if (!P.started) P.yt.playVideo(); P.yt.seekTo(f * dur, true); }
+  if (dur) { spike('seek', { to: Math.round(f * dur) }); if (!P.started) P.yt.playVideo(); P.yt.seekTo(f * dur, true); }
 });
 document.addEventListener('pointercancel', endScrub);
 /** The time under the pointer floats above the deck's scrubber (laptops; YouTube gives the embed no preview frames). */

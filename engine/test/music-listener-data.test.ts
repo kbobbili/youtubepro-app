@@ -232,3 +232,30 @@ describe('dashboard server: Recent and plays over HTTP', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('TEMPORARY: phase 3 phone spike logging', () => {
+  it('/api/spike exists only with --spike, needs an allowed origin, and appends one line per entry', async () => {
+    const dir = tmpDir(), dbFile = path.join(dir, 'mediacenter.db'), logs = path.join(dir, 'logs');
+    Store.migrateFile(dbFile, path.join(dir, 'backups'), NOW);
+    for (const spikeDir of [undefined, logs]) {
+      const port = 46000 + Math.floor(Math.random() * 2000);
+      const server = serveDashboard({ dbFile, userDbFile: path.join(dir, 'user.db'), backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: () => {}, spikeDir });
+      await new Promise((r) => server.once('listening', r));
+      try {
+        const base = `http://127.0.0.1:${port}`;
+        const post = (origin: string) => fetch(`${base}/api/spike`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify({ language: 'hindi', device: 'ios test', entries: [{ t: 1, ev: 'state' }, { t: 2, ev: 'index' }] }) });
+        const data = await (await fetch(`${base}/api/data`)).json() as { spike?: boolean };
+        if (!spikeDir) {
+          expect(data.spike).toBeUndefined();
+          expect((await post(`http://localhost:${port}`)).status).toBe(404);
+        } else {
+          expect(data.spike).toBe(true);
+          expect((await post('https://evil.example')).status).toBe(403);
+          expect(await (await post(`http://localhost:${port}`)).json()).toEqual({ stored: 2 });
+          const lines = fs.readFileSync(path.join(logs, fs.readdirSync(logs)[0]!), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { device: string; ev: string });
+          expect(lines.map((l) => [l.device, l.ev])).toEqual([['ios test', 'state'], ['ios test', 'index']]);
+        }
+      } finally { await new Promise((r) => server.close(r)); }
+    }
+  });
+});
