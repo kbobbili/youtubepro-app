@@ -37,10 +37,10 @@ describe('user store: v2 and the backup before a migration (A.4)', () => {
   };
   const version = (file: string) => { const db = new DatabaseSync(file); try { return (db.prepare('SELECT schema_version AS v FROM meta').get() as { v: number }).v; } finally { db.close(); } };
 
-  it('a v1 file migrates to v2 with a v1 copy written first; its favorites are intact in both', () => {
+  it('a v1 file migrates to the latest version with a v1 copy written first; its favorites are intact in both', () => {
     const dir = tmpDir(), file = v1File(dir), backups = path.join(dir, 'backups');
     const u = new UserStore(file, { backupDir: backups, now: () => new Date('2026-12-06T09:30:00Z') });
-    expect(version(file)).toBe(2);
+    expect(version(file)).toBe(USER_MIGRATIONS.length);
     expect(u.favorites().map((f) => f.songKey)).toEqual(['1|a']);
     expect(u.corrections()).toEqual([]);
     u.close();
@@ -64,11 +64,11 @@ describe('user store: v2 and the backup before a migration (A.4)', () => {
     expect(version(file)).toBe(1);
   });
 
-  it('a new file needs no backup: created straight at v2', () => {
+  it('a new file needs no backup: created straight at the latest version', () => {
     const dir = tmpDir(), backups = path.join(dir, 'backups');
     const u = new UserStore(path.join(dir, 'user.db'), { backupDir: backups });
     u.close();
-    expect(version(path.join(dir, 'user.db'))).toBe(2);
+    expect(version(path.join(dir, 'user.db'))).toBe(USER_MIGRATIONS.length);
     expect(fs.existsSync(backups)).toBe(false);
   });
 });

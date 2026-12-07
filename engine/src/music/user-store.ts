@@ -4,7 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 /**
  * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
- * Daily Mix and the listener's mood corrections (mood-corrections-and-tag-moods.md A.4). It is the one place the listener's data lives, the only data here that cannot be rebuilt, so it is kept
+ * Daily Mix, the listener's mood corrections (mood-corrections-and-tag-moods.md A.4), Recent and the plays log
+ * (listener-data.md §4). It is the one place the listener's data lives, the only data here that cannot be rebuilt, so it is kept
  * apart from the engine database (which the dashboard only reads) and backed up on its own. Its migrations are its own
  * (`meta.schema_version`), separate from the engine's `user_version`.
  */
@@ -85,10 +86,68 @@ export const USER_MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX mood_corrections_video ON mood_corrections (language, video_id);
   `,
+  // v3 (listener-data.md §4.1): Recent on the server and the plays log, in one migration.
+  `
+  CREATE TABLE recent_queues (
+    language TEXT NOT NULL,
+    recipe_key TEXT NOT NULL,
+    recipe TEXT NOT NULL,
+    label TEXT NOT NULL,
+    color TEXT NOT NULL,
+    shuffle INTEGER NOT NULL CHECK (shuffle IN (0, 1)),
+    played_at TEXT NOT NULL,
+    PRIMARY KEY (language, recipe_key)
+  );
+  CREATE INDEX recent_queues_played ON recent_queues (language, played_at);
+  CREATE TABLE plays (
+    play_id TEXT PRIMARY KEY,
+    language TEXT NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    song_key TEXT NOT NULL,
+    video_id TEXT NOT NULL,
+    played_at TEXT NOT NULL,
+    heard_s INTEGER NOT NULL
+  );
+  CREATE INDEX plays_played ON plays (language, played_at);
+  `,
 ];
 
 const BACKUPS_KEPT = 14;
 const MIX_DAYS_KEPT = 7;
+/** Recent queues kept per language (listener-data.md §4.2). */
+export const RECENT_KEPT = 12;
+/** Plays kept in the log; older ones are trimmed on every write and when the server starts. */
+export const PLAYS_KEPT_DAYS = 90;
+/** Plays sent to the page: 8 days, so the page's "today plus six local days" window is always covered (§9.1). */
+export const PLAYS_SENT_DAYS = 8;
+const DAY_MS = 86_400_000;
+
+/** A queue the listener started (§2): identity is the recipe without label, colour and shuffle. */
+export interface RecentQueue {
+  language: string;
+  recipe: Record<string, unknown>;
+  label: string;
+  color: string;
+  shuffle: boolean;
+  playedAt: string;
+}
+
+/** A song heard (§2): one row per play, made by the page with its own ID. */
+export interface Play {
+  playId: string;
+  language: string;
+  tmdbId: number;
+  songKey: string;
+  videoId: string;
+  playedAt: string;
+  heardS: number;
+}
+
+/** A recipe's identity: its fields without `label`, `color` and `shuffle`, as JSON with sorted keys. */
+export function recipeKey(recipe: Record<string, unknown>): string {
+  const keys = Object.keys(recipe).filter((k) => k !== 'label' && k !== 'color' && k !== 'shuffle').sort();
+  return JSON.stringify(Object.fromEntries(keys.map((k) => [k, recipe[k]])));
+}
 
 /** The server's local calendar date (YYYY-MM-DD): the Daily Mix day and the backup day. */
 export function localDay(d: Date = new Date()): string {
@@ -98,6 +157,11 @@ export function addDays(day: string, n: number): string {
   const d = new Date(`${day}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
+}
+
+/** The oldest `played_at` the log keeps: PLAYS_KEPT_DAYS before `now`. */
+export function playsCutoff(now: string): string {
+  return new Date(Date.parse(now) - PLAYS_KEPT_DAYS * DAY_MS).toISOString();
 }
 
 export class UserStore {
@@ -337,6 +401,77 @@ export class UserStore {
       }
     });
     return plan.length;
+  }
+
+  // ---- Recent (listener-data.md §4.2) ----------------------------------------------------------------------------
+
+  /** A language's Recent, newest first, at most RECENT_KEPT. */
+  recent(language: string): RecentQueue[] {
+    const rows = this.db.prepare('SELECT * FROM recent_queues WHERE language = ? ORDER BY played_at DESC, recipe_key LIMIT ?').all(language, RECENT_KEPT) as
+      { language: string; recipe: string; label: string; color: string; shuffle: number; played_at: string }[];
+    return rows.map((r) => ({ language: r.language, recipe: JSON.parse(r.recipe) as Record<string, unknown>, label: r.label, color: r.color, shuffle: r.shuffle === 1, playedAt: r.played_at }));
+  }
+
+  /**
+   * A queue started: upsert by recipe (moves to the top, takes the new label, colour and shuffle), then keep the newest
+   * RECENT_KEPT for that language; one transaction. `now` is the server's time. Returns the language's Recent.
+   */
+  rememberRecent(e: Omit<RecentQueue, 'playedAt'>, now: string): RecentQueue[] {
+    this.beforeWrite();
+    const recipe = Object.fromEntries(Object.entries(e.recipe).filter(([k]) => k !== 'label' && k !== 'color' && k !== 'shuffle'));
+    this.tx(() => {
+      // A start in the same millisecond as the newest must still land on top.
+      const top = this.db.prepare('SELECT MAX(played_at) AS t FROM recent_queues WHERE language = ?').get(e.language) as { t: string | null };
+      const at = top.t && top.t >= now ? new Date(Date.parse(top.t) + 1).toISOString() : now;
+      this.db.prepare(
+        `INSERT INTO recent_queues (language, recipe_key, recipe, label, color, shuffle, played_at) VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT (language, recipe_key) DO UPDATE SET recipe = excluded.recipe, label = excluded.label, color = excluded.color, shuffle = excluded.shuffle, played_at = excluded.played_at`,
+      ).run(e.language, recipeKey(recipe), JSON.stringify(recipe), e.label, e.color, e.shuffle ? 1 : 0, at);
+      this.db.prepare(
+        `DELETE FROM recent_queues WHERE language = ? AND recipe_key NOT IN
+         (SELECT recipe_key FROM recent_queues WHERE language = ? ORDER BY played_at DESC, recipe_key LIMIT ?)`,
+      ).run(e.language, e.language, RECENT_KEPT);
+    });
+    return this.recent(e.language);
+  }
+
+  // ---- Plays (listener-data.md §4.2) -----------------------------------------------------------------------------
+
+  /** A language's plays at or after `since` (ISO), newest first. */
+  plays(language: string, since: string): Play[] {
+    const rows = this.db.prepare('SELECT * FROM plays WHERE language = ? AND played_at >= ? ORDER BY played_at DESC, play_id').all(language, since) as
+      { play_id: string; language: string; tmdb_id: number; song_key: string; video_id: string; played_at: string; heard_s: number }[];
+    return rows.map((r) => ({ playId: r.play_id, language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, playedAt: r.played_at, heardS: r.heard_s }));
+  }
+
+  /**
+   * Store checked plays in one transaction: a new `playId` is inserted; a known one only raises `heard_s` (nothing else
+   * changes, so a repeat is harmless). Then each touched language's plays past PLAYS_KEPT_DAYS are trimmed. Returns the
+   * `heardS` the store now holds for each play.
+   */
+  recordPlays(plays: Play[], now: string): { playId: string; heardS: number }[] {
+    if (!plays.length) return [];
+    this.beforeWrite();
+    return this.tx(() => {
+      const ins = this.db.prepare(
+        `INSERT INTO plays (play_id, language, tmdb_id, song_key, video_id, played_at, heard_s) VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT (play_id) DO UPDATE SET heard_s = MAX(heard_s, excluded.heard_s)`,
+      );
+      const get = this.db.prepare('SELECT heard_s FROM plays WHERE play_id = ?');
+      const out = plays.map((p) => {
+        ins.run(p.playId, p.language, p.tmdbId, p.songKey, p.videoId, p.playedAt, p.heardS);
+        return { playId: p.playId, heardS: (get.get(p.playId) as { heard_s: number }).heard_s };
+      });
+      const cutoff = playsCutoff(now);
+      const del = this.db.prepare('DELETE FROM plays WHERE language = ? AND played_at < ?');
+      for (const language of new Set(plays.map((p) => p.language))) del.run(language, cutoff);
+      return out;
+    });
+  }
+
+  /** The 90-day trim on its own, for every language: run when the server starts, so a quiet month still trims. */
+  trimPlays(now: string): number {
+    return Number(this.db.prepare('DELETE FROM plays WHERE played_at < ?').run(playsCutoff(now)).changes);
   }
 
   // ---- Daily Mix -----------------------------------------------------------------------------------------------

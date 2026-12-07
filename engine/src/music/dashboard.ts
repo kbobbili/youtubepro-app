@@ -13,13 +13,13 @@ import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, weekly, type NewHits, type Reading, type Trending } from './views.ts';
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
-import { addDays, localDay, UserStore, type Favorite, type MixEntry, type MoodCorrection, type PlayableSong } from './user-store.ts';
+import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
 /**
  * Local catalog browser (`pnpm music dashboard`). Serves one page and a JSON endpoint built from the live database on
  * every request, so playlists appear as the backfill curates years. Never writes the engine database and never takes a
  * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/user.db`
- * (favorites, the stored Daily Mix and mood corrections, dashboard-home.md §6.3). Listens on 127.0.0.1 only.
+ * (favorites, the stored Daily Mix, mood corrections, Recent and plays; dashboard-home.md §6.3, listener-data.md). Listens on 127.0.0.1 only.
  */
 
 export interface DashSong {
@@ -562,6 +562,10 @@ export interface DashUser {
   favorites: Omit<Favorite, 'language'>[];
   /** Today's mix (server's local date), frozen once made; null when nothing could be made or stored. */
   dailyMix: { date: string; songs: Omit<MixEntry, 'position'>[] } | null;
+  /** Recent queues, newest first, at most 12 (listener-data.md §4.4). */
+  recent: Omit<RecentQueue, 'language'>[];
+  /** Plays of the last PLAYS_SENT_DAYS days, newest first; the page cuts to its local 7-day window (§9.1). */
+  plays: Omit<Play, 'language'>[];
 }
 
 /** Number of top songs per mood in All-time hits (Home) and the Daily Mix's all-time pool. */
@@ -594,6 +598,7 @@ export function mixPools(L: DashLanguage, favorites: Omit<Favorite, 'language'>[
  */
 export function userData(user: UserStore, data: DashboardData, today: string, random?: () => number): Record<string, DashUser> {
   const out: Record<string, DashUser> = {};
+  const playsSince = new Date(Date.parse(data.generatedAt) - PLAYS_SENT_DAYS * 86_400_000).toISOString();
   for (const L of data.languages) {
     const playable = L.years.flatMap((y) => y.songs.map((s) => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId })));
     user.reconcile(L.language, playable);
@@ -604,7 +609,11 @@ export function userData(user: UserStore, data: DashboardData, today: string, ra
       const made = makeDailyMix({ ...mixPools(L, favorites), yesterday, random });
       mix = made.length ? user.saveDailyMix(L.language, today, made).entries : null;
     }
-    out[L.language] = { favorites, dailyMix: mix ? { date: today, songs: mix.map(({ position: _p, ...e }) => e) } : null };
+    out[L.language] = {
+      favorites, dailyMix: mix ? { date: today, songs: mix.map(({ position: _p, ...e }) => e) } : null,
+      recent: user.recent(L.language).map(({ language: _l, ...r }) => r),
+      plays: user.plays(L.language, playsSince).map(({ language: _l, ...p }) => p),
+    };
   }
   return out;
 }
@@ -622,26 +631,123 @@ export function allowedOrigins(port: number, extra: (string | undefined)[]): Set
   return out;
 }
 
-export type FavoriteWrite = { op: 'add' | 'remove'; language: string; tmdbId: number; songKey: string; videoId: string };
+export type WriteRequest = { method: string; contentType: string | undefined; origin: string | undefined; body: string };
+export type WriteRefusal = { ok: false; status: number; error: string };
 
-/** Validate a favorites write. Returns the write, or an error status and message. */
-export function checkFavoriteWrite(
-  req: { method: string; contentType: string | undefined; origin: string | undefined; body: string },
-  o: { origins: Set<string>; languages: string[] },
-): { ok: true; write: FavoriteWrite } | { ok: false; status: number; error: string } {
-  if (req.method !== 'POST' && req.method !== 'DELETE') return { ok: false, status: 405, error: 'method not allowed' };
+/**
+ * The checks every listener-data write shares (listener-data.md §4.3): an allowed method, an Origin on the allowlist,
+ * a JSON content type, JSON that parses to an object, and a configured language. Returns the parsed body.
+ */
+export function checkWriteRequest(
+  req: WriteRequest,
+  o: { origins: Set<string>; languages: string[]; methods: readonly string[] },
+): { ok: true; body: Record<string, unknown>; language: string } | WriteRefusal {
+  if (!o.methods.includes(req.method)) return { ok: false, status: 405, error: 'method not allowed' };
   if (!req.origin || !o.origins.has(req.origin)) return { ok: false, status: 403, error: 'origin not allowed' };
   if (!/^application\/json(\s*;|$)/i.test(req.contentType ?? '')) return { ok: false, status: 415, error: 'JSON only' };
   let b: unknown;
   try { b = JSON.parse(req.body); } catch { return { ok: false, status: 400, error: 'bad JSON' }; }
-  const x = (b ?? {}) as Record<string, unknown>;
-  const language = typeof x.language === 'string' ? x.language : '';
-  const tmdbId = Number(x.tmdbId), songKey = typeof x.songKey === 'string' ? x.songKey : '', videoId = typeof x.videoId === 'string' ? x.videoId : '';
+  const body = (b && typeof b === 'object' && !Array.isArray(b) ? b : {}) as Record<string, unknown>;
+  const language = typeof body.language === 'string' ? body.language : '';
   if (!o.languages.includes(language)) return { ok: false, status: 400, error: 'unknown language' };
-  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { ok: false, status: 400, error: 'bad tmdbId' };
-  if (!songKey || songKey.length > 400 || !songKey.startsWith(`${tmdbId}|`)) return { ok: false, status: 400, error: 'bad songKey' };
-  if (req.method === 'POST' && !/^[\w-]{6,20}$/.test(videoId)) return { ok: false, status: 400, error: 'bad videoId' };
-  return { ok: true, write: { op: req.method === 'POST' ? 'add' : 'remove', language, tmdbId, songKey, videoId } };
+  return { ok: true, body, language };
+}
+
+/** A song's identity as favorites, mood corrections and plays carry it; null with the reason when it is not valid. */
+function checkSong(x: Record<string, unknown>, needVideo: boolean): { tmdbId: number; songKey: string; videoId: string } | { error: string } {
+  const tmdbId = Number(x.tmdbId), songKey = typeof x.songKey === 'string' ? x.songKey : '', videoId = typeof x.videoId === 'string' ? x.videoId : '';
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { error: 'bad tmdbId' };
+  if (!songKey || songKey.length > 400 || !songKey.startsWith(`${tmdbId}|`)) return { error: 'bad songKey' };
+  if (needVideo && !VIDEO_ID.test(videoId)) return { error: 'bad videoId' };
+  return { tmdbId, songKey, videoId };
+}
+const VIDEO_ID = /^[\w-]{6,20}$/;
+
+export type FavoriteWrite = { op: 'add' | 'remove'; language: string; tmdbId: number; songKey: string; videoId: string };
+
+/** Validate a favorites write. Returns the write, or an error status and message. */
+export function checkFavoriteWrite(
+  req: WriteRequest,
+  o: { origins: Set<string>; languages: string[] },
+): { ok: true; write: FavoriteWrite } | WriteRefusal {
+  const c = checkWriteRequest(req, { ...o, methods: ['POST', 'DELETE'] });
+  if (!c.ok) return c;
+  const s = checkSong(c.body, req.method === 'POST');
+  if ('error' in s) return { ok: false, status: 400, error: s.error };
+  return { ok: true, write: { op: req.method === 'POST' ? 'add' : 'remove', language: c.language, ...s } };
+}
+
+/** Recipe kinds the page makes (listener-data.md §5.4). `mix` and `history` are never kept in Recent. */
+export const RECIPE_KINDS: ReadonlySet<string> = new Set(['listen', 'year', 'artist', 'album', 'search', 'chart', 'era', 'home', 'fav', 'mix', 'history']);
+const NOT_RECENT: ReadonlySet<string> = new Set(['mix', 'history']);
+const RECIPE_MAX_BYTES = 1024;
+
+export type RecentWrite = { language: string; recipe: Record<string, unknown>; label: string; color: string; shuffle: boolean };
+
+/**
+ * Validate a Recent write (§4.3): the shared checks, then a recipe of a known kind other than `mix` and `history`, for
+ * the same language, with only flat values (string, number, boolean, null), at most 1 KB as JSON; a label of 1–200
+ * characters and a `#RRGGBB` colour.
+ */
+export function checkRecentWrite(req: WriteRequest, o: { origins: Set<string>; languages: string[] }): { ok: true; write: RecentWrite } | WriteRefusal {
+  const c = checkWriteRequest(req, { ...o, methods: ['POST'] });
+  if (!c.ok) return c;
+  const bad = (error: string): WriteRefusal => ({ ok: false, status: 400, error });
+  const r = c.body.recipe;
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return bad('bad recipe');
+  const recipe = r as Record<string, unknown>;
+  if (typeof recipe.kind !== 'string' || !RECIPE_KINDS.has(recipe.kind)) return bad('unknown recipe kind');
+  if (NOT_RECENT.has(recipe.kind)) return bad('not kept in Recent');
+  if (recipe.lang !== c.language) return bad('recipe language differs');
+  if (!Object.values(recipe).every((v) => v === null || ['string', 'number', 'boolean'].includes(typeof v))) return bad('nested recipe value');
+  if (Buffer.byteLength(JSON.stringify(recipe), 'utf8') > RECIPE_MAX_BYTES) return bad('recipe too large');
+  const label = c.body.label, color = c.body.color;
+  if (typeof label !== 'string' || label.length < 1 || label.length > 200) return bad('bad label');
+  if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) return bad('bad colour');
+  return { ok: true, write: { language: c.language, recipe, label, color, shuffle: c.body.shuffle === true } };
+}
+
+/** Plays per POST (§4.3); the page batches by count and size (§5.3). */
+export const PLAYS_PER_POST = 40;
+/** The longest a play is credited: a song looping for an hour (§6). */
+export const MAX_HEARD_S = 3600;
+const FUTURE_SLACK_MS = 5 * 60_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type PlaysWrite = { language: string; accepted: Play[]; rejected: { playId: string | null; reason: string }[] };
+
+/**
+ * Validate a plays write (§4.3). The envelope (the shared checks, a `plays` array of 1–40) fails the whole request;
+ * then each play is checked on its own, so one bad play never fails the others. `heardS` over an hour is clamped, a
+ * `playedAt` more than 5 minutes ahead is clamped to `now`, one past the 90-day retention is rejected. A late play is
+ * kept with its real time.
+ */
+export function checkPlaysWrite(req: WriteRequest, o: { origins: Set<string>; languages: string[] }, now: string): { ok: true; write: PlaysWrite } | WriteRefusal {
+  const c = checkWriteRequest(req, { ...o, methods: ['POST'] });
+  if (!c.ok) return c;
+  const list = c.body.plays;
+  if (!Array.isArray(list) || list.length < 1 || list.length > PLAYS_PER_POST) return { ok: false, status: 400, error: `plays must be 1–${PLAYS_PER_POST}` };
+  const nowMs = Date.parse(now), oldest = Date.parse(playsCutoff(now));
+  const accepted: Play[] = [], rejected: PlaysWrite['rejected'] = [];
+  for (const item of list) {
+    const x = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const playId = typeof x.playId === 'string' ? x.playId : null;
+    const reject = (reason: string) => rejected.push({ playId, reason });
+    if (!playId || !UUID.test(playId)) { reject('bad playId'); continue; }
+    const s = checkSong(x, true);
+    if ('error' in s) { reject(s.error); continue; }
+    const heard = x.heardS;
+    if (typeof heard !== 'number' || !Number.isInteger(heard) || heard < 1) { reject('bad heardS'); continue; }
+    const at = typeof x.playedAt === 'string' ? Date.parse(x.playedAt) : NaN;
+    if (!Number.isFinite(at)) { reject('bad playedAt'); continue; }
+    if (at < oldest) { reject('past retention'); continue; }
+    accepted.push({
+      playId: playId.toLowerCase(), language: c.language, ...s,
+      playedAt: new Date(at > nowMs + FUTURE_SLACK_MS ? nowMs : at).toISOString(),
+      heardS: Math.min(heard, MAX_HEARD_S),
+    });
+  }
+  return { ok: true, write: { language: c.language, accepted, rejected } };
 }
 
 export type MoodWrite = { op: 'set' | 'reset'; language: string; tmdbId: number; songKey: string; videoId: string; mood: string | null };
@@ -652,9 +758,9 @@ export type MoodWrite = { op: 'set' | 'reset'; language: string; tmdbId: number;
  * Claude's choice.
  */
 export function checkMoodWrite(
-  req: { method: string; contentType: string | undefined; origin: string | undefined; body: string },
+  req: WriteRequest,
   o: { origins: Set<string>; languages: string[]; moods: string[] },
-): { ok: true; write: MoodWrite } | { ok: false; status: number; error: string } {
+): { ok: true; write: MoodWrite } | WriteRefusal {
   const c = checkFavoriteWrite(req, o);
   if (!c.ok) return c;
   const { language, tmdbId, songKey, videoId } = c.write;
@@ -665,18 +771,23 @@ export function checkMoodWrite(
   return { ok: true, write: { op: 'set', language, tmdbId, songKey, videoId, mood } };
 }
 
-const MAX_BODY = 8 * 1024;
-function readBody(req: http.IncomingMessage): Promise<string> {
+/** Body caps per route (§4.3): favorites, mood and Recent 8 KB; plays 32 KB (the page batches under 24 KB). */
+export const MAX_BODY = 8 * 1024;
+export const MAX_PLAYS_BODY = 32 * 1024;
+export class BodyTooLarge extends Error {}
+/** Reads a request body up to `cap` bytes. Past it the rest is drained unread and the read fails with BodyTooLarge (a 413). */
+function readBody(req: http.IncomingMessage, cap = MAX_BODY): Promise<string> {
   return new Promise((resolve, reject) => {
     let size = 0;
     const parts: Buffer[] = [];
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > MAX_BODY) { reject(new Error('body too large')); req.destroy(); return; }
-      parts.push(c);
+      if (size > cap * 16) { req.destroy(); return; } // not a page: stop reading
+      if (size <= cap) parts.push(c);
     });
-    req.on('end', () => resolve(Buffer.concat(parts).toString('utf8')));
+    req.on('end', () => (size > cap ? reject(new BodyTooLarge('body too large')) : resolve(Buffer.concat(parts).toString('utf8'))));
     req.on('error', reject);
+    req.on('close', () => { if (size > cap * 16) reject(new BodyTooLarge('body too large')); });
   });
 }
 
@@ -690,9 +801,15 @@ export function openUserStore(file: string, backupDir: string, log: (line: strin
     } catch (err) {
       log(`dashboard: user.db backup failed (${(err as Error).message})`);
     }
+    try {
+      const n = user.trimPlays(new Date().toISOString()); // a quiet month still trims (§4.2)
+      if (n) log(`dashboard: trimmed ${n} plays older than the 90-day log`);
+    } catch (err) {
+      log(`dashboard: plays trim failed (${(err as Error).message})`);
+    }
     return user;
   } catch (err) {
-    log(`dashboard: user.db unavailable (${(err as Error).message}); favorites, mood corrections and the Daily Mix are off`);
+    log(`dashboard: user.db unavailable (${(err as Error).message}); favorites, mood corrections, the Daily Mix, Recent and plays are off`);
     return null;
   }
 }
@@ -708,6 +825,17 @@ export function serveDashboard(o: {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
   };
+  /** A write that failed before or while being stored: 413 for an oversized body, else 500; logged either way. */
+  const writeFailed = (res: http.ServerResponse, what: string) => (err: Error) => {
+    o.log(`dashboard: ${what} write failed (${err.message})`);
+    if (!res.headersSent) send(res, err instanceof BodyTooLarge ? 413 : 500, { error: err.message });
+  };
+  /** A refused write. A refused Origin is a setting to fix (the Tailscale origin), so it is logged with the origin (§5.3). */
+  const refuse = (res: http.ServerResponse, req: http.IncomingMessage, what: string, c: WriteRefusal) => {
+    if (c.status === 403) o.log(`dashboard: ${what} write refused: origin ${req.headers.origin ?? '(none)'} is not allowed`);
+    send(res, c.status, { error: c.error });
+  };
+  const writeReq = (req: http.IncomingMessage, body: string): WriteRequest => ({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body });
   // Claude's published mood per song, from the latest /api/data: a POST naming it removes the correction (A.3), and a
   // reply can name the song's mood after a reset. The page always reloads afterwards, so this only needs to be recent.
   const claudeMoods = new Map<string, string>(); // language|songKey → published mood
@@ -754,22 +882,18 @@ export function serveDashboard(o: {
           return;
         }
         void readBody(req).then((body) => {
-          const c = checkFavoriteWrite({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body }, { origins, languages: Object.keys(o.cfg().languages) });
-          if (!c.ok) { send(res, c.status, { error: c.error }); return; }
+          const c = checkFavoriteWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages) });
+          if (!c.ok) { refuse(res, req, 'favorites', c); return; }
           if (!user) { send(res, 503, { error: 'favorites are unavailable' }); return; }
           const w = c.write;
           if (w.op === 'add') send(res, 200, { favorite: user.addFavorite({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId }, new Date().toISOString()) });
           else send(res, 200, { removed: user.removeFavorite(w) });
-        }).catch((err: Error) => {
-          o.log(`dashboard: favorites write failed (${err.message})`);
-          if (!res.headersSent) send(res, 500, { error: err.message });
-        });
+        }).catch(writeFailed(res, 'favorites'));
       } else if (url.pathname === '/api/mood') {
         void readBody(req).then((body) => {
           const cfg = o.cfg();
-          const c = checkMoodWrite({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body },
-            { origins, languages: Object.keys(cfg.languages), moods: [...new Set(Object.values(cfg.moods))] });
-          if (!c.ok) { send(res, c.status, { error: c.error }); return; }
+          const c = checkMoodWrite(writeReq(req, body), { origins, languages: Object.keys(cfg.languages), moods: [...new Set(Object.values(cfg.moods))] });
+          if (!c.ok) { refuse(res, req, 'mood', c); return; }
           if (!user) { send(res, 503, { error: 'mood corrections are unavailable' }); return; }
           const w = c.write;
           const claude = claudeMoods.get(`${w.language}|${w.songKey}`) ?? null;
@@ -780,10 +904,24 @@ export function serveDashboard(o: {
             user.removeCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId || undefined });
             send(res, 200, { mood: claude, corrected: false });
           }
-        }).catch((err: Error) => {
-          o.log(`dashboard: mood write failed (${err.message})`);
-          if (!res.headersSent) send(res, 500, { error: err.message });
-        });
+        }).catch(writeFailed(res, 'mood'));
+      } else if (url.pathname === '/api/recent') {
+        void readBody(req).then((body) => {
+          const c = checkRecentWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages) });
+          if (!c.ok) { refuse(res, req, 'Recent', c); return; }
+          if (!user) { send(res, 503, { error: 'Recent is unavailable' }); return; }
+          const list = user.rememberRecent(c.write, new Date().toISOString());
+          send(res, 200, { recent: list.map(({ language: _l, ...r }) => r) });
+        }).catch(writeFailed(res, 'Recent'));
+      } else if (url.pathname === '/api/plays') {
+        void readBody(req, MAX_PLAYS_BODY).then((body) => {
+          const now = new Date().toISOString();
+          const c = checkPlaysWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages) }, now);
+          if (!c.ok) { refuse(res, req, 'plays', c); return; }
+          if (!user) { send(res, 503, { error: 'plays are unavailable' }); return; }
+          for (const r of c.write.rejected) o.log(`dashboard: play ${r.playId ?? '(no id)'} refused (${r.reason})`);
+          send(res, 200, { stored: user.recordPlays(c.write.accepted, now), rejected: c.write.rejected });
+        }).catch(writeFailed(res, 'plays'));
       } else if (url.pathname === '/api/film') {
         const id = Number(url.searchParams.get('id'));
         if (!Number.isInteger(id) || id <= 0) { res.writeHead(400).end('bad id'); return; }
