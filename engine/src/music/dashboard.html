@@ -346,6 +346,12 @@
   #mini .mprog { align-self: stretch; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
   #mini .ql { font-size: 12px; color: var(--sec); white-space: nowrap; }
   #mini #mExpand { background: var(--sel); }
+  /* Volume in the bar (laptops and monitors): speaker and slider in the right zone; at 1000 px and below the slider
+     opens above the speaker on hover or focus. Phones use their side buttons. */
+  #mini .mvol { position: relative; display: flex; align-items: center; gap: 4px; margin-right: 6px; }
+  #mini .vpop { display: flex; align-items: center; }
+  #mini .vpop .vrange { width: 96px; }
+  body.phone #mini .mvol { display: none; }
   .prog { flex: 1; height: 4px; border-radius: 2px; background: var(--line2); cursor: pointer; position: relative; }
   .prog::before { content: ""; position: absolute; inset: -10px 0; }
   .prog .fill { width: 0; height: 100%; border-radius: 2px; background: var(--c, var(--accent)); }
@@ -365,7 +371,13 @@
   body.side.has-mini #player.off #pipBar { display: flex; flex-direction: column; justify-content: space-between; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0) 40%, rgba(0,0,0,0) 60%, rgba(0,0,0,.6)); opacity: 0; transition: opacity .15s; pointer-events: none; }
   body.has-mini.pip:not(.phone):not(.side) #player.off:hover #pipBar,
   body.side.has-mini #player.off:hover #pipBar { opacity: 1; }
-  #pipBar .pipTop { display: flex; justify-content: space-between; padding: 8px; }
+  #pipBar .pipTop { display: flex; align-items: center; gap: 8px; padding: 8px; }
+  /* Speaker top left (column) or beside expand (preview); its slider slides out on hover. */
+  #pipBar .pvol { display: flex; align-items: center; height: 36px; border-radius: 999px; background: rgba(0,0,0,.45); margin-right: auto; pointer-events: auto; }
+  #pipBar .pvol .circ { background: none; }
+  #pipBar .pvol .vrange { width: 0; opacity: 0; transition: width .15s, opacity .15s, margin .15s; }
+  #pipBar .pvol:is(:hover, :focus-within) .vrange { width: 84px; opacity: 1; margin-right: 14px; }
+  body.has-mini.pip:not(.phone):not(.side) #pipOpen { order: -1; }
   #pipBar .pipMid { display: flex; justify-content: center; align-items: center; gap: 16px; }
   #pipBar button, #pipBar .prog { pointer-events: auto; }
   #pipBar .circ { width: 36px; height: 36px; background: rgba(0,0,0,.45); }
@@ -484,12 +496,13 @@
   .dright { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
   .dright .circ { background: transparent; }
   .ic-vol0, .ic-vol1 { display: none; }
-  #pMute.lo .ic-vol2, #pMute.off .ic-vol2 { display: none; } #pMute.lo .ic-vol1 { display: block; } #pMute.off .ic-vol0 { display: block; }
-  #pVol { -webkit-appearance: none; appearance: none; width: 88px; height: 24px; margin: 0; background: transparent; cursor: pointer; --v: 100%; }
-  #pVol::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), rgba(255,255,255,.25) var(--v)); }
-  #pVol::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), rgba(255,255,255,.25) var(--v)); }
-  #pVol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; border: 0; }
-  #pVol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+  /* Volume controls (dashboard-player-polish.md §4.2): the deck, the bar and the video overlay show one level. */
+  .vmute.lo .ic-vol2, .vmute.off .ic-vol2 { display: none; } .vmute.lo .ic-vol1 { display: block; } .vmute.off .ic-vol0 { display: block; }
+  .vrange { -webkit-appearance: none; appearance: none; width: 88px; height: 24px; margin: 0; background: transparent; cursor: pointer; --v: 100%; }
+  .vrange::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), rgba(255,255,255,.25) var(--v)); }
+  .vrange::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), rgba(255,255,255,.25) var(--v)); }
+  .vrange::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; border: 0; }
+  .vrange::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
   #pFs2 { margin-left: 8px; }
   .dsep { height: 1px; background: rgba(255,255,255,.12); margin: 18px 0 16px; }
   /* Up next: equal tiles from one song back (the playing tile second; first at the queue's start, the last tiles at its
@@ -516,6 +529,8 @@
   #player.idle #pTop, #player.idle #pBottom { opacity: 0; pointer-events: none; }
   #player.idle #pTop > *, #player.idle #pBottom > * { pointer-events: none; }
   #player.idle { cursor: none; }
+  /* Docked or floating, the whole video is clickable (play / pause): the hand everywhere, idle or not. */
+  #player.off, #player.off.idle { cursor: pointer; }
   /* Narrow window (600–999 px): a compact chip beside full screen, no volume slider or mute, four tiles. */
   @media (max-width: 999px) {
     body:not(.phone) .dhead .qchip { display: none; }
@@ -583,6 +598,12 @@
     .lrows { margin: 0 18px 16px; }
     #mini { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) auto; }
     #mini .ql { display: none; }
+    #mini .mvol { margin-right: 0; }
+    #mini .vpop { display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: 44px; height: 140px; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.55); z-index: 9; }
+    #mini .vpop::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } /* keeps hover across the gap */
+    #mini .mvol:is(:hover, :focus-within) .vpop { display: block; }
+    #mini:has(.mvol:is(:hover, :focus-within)) { z-index: 36; } /* the open slider above the video preview */
+    #mini .vpop .vrange { position: absolute; left: 50%; top: 50%; width: 112px; transform: translate(-50%, -50%) rotate(-90deg); }
     .tile { padding: 10px 12px; gap: 10px; } .tile .tt { font-size: 18px; }
     .yera { width: 124px; padding: 8px 12px; } .yera .tt { font-size: 17px; }
   }
@@ -1052,6 +1073,7 @@
       </div>
       <div class="mprog"><span data-t="cur">0:00</span><div class="prog" data-prog><div class="fill"></div></div><span data-t="dur">0:00</span></div></div>
       <div class="mright"><span class="ql" data-qlabel></span>
+      <div class="mvol"><button class="circ vmute" id="mMute" aria-label="Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ic-vol2" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="ic-vol1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="ic-vol0" d="M16 9l5 6M21 9l-5 6"/></svg></button><div class="vpop"><input type="range" class="vrange" id="mVol" min="0" max="100" step="1" value="100" aria-label="Volume"></div></div>
       <button class="circ" id="mPip" aria-label="Video preview" aria-pressed="true" title="Video preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor"/></svg></button>
       <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     </div>
@@ -1082,7 +1104,7 @@
 
 <div id="player" class="off" aria-hidden="true">
   <div id="pVideo"><div id="ytHost"></div><img id="pPoster" alt=""><div id="pShield"></div><div id="pLine"><div></div></div></div>
-  <div id="pipBar"><div class="pipTop"><button class="circ" id="pipOpen" tabindex="-1" aria-label="Open the player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="circ" id="pipHide" tabindex="-1" aria-label="Hide the video preview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pipMid"><button class="circ" data-act="prev" tabindex="-1" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="circ solid" data-act="toggle" tabindex="-1" aria-label="Play or pause"><svg class="ic-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button class="circ" data-act="next" tabindex="-1" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div><div class="prog" data-prog><div class="fill"></div></div></div>
+  <div id="pipBar"><div class="pipTop"><div class="pvol"><button class="circ vmute" id="pipMute" tabindex="-1" aria-label="Mute"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ic-vol2" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="ic-vol1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="ic-vol0" d="M16 9l5 6M21 9l-5 6"/></svg></button><input type="range" class="vrange" id="pipVol" min="0" max="100" step="1" value="100" tabindex="-1" aria-label="Volume"></div><button class="circ" id="pipOpen" tabindex="-1" aria-label="Open the player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="circ" id="pipHide" tabindex="-1" aria-label="Hide the video preview"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pipMid"><button class="circ" data-act="prev" tabindex="-1" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button class="circ solid" data-act="toggle" tabindex="-1" aria-label="Play or pause"><svg class="ic-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20"/></svg><svg class="ic-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button class="circ" data-act="next" tabindex="-1" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div><div class="prog" data-prog><div class="fill"></div></div></div>
   <div id="pTop" class="zone">
     <button class="circ" id="pBack" aria-label="Back" data-frow="0"><svg class="ic-back" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="ic-min" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="ptxt"><div id="pTitle"></div><div id="pSub"></div></div>
@@ -1109,8 +1131,8 @@
         <button class="circ" data-act="next" data-frow="3" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
       </div>
       <div class="dright">
-        <button class="circ" id="pMute" data-frow="3" aria-label="Mute"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ic-vol2" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="ic-vol1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="ic-vol0" d="M16 9l5 6M21 9l-5 6"/></svg></button>
-        <input type="range" id="pVol" min="0" max="100" step="1" value="100" tabindex="-1" aria-label="Volume">
+        <button class="circ vmute" id="pMute" data-frow="3" aria-label="Mute"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ic-vol2" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="ic-vol1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="ic-vol0" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+        <input type="range" class="vrange" id="pVol" min="0" max="100" step="1" value="100" tabindex="-1" aria-label="Volume">
         <button class="qchip small" id="pChipS" data-act="list" data-frow="3"><span class="dot" data-qdot></span><span data-qshort></span></button>
         <button class="circ" id="pFs2" data-act="fs" data-frow="3" aria-label="Full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
@@ -2238,13 +2260,15 @@ function renderArtist() {
   const songs = d.songs;
   setView({ list: songs, label: d.title, color: moodColor(sc.mood), grouped: d.grouped, recipe: { kind: 'artist', lang: S.lang, id, role, mood: sc.mood, era: sc.era } });
   const inScope = (mood, era) => d.all.filter((s) => (mood === 'all' || s.mood === mood) && inEra(era)(s)).length;
-  // identity → narrow (Mood, Years) → act → rows (most viewed first)
+  // identity + narrow (Mood, Years) in one panel → act → rows (most viewed first)
   $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists">${ICON_L(16)}Artists</button></div>
     <div class="cpanel"><div class="ident"><div class="avatar">${esc(initials(a.name))}</div><div><div class="role">${role === 'sung' ? 'Singer' : 'Music director'}</div><h1>${esc(a.name)}</h1>
       <div class="meta">${d.all.length} song${d.all.length === 1 ? '' : 's'} · ${yearSpan(d.all)}</div></div></div>
-    ${narrowBar(L, { moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) } })}</div>
-    ${selCard(tint(sc.mood), `${narrowBar(L, { eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) } })}
-    ${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}`,
+    ${narrowBar(L, {
+      moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
+      eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
+    })}</div>
+    ${selCard(tint(sc.mood), `${actRow(d.title, `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, songs.length)}`,
       `<div class="rows">${songsHead(sc.mood === 'all')}<div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, sc.mood === 'all')), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}`);
@@ -2815,11 +2839,12 @@ const VOL = (() => {
 /** Push VOL to the player and the controls. `check`: only if the player drifted (a new video can reset it). */
 function applyVol(check = false) {
   const off = VOL.m || VOL.v === 0;
-  $('pVol').value = String(VOL.v);
-  $('pVol').style.setProperty('--v', `${off ? 0 : VOL.v}%`);
-  $('pMute').classList.toggle('off', off);
-  $('pMute').classList.toggle('lo', !off && VOL.v < 50);
-  $('pMute').setAttribute('aria-label', off ? 'Unmute' : 'Mute');
+  document.querySelectorAll('.vrange').forEach((r) => { r.value = String(VOL.v); r.style.setProperty('--v', `${off ? 0 : VOL.v}%`); });
+  document.querySelectorAll('.vmute').forEach((b) => {
+    b.classList.toggle('off', off);
+    b.classList.toggle('lo', !off && VOL.v < 50);
+    b.setAttribute('aria-label', off ? 'Unmute' : 'Mute');
+  });
   if (isPhone() || !P.ytReady || !P.yt.setVolume) return; // phones: the side buttons
   if (check && P.yt.getVolume?.() === VOL.v && P.yt.isMuted?.() === off) return;
   P.yt.setVolume(VOL.v);
@@ -3314,9 +3339,11 @@ $('qBack').addEventListener('click', () => { S.focusNext = 'memo'; clearSearch()
 $('pSwrap').querySelectorAll('.sarrow').forEach((b) => b.addEventListener('click', () => pageStrip(Number(b.dataset.dir) * stripTiles())));
 NARROW_MQ.addEventListener('change', () => { if (Q.items.length) renderStrip(); });
 $('lClose').addEventListener('click', () => closeList(true));
-$('pMute').addEventListener('click', muteToggle);
-$('pVol').addEventListener('input', (e) => { const v = Number(e.target.value); setVol(v, v === 0); });
-$('pVol').addEventListener('change', (e) => e.target.blur()); // keys go back to the player
+document.querySelectorAll('.vmute').forEach((b) => b.addEventListener('click', muteToggle));
+document.querySelectorAll('.vrange').forEach((r) => {
+  r.addEventListener('input', () => { const v = Number(r.value); setVol(v, v === 0); });
+  r.addEventListener('change', () => r.blur()); // keys go back to the page or the player
+});
 // A tap on the video: on phones it shows or hides the controls and never pauses; with a mouse it plays or pauses.
 $('pShield').addEventListener('click', () => {
   if (!P.open) { toggle(); return; } // the video preview or column: only its expand button opens the player
@@ -3398,7 +3425,7 @@ function onSwipeDown(el, fn) {
 onSwipeDown($('pShield'), () => { if (isPhone()) closePlayer(); });
 onSwipeDown($('moreSheet'), () => closeMore(true));
 $('mini').addEventListener('click', (e) => {
-  if (e.target.closest('button') || (!isPhone() && e.target.closest('.mprog'))) return;
+  if (e.target.closest('button, .mvol') || (!isPhone() && e.target.closest('.mprog'))) return;
   openPlayer();
 });
 /** Video preview (laptop): on unless turned off; the choice is remembered. */
@@ -3833,6 +3860,8 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === '/') { e.preventDefault(); $('q').focus(); }
+  else if (!isPhone() && Q.items.length && (k === 'm' || k === 'M')) { e.preventDefault(); muteToggle(); } // volume with the player closed too
+  else if (!isPhone() && Q.items.length && e.shiftKey && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); volBy(k === 'ArrowUp' ? 10 : -10); }
   else if ((k === 'MediaPlay' || k === 'p' || k === 'P') && startFocused(t)) e.preventDefault();
   else if (k === 'MediaPlay') { e.preventDefault(); if (!P.playing) toggle(); }
   else if (k === ' ' && Q.items.length && !t.closest?.('button, a, input, [role=tab]')) { e.preventDefault(); toggle(); }

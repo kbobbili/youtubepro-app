@@ -25,7 +25,7 @@ Row **"Grouping across the app: choose panel, then a selection card"**
 | `GroupSystem` | The two containers, the rules, and how each page maps onto them |
 | `GroupPanels` | Listen, grouped (desktop): Recent unboxed, choose panel (moods + charts), tinted selection card |
 | `GroupYear` | Year, grouped: ◀ 2012 ▶ and mood chips in the panel; title, Play and ranked rows in the card |
-| `GroupArtist` | Artist, grouped: identity and mood chips in the panel; Years, title, Play and rows in the card |
+| `GroupArtist` | Artist, grouped: identity, mood and year chips in the panel; title, Play and rows in the card |
 | `GroupMobile` | Mobile Listen, grouped, no labels |
 | `GroupYearsMap` | Years map in one plain card |
 | `GroupArtists` | Artists: role switch in the panel, ranked artists in a plain card |
@@ -192,7 +192,7 @@ Steps 1–2 can ship on their own; steps 3–7 change the look of every page and
   about `#4A2A38`. The whole card carries the tinted border; the body is `#121318`.
 - **Labels.** `.nlab` is gone. The tile bands keep their `aria-label`s; each chip row is a `role="group"` named Mood or
   Years; Recent is a group named Recent.
-- **Pages.** As §3.4. Artist splits the narrowing bar: Mood in the panel, Years in the card. The Artists page title is
+- **Pages.** As §3.4. Artist keeps the whole narrowing bar (Mood and Years) in the panel with its identity; the card holds the title, Play and rows. The Artists page title is
   the page `h1`, the panel holds the role switch, and the card header names the role and count. On Charts every section
   is a card (`data-sec` moved onto it); Biggest's and Year in songs' headings, year chips and stepper sit in the header.
   Health cards, Problems (amber) and the per-language pipeline cards (neutral) share the card surface. The player's
