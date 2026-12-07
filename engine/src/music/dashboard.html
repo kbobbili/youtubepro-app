@@ -1289,7 +1289,7 @@ const ACCENT = '#FF7A59';
 const TAGS = ['dance', 'workout', 'road_trip'];
 const TAG_NAME = { dance: 'Dance', workout: 'Workout', road_trip: 'Road trip' };
 const TAGC = { dance: '#B48CFF', workout: '#FF5470', road_trip: '#35CDB0' };
-const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', recent: 'mc.recent', pin: 'mc.pin', pip: 'mc.pip', vol: 'mc.vol' };
+const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', pin: 'mc.pin', pip: 'mc.pip', vol: 'mc.vol' };
 /** Opening the app (dashboard-home.md §9): back to the last place while a queue is kept, otherwise Home. */
 const hadQueue = (() => { try { return !!JSON.parse(localStorage.getItem(LS.queue) || 'null')?.ids?.length; } catch { return false; } })();
 const S = {
@@ -1330,7 +1330,7 @@ const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="current
 /** Requests take seconds and can overlap (a slow poll): only the newest one may update the screens. A saved mood
  *  correction also advances the counter, so a load started before it cannot put the old mood back (A.6). */
 async function load() {
-  const seq = loadGate.begin();
+  const seq = loadGate.begin(), listenToken = LISTEN.beginLoad();
   try {
     const r = await fetch('/api/data', { cache: 'no-store' });
     if (!r.ok) throw new Error(await r.text());
@@ -1338,6 +1338,8 @@ async function load() {
     if (!loadGate.current(seq)) return;
     derive(d);
     S.data = d;
+    LISTEN.applyLoad(d.user, d.languages.map((L) => L.language), listenToken); // also sends what is waiting
+    syncFavs();
     load.okAt = Date.now();
     load.failSince = 0;
     $('err').hidden = true;
@@ -1366,6 +1368,7 @@ const POLL_MS = 60_000;
 function loadOnReturn() {
   load.failSince = 0;
   clearTimeout(load.retry);
+  LISTEN.resume(); // listener writes that waited (listener-data.md §5.4)
   if (load.okAt && Date.now() - load.okAt < POLL_MS) return;
   if (navigator.onLine === false) return; // the 'online' event refreshes
   load.retry = setTimeout(() => load(), 1500);
@@ -1417,6 +1420,151 @@ function moveMood(d, lang, key, vid, mood, corrected) {
   return mine.length > 0 || !!entry;
 }
 /* mood-core:end */
+
+/* listener-core:begin (engine/test/music-listener-page.test.ts runs this block on its own: no DOM, no globals) */
+/**
+ * The listener layer (listener-data.md §5): Favorites and Recent as one pattern. Per language it holds the server's
+ * latest snapshot (from /api/data) and this tab's unsaved overlay; the pages read snapshot merged with overlay, so a
+ * refresh replaces the snapshot but never drops an unsaved change.
+ *
+ * - An acknowledgment moves the record into the snapshot before it leaves the overlay, so a saved change never
+ *   disappears while waiting for the next refresh.
+ * - An older refresh can't undo a newer acknowledgment: each one takes the next `ackSeq`; a refresh remembers the
+ *   counter when it starts (`beginLoad`) and, when it lands, the acknowledgments made since are applied on top.
+ * - Recent starts are operations, each acknowledged only by its own POST, sent one at a time in start order. A
+ *   temporary failure keeps the head and retries after the next refresh, backing off up to 10 minutes; 400 drops it.
+ *
+ * `o.send(path, method, body)` → Promise<{ status, body }> (status 0: the network failed); `o.now()` → ms;
+ * `o.changed(kind, lang)` asks the page to redraw; `o.log(text)`.
+ */
+const RECENT_KEPT = 12;
+const NOT_RECENT = new Set(['mix', 'history']);
+const LISTEN_RETRY = { firstMs: 5000, maxMs: 10 * 60_000 };
+/** A recipe's identity, as the server makes it: the recipe without label, colour and shuffle (and `rkey`, the card's own copy of this key), as JSON with sorted keys. */
+function recipeKeyOf(recipe) {
+  const r = JSON.parse(JSON.stringify(recipe));
+  return JSON.stringify(Object.fromEntries(Object.keys(r).filter((k) => !['label', 'color', 'shuffle', 'rkey'].includes(k)).sort().map((k) => [k, r[k]])));
+}
+/** The recipe as sent: plain JSON, without the card's own fields. */
+const bareRecipe = (r) => JSON.parse(recipeKeyOf(r));
+function makeListener(o) {
+  const snap = new Map();       // language → { favorites: Map(song key → fav), recent: [{ recipe, label, color, shuffle, playedAt, rkey }] }
+  const favPending = new Map(); // "<language>\n<song key>" → { on, fav }: the overlay wins while pending
+  const ops = new Map();        // language → Recent starts not yet acknowledged, oldest first
+  const sending = new Set();    // languages with a Recent POST in flight
+  const retry = { untilMs: 0, ms: 0 };
+  let ackSeq = 0, opSeq = 0;
+  let acked = [];               // acknowledgments a refresh in flight may not have seen: { seq, kind, lang, ... }
+  const of = (l) => snap.get(l) ?? snap.set(l, { favorites: new Map(), recent: [] }).get(l);
+  const fromServer = (r) => ({ recipe: r.recipe, label: r.label, color: r.color, shuffle: !!r.shuffle, playedAt: r.playedAt, rkey: recipeKeyOf(r.recipe) });
+
+  function applyAck(a) {
+    const s = of(a.lang);
+    if (a.kind === 'recent') s.recent = a.list.map(fromServer);
+    else if (a.on) s.favorites.set(a.fav.songKey, a.fav);
+    else s.favorites.delete(a.songKey);
+  }
+  function ack(a) {
+    a.seq = ++ackSeq;
+    acked.push(a);
+    applyAck(a);
+  }
+
+  async function pump(l) {
+    const q = ops.get(l);
+    if (!q?.length || sending.has(l) || o.now() < retry.untilMs) return;
+    const op = q[0];
+    sending.add(l);
+    let r;
+    try { r = await o.send('/api/recent', 'POST', { language: l, recipe: op.recipe, label: op.label, color: op.color, shuffle: op.shuffle }); } catch { r = { status: 0 }; }
+    sending.delete(l);
+    if (r.status === 200 && Array.isArray(r.body?.recent)) {
+      retry.ms = 0; retry.untilMs = 0;
+      ack({ kind: 'recent', lang: l, list: r.body.recent });
+      q.shift();
+      o.changed('recent', l);
+      return pump(l);
+    }
+    if ([400, 405, 413, 415].includes(r.status)) { // a page bug: never resend the same start
+      o.log(`Recent start dropped (${r.status}): ${op.label}`);
+      q.shift();
+      o.changed('recent', l);
+      return pump(l);
+    }
+    retry.ms = Math.min(retry.ms ? retry.ms * 2 : LISTEN_RETRY.firstMs, LISTEN_RETRY.maxMs); // network, 5xx, 503, 403, 408, 429
+    retry.untilMs = o.now() + retry.ms;
+  }
+
+  const api = {
+    /** A refresh begins: the counter it will compare against when it lands. */
+    beginLoad: () => ackSeq,
+    /** A refresh landed: `users` is /api/data's `user` block (language → { favorites, recent }). */
+    applyLoad(users, languages, token) {
+      snap.clear();
+      for (const l of languages) {
+        const u = users?.[l] ?? {};
+        snap.set(l, { favorites: new Map((u.favorites ?? []).map((f) => [f.songKey, f])), recent: (u.recent ?? []).map(fromServer) });
+      }
+      for (const a of acked) if (a.seq > token) applyAck(a);
+      acked = acked.filter((a) => a.seq > token); // a refresh that started after them has landed
+      api.resume();
+    },
+    /** Send what is waiting (after a refresh, a page load or a return to the page), unless backing off. */
+    resume() { for (const l of ops.keys()) void pump(l); },
+
+    // ---- Favorites ----
+    /** language → Map(song key → fav): snapshot with the pending writes applied. */
+    favorites(l) {
+      const m = new Map(of(l).favorites);
+      for (const [k, p] of favPending) {
+        const [lang, key] = k.split('\n');
+        if (lang !== l) continue;
+        if (p.on) m.set(key, p.fav); else m.delete(key);
+      }
+      return m;
+    },
+    /** Heart or unheart at once, then write. Resolves true when saved, false when it failed (the overlay is dropped). */
+    async setFavorite(l, fav, on) {
+      const k = `${l}\n${fav.songKey}`, p = { on, fav };
+      favPending.set(k, p);
+      o.changed('favorites', l);
+      let r;
+      try { r = await o.send('/api/favorites', on ? 'POST' : 'DELETE', { language: l, tmdbId: fav.tmdbId, songKey: fav.songKey, videoId: fav.videoId }); } catch { r = { status: 0 }; }
+      const ok = r.status === 200;
+      // The server's answer is the truth for this song even when a later click is still pending (its overlay wins).
+      if (ok) ack(on ? { kind: 'fav', lang: l, on: true, fav: r.body?.favorite ? { tmdbId: r.body.favorite.tmdbId, songKey: r.body.favorite.songKey, videoId: r.body.favorite.videoId, addedAt: r.body.favorite.addedAt } : fav } : { kind: 'fav', lang: l, on: false, songKey: fav.songKey });
+      if (favPending.get(k) !== p) return ok; // a later click on the same song owns the state now
+      favPending.delete(k);
+      o.changed('favorites', l);
+      return ok;
+    },
+
+    // ---- Recent ----
+    /** A language's Recent: unacknowledged starts on top (newest first), hiding the snapshot's entry for the same recipe. */
+    recent(l) {
+      const seen = new Set(), out = [];
+      for (const e of [...(ops.get(l) ?? [])].reverse().concat(of(l).recent)) {
+        if (seen.has(e.rkey)) continue;
+        seen.add(e.rkey);
+        out.push({ ...e.recipe, label: e.label, color: e.color, shuffle: e.shuffle, rkey: e.rkey });
+      }
+      return out.slice(0, RECENT_KEPT);
+    },
+    /** A queue started from `recipe`: on top at once, then written in start order. Never the Daily Mix or History. */
+    startRecent(recipe, label, color, shuffle) {
+      if (!recipe?.lang || NOT_RECENT.has(recipe.kind)) return;
+      const r = bareRecipe(recipe), l = r.lang;
+      const q = ops.get(l) ?? ops.set(l, []).get(l);
+      q.push({ opId: ++opSeq, recipe: r, rkey: recipeKeyOf(r), label, color, shuffle: !!shuffle });
+      o.changed('recent', l);
+      void pump(l);
+    },
+    /** For tests and the console: what is waiting. */
+    pending: () => ({ recent: [...ops].map(([l, q]) => [l, q.length]), favorites: favPending.size, acked: acked.length, retryMs: retry.ms }),
+  };
+  return api;
+}
+/* listener-core:end */
 function derive(d) {
   vidIndex = new Map();
   for (const L of d.languages) {
@@ -1476,7 +1624,6 @@ function derive(d) {
     for (const n of L.all) if (!vidIndex.has(n.videoId)) vidIndex.set(n.videoId, n);
     for (const l of L.lists) for (const s of l.songs) if (!vidIndex.has(s.videoId)) vidIndex.set(s.videoId, s);
   }
-  syncFavs(d);
 }
 
 // =====================================================================================================================
@@ -1723,21 +1870,12 @@ function searchData(L, q, mood, era) {
 
 // ---- Recent: the last queues you started (your own history, not suggestions); one tap restarts. Shown on Home, beside
 // Made for you (dashboard-mixer.md §3). The Daily Mix is never kept: it sits on Home already (user, 2026-12-06). ----
-const RECENT_PAGE = 4, RECENT_MAX = 12; // per language: up to three 2 × 2 pages that scroll sideways, never a history page
-// Entries saved before the chart rename read as the new charts (chart-playlists.md §3), so replaying one never duplicates it.
-const RECENT_RENAME = { rising: ['new_hits', 'New hits'], gaining: ['trending', 'Trending this week'] };
-const loadRecent = () => {
-  let list;
-  try { list = JSON.parse(localStorage.getItem(LS.recent) || '[]') || []; } catch { return []; }
-  return list.filter((r) => r.kind !== 'mix').map((r) => (r.kind === 'chart' && RECENT_RENAME[r.chart] ? { ...r, chart: RECENT_RENAME[r.chart][0], label: RECENT_RENAME[r.chart][1] } : r));
-};
-function remember(recipe, label, color, shuffle) {
-  if (recipe.kind === 'mix') return;
-  const r = { ...recipe, label, color, shuffle: !!shuffle };
-  const rest = loadRecent().filter((x) => !(x.label === label && x.lang === recipe.lang));
-  const list = [r, ...rest.filter((x) => x.lang === recipe.lang).slice(0, RECENT_MAX - 1), ...rest.filter((x) => x.lang !== recipe.lang)];
-  try { localStorage.setItem(LS.recent, JSON.stringify(list)); } catch { /* best-effort */ }
-}
+const RECENT_PAGE = 4, RECENT_MAX = RECENT_KEPT; // per language: up to three 2 × 2 pages that scroll sideways, never a history page
+// Recent lives on the dashboard server, shared by every device (listener-data.md §5.4); the list each browser kept before
+// is dropped unsent. Identity is the recipe, so two lists sharing a label stay apart and Shuffle and plain are one card.
+try { localStorage.removeItem('mc.recent'); } catch { /* storage off */ }
+const recentOf = (lang) => LISTEN.recent(lang);
+const remember = (recipe, label, color, shuffle) => LISTEN.startRecent(recipe, label, color, shuffle);
 function fromRecipe(r) {
   const L = S.data.languages.find((l) => l.language === r.lang);
   if (!L) return null;
@@ -2073,8 +2211,24 @@ function renderAlbum() {
 // Favorites (dashboard-home.md §6): one list on the dashboard server, shared by every device. Hearts change at once;
 // a write that fails puts the heart back and says so. A pending write survives the 60 s poll.
 // =====================================================================================================================
-const FAV = new Map();  // language → Map(song key → { tmdbId, songKey, videoId, addedAt })
-const FAVP = new Map(); // "<language>\n<song key>" → the pending write { on, fav }
+/** The listener layer (listener-data.md §5): favorites and Recent, server snapshot plus this tab's unsaved changes. */
+async function listenSend(path, method, body) {
+  try {
+    const r = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    let j = null;
+    try { j = await r.json(); } catch { /* an error page */ }
+    return { status: r.status, body: j };
+  } catch { return { status: 0, body: null }; }
+}
+const LISTEN = makeListener({
+  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t),
+  changed(kind) {
+    if (!S.data) return;
+    if (kind === 'favorites') { syncFavs(); afterFav(); return; }
+    if (!S.q && S.place === 'home' && !S.home) renderBrowse(true); // Recent sits on Home's root
+  },
+});
+const FAV = new Map();  // language → Map(song key → { tmdbId, songKey, videoId, addedAt }): what the hearts show
 const FAVC = '#FF9DB8'; // Favorites' own colour (boards)
 const HEART_PATH = 'M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z';
 const ICON_HEART = (n = 20) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
@@ -2121,13 +2275,10 @@ function drawHomeBg() {
   }
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMin slice" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width="1">${paths.join('').replaceAll('<path ', '<path vector-effect="non-scaling-stroke" ')}</svg>`;
 }
-function syncFavs(d) {
+/** The hearts' view: the layer's favorites (snapshot merged with pending writes) for every language. */
+function syncFavs() {
   FAV.clear();
-  for (const L of d.languages) FAV.set(L.language, new Map((L.user?.favorites ?? []).map((f) => [f.songKey, f])));
-  for (const [k, p] of FAVP) {
-    const [lang, key] = k.split('\n'), m = FAV.get(lang);
-    if (m) { if (p.on) m.set(key, p.fav); else m.delete(key); }
-  }
+  for (const L of S.data?.languages ?? []) FAV.set(L.language, LISTEN.favorites(L.language));
 }
 const isFav = (s) => !!s?.songKey && !!FAV.get(s.lang)?.has(s.songKey);
 const favLabel = (on) => (on ? 'Remove from favorites' : 'Add to favorites');
@@ -2160,31 +2311,10 @@ function afterFav() {
 }
 async function toggleFav(s) {
   if (!s?.songKey || !S.data) return;
-  const on = !isFav(s), k = `${s.lang}\n${s.songKey}`;
+  const on = !isFav(s);
   const fav = { tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId, addedAt: new Date().toISOString() };
-  const m = () => FAV.get(s.lang) ?? FAV.set(s.lang, new Map()).get(s.lang);
-  const before = m().get(s.songKey);
-  const p = { on, fav };
-  FAVP.set(k, p);
-  if (on) m().set(s.songKey, fav); else m().delete(s.songKey);
-  afterFav();
-  try {
-    const r = await fetch('/api/favorites', {
-      method: on ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ language: s.lang, tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId }),
-    });
-    if (!r.ok) throw new Error(String(r.status));
-    const j = await r.json();
-    if (FAVP.get(k) !== p) return; // a later click on the same song owns the state now
-    FAVP.delete(k);
-    if (on && j.favorite) { m().set(s.songKey, { tmdbId: j.favorite.tmdbId, songKey: j.favorite.songKey, videoId: j.favorite.videoId, addedAt: j.favorite.addedAt }); afterFav(); }
-  } catch {
-    if (FAVP.get(k) !== p) return;
-    FAVP.delete(k);
-    if (before) m().set(s.songKey, before); else m().delete(s.songKey);
-    afterFav();
-    toast(on ? 'Could not add to favorites' : 'Could not remove from favorites');
-  }
+  // The heart flips at once (the layer redraws); a failed write puts it back and says so.
+  if (!(await LISTEN.setFavorite(s.lang, fav, on))) toast(on ? 'Could not add to favorites' : 'Could not remove from favorites');
 }
 /** A favorite's mood is its playlist mood (read from the catalog, never stored); album-only songs have none (§6.2). */
 const favMood = (s) => (s.inCat ? s.mood : null);
@@ -2377,10 +2507,10 @@ function renderHome() {
   });
 
   // Recent: the last queues started in this language, each with its songs' thumbnails (one for an album).
-  const recent = loadRecent().filter((r) => r.lang === S.lang).slice(0, RECENT_MAX).map((r, i) => {
+  const recent = recentOf(S.lang).slice(0, RECENT_MAX).map((r) => {
     const q = fromRecipe(r), one = r.kind === 'album', pics = q ? mosaic(q.songs, one ? 1 : 4) : [];
     const sub = { listen: 'Mixer', year: 'Years', artist: 'Artist', album: 'Album', search: 'Search', chart: 'Charts', home: 'Home', era: 'Home', fav: 'Favorites' }[r.kind] ?? '';
-    return `<button class="rcard" data-recent="${i}" style="--c:${esc(r.color || moodColor('all'))}" aria-label="${esc(`${r.label}${r.shuffle ? ', Shuffle' : ''}`)}">
+    return `<button class="rcard" data-recent="${esc(r.rkey)}" style="--c:${esc(r.color || moodColor('all'))}" aria-label="${esc(`${r.label}${r.shuffle ? ', Shuffle' : ''}`)}">
       <span class="rth${one ? ' one' : ''}" aria-hidden="true">${pics.map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}<span class="rp">${ICON_PLAY}</span></span>
       <span class="rtx"><b>${esc(r.label)}</b><span>${sub}${r.shuffle ? ' · Shuffle' : ''}</span></span></button>`;
   });
@@ -3743,7 +3873,7 @@ function startFocused(t) {
     return true;
   }
   const rc = t.closest?.('#screen [data-recent]');
-  if (rc) { const r = loadRecent().filter((x) => x.lang === S.lang)[Number(rc.dataset.recent)]; if (r) playRecipe(r, r.shuffle); return true; }
+  if (rc) { const r = recentOf(S.lang).find((x) => x.rkey === rc.dataset.recent); if (r) playRecipe(r, r.shuffle); return true; }
   return false;
 }
 document.addEventListener('click', (e) => {
@@ -3813,7 +3943,7 @@ document.addEventListener('click', (e) => {
   else if (ds.nera) { S.customOpen = false; setScope({ era: ds.nera }); }
   else if (ds.ecustom !== undefined) { S.customOpen = true; S.focusNext = 'era-from-next'; renderBrowse(); }
   else if (ds.erstep) { const [end, by] = ds.erstep.split(':'); stepEra(end, Number(by)); }
-  else if (ds.recent !== undefined) { const r = loadRecent().filter((x) => x.lang === S.lang)[Number(ds.recent)]; if (r) playRecipe(r, r.shuffle); }
+  else if (ds.recent !== undefined) { const r = recentOf(S.lang).find((x) => x.rkey === ds.recent); if (r) playRecipe(r, r.shuffle); }
   else if (ds.cell) {
     const [key, kind, at] = ds.cell.split('|');
     if (kind === 'era') openListen(key, at);

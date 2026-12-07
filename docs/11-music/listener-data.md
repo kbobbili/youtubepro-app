@@ -1,6 +1,6 @@
 # Music dashboard: listener data on the server (Favorites, Recent, History) — master plan
 
-Status: **approved for build 2026-12-07** (user); **phase 1 (server foundation) built 2026-12-07**, phases 2–5 to follow. Dashboard only: no engine
+Status: **approved for build 2026-12-07** (user); **phases 1 (server foundation) and 2 (listener layer and Recent) built 2026-12-07**; phase 3 starts with the phone spike. Dashboard only: no engine
 database, catalog, playlist, weekly-run or YouTube quota change. Replaces the separate plan `recent-on-server.md` and the
 History draft of the same day (never committed); their decisions are carried here. **Revised 2026-12-07 after two
 reviews:** the counter's threshold check, outbox versions and tab coordination, per-play acceptance and batch sizing,
