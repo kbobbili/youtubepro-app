@@ -38,6 +38,15 @@ const SearchRecoveryRule = z.object({
 });
 export type SearchRecoveryRule = z.infer<typeof SearchRecoveryRule>;
 
+/** JioSaavn editorial tags (docs/11-music/jiosaavn-tags.md): overlapping lists beside Claude's one mood per song. */
+export const SAAVN_TAGS = ['dance', 'workout', 'road_trip'] as const;
+export type SaavnTag = (typeof SAAVN_TAGS)[number];
+
+/** One approved JioSaavn editorial playlist: trusted by ID, `name` is for people. */
+const TagList = z.object({ id: z.string().regex(/^\d+$/, 'a JioSaavn playlist ID (digits)'), name: z.string().min(1) });
+/** Tag → language → approved lists. Keys are checked in parseMusicConfig so the errors name the bad key. */
+const Tags = z.object({ lists: z.record(z.string(), z.record(z.string(), z.array(TagList))) }).default({ lists: {} });
+
 const MusicCollection = z.discriminatedUnion('kind', [
   z.object({ id: z.string(), language: z.string(), kind: z.literal('this_year'), title: z.string().min(1) }),
   z.object({ id: z.string(), language: z.string(), kind: z.literal('mood'), mood: z.string(), title: z.string().min(1) }),
@@ -68,6 +77,7 @@ const MusicFile = z.object({
     thinFilms: z.object({ top: z.number().int().min(1), minSongs: z.number().int().min(1) }),
   }),
   recovery: z.object({ search: z.array(SearchRecoveryRule) }).default({ search: [] }),
+  tags: Tags,
   collections: z.array(MusicCollection),
 });
 export type MusicConfig = z.infer<typeof MusicFile>;
@@ -116,6 +126,17 @@ export function parseMusicConfig(raw: unknown, sportsCollectionIds: Iterable<str
     const years = (list ?? []).map((s) => s.from);
     if (years.some((y, i) => i > 0 && y <= years[i - 1]!)) errors.push(`${where}: \`from\` years must increase`);
   }
+  for (const [tag, byLang] of Object.entries(c.tags.lists)) {
+    if (!(SAAVN_TAGS as readonly string[]).includes(tag)) errors.push(`tags.lists: unknown tag ${tag} (${SAAVN_TAGS.join(', ')})`);
+    for (const [lang, lists] of Object.entries(byLang)) {
+      if (!c.languages[lang]) errors.push(`tags.lists.${tag}: unknown language ${lang}`);
+      const seen = new Set<string>();
+      for (const l of lists) {
+        if (seen.has(l.id)) errors.push(`tags.lists.${tag}.${lang}: list ${l.id} (${l.name}) is listed twice`);
+        seen.add(l.id);
+      }
+    }
+  }
   if (c.ranking.durationSeconds.min >= c.ranking.durationSeconds.max) errors.push('ranking.durationSeconds: min must be below max');
   if (errors.length) throw new Error(`Invalid config/music.yaml:\n  ${errors.join('\n  ')}`);
   return c;
@@ -148,4 +169,9 @@ export function songsForYear(c: MusicConfig, year: number, language?: string): n
   const list = (language && c.languages[language]?.songsPerYear) || c.ranking.songsPerYear;
   const entry = [...list].reverse().find((s) => s.from <= year) ?? list[0]!;
   return entry.songs;
+}
+
+/** The approved JioSaavn lists of one tag and language (none: the tag is not configured there). */
+export function tagLists(c: MusicConfig, tag: SaavnTag, language: string): { id: string; name: string }[] {
+  return c.tags.lists[tag]?.[language] ?? [];
 }

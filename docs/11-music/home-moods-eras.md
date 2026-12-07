@@ -40,6 +40,10 @@ trimmed.**
   "2010–14"); older decades stay whole ("2000s"; 90s by itself after a backfill). The previous decade gives up the
   years Moods borrowed. Every mood-playlist song is on exactly one Moods or Eras tile. *Split added at build (user,
   2026-12-06).*
+- **Moods row contents (2026-12-06):** the three mood tiles, then Dance, Workout and Road trip
+  (`mood-corrections-and-tag-moods.md` B.3): each JioSaavn tag's songs within the Moods range, filtered by year first,
+  then the top 50 by views. The tag tiles use the same range and are not part of the one-tile-per-song rule, which is
+  about mood-playlist songs.
 - **Accepted behavior:** Moods is not a fixed-length "recent" window. It grows from 6 years (2026) to 9 (2029), then
   drops back to 3 in 2030, when the 2020–2026 songs move into the 2020s Eras tile.
 

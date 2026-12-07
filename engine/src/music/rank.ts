@@ -211,7 +211,10 @@ export interface CatalogSong {
   film: string;
   year: number;
   releaseDate: string;
+  /** Tagged mood (Claude's). */
   mood: string;
+  /** Published mood: the playlist the song is in, with the listener's correction applied (A.5). */
+  playlist: string;
   views: number;
   /** This Year only: views per day of the scored upload. */
   viewsPerDay?: number;
@@ -236,6 +239,30 @@ export interface MusicCatalog {
   issues: string[];
 }
 
+/**
+ * The listener's mood corrections for one language (mood-corrections-and-tag-moods.md A.5), by song key and, as a
+ * fallback, by video. Values are published moods.
+ */
+export interface MoodCorrections { byKey: Map<string, string>; byVideo: Map<string, string> }
+
+export function moodCorrections(list: { songKey: string; videoId: string; mood: string }[]): MoodCorrections {
+  const out: MoodCorrections = { byKey: new Map(), byVideo: new Map() };
+  for (const c of list) { out.byKey.set(c.songKey, c.mood); out.byVideo.set(c.videoId, c.mood); }
+  return out;
+}
+
+/**
+ * A song's published mood (A.5): the listener's correction when one applies, else the mood Claude's tag maps to.
+ * `claudeMood` is the latter either way (undefined when the tagged mood is unmapped). A correction naming a mood that is
+ * not published (the config changed) is ignored. The one place every published mood the dashboard sends comes from.
+ */
+export function correctedMood(s: { key: string; videoId: string; mood: string }, moods: Record<string, string>, c?: MoodCorrections): { mood: string | undefined; claudeMood: string | undefined; corrected: boolean } {
+  const claudeMood = moods[s.mood];
+  const fix = c?.byKey.get(s.key) ?? c?.byVideo.get(s.videoId);
+  if (fix && Object.values(moods).includes(fix)) return { mood: fix, claudeMood, corrected: true };
+  return { mood: claudeMood, claudeMood, corrected: false };
+}
+
 export interface CatalogInput {
   now: string;
   collections: MusicCollection[];
@@ -249,6 +276,11 @@ export interface CatalogInput {
   thisYear: { minViewsPerDay: number | null; minAgeDays: number; size?: number | null };
   /** Latest complete snapshot per language and year. */
   rankings: { language: string; year: number; version: number; createdAt: string; songs: RankedSong[] }[];
+  /**
+   * The listener's mood corrections by language (A.5): the dashboard passes them; the weekly run passes none. A
+   * correction only changes a song's published mood, never which songs are in or their order.
+   */
+  corrections?: Record<string, MoodCorrections>;
 }
 
 export function buildCatalog(i: CatalogInput): MusicCatalog {
@@ -260,8 +292,8 @@ export function buildCatalog(i: CatalogInput): MusicCatalog {
   for (const list of Object.values(years)) list.sort((a, b) => b.year - a.year);
 
   const thisYearSongs = new Map<string, (RankedSong & { year: number; viewsPerDay: number; published: string })[]>();
-  const moodSongs = new Map<string, (RankedSong & { year: number })[]>(); // key: language|published mood
-  const addMood = (language: string, published: string, s: RankedSong & { year: number }) => {
+  const moodSongs = new Map<string, (RankedSong & { year: number; published: string })[]>(); // key: language|published mood
+  const addMood = (language: string, published: string, s: RankedSong & { year: number; published: string }) => {
     const k = `${language}|${published}`;
     (moodSongs.get(k) ?? moodSongs.set(k, []).get(k)!).push(s);
   };
@@ -269,14 +301,14 @@ export function buildCatalog(i: CatalogInput): MusicCatalog {
     const topN = i.songsPerYear(r.year, r.language);
     for (const s of r.songs) {
       if (s.releaseDate > today) continue; // not released yet
-      const published = i.moods[s.mood];
+      const published = correctedMood(s, i.moods, i.corrections?.[r.language]).mood;
       if (!published) {
         issues.push(`${r.language} ${r.year}: song "${s.song}" has unmapped mood ${s.mood}`);
         continue;
       }
       const inWindow = today < anniversary(s.releaseDate);
       if (!inWindow) {
-        if (s.rank <= topN) addMood(r.language, published, { ...s, year: r.year });
+        if (s.rank <= topN) addMood(r.language, published, { ...s, year: r.year, published });
       } else if (i.thisYear.minViewsPerDay !== null) {
         const { ageDays, viewsPerDay } = dailyViews(s, nowMs);
         if (ageDays >= i.thisYear.minAgeDays && viewsPerDay >= i.thisYear.minViewsPerDay) {
@@ -294,8 +326,8 @@ export function buildCatalog(i: CatalogInput): MusicCatalog {
     for (const s of list) addMood(language, s.published, s);
   }
 
-  const toSong = (s: RankedSong & { year: number; viewsPerDay?: number }): CatalogSong => ({
-    videoId: s.videoId, song: s.song, film: s.film, year: s.year, releaseDate: s.releaseDate, mood: s.mood, views: s.views,
+  const toSong = (s: RankedSong & { year: number; published: string; viewsPerDay?: number }): CatalogSong => ({
+    videoId: s.videoId, song: s.song, film: s.film, year: s.year, releaseDate: s.releaseDate, mood: s.mood, playlist: s.published, views: s.views,
     ...(s.viewsPerDay !== undefined ? { viewsPerDay: Math.round(s.viewsPerDay) } : {}),
   });
   const collections = i.collections.map((c): CatalogCollection => {

@@ -336,9 +336,9 @@ Three findings from the engine code changed the earlier "go through the existing
 - **Hourly chain unchanged.** Music collections live only in `config/music.yaml`, which the
   hourly `catalog` and `sync-playlists` never read.
 
-### 5.3 Data model (schema v4, new tables only; v6 adds `music_view_history`, `chart-playlists.md` §6)
+### 5.3 Data model (schema v4, new tables only; v6 adds `music_view_history`, `chart-playlists.md` §6; v7 adds `music_song_tags` and `music_tag_refresh`, `jiosaavn-tags.md` §6)
 
-Everything stays in `data/sportscenter.db` (ADR-017). The migration only creates tables.
+Everything stays in the engine database, `data/mediacenter.db` (ADR-017). The migration only creates tables.
 
 | Table | Holds | Key behaviour |
 |---|---|---|
@@ -351,6 +351,8 @@ Everything stays in `data/sportscenter.db` (ADR-017). The migration only creates
 | `music_rankings` | Per language and year: version, complete flag, ordered songs with chosen video | Last-known-good source for the catalog |
 | `music_runs` | Step, language, year, status, quota day, YouTube units, Claude tokens and cost | Per-call units feed the quota ledger |
 | `quota_usage` | Project-wide: quota day, component, run id, units | Records units for components with no run table of their own (catalog revalidation) |
+| `music_song_tags` | JioSaavn tag membership per language and tag: song key, video, list and song refs, rule, first seen (v7) | Written only by the `tags` step, as a diff; a rerun changes no row |
+| `music_tag_refresh` | Per language and tag: last attempt and status, last success, failing since, lists read, summary (v7) | Failing and stale (15 days) are separate Health warnings |
 
 **Year-level last-known-good:** a mood playlist takes each year's latest *complete* ranking
 snapshot. A partly tagged year contributes its previous good list (or nothing), so one bad year
@@ -403,7 +405,9 @@ pnpm music credits  --lang hindi [--redo]          # per-track singers / music d
 pnpm music dashboard [--port 4173]                 # local read-only catalog browser (Listen, Search, Years, Artists, Charts; internal Health; full-window player)
 pnpm music publish  [--apply]                      # dry run by default
 pnpm music views    [--lang hindi]                 # weekly view check of tracked songs → music_view_history (≈100 units; chart-playlists.md)
-pnpm music weekly   [--lang hindi]                 # views → films + track lists → mirror → recent → catalog (roll-over) → publish --apply (deferred)
+pnpm music weekly   [--lang hindi]                 # views → films + track lists → mirror → recent → catalog (roll-over) → tags → publish --apply (deferred)
+pnpm music tags     [--lang hindi]                 # JioSaavn editorial tags (Dance, Workout, Road trip); no YouTube quota (jiosaavn-tags.md)
+pnpm music tag-candidates --lang hindi             # review table of editorial lists per tag, for approving list IDs
 ```
 
 `config/music.yaml`: languages and channels by channel ID; tagged mood → published playlist

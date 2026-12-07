@@ -14,7 +14,7 @@ import { retirePlaylist, syncPlaylists, type SyncReport } from './publish/youtub
 import { quotaExhausted, quotaUsageRecorder } from './quota.ts';
 import { buildReport } from './report.ts';
 import { buildSnapshot, writeSnapshot } from './snapshot.ts';
-import { Store } from './store.ts';
+import { Store, engineDbFile } from './store.ts';
 import { QuotaLedger, YouTubeClient } from './youtube/client.ts';
 import { authorizedTransport, login, oauthClientFromEnv, TokenProvider } from './youtube/oauth.ts';
 
@@ -128,7 +128,7 @@ async function main(argv: string[]): Promise<number> {
     },
   });
   const now = () => values.now ?? new Date().toISOString();
-  const dbFile = values.db ?? path.join(dataDir, 'sportscenter.db');
+  const dbFile = values.db ?? engineDbFile(dataDir);
   loadEnv(root);
 
   switch (command) {

@@ -6,7 +6,7 @@ import { loadCollections, loadEnv, repoRoot, youtubeApiKey } from '../config.ts'
 import { liveTransport } from '../http.ts';
 import { LockBusyError, withLock } from '../lock.ts';
 import { quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
-import { Store } from '../store.ts';
+import { Store, engineDbFile } from '../store.ts';
 import { classifyStop, musicYouTube } from './budget.ts';
 import { loadMusicConfig, musicChannels, sportsReserveAt, type MusicConfig } from './config.ts';
 import { refreshFilms, type FilmsReport } from './films.ts';
@@ -17,10 +17,12 @@ import { compareModels, formatAgreement } from './compare.ts';
 import { curateYear, writeCatalog } from './curate.ts';
 import { anthropicClaude, ClaudeNeedsUser, tagYear, type TagReport } from './tag.ts';
 import { backfill, liveSteps, recent, weekly, type PipelineReport } from './pipeline.ts';
-import { serveDashboard } from './dashboard.ts';
+import { homeRanges, serveDashboard } from './dashboard.ts';
 import { refreshCredits } from './credits.ts';
 import { recoverBySearch, searchTargets, type SearchRecoveryReport } from './search-recovery.ts';
 import { collectViews, newViewsReport, trackedVideoIds } from './views.ts';
+import { refreshTags, tagCandidates, type TagRefreshReport } from './tags-saavn.ts';
+import { localDay } from './user-store.ts';
 
 /**
  * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
@@ -57,8 +59,8 @@ const USAGE = `Usage:
       suggests the T that admits about 100/125/150 songs. No YouTube quota.
   pnpm music weekly   [--lang hindi|telugu]
       Views first (one reading per tracked song, for Trending and New hits); then per weekly language (config
-      weekly.languages): films + track lists → mirror → recent; then catalog (roll-over at each film's anniversary).
-      Reports roll-overs since the last catalog and big films with few songs found.
+      weekly.languages): films + track lists → mirror → recent; then catalog (roll-over at each film's anniversary)
+      and JioSaavn tags (both also after a budget or quota stop). Reports roll-overs since the last catalog and big films with few songs found.
       Publishing is deferred until the YouTube quota increase.
   pnpm music views    [--lang hindi|telugu]
       Re-reads the views of every catalog song plus the re-ranked years' songs (1 unit per 50 songs) and keeps one
@@ -66,6 +68,13 @@ const USAGE = `Usage:
   pnpm music credits  --lang hindi|telugu [--redo]
       Re-reads verified JioSaavn albums to add per-track singers, music director and lyricist, and each album's record
       label. Resumable (albums already carrying credits are skipped; --redo re-reads all). No YouTube quota.
+  pnpm music tags     [--lang hindi|telugu]
+      Dance, Workout and Road trip from the approved JioSaavn editorial lists (config tags.lists): reads every page
+      of every list, matches our shown songs, replaces each tag only when all its lists read in full. Run by weekly.
+      No YouTube quota.
+  pnpm music tag-candidates --lang hindi|telugu
+      Review table of JioSaavn editorial lists that search proposes per tag (ID, title, songs, our matches, top
+      matches), for approving list IDs (docs/11-music/jiosaavn-tags-lists.md). Reads JioSaavn only; writes nothing.
   pnpm music dashboard [--port 4173]
       Local read-only catalog browser at http://localhost:4173: playlists and every ranked song per year, thumbnails,
       an embedded player, and what-if cuts (songs per year). Updates live as the backfill curates years.
@@ -124,6 +133,7 @@ function printPipeline(r: PipelineReport): void {
     for (const y of r.thinFilms) for (const f of y.films) console.log(`  ${y.language} ${y.year}  ${f.title} (${f.releaseDate}, popularity ${f.popularity.toFixed(1)}): ${f.songs} song(s)`);
   }
   if (r.views) console.log(`\nViews ${r.views.checkedOn}: ${fmt(r.views.read)} of ${fmt(r.views.tracked)} tracked song(s) read${r.views.removed ? `, ${r.views.removed} removed` : ''}`);
+  for (const t of r.tags ?? []) console.log(t.status === 'ok' ? `Tags ${t.language} ${t.tag}: ${t.matched} songs (+${t.joined} −${t.left})` : `Tags ${t.language} ${t.tag}: FAILED, kept the previous songs (${t.note})`);
   if (r.catalog) console.log(`\nCatalog: ${r.catalog.collections.map((c) => `${c.id.replace(/^music-/, '')} ${c.songs}`).join(', ')}`);
   for (const i of r.issues) console.log(`ISSUE ${i}`);
   if (r.halted) console.log(`HALTED ${r.halted} (the next run continues from here)`);
@@ -155,7 +165,7 @@ async function main(argv: string[]): Promise<number> {
   });
   loadEnv(root);
   const now = () => values.now ?? new Date().toISOString();
-  const dbFile = values.db ?? path.join(dataDir, 'sportscenter.db');
+  const dbFile = values.db ?? engineDbFile(dataDir);
 
   switch (command) {
     case 'status': {
@@ -265,6 +275,68 @@ async function main(argv: string[]): Promise<number> {
         console.log(`${language}: ${fmt(r.albums)} verified album(s), ${fmt(r.refreshed)} refreshed, ${r.failed.length} failed`);
         for (const f of r.failed.slice(0, 10)) console.log(`  FAILED tmdb ${f.tmdbId}: ${f.error}`);
         return r.failed.length ? 3 : 0;
+      } finally {
+        store.close();
+      }
+    }
+
+    case 'tags': {
+      const cfg = loadMusicConfig(root);
+      const languages = values.lang ? [values.lang] : cfg.weekly.languages;
+      if (languages.some((l) => !cfg.languages[l])) throw new Error(`--lang must be a configured language (${Object.keys(cfg.languages).join('|')})`);
+      try {
+        return await withLock(dataDir, 'music', async () => {
+          const store = new Store(dbFile);
+          const id = runId('tags', now());
+          startMusicRun(store, { id, step: 'tags', language: languages.join(','), startedAt: now(), quotaDay: quotaDay(now()) });
+          const reports: TagRefreshReport[] = [];
+          try {
+            const transport = liveTransport(20_000, { 'user-agent': 'Mozilla/5.0' });
+            const cache = new Map();
+            for (const language of languages) reports.push(...(await refreshTags({ store, cfg, transport, language, now, log: (l) => console.log(l), cache })));
+          } catch (err) {
+            finishMusicRun(store, id, now(), 'failed', { issues: [(err as Error).message] });
+            store.close();
+            throw err;
+          }
+          const status: MusicRunStatus = reports.some((r) => r.status === 'failed') ? 'degraded' : 'ok';
+          if (!reports.length) console.log('No tag lists configured (config tags.lists).');
+          finishMusicRun(store, id, now(), status, { tags: reports });
+          store.close();
+          return exitFor[status];
+        });
+      } catch (err) {
+        if (err instanceof LockBusyError) {
+          console.log(`${err.message} (another music run is doing the work)`);
+          return 0;
+        }
+        throw err;
+      }
+    }
+
+    case 'tag-candidates': {
+      const cfg = loadMusicConfig(root);
+      const language = values.lang;
+      if (!language || !cfg.languages[language]) throw new Error('--lang must be a configured language');
+      const store = new Store(dbFile);
+      try {
+        // Year lists are allowed for the Moods range (mood-corrections-and-tag-moods.md B.2): search each of its years too.
+        const r = homeRanges(Number(localDay().slice(0, 4)), cfg.ranking.songsPerYear[0]!.from).moods;
+        const years = Array.from({ length: r.to - r.from + 1 }, (_, i) => r.to - i);
+        const out = await tagCandidates({ store, cfg, transport: liveTransport(20_000, { 'user-agent': 'Mozilla/5.0' }), language, now: now(), years });
+        for (const t of out) {
+          console.log(`
+### ${language} · ${t.tag}
+`);
+          console.log('| List ID | Title | Songs | Ours | Top matches |');
+          console.log('| --- | --- | --- | --- | --- |');
+          for (const l of t.lists) {
+            const yearLabel = l.year ? (l.year >= r.from && l.year <= r.to ? `year ${l.year}, Moods range` : `year ${l.year}`) : l.dated && 'dated';
+            const flags = [l.configured && 'configured', yearLabel, l.read < l.total && `read ${l.read}`].filter(Boolean).join(', ');
+            console.log(`| ${l.id} | ${l.title}${flags ? ` (${flags})` : ''} | ${l.total} | ${l.matched} | ${l.sample.join(' · ').replace(/\|/g, '/')} |`);
+          }
+        }
+        return 0;
       } finally {
         store.close();
       }

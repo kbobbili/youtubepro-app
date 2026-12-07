@@ -118,6 +118,60 @@ recovery:
       labelled: { maxSongs: 2, minPopularity: 0.3 }
       unlabelled: { maxSongs: 1, minPopularity: 0.6 }
 
+# JioSaavn editorial tags (docs/11-music/jiosaavn-tags.md, ADR-019 as amended 2026-12-06): Home's Dance, Workout and
+# Road trip tiles. Lists are trusted by ID; songs come from whatever JioSaavn's editors put in them, matched to our shown
+# songs, ordered by YouTube views. Picked 2026-12-06 from `pnpm music tag-candidates` (review table and reasons:
+# docs/11-music/jiosaavn-tags-lists.md). Evergreen lists for All-time hits; year lists ("Dance Hits 2025") only for years
+# in Home's Moods range, which also shows these tags (mood-corrections-and-tag-moods.md B.2). Each January, look for last
+# year's lists; re-run the candidates whenever a tile drops below 50 or a tag goes stale (§4.2).
+tags:
+  lists:
+    dance:
+      hindi:
+        - { id: "932189657", name: "Best Of Dance - Hindi" }
+        - { id: "1223131249", name: "Bollywood Dance Songs" }
+        - { id: "50149086", name: "Dance Dhamaal" }
+        # Year lists for the Moods range (B.2)
+        - { id: "812489909", name: "Dance Hits 2020 - Hindi" }
+        - { id: "944760511", name: "Dance Hits 2021 - Hindi" }
+        - { id: "1065031646", name: "Dance Hits 2022 - Hindi" }
+        - { id: "1179504962", name: "Dance Hits 2023 - Hindi" }
+        - { id: "1219706999", name: "Dance Hits 2024 - Hindi" }
+        - { id: "1265128038", name: "Dance Hits 2025 - Hindi" }
+      telugu:
+        - { id: "1047354449", name: "Best Of Dance - Telugu" }
+        - { id: "83440681", name: "Dance Queens" }
+        - { id: "1217659602", name: "Jaragandi Dance Hits" }
+        # Year lists for the Moods range (B.2); no 2020 list found
+        - { id: "946119477", name: "Dance Hits 2021 - Telugu" }
+        - { id: "1065197945", name: "Dance Hits 2022 - Telugu" }
+        - { id: "1181117448", name: "Dance Hits 2023 - Telugu" }
+        - { id: "1219777906", name: "Dance Hits 2024 - Telugu" }
+        - { id: "1265173250", name: "Dance Hits 2025 - Telugu" }
+    workout:
+      hindi:
+        - { id: "1200360637", name: "Bollywood Workout Hits" }
+        - { id: "111163065", name: "Workout - 1 Hour" }
+        - { id: "156710699", name: "Bollywood Rock - Workout Mix" }
+      telugu:
+        - { id: "767984632", name: "Workout from Home - Telugu" }
+        - { id: "83443718", name: "Gym Jam" }
+    road_trip:
+      hindi:
+        - { id: "1200336568", name: "Main Nikla Gaddi Leke - Road Trip Hits" }
+        - { id: "1771852", name: "Road Trip" }
+        # Travel lists (B.2)
+        - { id: "158222668", name: "Hum Tum Aur Longdrives" }
+        - { id: "581031309", name: "Car Mein Bass Baja" }
+        - { id: "372014977", name: "Baarish Aur Longdrive" }
+        - { id: "158201787", name: "Solo Safarnama" }
+      telugu:
+        - { id: "1074896894", name: "Drive Beats" }
+        - { id: "767702863", name: "Spring Road Trip - Telugu" }
+        # Travel lists (B.2)
+        - { id: "83447013", name: "Hit the Road" }
+        - { id: "1269084691", name: "Travel Cheddam" }
+
 # Published playlists. Ids must start with `music-` and may not collide with a sports collection id.
 collections:
   - { id: music-hindi-this-year, language: hindi, kind: this_year, title: "Hindi · This Year" }

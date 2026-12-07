@@ -79,6 +79,10 @@ officialStatus
 ### Queue
 `id, type, targetMinutes?, createdAt, highlightIds[]`
 
+### Music tables
+Music keeps its tables in the same database (ADR-017, ADR-021); they are listed in `11-music/plan.md` §5.3. Schema v7
+adds the JioSaavn tag tables `music_song_tags` and `music_tag_refresh` (`11-music/jiosaavn-tags.md` §6).
+
 ## State concepts
 ### Event status (from sports data)
 `SCHEDULED → IN_PROGRESS → COMPLETED`, plus `POSTPONED | CANCELLED`. Owned by the sport adapter.

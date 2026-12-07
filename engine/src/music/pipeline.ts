@@ -14,6 +14,8 @@ import {
 } from './store.ts';
 import { ClaudeNeedsUser, loadTracklists, yearCandidates, type ClaudeClient } from './tag.ts';
 import { norm } from './text.ts';
+import { refreshTags, type TagRefreshReport } from './tags-saavn.ts';
+import type { PlaylistRead } from './sources/jiosaavn.ts';
 
 /**
  * Multi-step music runs (docs/11-music/plan.md §5.7, §5.9 Slice 8): `backfill`, `recent` and `weekly`. Each is an
@@ -43,6 +45,8 @@ export interface PipelineSteps {
   catalog(): MusicCatalog;
   /** Weekly view history (chart-playlists.md §4): re-read the tracked songs' views and keep one reading per cycle. */
   views(languages: string[]): Promise<ViewsReport>;
+  /** JioSaavn editorial tags of one language (jiosaavn-tags.md §5.1): reads JioSaavn only, never YouTube. */
+  tags(language: string): Promise<TagRefreshReport[]>;
 }
 
 export interface StepRecord {
@@ -81,6 +85,7 @@ export interface PipelineReport {
   rollOvers: RollOver[];
   catalog?: { collections: { id: string; songs: number }[] };
   views?: ViewsReport;
+  tags?: TagRefreshReport[];
 }
 
 // Worst first: a degraded run that later hits the budget still exits 3, so its issues are seen.
@@ -165,6 +170,23 @@ class Run {
       this.degrade(c.issues, 'catalog');
     }
     return c;
+  }
+
+  /**
+   * JioSaavn tags, on the catalog's terms (jiosaavn-tags.md §5.1): they need only finished rankings and JioSaavn, so they
+   * run even after a budget, quota or credentials stop, but not after a crash. A failed tag keeps its songs (degraded).
+   */
+  async tags(languages: string[]): Promise<void> {
+    if (this.report.status === 'failed') return;
+    const halted = this.report.halted;
+    this.report.halted = undefined;
+    for (const language of languages) {
+      const r = await this.step('tags', language, undefined, () => this.ctx.steps.tags(language));
+      if (!r) break;
+      (this.report.tags ??= []).push(...r);
+      this.degrade(r.filter((t) => t.status === 'failed').map((t) => `${t.tag}: kept the previous songs (${t.note})`), `tags ${language}`);
+    }
+    this.report.halted ??= halted;
   }
 
   finish(): PipelineReport {
@@ -285,8 +307,8 @@ export function thisYearReport(ctx: Pick<PipelineContext, 'store' | 'cfg' | 'now
  * `weekly` (plan §5.7): views first (chart-playlists.md §4: one reading every week, before the expensive steps can
  * spend the budget; the mirror refresh then skips the rows it just read) → per weekly language, films and track lists
  * for the window years → mirror (new uploads, view refresh) → recent (re-curate window years); then the catalog,
- * which applies roll-over at each film's anniversary. `since` is the previous catalog's build time, for the roll-over
- * report. Publishing is deferred.
+ * which applies roll-over at each film's anniversary, and the JioSaavn tags (after a halt too, as the catalog). `since`
+ * is the previous catalog's build time, for the roll-over report. Publishing is deferred.
  */
 export async function weekly(ctx: PipelineContext, o: { languages: string[]; since?: string }): Promise<PipelineReport> {
   const run = new Run(ctx, 'weekly');
@@ -305,6 +327,7 @@ export async function weekly(ctx: PipelineContext, o: { languages: string[]; sin
     await recentSteps(run, ctx, language, true);
   }
   await run.catalog();
+  await run.tags(o.languages);
   if (o.since) {
     run.report.rollOvers = rollOvers(
       o.languages.flatMap((language) => latestCompleteRankings<RankedSong>(ctx.store, language).map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs }))),
@@ -336,6 +359,7 @@ export function liveSteps(o: {
   const { store, cfg, now, log } = o;
   const mirrorCtx = { store, youtube: o.youtube, now, log };
   const indexes = new Map<string, PlaylistIndex>(); // listed once per channel per run
+  const playlists = new Map<string, PlaylistRead>(); // JioSaavn lists read once per run
   return {
     films: (language, year) => refreshFilms({ store, language, year, tmdbLanguage: cfg.languages[language]!.tmdbLanguage, now, tracklists: true, tmdb: o.tmdb, saavn: o.saavn, log }),
 
@@ -383,6 +407,8 @@ export function liveSteps(o: {
       }),
 
     catalog: () => writeCatalog(store, cfg, o.catalogFile, now()),
+
+    tags: (language) => refreshTags({ store, cfg, transport: o.saavn, language, now, log, cache: playlists }),
 
     views: (languages) => collectViews({ store, youtube: o.youtube, now, log }, trackedVideoIds(store, cfg, now(), languages), newViewsReport(o.runStartedAt ?? now())),
   };

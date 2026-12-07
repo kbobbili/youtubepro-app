@@ -26,7 +26,8 @@ better than lists do.
 
 ## 2. Decisions so far (user, 2026-12-06)
 
-- **Section order:** New hits → Made for you → Moods → Eras → Artists → All-time hits.
+- **Section order:** Made for you → New hits → New albums → Moods → Eras → Artists → All-time hits (New albums added
+  2026-12-06, `home-new-albums.md`; Made for you moved to the top 2026-12-06, user).
 - **The Mixer is not on Home.** Today's Listen page becomes the Mixer, reached from the menu.
 - **One Daily Mix,** made from new hits, favorites and all-time hits. The ratio and the randomness are still to be
   decided (§5).
@@ -62,12 +63,13 @@ Counts on the boards are samples.
 
 | # | Section | Tiles | Each tile opens | Period |
 | --- | --- | --- | --- | --- |
-| 1 | **New hits** | 3: Party, Romantic, Soulful | That mood's songs from the last 12 months, in the New hits order (`chart-playlists.md`) | Last 12 months |
-| 2 | **Made for you** | Daily Mix + Favorites (always) + Favorites × each mood that has favorites | The Daily Mix page (§5), Favorites on All, or Favorites filtered to the mood (§6) | — |
-| 3 | **Moods** | Today's 3 moods, plus empty slots for the future set (§8) | That mood, most viewed first | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |
-| 4 | **Eras** | Earlier eras × the moods, trimmed by Moods (today 9: 2015–19, 2010–14, 2000s) | That era × mood scope, as the Mixer already plays it | By era |
-| 5 | **Artists** | 8 circles: top singers and music directors by views | The artist page | All years |
-| 6 | **All-time hits** | 3: Party, Romantic, Soulful | That mood within Biggest of all time | 2005 to now |
+| 1 | **Made for you** | Daily Mix + Favorites (always) + Favorites × each mood that has favorites | The Daily Mix page (§5), Favorites on All, or Favorites filtered to the mood (§6) | — |
+| 2 | **New hits** | 3: Party, Romantic, Soulful | That mood's songs from the last 12 months, in the New hits order (`chart-playlists.md`) | Last 12 months |
+| 3 | **New albums** | Up to 12 films released in the last 6 months with 2+ songs: the 12 most played this week, shown newest release first (`home-new-albums.md`) | The album page; ▶ plays the album | Last 6 months |
+| 4 | **Moods** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip (three of the slots §8 reserved) | A mood: that mood, most viewed first. A tag: the tag's songs within these years, then the top 50 by views (`moodtag:<tag>`, its own list, apart from All-time's; `mood-corrections-and-tag-moods.md` B.3); no minimum size | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |
+| 5 | **Eras** | Earlier eras × the moods, trimmed by Moods (today 9: 2015–19, 2010–14, 2000s) | That era × mood scope, as the Mixer already plays it | By era |
+| 6 | **Artists** | 8 circles: top singers and music directors by views | The artist page | All years |
+| 7 | **All-time hits** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip | Moods: that mood within Biggest of all time. Tags: the top 50 by views of the songs JioSaavn's editors put in that kind of list (`jiosaavn-tags.md`); a tag with no songs hides its tile | 2005 to now |
 
 Notes:
 - **Which lists are new.** Eras tiles open existing Mixer scopes. Three kinds of list are new, though each is a simple
@@ -154,7 +156,7 @@ tiles stay per mood. The `HomeFavorites` board shows it (All 51: the 48 mood fav
 laptop, the phone (over Tailscale) and later the TV app. This matters because favorites feed the Daily Mix, and
 per-browser favorites would give each device a different mix.
 
-**The dashboard today is read-only.** It reads the engine's SQLite database (`data/sportscenter.db`) on every request,
+**The dashboard today is read-only.** It reads the engine's SQLite database (`data/mediacenter.db`) on every request,
 never writes and never takes the engine lock. SQLite's WAL mode lets it read while a music run writes. It listens on
 127.0.0.1 only, and phones reach it through `tailscale serve`. Favorites are its first writes.
 
@@ -177,6 +179,7 @@ Proposed shape of `data/user.db`:
 | --- | --- | --- |
 | `favorites` | `language`, `tmdb_id`, `song_key`, `video_id`, `added_at`; primary key (`language`, `tmdb_id`, `song_key`) | The hearted songs |
 | `daily_mixes` | `language`, `date`, `position`, `tmdb_id`, `song_key`, `video_id`, `source` (new / favorite / all_time); primary key (`language`, `date`, `position`) | Today's mix, generated once and stored, so it stays the same all day even if the weekly run changes the catalog that day. Also the record behind "no song from yesterday's mix". Keeps the last 7 days |
+| `mood_corrections` | `language`, `tmdb_id`, `song_key`, `video_id`, `mood`, `corrected_at`; primary key (`language`, `tmdb_id`, `song_key`) | The listener's mood for a song (user schema v2, built 2026-12-06; `mood-corrections-and-tag-moods.md` A.4). Kept matched like favorites; a merge keeps the latest correction; choosing Claude's own mood deletes the row |
 | `meta` | `schema_version` | Its own migrations, separate from the engine's `user_version` |
 
 Rules:
@@ -193,7 +196,8 @@ Rules:
 - **Making the mix is atomic.** The day's mix is written in one transaction. If two devices ask for it at the same moment,
   the primary key lets only the first write succeed, and the second request reads the stored mix.
 - **Mood is read from the catalog** when a list is shown, never stored, so re-tagging moves a favorite to its new mood.
-- **Endpoints:** `GET /api/favorites?lang=`, then `POST` and `DELETE` with a JSON body.
+- **Endpoints:** `GET /api/favorites?lang=`, then `POST` and `DELETE` with a JSON body. Mood corrections: `POST` and
+  `DELETE /api/mood`, with the same checks plus a published mood.
 - **Writes are checked.** Writes are accepted only with a JSON content type and an `Origin` on an allowlist. Otherwise
   any web page open in the same browser could post to localhost (cross-site request forgery). The allowlist holds the
   local address (`http://127.0.0.1:<port>`, `http://localhost:<port>`) **and** the Tailscale address the phone uses
@@ -203,7 +207,9 @@ Rules:
 - **Backups:** `VACUUM INTO data/backups/user-<date>.db` on server start **and on the first write of each day**,
   keeping the last 14 copies. A server that runs for weeks still gets a fresh copy of the one store that can't be
   rebuilt. If today's file already exists (a second restart the same day), the backup is skipped: `VACUUM INTO` refuses
-  to overwrite a file. `data/` is git-ignored, so favorites are never committed.
+  to overwrite a file. `data/` is git-ignored, so favorites are never committed. **Before a pending migration** the
+  store is copied to `user-v<from>-<time>.db` (outside the 14); if that copy fails, the migration does not run and the
+  server starts with favorites, mood corrections and the Daily Mix off (built 2026-12-06).
 - **Failure behaviour:** if a write fails, the heart reverts and a short error shows. Reads never block the page: with
   no `user.db` yet, favorites are simply empty.
 
@@ -255,7 +261,11 @@ by the dashboard server, not stored by the engine.
 
 ## 8. Mood rooms (undecided)
 
-The Moods row shows today's three moods plus empty `[MOOD]` slots. Before rooms like Workout, Chill, Heartbreak,
+**Three slots settled (built 2026-12-06, `mood-corrections-and-tag-moods.md` B):** Dance, Workout and Road trip, from
+JioSaavn's editorial lists, follow the three moods in the Moods row. They are tags, not moods: a song keeps its one mood
+and can also be on a tag tile. The rest of this section is about further moods.
+
+The Moods row shows the three published moods and the three tags. Before rooms like Workout, Chill, Heartbreak,
 Devotional or Unplugged:
 
 1. **Settle a finite set of moods** whose edges are clear enough to tag consistently. Today Claude tags four moods per
@@ -375,6 +385,24 @@ Each runs in **Hindi and Telugu**.
   (exact-name person search, identity not verified, no YouTube quota): **Hindi 44/50 found, 39 with a photo; Telugu
   40/50 found, 26 with a photo.** Composer duos (Vishal & Shekhar, Sachin-Jigar, Shankar-Ehsaan-Loy) and Telugu names
   spelled differently on TMDB (Thaman S, M. M. Keeravani) miss. Photos wait for the user's decision (§7.3).
+- **New albums** (built 2026-12-06, `home-new-albums.md`): the server scores the films (`newAlbums` in
+  `dashboard.ts`) from each year's shown ranking, grouped and de-duplicated as the album page groups them, and sends
+  each language's album keys in order as `newAlbums`; the page renders the tiles from its own album map, so a tile's
+  song count is the album page's. Estimates take the ranking's views and `scorePublishedAt` (the most-viewed upload),
+  never the overlaid dashboard count; gains are read by the played video. `/api/data` now reads weekly history for
+  every shown song, not only catalog songs (still read-only). Tile (revised with the user, 2026-12-06): the top song's 16:9
+  thumbnail, then one line each: the film name, "N songs", the music director (long names end in "…"; the album page
+  shows them whole). One-line names keep every tile in a row the same height, so no tile has spare space; desktop
+  tiles size to this content, phones keep 150 px squares. The thumbnail sits in a 16:9 frame: as a flex item the 4:3
+  YouTube image would size the tile by its own height and leave a gap. Remote ▶ / P plays the album and Recent stores it as
+  an album.
+- **JioSaavn tags** (built 2026-12-06, `jiosaavn-tags.md`): `/api/data` sends each language's `tags` (tag → stored song key and video). The page resolves each entry by key, else by video, over every shown song (album-only included), removes duplicate videos, sorts by views and keeps 50 (`homeData` kind `tag:<tag>`). Tile colours: Dance `#B48CFF`, Workout `#FF5470`, Road trip `#35CDB0`. Health has a **Tag lists** card (one line per language and tag: last refresh, songs, joined/left, missing, ambiguous, not found, failing, stale). The Daily Mix pool is unchanged.
+- **New albums one-time check** (2026-12-06, scratch script, not kept): only one weekly reading date existed
+  (2026-12-05), so no song had a weekly gain and both top 12s were 100% estimated (the designed first-week state; New
+  hits was on its per-day fallback too). Pools: Hindi 35 films, Telugu 57. Telugu's list was fresh (two films released
+  that week in the top 7); Hindi's leaned to June–August films (Awarapan 2, Hanuman Ansh first), as lifetime averages
+  run high for fading songs. The user chose to build now and rerun the check after the next weekly run (~2026-12-12)
+  to see the measured / estimated mix.
 - **Differences from the boards:** the phone top bar keeps the app name ("Media Center") rather than a "Home" title;
   the search placeholder stays "Songs, albums, artists".
 

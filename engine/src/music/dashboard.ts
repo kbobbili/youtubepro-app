@@ -4,21 +4,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { quotaDay, unitsUsedOn } from '../quota.ts';
 import { Store } from '../store.ts';
-import { musicChannels, songsForYear, sportsReserveAt, type MusicConfig } from './config.ts';
-import { anniversary, buildCatalog, type CatalogCollection, type CatalogSong, type RankedSong } from './rank.ts';
-import { latestCompleteRankings, latestRanking, type RankingSnapshot } from './store.ts';
+import { musicChannels, SAAVN_TAGS, songsForYear, sportsReserveAt, tagLists, type MusicConfig } from './config.ts';
+import { tagMembers, tagRefreshRows, tagWarnings, type TagRefreshRow } from './tags-saavn.ts';
+import { anniversary, buildCatalog, correctedMood, moodCorrections, type CatalogCollection, type CatalogSong, type RankedSong } from './rank.ts';
+import { latestCompleteRankings, shownRankings, type RankingSnapshot } from './store.ts';
 import { creditsIndex, type SongCredits } from './credits.ts';
 import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
-import { freshCycle, latestCycle, newHits, trending, viewHistory, type NewHits, type Trending } from './views.ts';
+import { freshCycle, latestCycle, newHits, trending, viewHistory, weekly, type NewHits, type Reading, type Trending } from './views.ts';
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
-import { addDays, localDay, UserStore, type Favorite, type MixEntry } from './user-store.ts';
+import { addDays, localDay, UserStore, type Favorite, type MixEntry, type MoodCorrection, type PlayableSong } from './user-store.ts';
 
 /**
  * Local catalog browser (`pnpm music dashboard`). Serves one page and a JSON endpoint built from the live database on
  * every request, so playlists appear as the backfill curates years. Never writes the engine database and never takes a
  * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/user.db`
- * (favorites and the stored Daily Mix, dashboard-home.md §6.3). Listens on 127.0.0.1 only.
+ * (favorites, the stored Daily Mix and mood corrections, dashboard-home.md §6.3). Listens on 127.0.0.1 only.
  */
 
 export interface DashSong {
@@ -31,8 +32,12 @@ export interface DashSong {
   tmdbId: number;
   releaseDate: string;
   mood: string;
-  /** Published playlist mood (config `moods`). */
+  /** Published playlist mood (config `moods`), with the listener's correction applied (mood-corrections A.5). */
   playlist: string;
+  /** The published mood Claude's tag maps to ("Claude's choice"). */
+  claudeMood: string;
+  /** A listener's correction applies. */
+  corrected: boolean;
   views: number;
   videoId: string;
   kind: string;
@@ -89,6 +94,38 @@ export interface DashLanguageHealth {
    * catalog songs it read, and how many songs each list has this week.
    */
   history: { cycle: string | null; fresh: boolean; read: number; of: number; trending: number; newHits: number; newHitsBasis: NewHits['basis'] };
+  /** JioSaavn tags (jiosaavn-tags.md §7): one line per configured tag. */
+  tags: DashTagHealth[];
+  /** Mood corrections (mood-corrections-and-tag-moods.md A.7); null when user.db is unavailable. */
+  corrections: DashCorrectionsHealth | null;
+}
+
+export interface DashCorrectionsHealth {
+  /** Stored corrections, and those matching no shown song (kept, unused). */
+  stored: number;
+  unmatched: number;
+  /** Claude's mood → yours, counting only corrections that differ from Claude's current tag; most first. */
+  overrules: { from: string; to: string; count: number }[];
+  /** The ten most recent, newest first (`from` null: the song is not shown now). */
+  latest: { song: string | null; film: string | null; from: string | null; to: string; at: string }[];
+}
+
+export interface DashTagHealth {
+  tag: string;
+  lastSuccessAt: string | null;
+  /** Stored members, and those that resolve to no shown song by key or video (they wait for the next refresh). */
+  songs: number;
+  notFound: number;
+  /** From the last successful refresh. */
+  joined: number;
+  left: number;
+  missing: number;
+  ambiguous: number;
+  /** The latest attempt failed: since the first failure after the last success, and why. */
+  failing: { since: string; note: string | null } | null;
+  /** No successful refresh for TAG_STALE_DAYS (worked out from the build time), or none ever. */
+  stale: boolean;
+  never: boolean;
 }
 
 export interface DashLanguage {
@@ -109,6 +146,10 @@ export interface DashLanguage {
   newHitsOrder: string[];
   /** Home's Moods and Eras ranges (docs/11-music/home-moods-eras.md §3): from the calendar, never from catalog contents. */
   home: HomeRanges;
+  /** Home's New albums: album keys ("<year>|<film>") in order (home-new-albums.md); empty hides the row. */
+  newAlbums: string[];
+  /** JioSaavn tags (jiosaavn-tags.md §7): tag → members as stored (song key, video at refresh); Home's tag tiles. */
+  tags: Record<string, { key: string; videoId: string }[]>;
   health: DashLanguageHealth;
 }
 
@@ -137,6 +178,58 @@ export function homeRanges(year: number, firstYear: number, floor = HOME_MOODS_F
     else push(`${d}s`, d, d + 9);
   }
   return { moods, eras };
+}
+
+/** Home's New albums row (home-new-albums.md §3, decided 2026-12-06). */
+export const NEW_ALBUMS = { days: 183, minSongs: 2, size: 12 } as const;
+
+/** A shown-ranking song as New albums reads it: the ranking's own views and upload date (the most-viewed upload). */
+export type NewAlbumSong = Pick<RankedSong, 'film' | 'releaseDate' | 'views' | 'scorePublishedAt' | 'videoId'> & { year: number };
+export interface NewAlbum {
+  /** The album page's key, "<year>|<film>". */
+  key: string;
+  releaseDate: string;
+  /** Views a week: the sum of each song's valid fresh weekly gain, else its estimate. */
+  score: number;
+  songs: number;
+  /** Songs counted by their weekly gain, and the part of the score that came from estimates. */
+  measured: number;
+  estimated: number;
+}
+
+/**
+ * Home's New albums (home-new-albums.md §3): albums of films released in the last `days` days (release ≤ today) with
+ * at least `minSongs` songs. The top `size` by score are picked (ties: newer release, then key), then shown newest
+ * release first (ties: higher score, then key; user 2026-12-06). `songs` are the
+ * language's shown rankings in page order, grouped as the album page groups them ("<year>|<film>", one entry per
+ * video, the first kept), so song counts match the album page. A song counts its valid fresh weekly gain (read by its
+ * played `videoId`), else 7 × views ÷ max(7, days since upload) from the ranking's views and `scorePublishedAt`.
+ */
+export function newAlbums(songs: NewAlbumSong[], history: Map<string, Reading[]>, cycle: string | null, now: string, o: { days: number; minSongs: number; size: number } = NEW_ALBUMS): NewAlbum[] {
+  const nowMs = Date.parse(now), today = now.slice(0, 10), t = Date.parse(today);
+  const albums = new Map<string, { releaseDate: string; seen: Set<string>; songs: NewAlbumSong[] }>();
+  for (const s of songs) {
+    const key = `${s.year}|${s.film}`;
+    const a = albums.get(key) ?? albums.set(key, { releaseDate: s.releaseDate, seen: new Set(), songs: [] }).get(key)!;
+    if (a.seen.has(s.videoId)) continue;
+    a.seen.add(s.videoId);
+    a.songs.push(s);
+  }
+  const out: NewAlbum[] = [];
+  for (const [key, a] of albums) {
+    if (a.releaseDate > today || (t - Date.parse(a.releaseDate)) / DAY_MS >= o.days || a.songs.length < o.minSongs) continue;
+    let score = 0, measured = 0, estimated = 0;
+    for (const s of a.songs) {
+      const w = weekly(history.get(s.videoId) ?? [], cycle);
+      if (w) { score += w.current.gain; measured++; continue; }
+      const e = (7 * s.views) / Math.max(7, (nowMs - Date.parse(s.scorePublishedAt)) / DAY_MS);
+      score += e;
+      estimated += e;
+    }
+    out.push({ key, releaseDate: a.releaseDate, score: Math.round(score), songs: a.songs.length, measured, estimated: Math.round(estimated) });
+  }
+  return out.sort((x, y) => y.score - x.score || y.releaseDate.localeCompare(x.releaseDate) || x.key.localeCompare(y.key)).slice(0, o.size)
+    .sort((x, y) => y.releaseDate.localeCompare(x.releaseDate) || y.score - x.score || x.key.localeCompare(y.key));
 }
 
 /** A music run in the last 7 days that did not finish `ok` (unfinished runs have no status). */
@@ -187,7 +280,50 @@ const overlaid = (cur: Map<string, { views: number; at: string }>, videoId: stri
 
 const json = (xs: string[]) => JSON.stringify(xs);
 
-function languageHealth(store: Store, cfg: MusicConfig, language: string, ranked: string[], catalog: Set<string>, history: DashLanguageHealth['history']): DashLanguageHealth {
+/**
+ * Tag membership and Health lines of one language. Configured tags, plus any tag that still has stored songs.
+ * `shown` holds the keys and videos of the songs the page can play: an entry matching neither is "not found".
+ */
+export function languageTags(store: Store, cfg: MusicConfig, language: string, shown: { keys: Set<string>; videos: Set<string> }, refresh: TagRefreshRow[], now: string): { tags: DashLanguage['tags']; health: DashTagHealth[] } {
+  const tags: DashLanguage['tags'] = {};
+  const health: DashTagHealth[] = [];
+  for (const tag of SAAVN_TAGS) {
+    const members = tagMembers(store, language, tag);
+    const configured = tagLists(cfg, tag, language).length > 0;
+    if (!configured && !members.length) continue;
+    if (members.length) tags[tag] = members.map((m) => ({ key: m.songKey, videoId: m.videoId }));
+    const row = refresh.find((r) => r.language === language && r.tag === tag);
+    const w = tagWarnings(row, now);
+    const sum = row?.summary;
+    health.push({
+      tag, lastSuccessAt: row?.lastSuccessAt ?? null, songs: members.length,
+      notFound: members.filter((m) => !shown.keys.has(m.songKey) && !shown.videos.has(m.videoId)).length,
+      joined: sum?.joined ?? 0, left: sum?.left ?? 0, missing: sum?.missing ?? 0, ambiguous: sum?.ambiguous ?? 0,
+      failing: w.failing ? { since: row!.failingSince ?? row!.lastAttemptAt, note: row!.lastAttemptNote } : null, stale: w.stale, never: w.never,
+    });
+  }
+  return { tags, health };
+}
+
+/** Health → Moods (A.7): corrections by direction, Claude's current published mood → the listener's, and the latest ten. */
+export function correctionsHealth(list: MoodCorrection[], shown: RankedSong[], moods: Record<string, string>): DashCorrectionsHealth {
+  const byKey = new Map<string, RankedSong>(), byVideo = new Map<string, RankedSong>();
+  for (const s of shown) { if (!byKey.has(s.key)) byKey.set(s.key, s); if (!byVideo.has(s.videoId)) byVideo.set(s.videoId, s); }
+  const dirs = new Map<string, number>();
+  let unmatched = 0;
+  const rows = list.map((c) => {
+    const s = byKey.get(c.songKey) ?? byVideo.get(c.videoId);
+    if (!s) unmatched++;
+    const from = s ? moods[s.mood] ?? s.mood : null;
+    if (from && from !== c.mood) dirs.set(`${from}\u0000${c.mood}`, (dirs.get(`${from}\u0000${c.mood}`) ?? 0) + 1);
+    return { song: s?.song ?? null, film: s?.film ?? null, from, to: c.mood, at: c.correctedAt };
+  });
+  const overrules = [...dirs].map(([k, count]) => { const [from, to] = k.split('\u0000') as [string, string]; return { from, to, count }; })
+    .sort((a, b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  return { stored: list.length, unmatched, overrules, latest: rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10) };
+}
+
+function languageHealth(store: Store, cfg: MusicConfig, language: string, ranked: string[], catalog: Set<string>, history: DashLanguageHealth['history'], tags: DashTagHealth[], corrections: DashCorrectionsHealth | null): DashLanguageHealth {
   const db = store.db;
   const channels = json(musicChannels(cfg, language).map((c) => c.id));
   const mirrored = (db.prepare('SELECT COUNT(*) AS n FROM music_videos WHERE channel_id IN (SELECT value FROM json_each(?))').get(channels) as { n: number }).n;
@@ -206,11 +342,16 @@ function languageHealth(store: Store, cfg: MusicConfig, language: string, ranked
     .get(json(ranked)) as { oldest: string | null; newest: string | null };
   return {
     funnel: { mirrored, filmSongs, ranked: ranked.length, catalog: catalog.size },
-    exclusions, tracklists, playback: { removed: pb.removed, blockedUs: pb.blocked }, views: { oldest: views.oldest, newest: views.newest }, history,
+    exclusions, tracklists, playback: { removed: pb.removed, blockedUs: pb.blocked }, views: { oldest: views.oldest, newest: views.newest }, history, tags, corrections,
   };
 }
 
-export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { dailyBudgetUnits: number }): DashboardData {
+/**
+ * `corrections` (mood-corrections-and-tag-moods.md A.3, A.5): given a language and the songs the page can play, keeps
+ * the listener's corrections matched to them and returns them; they are applied to every song array sent. Absent (tests,
+ * no user.db): no corrections, Health shows none.
+ */
+export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { dailyBudgetUnits: number; corrections?: (language: string, playable: PlayableSong[]) => MoodCorrection[] }): DashboardData {
   const first = cfg.ranking.songsPerYear[0]!.from;
   const thisYear = Number(now.slice(0, 4));
   const perYear = (y: number, language: string) => songsForYear(cfg, y, language);
@@ -218,16 +359,18 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
   const home = homeRanges(Number(localDay(new Date(now)).slice(0, 4)), first); // the server's local year, as the Daily Mix day
   const cycleAll = latestCycle(store);
   const cycle = freshCycle(cycleAll, now);
+  const tagRefresh = tagRefreshRows(store);
 
   const languages = Object.keys(cfg.languages).map((language): DashLanguage => {
     const complete = latestCompleteRankings<RankedSong>(store, language);
     const completeByYear = new Map(complete.map((r) => [r.year, r]));
-    const shownByYear = new Map<number, { latest?: ReturnType<typeof latestRanking<RankedSong>>; shown?: ReturnType<typeof latestRanking<RankedSong>> }>();
-    for (let year = thisYear; year >= first; year--) {
-      const latest = latestRanking<RankedSong>(store, language, year);
-      shownByYear.set(year, { latest, shown: completeByYear.get(year) ?? latest }); // browse what the catalog uses; else the incomplete one
-    }
+    // Browse what the catalog uses; else the incomplete one.
+    const shownByYear = new Map(shownRankings<RankedSong>(store, language, first, thisYear).map((y) => [y.year, y]));
     const credits = creditsIndex(store, language, [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? []));
+    // Mood corrections: reconciled against the playable songs first (as favorites are), then applied everywhere below.
+    const shownSongsAll = [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? []);
+    const correctionList = o.corrections ? o.corrections(language, shownSongsAll.map((s) => ({ tmdbId: s.tmdbId, songKey: s.key, videoId: s.videoId }))) : null;
+    const fixes = moodCorrections(correctionList ?? []);
     const cur = currentViews(store, [...new Set([...shownByYear.values()].flatMap((y) => y.shown?.songs.map((s) => s.videoId) ?? []))]);
     const artists: Record<string, DashArtist> = {};
     const coverage = { songs: 0, withSingers: 0, withComposers: 0, kept: 0, keptWithSingers: 0, keptWithComposers: 0 };
@@ -261,8 +404,10 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
           for (const a of c.singers) credit(a, year, 'sung', kept);
           for (const a of c.composers) credit(a, year, 'composed', kept);
           for (const a of c.lyricists) artists[a.id] ??= { id: a.id, name: a.name, sung: 0, sungKept: 0, composed: 0, composedKept: 0, firstYear: year, lastYear: year };
+          const m = correctedMood(s, cfg.moods, fixes);
           return {
-            rank: s.rank, songKey: s.key, song: s.song, film: s.film, tmdbId: s.tmdbId, releaseDate: s.releaseDate, mood: s.mood, playlist: cfg.moods[s.mood as keyof typeof cfg.moods] ?? s.mood, views: overlaid(cur, s.videoId, s.views, shown?.createdAt),
+            rank: s.rank, songKey: s.key, song: s.song, film: s.film, tmdbId: s.tmdbId, releaseDate: s.releaseDate, mood: s.mood,
+            playlist: m.mood ?? s.mood, claudeMood: m.claudeMood ?? s.mood, corrected: m.corrected, views: overlaid(cur, s.videoId, s.views, shown?.createdAt),
             videoId: s.videoId, kind: s.kind, kept, inWindow,
             singers: c.singers.map((a) => a.id), composers: c.composers.map((a) => a.id), lyricists: c.lyricists.map((a) => a.id), creditSource: c.source,
           };
@@ -273,19 +418,25 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       now, collections: cfg.collections.filter((c) => c.language === language), moods: cfg.moods, songsPerYear: perYear,
       thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
       rankings: complete.map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
+      corrections: { [language]: fixes },
     });
     // Membership comes from the snapshots (built above); only the shown counts are current.
     const catalog = { ...built, collections: built.collections.map((c) => ({ ...c, songs: c.songs.map((s) => ({ ...s, views: overlaid(cur, s.videoId, s.views, completeByYear.get(s.year)?.createdAt) })) })) };
     const songsPerYear = (cfg.languages[language]?.songsPerYear ?? cfg.ranking.songsPerYear).map((x) => ({ from: x.from, songs: x.songs }));
     const inCatalog = new Set(catalog.collections.flatMap((c) => c.songs.map((s) => s.videoId)));
     const ranked = [...new Set(complete.flatMap((r) => r.songs.map((s) => s.videoId)))];
-    const history = viewHistory(store, inCatalog, now);
+    // Shown songs in page order (newest year first, ranking order), straight from the rankings: before the view overlay.
+    const shownSongs: NewAlbumSong[] = [...shownByYear].flatMap(([year, y]) => (y.shown?.songs ?? []).map((s) => ({ ...s, year })));
+    const history = viewHistory(store, new Set([...inCatalog, ...shownSongs.map((s) => s.videoId)]), now);
     const thisYearSongs = catalog.collections.find((c) => c.kind === 'this_year')?.songs ?? [];
     const hits = newHits(thisYearSongs, history, cycle, now);
     // The whole This Year list in New hits order: songs with a weekly gain first, by gain; the rest by views per day.
     const byGain = newHits(thisYearSongs, history, cycle, now, Infinity).songs.map((x) => x.videoId);
     const newHitsOrder = [...new Set([...byGain, ...newHits(thisYearSongs, new Map(), null, now, Infinity).songs.map((x) => x.videoId)])];
     const trend = trending(history, inCatalog, cycle);
+    const shownAll = shownSongsAll;
+    const shownKeys = { keys: new Set(shownAll.map((s) => s.key)), videos: new Set(shownAll.map((s) => s.videoId)) };
+    const tagged = languageTags(store, cfg, language, shownKeys, tagRefresh, now);
     const read = cycleAll ? [...inCatalog].filter((id) => history.get(id)?.some((r) => r.checkedOn === cycleAll)).length : 0;
     return {
       language, years, collections: catalog.collections, artists, songsPerYear, coverage,
@@ -293,9 +444,11 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       trending: trend,
       newHitsOrder,
       home,
+      newAlbums: newAlbums(shownSongs, history, cycle, now).map((a) => a.key),
+      tags: tagged.tags,
       health: languageHealth(store, cfg, language, ranked, inCatalog, {
         cycle: cycleAll, fresh: cycle !== null, read, of: inCatalog.size, trending: trend?.songs.length ?? 0, newHits: hits.basis === 'week' ? hits.songs.length : 0, newHitsBasis: hits.basis,
-      }),
+      }, tagged.health, correctionList ? correctionsHealth(correctionList, shownAll, cfg.moods) : null),
     };
   });
 
@@ -456,6 +609,27 @@ export function checkFavoriteWrite(
   return { ok: true, write: { op: req.method === 'POST' ? 'add' : 'remove', language, tmdbId, songKey, videoId } };
 }
 
+export type MoodWrite = { op: 'set' | 'reset'; language: string; tmdbId: number; songKey: string; videoId: string; mood: string | null };
+
+/**
+ * Validate a mood correction write (mood-corrections-and-tag-moods.md A.6): the favorites checks (JSON only, an allowed
+ * Origin, a configured language, valid IDs), plus, for POST, a mood from the published set. DELETE goes back to
+ * Claude's choice.
+ */
+export function checkMoodWrite(
+  req: { method: string; contentType: string | undefined; origin: string | undefined; body: string },
+  o: { origins: Set<string>; languages: string[]; moods: string[] },
+): { ok: true; write: MoodWrite } | { ok: false; status: number; error: string } {
+  const c = checkFavoriteWrite(req, o);
+  if (!c.ok) return c;
+  const { language, tmdbId, songKey, videoId } = c.write;
+  if (videoId && !/^[\w-]{6,20}$/.test(videoId)) return { ok: false, status: 400, error: 'bad videoId' };
+  if (c.write.op === 'remove') return { ok: true, write: { op: 'reset', language, tmdbId, songKey, videoId, mood: null } };
+  const mood = (JSON.parse(req.body) as Record<string, unknown>).mood;
+  if (typeof mood !== 'string' || !o.moods.includes(mood)) return { ok: false, status: 400, error: 'bad mood' };
+  return { ok: true, write: { op: 'set', language, tmdbId, songKey, videoId, mood } };
+}
+
 const MAX_BODY = 8 * 1024;
 function readBody(req: http.IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -483,7 +657,7 @@ export function openUserStore(file: string, backupDir: string, log: (line: strin
     }
     return user;
   } catch (err) {
-    log(`dashboard: user.db unavailable (${(err as Error).message}); favorites and the Daily Mix are off`);
+    log(`dashboard: user.db unavailable (${(err as Error).message}); favorites, mood corrections and the Daily Mix are off`);
     return null;
   }
 }
@@ -499,6 +673,18 @@ export function serveDashboard(o: {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
   };
+  // Claude's published mood per song, from the latest /api/data: a POST naming it removes the correction (A.3), and a
+  // reply can name the song's mood after a reset. The page always reloads afterwards, so this only needs to be recent.
+  const claudeMoods = new Map<string, string>(); // language|songKey → published mood
+  const corrections = user ? (language: string, playable: PlayableSong[]) => {
+    try {
+      user.reconcileCorrections(language, playable);
+      return user.corrections(language);
+    } catch (err) {
+      o.log(`dashboard: mood corrections failed (${(err as Error).message})`);
+      return [];
+    }
+  } : undefined;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
@@ -508,7 +694,8 @@ export function serveDashboard(o: {
       } else if (url.pathname === '/api/data') {
         const store = new Store(o.dbFile);
         try {
-          const data = dashboardData(store, o.cfg(), new Date().toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits });
+          const data = dashboardData(store, o.cfg(), new Date().toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits, corrections });
+          for (const L of data.languages) for (const y of L.years) for (const s of y.songs) claudeMoods.set(`${L.language}|${s.songKey}`, s.claudeMood);
           let users: Record<string, DashUser> = {};
           if (user) {
             try {
@@ -536,6 +723,26 @@ export function serveDashboard(o: {
           else send(res, 200, { removed: user.removeFavorite(w) });
         }).catch((err: Error) => {
           o.log(`dashboard: favorites write failed (${err.message})`);
+          if (!res.headersSent) send(res, 500, { error: err.message });
+        });
+      } else if (url.pathname === '/api/mood') {
+        void readBody(req).then((body) => {
+          const cfg = o.cfg();
+          const c = checkMoodWrite({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body },
+            { origins, languages: Object.keys(cfg.languages), moods: [...new Set(Object.values(cfg.moods))] });
+          if (!c.ok) { send(res, c.status, { error: c.error }); return; }
+          if (!user) { send(res, 503, { error: 'mood corrections are unavailable' }); return; }
+          const w = c.write;
+          const claude = claudeMoods.get(`${w.language}|${w.songKey}`) ?? null;
+          if (w.op === 'set' && w.mood !== claude) {
+            user.setCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId, mood: w.mood! }, new Date().toISOString());
+            send(res, 200, { mood: w.mood, corrected: true });
+          } else {
+            user.removeCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId || undefined });
+            send(res, 200, { mood: claude, corrected: false });
+          }
+        }).catch((err: Error) => {
+          o.log(`dashboard: mood write failed (${err.message})`);
           if (!res.headersSent) send(res, 500, { error: err.message });
         });
       } else if (url.pathname === '/api/film') {

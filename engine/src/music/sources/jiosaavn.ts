@@ -150,3 +150,103 @@ export async function fetchTracklist(transport: Transport, f: FilmRef, language:
     verification, albumId: album.id, album: d.title ?? decodeEntities(album.title), albumYear: Number(album.year), label: d.label, candidates: candidates.length, tracks: d.tracks,
   };
 }
+
+// ---- Editorial playlists (docs/11-music/jiosaavn-tags.md §4, §5.1) -----------------------------------------------
+
+/** JioSaavn's editors publish under this user ID ("JioSaavn Editor" in search results). */
+export const SAAVN_EDITOR_UID = 'phulki_user';
+
+const PlaylistSongSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  language: z.string().nullish(),
+  year: z.union([z.string(), z.number()]).nullish(),
+  more_info: z.object({ album: z.string().nullish(), album_id: z.string().nullish() }).passthrough().nullish(),
+}).passthrough();
+
+const PlaylistDetails = z.object({
+  id: z.string().nullish(),
+  title: z.string().nullish(),
+  list_count: z.union([z.string(), z.number()]).nullish(),
+  // An empty page sends "" instead of [].
+  list: z.union([z.array(PlaylistSongSchema), z.literal('')]).nullish(),
+  more_info: z.object({ uid: z.string().nullish(), firstname: z.string().nullish(), lastname: z.string().nullish() }).passthrough().nullish(),
+}).passthrough();
+
+const PlaylistSearch = z.object({
+  results: z.array(z.object({
+    id: z.string(),
+    title: z.string(),
+    more_info: z.object({
+      uid: z.string().nullish(), firstname: z.string().nullish(), lastname: z.string().nullish(),
+      song_count: z.union([z.string(), z.number()]).nullish(), language: z.string().nullish(),
+    }).passthrough().nullish(),
+  }).passthrough()).optional(),
+});
+
+/** One song of an editorial playlist, as matching reads it. */
+export interface PlaylistSong {
+  saavnId: string;
+  title: string;
+  /** The album name: the film for soundtrack songs, or `Song (From "Film")` for singles. */
+  album: string;
+  /** JioSaavn's own language of the recording; null when missing. */
+  language: string | null;
+  year: number | null;
+}
+
+export interface PlaylistRead {
+  id: string;
+  title: string;
+  /** The owner's user ID (`SAAVN_EDITOR_UID` for editorial lists). */
+  owner: string | null;
+  /** JioSaavn's reported song count. */
+  total: number;
+  songs: PlaylistSong[];
+}
+
+const toPlaylistSong = (s: z.infer<typeof PlaylistSongSchema>): PlaylistSong => ({
+  saavnId: s.id, title: decodeEntities(s.title), album: decodeEntities(s.more_info?.album ?? ''), language: s.language || null, year: Number(s.year) || null,
+});
+
+/**
+ * Every page of one playlist. `p` is 1-based, `n` the page size (checked live 2026-12-06: list_count is the total, the
+ * last page is short). Stops at the reported total, an empty page, or one page past what the total needs. Throws on a
+ * failed call or an unexpected shape; the caller decides whether a short read (fewer songs than the total) is a failure.
+ */
+export async function fetchPlaylist(transport: Transport, listId: string, o: { pageSize?: number; pauseMs?: number } = {}): Promise<PlaylistRead> {
+  const n = o.pageSize ?? 50;
+  const songs = new Map<string, PlaylistSong>();
+  let total = 0, title = '', owner: string | null = null;
+  for (let p = 1; ; p++) {
+    const d = await call(transport, { __call: 'playlist.getDetails', listid: listId, p: String(p), n: String(n) }, PlaylistDetails);
+    if (p === 1) {
+      total = Number(d.list_count ?? 0) || 0;
+      title = decodeEntities(d.title ?? '');
+      owner = d.more_info?.uid ?? null;
+    }
+    const page = Array.isArray(d.list) ? d.list : [];
+    for (const s of page) if (!songs.has(s.id)) songs.set(s.id, toPlaylistSong(s));
+    if (!page.length || songs.size >= total || p >= Math.ceil(total / n) + 1) break;
+    await sleep(o.pauseMs ?? 200);
+  }
+  return { id: listId, title, owner, total, songs: [...songs.values()] };
+}
+
+export interface PlaylistCandidate {
+  id: string;
+  title: string;
+  editorial: boolean;
+  language: string | null;
+  songCount: number;
+}
+
+/** Playlist search (candidate lists only, never at run time: §4.1). */
+export async function searchPlaylists(transport: Transport, q: string, o: { limit?: number } = {}): Promise<PlaylistCandidate[]> {
+  const r = await call(transport, { __call: 'search.getPlaylistResults', q, p: '1', n: String(o.limit ?? 20) }, PlaylistSearch);
+  return (r.results ?? []).map((x) => ({
+    id: x.id, title: decodeEntities(x.title),
+    editorial: x.more_info?.uid === SAAVN_EDITOR_UID || (x.more_info?.firstname === 'JioSaavn' && x.more_info?.lastname === 'Editor'),
+    language: x.more_info?.language || null, songCount: Number(x.more_info?.song_count ?? 0) || 0,
+  }));
+}

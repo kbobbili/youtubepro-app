@@ -3,8 +3,8 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /**
- * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites and the stored
- * Daily Mix. It is the one place the listener's data lives, the only data here that cannot be rebuilt, so it is kept
+ * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
+ * Daily Mix and the listener's mood corrections (mood-corrections-and-tag-moods.md A.4). It is the one place the listener's data lives, the only data here that cannot be rebuilt, so it is kept
  * apart from the engine database (which the dashboard only reads) and backed up on its own. Its migrations are its own
  * (`meta.schema_version`), separate from the engine's `user_version`.
  */
@@ -26,6 +26,20 @@ export interface MixEntry {
   songKey: string;
   videoId: string;
   source: MixSource;
+}
+
+/**
+ * The listener's mood for a song (mood-corrections-and-tag-moods.md A): replaces the published mood Claude's tag maps to,
+ * in the dashboard only. Keyed by song like a favorite; `videoId` is the fallback when a merge renames the song.
+ */
+export interface MoodCorrection {
+  language: string;
+  tmdbId: number;
+  songKey: string;
+  videoId: string;
+  /** A published mood (party, romantic or soulful). */
+  mood: string;
+  correctedAt: string;
 }
 
 /** A song the dashboard plays now, as the reconcile step sees it. */
@@ -58,6 +72,19 @@ export const USER_MIGRATIONS: readonly string[] = [
     PRIMARY KEY (language, date, position)
   );
   `,
+  // v2 (mood-corrections-and-tag-moods.md A.4): the listener's mood corrections, beside favorites.
+  `
+  CREATE TABLE mood_corrections (
+    language TEXT NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    song_key TEXT NOT NULL,
+    video_id TEXT NOT NULL,
+    mood TEXT NOT NULL,
+    corrected_at TEXT NOT NULL,
+    PRIMARY KEY (language, tmdb_id, song_key)
+  );
+  CREATE INDEX mood_corrections_video ON mood_corrections (language, video_id);
+  `,
 ];
 
 const BACKUPS_KEPT = 14;
@@ -79,13 +106,19 @@ export class UserStore {
 
   /**
    * Opens (creating if needed) and migrates the store. `backupDir` null: no backups (tests). `today` gives the server's
-   * local date; injected so tests can cross midnight.
+   * local date; injected so tests can cross midnight. A file with data that needs a migration is copied first
+   * (`user-v<from>-<time>.db`, A.4); if that copy fails the constructor throws and the file is left as it was.
    */
-  constructor(readonly file: string, private readonly o: { backupDir: string | null; today?: () => string; log?: (line: string) => void } = { backupDir: null }) {
+  constructor(readonly file: string, private readonly o: { backupDir: string | null; today?: () => string; log?: (line: string) => void; now?: () => Date } = { backupDir: null }) {
     if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
-    this.migrate();
+    try {
+      this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+      this.migrate();
+    } catch (err) {
+      this.db.close();
+      throw err;
+    }
   }
 
   private today(): string {
@@ -101,6 +134,7 @@ export class UserStore {
     }
     const from = row.schema_version;
     if (from > USER_MIGRATIONS.length) throw new Error(`user.db schema v${from} is newer than this dashboard (v${USER_MIGRATIONS.length})`);
+    if (from > 0 && from < USER_MIGRATIONS.length) this.backupBeforeMigration(from);
     for (let v = from; v < USER_MIGRATIONS.length; v++) {
       this.tx(() => {
         this.db.exec(USER_MIGRATIONS[v]!);
@@ -143,6 +177,24 @@ export class UserStore {
     const old = fs.readdirSync(dir).filter((f) => /^user-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().reverse().slice(BACKUPS_KEPT);
     for (const f of old) fs.rmSync(path.join(dir, f), { force: true });
     return out;
+  }
+
+  /**
+   * Before a pending migration (A.4): `VACUUM INTO <backupDir>/user-v<from>-<time>.db`, kept outside the 14 daily
+   * copies. Throws when the copy fails, so the migration does not run unprotected. No backup dir (tests): nothing.
+   */
+  private backupBeforeMigration(from: number): void {
+    const dir = this.o.backupDir;
+    if (!dir || this.file === ':memory:') return;
+    const stamp = (this.o.now ? this.o.now() : new Date()).toISOString().replace(/[-:]/g, '').replace(/\..*$/, '');
+    const out = path.join(dir, `user-v${from}-${stamp}.db`);
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      this.db.exec(`VACUUM INTO '${out.replace(/'/g, "''")}'`);
+    } catch (err) {
+      throw new Error(`backup before migrating user.db from v${from} failed (${(err as Error).message}); not migrated`);
+    }
+    this.o.log?.(`dashboard: backed up user.db v${from} to ${out} before migrating`);
   }
 
   /** Before the first write of a day: back up the store as it stood. A failed backup is logged, never blocks a write. */
@@ -208,6 +260,79 @@ export class UserStore {
         } else {
           this.db.prepare('UPDATE favorites SET tmdb_id = ?, song_key = ?, video_id = ? WHERE language = ? AND tmdb_id = ? AND song_key = ?')
             .run(to.tmdbId, to.songKey, to.videoId, language, f.tmdbId, f.songKey);
+        }
+      }
+    });
+    return plan.length;
+  }
+
+  // ---- Mood corrections (mood-corrections-and-tag-moods.md A) ----------------------------------------------------
+
+  corrections(language?: string): MoodCorrection[] {
+    const rows = (language
+      ? this.db.prepare('SELECT * FROM mood_corrections WHERE language = ? ORDER BY corrected_at DESC, song_key').all(language)
+      : this.db.prepare('SELECT * FROM mood_corrections ORDER BY corrected_at DESC, song_key').all()) as { language: string; tmdb_id: number; song_key: string; video_id: string; mood: string; corrected_at: string }[];
+    return rows.map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, mood: r.mood, correctedAt: r.corrected_at }));
+  }
+
+  /** Set a song's mood. Setting it again replaces the mood and the time. Returns the stored correction. */
+  setCorrection(c: Omit<MoodCorrection, 'correctedAt'>, now: string): MoodCorrection {
+    this.beforeWrite();
+    this.db.prepare(
+      `INSERT INTO mood_corrections (language, tmdb_id, song_key, video_id, mood, corrected_at) VALUES (?,?,?,?,?,?)
+       ON CONFLICT (language, tmdb_id, song_key) DO UPDATE SET video_id = excluded.video_id, mood = excluded.mood, corrected_at = excluded.corrected_at`,
+    ).run(c.language, c.tmdbId, c.songKey, c.videoId, c.mood, now);
+    return { ...c, correctedAt: now };
+  }
+
+  /**
+   * Remove a song's correction (back to Claude's choice): the row with the song's key, and any row whose video matches
+   * (A.3, belt and braces). True when something was removed.
+   */
+  removeCorrection(c: Pick<MoodCorrection, 'language' | 'tmdbId' | 'songKey'> & { videoId?: string }): boolean {
+    this.beforeWrite();
+    return this.tx(() => {
+      let n = Number(this.db.prepare('DELETE FROM mood_corrections WHERE language = ? AND tmdb_id = ? AND song_key = ?').run(c.language, c.tmdbId, c.songKey).changes);
+      if (c.videoId) n += Number(this.db.prepare('DELETE FROM mood_corrections WHERE language = ? AND video_id = ?').run(c.language, c.videoId).changes);
+      return n > 0;
+    });
+  }
+
+  /**
+   * Keep corrections matched to the songs the dashboard plays now (A.3), as `reconcile` does for favorites: a key that
+   * still matches takes the song's current video; a key gone but whose video matches moves to that song's key; two
+   * corrections on the same song (a merge) keep the most recent `corrected_at`. One matching neither stays stored,
+   * unused. Writes only when something changed. Returns the moves made.
+   */
+  reconcileCorrections(language: string, songs: PlayableSong[]): number {
+    const byKey = new Map(songs.map((s) => [`${s.tmdbId}\u0000${s.songKey}`, s]));
+    const byVideo = new Map(songs.map((s) => [s.videoId, s]));
+    const plan: { c: MoodCorrection; to: PlayableSong }[] = [];
+    for (const c of this.corrections(language)) {
+      const same = byKey.get(`${c.tmdbId}\u0000${c.songKey}`);
+      if (same) { if (same.videoId !== c.videoId) plan.push({ c, to: same }); continue; }
+      const moved = byVideo.get(c.videoId);
+      if (moved) plan.push({ c, to: moved });
+    }
+    if (!plan.length) return 0;
+    this.beforeWrite();
+    this.tx(() => {
+      for (const { c, to } of plan) {
+        const isSelf = c.tmdbId === to.tmdbId && c.songKey === to.songKey;
+        const target = isSelf ? undefined : this.db.prepare('SELECT corrected_at FROM mood_corrections WHERE language = ? AND tmdb_id = ? AND song_key = ?')
+          .get(language, to.tmdbId, to.songKey) as { corrected_at: string } | undefined;
+        if (target) {
+          // A merge: the most recent correction wins; the other row goes.
+          if (c.correctedAt > target.corrected_at) {
+            this.db.prepare('UPDATE mood_corrections SET mood = ?, corrected_at = ?, video_id = ? WHERE language = ? AND tmdb_id = ? AND song_key = ?')
+              .run(c.mood, c.correctedAt, to.videoId, language, to.tmdbId, to.songKey);
+          } else {
+            this.db.prepare('UPDATE mood_corrections SET video_id = ? WHERE language = ? AND tmdb_id = ? AND song_key = ?').run(to.videoId, language, to.tmdbId, to.songKey);
+          }
+          this.db.prepare('DELETE FROM mood_corrections WHERE language = ? AND tmdb_id = ? AND song_key = ?').run(language, c.tmdbId, c.songKey);
+        } else {
+          this.db.prepare('UPDATE mood_corrections SET tmdb_id = ?, song_key = ?, video_id = ? WHERE language = ? AND tmdb_id = ? AND song_key = ?')
+            .run(to.tmdbId, to.songKey, to.videoId, language, c.tmdbId, c.songKey);
         }
       }
     });

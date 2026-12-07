@@ -482,6 +482,21 @@ export function latestRanking<S>(store: Store, language: string, year: number): 
   return r ? toRanking<S>(r) : undefined;
 }
 
+/**
+ * What the dashboard shows per year, newest first: the latest complete snapshot, else the latest one (incomplete), else
+ * nothing. `latest` is the newest snapshot of any state (for the year's status). The JioSaavn tags step matches against
+ * the same songs (jiosaavn-tags.md §5.2), so a tag never points at a song the listener cannot open.
+ */
+export function shownRankings<S>(store: Store, language: string, firstYear: number, lastYear: number): { year: number; latest?: RankingSnapshot<S>; shown?: RankingSnapshot<S> }[] {
+  const complete = new Map(latestCompleteRankings<S>(store, language).map((r) => [r.year, r]));
+  const out: { year: number; latest?: RankingSnapshot<S>; shown?: RankingSnapshot<S> }[] = [];
+  for (let year = lastYear; year >= firstYear; year--) {
+    const latest = latestRanking<S>(store, language, year);
+    out.push({ year, latest, shown: complete.get(year) ?? latest });
+  }
+  return out;
+}
+
 /** How many of the given videos were first mirrored after `iso` (new material since a snapshot). */
 export function countFirstSeenAfter(store: Store, ids: string[], iso: string): number {
   const stmt = store.db.prepare('SELECT 1 FROM music_videos WHERE video_id = ? AND first_seen_at > ?');

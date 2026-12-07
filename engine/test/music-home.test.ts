@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
-import { allowedOrigins, checkFavoriteWrite, dashboardData, homeRanges, mixPools, serveDashboard, userData, type DashLanguage } from '../src/music/dashboard.ts';
+import { allowedOrigins, checkFavoriteWrite, dashboardData, homeRanges, mixPools, newAlbums, serveDashboard, userData, type DashLanguage, type NewAlbumSong } from '../src/music/dashboard.ts';
+import type { Reading } from '../src/music/views.ts';
 import { makeDailyMix, seeded, type MixSong } from '../src/music/daily-mix.ts';
 import type { RankedSong } from '../src/music/rank.ts';
 import { saveRanking } from '../src/music/store.ts';
@@ -233,7 +234,7 @@ describe('favorites writes: origin and content type', () => {
 
 describe('dashboard server: favorites over HTTP', () => {
   it('no user.db yet: loads with no favorites; writes from an allowed origin persist and show on a reload; others are refused', async () => {
-    const dir = tmpDir(), dbFile = path.join(dir, 'sportscenter.db');
+    const dir = tmpDir(), dbFile = path.join(dir, 'mediacenter.db');
     Store.migrateFile(dbFile, path.join(dir, 'backups'), NOW);
     const port = 42000 + Math.floor(Math.random() * 2000);
     const server = serveDashboard({ dbFile, userDbFile: path.join(dir, 'user.db'), backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, tailscaleOrigin: 'https://box.tail123.ts.net', log: () => {} });
@@ -343,5 +344,129 @@ describe("Home's Moods and Eras ranges (home-moods-eras.md §3)", () => {
     const sparse = hindi(store([2007, 2024], 5), NOW);
     expect(sparse.home).toEqual(homeRanges(2026, 2005)); // the 2010s keep their tile range; with no songs the page hides it
     expect(membership(sparse)).toBeGreaterThan(0);
+  });
+});
+
+describe("Home's New albums (home-new-albums.md)", () => {
+  const TODAY = NOW.slice(0, 10), CYCLE = addDays(TODAY, -4), PREV = addDays(CYCLE, -7);
+  const ago = (n: number) => addDays(TODAY, -n);
+  // An upload exactly `n` days before NOW, so upload ages are whole days.
+  const upAgo = (n: number) => new Date(Date.parse(NOW) - n * 86_400_000).toISOString();
+  let seq = 0;
+  const song = (film: string, released: number, o: Partial<NewAlbumSong> = {}): NewAlbumSong => {
+    const releaseDate = ago(released);
+    return { film, releaseDate, year: Number(releaseDate.slice(0, 4)), views: 700_000, scorePublishedAt: upAgo(70), videoId: `v${++seq}`, ...o };
+  };
+  /** Two readings a week apart ending on `to`: a valid weekly gain of `gain` when `to` is the fresh cycle. */
+  const gainOf = (gain: number, to = CYCLE): Reading[] => [{ checkedOn: addDays(to, -7), views: 1_000_000 }, { checkedOn: to, views: 1_000_000 + gain }];
+  const keys = (xs: { key: string }[]) => xs.map((x) => x.key);
+  const k = (s: NewAlbumSong) => `${s.year}|${s.film}`;
+
+  it('pool: 182 days in, 183 out, unreleased out; the 2-song minimum counts the album (a one-song film is left out)', () => {
+    const songs = [song('Edge in', 182), song('Edge in', 182), song('Edge out', 183), song('Edge out', 183), song('Soon', -3), song('Soon', -3), song('Single', 10)];
+    expect(keys(newAlbums(songs, new Map(), CYCLE, NOW))).toEqual(['2026|Edge in']);
+  });
+
+  it('albums group by year and film and count one entry per video, as the album page does', () => {
+    const a = song('Dup', 10, { videoId: 'same' }), b = song('Dup', 10, { videoId: 'same' }); // two songs, one video
+    const other = song('Two', 20), other2 = song('Two', 20);
+    const r = newAlbums([a, b, other, other2], new Map(), CYCLE, NOW);
+    expect(keys(r)).toEqual(['2026|Two']); // Dup is one video: under the minimum
+    expect(r[0]!.songs).toBe(2);
+  });
+
+  it('score: a valid gain counts as is; no gain counts 7 × views ÷ upload age; an invalid interval falls back to the estimate', () => {
+    const g = song('F', 30, { videoId: 'g' }), e = song('F', 30, { videoId: 'e', views: 1_000_000, scorePublishedAt: upAgo(70) });
+    const bad = song('F', 30, { videoId: 'bad', views: 1_400_000, scorePublishedAt: upAgo(70) });
+    const h = new Map([['g', gainOf(50_000)], ['bad', gainOf(0)]]);
+    const [r] = newAlbums([g, e, bad], h, CYCLE, NOW);
+    expect(r).toMatchObject({ score: 50_000 + 100_000 + 140_000, measured: 1, estimated: 240_000 });
+  });
+
+  it('upload age, not release: a song uploaded 60 days before a film released today is not inflated', () => {
+    const s = [song('Today', 0, { views: 6_000_000, scorePublishedAt: upAgo(60) }), song('Today', 0, { views: 0, scorePublishedAt: upAgo(60) })];
+    expect(newAlbums(s, new Map(), CYCLE, NOW)[0]!.score).toBe(700_000);
+  });
+
+  it('seven-day floor: uploads aged 1, 6 and 7 days count their views so far; older ones the scaled average', () => {
+    const one = (age: number) => newAlbums([song('A', 0, { views: 70_000, scorePublishedAt: upAgo(age) }), song('A', 0, { views: 0 })], new Map(), CYCLE, NOW)[0]!.score;
+    expect([one(1), one(6), one(7), one(14)]).toEqual([70_000, 70_000, 70_000, 35_000]);
+  });
+
+  it('different videos: the estimate uses the ranking views and date (most-viewed upload); the gain uses the played video', () => {
+    // Song 1 plays 'played' (has a gain); its most-viewed upload has other views: the gain wins.
+    const s1 = song('F', 20, { videoId: 'played', views: 9_000_000, scorePublishedAt: upAgo(90) });
+    // Song 2 plays 'p2' (no history); readings exist for its most-viewed upload 'mv' but are not read.
+    const s2 = song('F', 20, { videoId: 'p2', views: 2_100_000, scorePublishedAt: upAgo(21) });
+    const h = new Map([['played', gainOf(50_000)], ['mv', gainOf(5_000_000)]]);
+    expect(newAlbums([s1, s2], h, CYCLE, NOW)[0]).toMatchObject({ score: 50_000 + 700_000, measured: 1 });
+  });
+
+  it('transition: one song gaining a valid gain changes the score only by that song’s difference', () => {
+    const s = [song('F', 40, { videoId: 'a', views: 1_000_000 }), song('F', 40, { videoId: 'b', views: 2_000_000 }), song('F', 40, { videoId: 'c', views: 3_000_000 })];
+    const before = newAlbums(s, new Map(), CYCLE, NOW)[0]!.score;
+    const after = newAlbums(s, new Map([['b', gainOf(30_000)]]), CYCLE, NOW)[0]!.score;
+    expect(before).toBe(600_000);
+    expect(after - before).toBe(30_000 - 200_000);
+  });
+
+  it('a film first ranked this week outranks an older film with a smaller gain', () => {
+    const fresh = [song('New', 3, { views: 3_000_000, scorePublishedAt: upAgo(10) }), song('New', 3, { views: 1_000_000, scorePublishedAt: upAgo(3) })];
+    const old = [song('Old', 120, { videoId: 'o1' }), song('Old', 120, { videoId: 'o2' })];
+    const h = new Map([['o1', gainOf(500_000)], ['o2', gainOf(500_000)]]);
+    const r = newAlbums([...old, ...fresh], h, CYCLE, NOW);
+    expect(r.find((a) => a.key === '2026|New')!.score).toBeGreaterThan(r.find((a) => a.key === '2026|Old')!.score);
+    expect(keys(newAlbums([...old, ...fresh], h, CYCLE, NOW, { days: 183, minSongs: 2, size: 1 }))).toEqual(['2026|New']); // only one place: New takes it
+  });
+
+  it('picked by score, shown newest release first: a quiet new film does not displace a hit, and the hit is shown below it if older', () => {
+    const pair = (film: string, released: number, views: number) => [song(film, released, { views }), song(film, released, { views })];
+    const hit = pair('Hit', 90, 7_000_000), mid = pair('Mid', 40, 700_000), quiet = pair('Quiet', 2, 7_000);
+    const r = newAlbums([...hit, ...mid, ...quiet], new Map(), CYCLE, NOW, { days: 183, minSongs: 2, size: 2 });
+    expect(keys(r)).toEqual(['2026|Mid', '2026|Hit']); // Quiet is newest but not picked; Mid shows above the bigger, older Hit
+  });
+
+  it('stale cycle: every song uses its estimate', () => {
+    const s = [song('F', 30, { videoId: 'a' }), song('F', 30, { videoId: 'b' })];
+    const r = newAlbums(s, new Map([['a', gainOf(5_000_000)], ['b', gainOf(5_000_000)]]), null, NOW)[0]!;
+    expect(r).toMatchObject({ score: 140_000, measured: 0, estimated: 140_000 });
+  });
+
+  it('interrupted collection: songs read on the new cycle count their gain, the others their estimate', () => {
+    const s = [song('F', 30, { videoId: 'a' }), song('F', 30, { videoId: 'b' })];
+    const h = new Map([['a', gainOf(300_000)], ['b', gainOf(300_000, PREV)]]); // b's newest reading is the previous cycle
+    expect(newAlbums(s, h, CYCLE, NOW)[0]).toMatchObject({ score: 300_000 + 70_000, measured: 1 });
+  });
+
+  it('ties: newer release first, then album key; at most 12 (picked by score, then newer release); a short pool; an empty pool', () => {
+    const pair = (film: string, released: number) => [song(film, released), song(film, released)];
+    expect(keys(newAlbums([...pair('B', 50), ...pair('A', 50), ...pair('C', 20)], new Map(), CYCLE, NOW))).toEqual(['2026|C', '2026|A', '2026|B']);
+    const many = Array.from({ length: 15 }, (_, i) => pair(`F${String(i).padStart(2, '0')}`, 10 + i)).flat();
+    const top = newAlbums(many, new Map(), CYCLE, NOW);
+    expect(top).toHaveLength(12);
+    expect(keys(top)[0]).toBe('2026|F00');
+    expect(newAlbums(pair('Only', 5), new Map(), CYCLE, NOW)).toHaveLength(1);
+    expect(newAlbums([], new Map(), CYCLE, NOW)).toEqual([]);
+  });
+
+  it('the server sends album keys from the shown rankings, reading history for album-only songs, before the view overlay', () => {
+    const store = new Store(':memory:');
+    const r = (rank: number, o: Partial<RankedSong>) => ranked(rank, 2026, { tmdbId: 900 + rank, key: `${900 + rank}|s${rank}`, ...o });
+    const big = { film: 'Big', releaseDate: ago(20) }, small = { film: 'Small', releaseDate: ago(25) };
+    saveRanking(store, { language: 'hindi', year: 2026, complete: true, issues: [], createdAt: NOW, songs: [
+      r(1, { ...small, videoId: 's1', views: 700_000, scorePublishedAt: upAgo(70) }), r(2, { ...small, videoId: 's2', views: 700_000, scorePublishedAt: upAgo(70) }),
+      r(3, { ...big, videoId: 'b1', views: 70_000, scorePublishedAt: upAgo(70) }), r(4, { ...big, videoId: 'b2', views: 70_000, scorePublishedAt: upAgo(70) }),
+    ] });
+    // A newer incomplete ranking is not shown while a complete one exists.
+    saveRanking(store, { language: 'hindi', year: 2026, complete: false, issues: [], createdAt: NOW, songs: [r(1, { film: 'Ghost', releaseDate: ago(5), videoId: 'g1' }), r(2, { film: 'Ghost', releaseDate: ago(5), videoId: 'g2' })] });
+    const put = store.db.prepare('INSERT INTO music_view_history (video_id, checked_on, view_count) VALUES (?,?,?)');
+    for (const id of ['b1', 'b2']) for (const x of gainOf(1_000_000)) put.run(id, x.checkedOn, x.views);
+    // The overlay gives Small's played video a newer, far larger count: shown on the page, not scored.
+    store.db.prepare("INSERT INTO music_videos (video_id, channel_id, title, published_at, view_count, views_checked_at, found_via, first_seen_at, refreshed_at) VALUES ('s1','UC','t',?,?,?,'uploads',?,?)")
+      .run(upAgo(1), 900_000_000, NOW.replace('20:00', '21:00'), NOW, NOW);
+    const h = dashboardData(store, cfg, NOW, { dailyBudgetUnits: 10_000 }).languages.find((l) => l.language === 'hindi')!;
+    expect(h.years.find((y) => y.year === 2026)!.songs.find((s) => s.videoId === 's1')!.views).toBe(900_000_000);
+    expect(h.newAlbums).toEqual(['2026|Big', '2026|Small']); // Big by its measured gains; Small by estimate (140k)
+    expect(dashboardData(new Store(':memory:'), cfg, NOW, { dailyBudgetUnits: 10_000 }).languages[0]!.newAlbums).toEqual([]);
   });
 });

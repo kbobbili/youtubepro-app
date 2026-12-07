@@ -12,7 +12,7 @@ afterEach(() => dirs.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, fo
 function legacyDb(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sc-migrate-'));
   dirs.push(dir);
-  const file = path.join(dir, 'sportscenter.db');
+  const file = path.join(dir, 'mediacenter.db');
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(MIGRATIONS[0]!);
@@ -131,5 +131,17 @@ describe('store migrations', () => {
     db.exec(`PRAGMA user_version = ${MIGRATIONS.length + 1}`);
     db.close();
     expect(() => Store.migrateFile(file, path.dirname(file), 'now')).toThrow(/newer than this engine/);
+  });
+});
+
+describe('engine database file', () => {
+  it('is mediacenter.db, and refuses to start beside only the old sportscenter.db', async () => {
+    const { engineDbFile } = await import('../src/store.ts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-db-'));
+    expect(engineDbFile(dir)).toBe(path.join(dir, 'mediacenter.db'));
+    fs.writeFileSync(path.join(dir, 'sportscenter.db'), '');
+    expect(() => engineDbFile(dir)).toThrow(/rename it to mediacenter\.db/);
+    fs.writeFileSync(path.join(dir, 'mediacenter.db'), '');
+    expect(engineDbFile(dir)).toBe(path.join(dir, 'mediacenter.db'));
   });
 });

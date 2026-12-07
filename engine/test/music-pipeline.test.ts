@@ -34,7 +34,7 @@ const tagReport = (o: Partial<TagReport> = {}): TagReport => ({
 });
 
 /** Fake steps that record their calls. Films store one film per year; curate saves a complete snapshot. */
-function fakeSteps(store: Store, o: { mirror?: () => never; views?: () => never; recover?: (year: number) => void; curate?: (year: number) => Partial<CurateReport> | never } = {}) {
+function fakeSteps(store: Store, o: { mirror?: () => never; views?: () => never; tags?: () => never; recover?: (year: number) => void; curate?: (year: number) => Partial<CurateReport> | never } = {}) {
   const calls: string[] = [];
   const steps: PipelineSteps = {
     films: async (language, year) => {
@@ -68,6 +68,11 @@ function fakeSteps(store: Store, o: { mirror?: () => never; views?: () => never;
       o.views?.();
       return { checkedOn: '2026-12-05', tracked: 0, read: 0, removed: 0 };
     },
+    tags: async (language) => {
+      calls.push(`tags ${language}`);
+      o.tags?.();
+      return [{ language, tag: 'dance', status: 'ok', matched: 1, joined: 1, left: 0 }];
+    },
   };
   return { steps, calls };
 }
@@ -79,7 +84,8 @@ describe('weekly (plan §5.7)', () => {
     const store = new Store(':memory:');
     const { steps, calls } = fakeSteps(store);
     const r = await weekly(ctx(store, steps), { languages: ['hindi'] });
-    expect(calls).toEqual(['views hindi', 'films 2026', 'films 2025', 'mirror hindi', 'curate 2026', 'curate 2025', 'catalog']);
+    expect(calls).toEqual(['views hindi', 'films 2026', 'films 2025', 'mirror hindi', 'curate 2026', 'curate 2025', 'catalog', 'tags hindi']);
+    expect(r.tags).toMatchObject([{ language: 'hindi', tag: 'dance', status: 'ok' }]);
     expect(r.views).toMatchObject({ checkedOn: '2026-12-05' });
     expect(r.status).toBe('ok');
     expect(r.halted).toBeUndefined();
@@ -91,7 +97,7 @@ describe('weekly (plan §5.7)', () => {
     const store = new Store(':memory:');
     const { steps, calls } = fakeSteps(store, { mirror: () => { throw new MusicStop('budget', 'Music budget reached'); } });
     const r = await weekly(ctx(store, steps), { languages: ['hindi'] });
-    expect(calls).toEqual(['views hindi', 'films 2026', 'films 2025', 'mirror hindi', 'catalog']);
+    expect(calls).toEqual(['views hindi', 'films 2026', 'films 2025', 'mirror hindi', 'catalog', 'tags hindi']);
     expect(r.status).toBe('budget_limited');
     expect(r.halted).toMatch(/mirror hindi: Music budget reached/);
     expect(r.steps.some((s) => s.step === 'publish')).toBe(false);
@@ -101,9 +107,33 @@ describe('weekly (plan §5.7)', () => {
     const store = new Store(':memory:');
     const { steps, calls } = fakeSteps(store, { views: () => { throw new MusicStop('budget', 'Music budget reached'); } });
     const r = await weekly(ctx(store, steps), { languages: ['hindi', 'telugu'] });
-    expect(calls).toEqual(['views hindi,telugu', 'catalog']);
+    expect(calls).toEqual(['views hindi,telugu', 'catalog', 'tags hindi', 'tags telugu']);
     expect(r.status).toBe('budget_limited');
     expect(r.halted).toMatch(/^views: Music budget reached/);
+  });
+
+  it("JioSaavn tags run on the catalog's terms: after a quota stop yes, after a crash no (jiosaavn-tags.md §5.1)", async () => {
+    const store = new Store(':memory:');
+    const quota = fakeSteps(store, { mirror: () => { throw new QuotaExceededError('quotaExceeded'); } });
+    const q = await weekly(ctx(store, quota.steps), { languages: ['hindi'] });
+    expect(quota.calls.slice(-2)).toEqual(['catalog', 'tags hindi']);
+    expect(q.status).toBe('quota_exhausted');
+    expect(q.halted).toMatch(/^mirror hindi/);
+
+    const crash = fakeSteps(new Store(':memory:'), { mirror: () => { throw new Error('boom'); } });
+    const c = await weekly(ctx(store, crash.steps), { languages: ['hindi'] });
+    expect(c.status).toBe('failed');
+    expect(crash.calls).not.toContain('catalog');
+    expect(crash.calls).not.toContain('tags hindi');
+  });
+
+  it('a tag that failed to refresh degrades the run and is reported; the run still finishes', async () => {
+    const store = new Store(':memory:');
+    const { steps } = fakeSteps(store);
+    const r = await weekly(ctx(store, { ...steps, tags: async (language) => [{ language, tag: 'workout', status: 'failed', note: 'list 1 read short: 3 of 9 songs' }] }), { languages: ['hindi'] });
+    expect(r.status).toBe('degraded');
+    expect(r.issues).toContain('tags hindi: workout: kept the previous songs (list 1 read short: 3 of 9 songs)');
+    expect(r.steps.at(-1)).toMatchObject({ step: 'publish' });
   });
 
   it("YouTube's quotaExceeded marks the shared quota day (sports stops too) and halts the run", async () => {

@@ -432,8 +432,40 @@ CREATE TABLE music_view_history (
 CREATE INDEX music_view_history_day ON music_view_history (checked_on);
 `;
 
+/**
+ * v7: JioSaavn editorial tags (docs/11-music/jiosaavn-tags.md §6). Membership per language and tag, written only by the
+ * music `tags` step as a diff (first_seen_at survives while a song stays), and one refresh row per language and tag.
+ * Not `music_tags`, which holds Claude's reading of each video title.
+ */
+const SCHEMA_V7 = `
+CREATE TABLE music_song_tags (
+  language TEXT NOT NULL,
+  tag TEXT NOT NULL,
+  song_key TEXT NOT NULL,
+  tmdb_id INTEGER NOT NULL,
+  video_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  source_refs_json TEXT NOT NULL,
+  matched_by TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL,
+  PRIMARY KEY (language, tag, song_key, source)
+);
+CREATE TABLE music_tag_refresh (
+  language TEXT NOT NULL,
+  tag TEXT NOT NULL,
+  last_attempt_at TEXT NOT NULL,
+  last_attempt_status TEXT NOT NULL,
+  last_attempt_note TEXT,
+  last_success_at TEXT,
+  failing_since TEXT,
+  lists_read_json TEXT,
+  summary_json TEXT,
+  PRIMARY KEY (language, tag)
+);
+`;
+
 /** Sequential migrations: MIGRATIONS[i] upgrades user_version i → i+1. Append only; never edit a shipped entry. */
-export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6];
+export const MIGRATIONS: readonly string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7];
 
 export class SchemaOutdatedError extends Error {}
 
@@ -497,6 +529,21 @@ export interface CandidateRow {
   flags: string[];
   metadataEligible: boolean;
   metadataReasons: string[];
+}
+
+/** The engine database file name (renamed from `sportscenter.db` on 2026-12-06: Media Center, not only sports). */
+export const ENGINE_DB = 'mediacenter.db';
+const LEGACY_ENGINE_DB = 'sportscenter.db';
+
+/**
+ * The engine database in `dataDir`. Fails closed when only the old `sportscenter.db` is there, so a run never creates an
+ * empty database beside the real one: rename the file (after a backup) and run again.
+ */
+export function engineDbFile(dataDir: string): string {
+  const file = path.join(dataDir, ENGINE_DB);
+  const legacy = path.join(dataDir, LEGACY_ENGINE_DB);
+  if (!fs.existsSync(file) && fs.existsSync(legacy)) throw new Error(`found ${legacy} but not ${file}: back it up and rename it to ${ENGINE_DB}`);
+  return file;
 }
 
 export class Store {
