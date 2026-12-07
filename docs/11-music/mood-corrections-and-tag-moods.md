@@ -266,7 +266,8 @@ Moods  2020–2025
 - **Own list key:** `moodtag:<tag>` in `homeData`, distinct from the All-time `tag:<tag>`, so the two tiles open
   different lists and the recipe, back navigation and resume tell them apart.
 - **Contents:** the tag's songs whose film year is in the Moods range, filtered by year **first**, then most viewed
-  first, top 50. (Filtering the All-time top 50 instead would drop eligible songs.) Title "Moods · Dance"; meta line
+  first, every song (no cap, like the mood tiles beside it; the top-50 cut was removed after build, user 2026-12-06).
+  (Filtering the All-time top 50 instead would drop eligible songs.) Title "Moods · Dance"; meta line
   is the song count and years.
 - Colours, names and order as the All-time tag tiles.
 - Mood corrections don't affect tags. A song can be Soulful and on the Dance tile.

@@ -22,7 +22,8 @@ All-time hits  2005–2026
 - A tile opens a song list like the other All-time tiles (small-thumbnail rows, hearts, ▶, Back to Home). Its title is
   "All-time hits · Dance"; its meta line is the song count and year span, as today.
 - **Also in Moods (2026-12-06, `mood-corrections-and-tag-moods.md` B.3).** Home's Moods row shows the same three tags
-  after its mood tiles: the tag's songs within the Moods years, filtered first, then the top 50 by views. It is its own
+  after its mood tiles: every tag song within the Moods years, most viewed first, no cap (like the mood tiles beside it;
+  user 2026-12-06). It is its own
   list ("Moods · Dance", key `moodtag:<tag>`), apart from the All-time tile ("All-time hits · Dance", `tag:<tag>`). No
   minimum size: a tile shows whenever it has a song.
 - **Nowhere else.** Song rows, the Mixer, Eras, album pages, Charts and the player never show "Dance",

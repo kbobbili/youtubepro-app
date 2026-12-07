@@ -42,6 +42,9 @@ redesign's "no recommendations" rule (`dashboard-redesign.md`) still holds. Thes
 
 ## 3. Listen
 
+**Superseded on the Mixer (2026-12-06, `dashboard-mixer.md`):** the chart tiles below are no longer on the Mixer (formerly
+Listen); New hits and Biggest of all time stay on Home and the Charts page. Recent chart queues still replay.
+
 ```text
 Listen
   Recent        Romantic · 2010–14   New hits   …

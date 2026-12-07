@@ -38,6 +38,8 @@ better than lists do.
 - **Hearted album-only songs count as favorites,** in the Daily Mix too (§3, §6.2).
 - **The moods repeating across rows is fine for now;** more moods are coming (§8).
 - **Phone tabs:** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts and Health.
+- **Recent moves to Home** (user, 2026-12-06, `dashboard-mixer.md` §3): beside Made for you on the web as a 2 × 2 grid,
+  under it on phones; never the Daily Mix. The Mixer no longer shows Recent.
 - **Mood rooms are undecided** (§8). Settle a finite set of moods first, so the lines between them are clear. Then
   decide how to combine JioSaavn's human-curated lists with Claude's tagging.
 
@@ -66,7 +68,7 @@ Counts on the boards are samples.
 | 1 | **Made for you** | Daily Mix + Favorites (always) + Favorites × each mood that has favorites | The Daily Mix page (§5), Favorites on All, or Favorites filtered to the mood (§6) | — |
 | 2 | **New hits** | 3: Party, Romantic, Soulful | That mood's songs from the last 12 months, in the New hits order (`chart-playlists.md`) | Last 12 months |
 | 3 | **New albums** | Up to 12 films released in the last 6 months with 2+ songs: the 12 most played this week, shown newest release first (`home-new-albums.md`) | The album page; ▶ plays the album | Last 6 months |
-| 4 | **Moods** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip (three of the slots §8 reserved) | A mood: that mood, most viewed first. A tag: the tag's songs within these years, then the top 50 by views (`moodtag:<tag>`, its own list, apart from All-time's; `mood-corrections-and-tag-moods.md` B.3); no minimum size | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |
+| 4 | **Moods** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip (three of the slots §8 reserved) | A mood: that mood, most viewed first. A tag: every tag song within these years, most viewed first, no cap (`moodtag:<tag>`, its own list, apart from All-time's; `mood-corrections-and-tag-moods.md` B.3); no minimum size | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |
 | 5 | **Eras** | Earlier eras × the moods, trimmed by Moods (today 9: 2015–19, 2010–14, 2000s) | That era × mood scope, as the Mixer already plays it | By era |
 | 6 | **Artists** | 8 circles: top singers and music directors by views | The artist page | All years |
 | 7 | **All-time hits** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip | Moods: that mood within Biggest of all time. Tags: the top 50 by views of the songs JioSaavn's editors put in that kind of list (`jiosaavn-tags.md`); a tag with no songs hides its tile | 2005 to now |
@@ -226,18 +228,28 @@ so they use no API quota.
 
 ### 7.1 Which songs a tile shows
 
-| Tile | Thumbnails |
+List tiles show **one large picture** (user, 2026-12-06, option B2 on the canvas boards `HomeTilesB` /
+`HomeTilesBMobile`). The song's thumbnail fills the tile, and the tile's colour rises from the bottom behind the title
+and count. It replaced a strip of 4 (or 2) small stills along the bottom: at 216 px tiles those were about 38 × 21 px
+each, too small to recognise a song. The side wash (B1) was rejected because the tiles are nearly square, so it left
+too little of the photo. Duotone (B3) was rejected because it greys out the actors' faces.
+
+| Tile | Thumbnail |
 | --- | --- |
-| New hits / All-time hits × mood | The top 4 songs of that list |
-| Moods | The top 2 songs |
-| Eras | The top 2 songs of that era × mood |
-| Daily Mix | The first 4 songs of today's mix (changes daily) |
-| Favorites × mood | The 4 most recently hearted songs |
+| Made for you, New hits, Moods, All-time hits (moods and tags) | One: the list's top song (Daily Mix: its first song; Favorites: the most recently hearted) |
+| Eras | The top 2 songs of that era × mood, tilted in the corner (unchanged) |
+| New albums | The album's top song (unchanged) |
+| Recent | Up to 4 of the queue's songs, one for an album (unchanged) |
 | Artists | See §7.3 |
+
+A tile with no songs (Favorites at 0) keeps the plain coloured card with no picture.
 
 ### 7.2 Picking rules
 
-- Each song shown in a tile comes from a different film, so one soundtrack doesn't fill a tile with near-identical frames.
+- **No film twice on Home.** Tiles pick in page order (Made for you, New hits, Moods, All-time hits). Each takes the
+  highest song in its list whose film no earlier tile shows, and falls back to its top song. This keeps Favorites from
+  repeating a mood Favorites tile's frame, and Moods from repeating All-time hits' frame.
+- Each song in an Eras or Recent tile comes from a different film.
 - Use the song's **full video** thumbnail. Lyric thumbnails are mostly text, and audio uploads are usually a poster.
   Fall back to the lyrical upload, then the audio upload.
 - Use `mqdefault`: it has no letterbox bars, and its centre crops cleanly into the square phone tiles.
@@ -392,10 +404,13 @@ Each runs in **Hindi and Telugu**.
   never the overlaid dashboard count; gains are read by the played video. `/api/data` now reads weekly history for
   every shown song, not only catalog songs (still read-only). Tile (revised with the user, 2026-12-06): the top song's 16:9
   thumbnail, then one line each: the film name, "N songs", the music director (long names end in "…"; the album page
-  shows them whole). One-line names keep every tile in a row the same height, so no tile has spare space; desktop
-  tiles size to this content, phones keep 150 px squares. The thumbnail sits in a 16:9 frame: as a flex item the 4:3
-  YouTube image would size the tile by its own height and leave a gap. Remote ▶ / P plays the album and Recent stores it as
-  an album.
+  shows them whole). One-line names keep every tile in a row the same height. Desktop tiles are as tall as the Made
+  for you and New hits tiles (236 px; user, 2026-12-06): the thumbnail takes what the text leaves, cropped from 16:9 at
+  the sides, as on phones, which keep 150 px squares. Remote ▶ / P plays the album and Recent stores it as an album.
+- **Tile sizes on the web** (user, 2026-12-06): New hits uses the Made for you tile (216 × 236 at 1440 px, 5 columns);
+  All-time hits uses the Moods tile (180 × 196, 6 columns, two thumbnails). The Made for you + Recent band sits on the
+  same 5 columns (2 + 3), so Made for you, New hits and New albums tiles line up; 4 columns (2 + 2) up to 1240 px,
+  stacked below 1000 px.
 - **JioSaavn tags** (built 2026-12-06, `jiosaavn-tags.md`): `/api/data` sends each language's `tags` (tag → stored song key and video). The page resolves each entry by key, else by video, over every shown song (album-only included), removes duplicate videos, sorts by views and keeps 50 (`homeData` kind `tag:<tag>`). Tile colours: Dance `#B48CFF`, Workout `#FF5470`, Road trip `#35CDB0`. Health has a **Tag lists** card (one line per language and tag: last refresh, songs, joined/left, missing, ambiguous, not found, failing, stale). The Daily Mix pool is unchanged.
 - **New albums one-time check** (2026-12-06, scratch script, not kept): only one weekly reading date existed
   (2026-12-05), so no song had a weekly gain and both top 12s were 100% estimated (the designed first-week state; New
