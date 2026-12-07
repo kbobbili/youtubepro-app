@@ -42,6 +42,7 @@ queue snapshot, embedding refused, touch, rotation) stay as written there.
 | **Idle leaves a 3 px progress line** on the bottom edge (all sizes) | Position stays visible with the controls hidden |
 | **Phones: controls appear on the video only when it is tapped**, with Previous / Pause / Next **in the middle of the video**, in portrait and landscape | Touch: thumbs reach the middle, a big centred Pause is the norm; the picture stays clean. With a mouse the deck at the bottom keeps the picture clear. |
 | **No volume on phones** | The side buttons do it |
+| **The player takes the playing song's mood colour, never the list's** (user, 2026-12-07): scrubber, idle line, list chip dot, Up next ring and badge, the side column's edges, the mini bar and the menu's Now playing equaliser, on every device | One rule everywhere; Albums, Artists and Years lists have a neutral colour, so the list's colour never changed from song to song |
 
 ## 3. Design
 
@@ -52,7 +53,7 @@ queue snapshot, embedding refused, touch, rotation) stay as written there.
   1. Title (Space Grotesk 700, about 34 px) and "film · year · singers · Music <director>" (16 px) on the left; the
      **queue chip** on the right: mood dot, "Romantic · 2020s", "7 of 264" (secondary), ⌃. Chip border in the queue's
      colour at about 45 %. Click or OK opens the list (`openList()`), as **List ↑** did.
-  2. **Scrubber:** full width, 6 px track, buffered part lighter, filled part in the queue's colour, 16 px white knob
+  2. **Scrubber:** full width, 6 px track, buffered part lighter, filled part in the playing song's mood colour, 16 px white knob
      at the play head. Hover grows the track to 10 px and floats the time under the pointer above it. Click or drag
      seeks; dragging previews and seeks on release. 44 px tall hit area.
   3. **Three zones** (grid `1fr auto 1fr`, transport truly centred): left "2:16 / 3:52" (current bold, total
@@ -60,9 +61,9 @@ queue snapshot, embedding refused, touch, rotation) stay as written there.
      (about 88 px) and Full screen.
   4. A hairline, then the **Up next strip**: six equal 16:9 tiles with "number  song" under each, arrows outside the
      tiles. The strip starts one song back, so the playing song is second (first at the start of the queue; the last
-     six at its end). The playing tile has a ring in the queue's colour and a "Playing" badge; played songs are faded.
+     six at its end). The playing tile has a ring in the song's mood colour and a "Playing" badge; played songs are faded.
      Clicking a tile plays it (it does not open the list).
-- **Idle (~3 s, unchanged rules):** the top, the deck and the strip hide; a 3 px progress line in the queue's colour
+- **Idle (~3 s, unchanged rules):** the top, the deck and the strip hide; a 3 px progress line in the song's mood colour
   stays on the bottom edge. Any mouse move or key brings the deck back.
 - **Volume:** `player.setVolume()` / `mute()` / `unMute()` from the IFrame API; level and mute are remembered in
   `localStorage` (`mc.vol`) and applied when the player is created. Keys: M mute, Shift+↑ / Shift+↓ volume (↑ / ↓ stay
@@ -88,7 +89,7 @@ the existing keys (`dashboard-redesign.md` §4) stay.
 - **After a tap on the video:** the video dims (about 50 % black) and shows ⌄ (top-left) and Full screen (top-right),
   Previous · Pause (64 px, solid white) · Next in the middle, and the times above a 6 px scrubber with knob along the
   bottom. A second tap or ~3 s hides them. Touch rules (tap vs swipe, swipe down to the mini bar, no pause on tap)
-  stay as in `dashboard-mobile.md` §3.6.
+  stay as in `dashboard-mobile.md` §3.6; minimising in portrait follows the finger (`dashboard-phone-drag.md`).
 - The visible scrubber grows from 3 px to 6 px while the controls show; the 44 px hit area stays.
 
 ### 3.5 Phone landscape

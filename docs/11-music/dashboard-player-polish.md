@@ -87,8 +87,9 @@ others. Laptops and monitors only.
 - **Web:** opening grows the `#player` box from where it sits (column slot, floating preview, or the bar's thumbnail
   when no video shows) to the full window; minimising shrinks it back into that place. About 250 ms, ease-out to
   open, ease-in to close. The deck and top controls fade in after the box lands and fade out before it shrinks.
-- **Phone:** opening slides the player up from the mini bar to full screen, fading in from 60%; minimising (⌄ or
-  swipe down) slides it back down into the bar. (Built as a slide, not a grow from the thumbnail: scaling a 16:9
+- **Phone:** *(portrait replaced 2026-12-07 by drag to minimise, `dashboard-phone-drag.md`: the video follows the
+  finger and every open and minimise path uses one spring; landscape keeps this slide.)* Opening slides the player up
+  from the mini bar to full screen, fading in from 60%; minimising (⌄ or swipe down) slides it back down into the bar. (Built as a slide, not a grow from the thumbnail: scaling a 16:9
   thumbnail to a tall portrait screen distorts the whole player.)
 - **Mechanism:** animate the box's own size and position (or a transform from the measured start rectangle); never
   re-parent the iframe. The page under the player does not move.

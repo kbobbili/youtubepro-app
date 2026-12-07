@@ -71,7 +71,7 @@ Counts on the boards are samples.
 
 | # | Section | Tiles | Each tile opens | Period |
 | --- | --- | --- | --- | --- |
-| 1 | **Made for you** | Daily Mix + Favorites (always) + Favorites × each mood that has favorites | The Daily Mix page (§5), Favorites on All, or Favorites filtered to the mood (§6) | — |
+| 1 | **Made for you** | Daily Mix + Favorites (always); no per-mood Favorites tiles (user, 2026-12-07: the Favorites page's mood switch covers it) | The Daily Mix page (§5) or Favorites on All (§6) | — |
 | 2 | **New hits** | 3: Party, Romantic, Soulful | That mood's songs from the last 12 months, in the New hits order (`chart-playlists.md`) | Last 12 months |
 | 3 | **New albums** | Up to 12 films released in the last 6 months with 2+ songs: the 12 most played this week, shown newest release first (`home-new-albums.md`) | The album page; ▶ plays the album | Last 6 months |
 | 4 | **Moods** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip (three of the slots §8 reserved) | A mood: that mood, most viewed first. A tag: every tag song within these years, most viewed first, no cap (`moodtag:<tag>`, its own list, apart from All-time's; `mood-corrections-and-tag-moods.md` B.3); no minimum size | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |

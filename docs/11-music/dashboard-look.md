@@ -116,6 +116,11 @@ scale; it is not part of this build.
 
 ### 3.4 Page by page
 
+> Superseded (built 2026-12-07): every list now sits in one box with title → filters → Play inside the header, no
+> second title, and chips in place of the segmented switches. `dashboard-list-box.md` is the page-by-page spec for
+> Charts, Years, Albums, Album, Artists, Artist, Mixer, Search, Favorites, Daily Mix, Era and Home's lists; the rows
+> below stand only for the Player and Health.
+
 | Page | Choose panel | Selection card |
 |---|---|---|
 | Listen | Moods (4 tiles) and charts (2–3 tiles) | Years chips (Biggest only, for charts) → title, Play, Shuffle → rows |

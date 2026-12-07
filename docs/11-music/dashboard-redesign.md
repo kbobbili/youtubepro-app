@@ -90,7 +90,7 @@ The app opens on **Home**, or on the last place while a queue is kept.
   moved in the page, which would reload the video. The bar keeps its thumbnail with the preview showing.
 - Now playing column (wide windows only; 2026-12-05, user chose "Monitor A"): at 1600 px and up (1800 px with the menu
   pinned), while something plays and the player is closed, a 440 px column runs from the top of the window to the mini
-  bar (which then spans the full width) as a right-hand rail: the left menu's tint, its left and right edges tinted like the list boxes' borders with the queue's colour (canvas board C,
+  bar (which then spans the full width) as a right-hand rail: the left menu's tint, its left and right edges tinted like the list boxes' borders with the playing song's mood colour (canvas board C,
   user; a floating box looked stuck beside the scrolling list). The page grows to meet it. The
   video docks at its top (the same player box as the preview, moved by CSS; the floating preview and its toggle are not
   shown), behind it a blurred glow of the video's thumbnail. Below: the song, then

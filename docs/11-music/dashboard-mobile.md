@@ -42,7 +42,7 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 | Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge. Playing row highlighted in the mood colour. Overflow rule: §3.3. |
 | Scrolled lists | The narrowing area scrolls away; a slim sticky bar keeps the title, Shuffle (icon) and Play N. |
 | Mini bar | A floating card above the tabs: thumbnail, song, film · singers, Pause, Next; a 2 px progress line on its top edge. Previous, times and the queue label move to the player. Tap opens the player. |
-| Portrait player | Video full width (16:9) directly under the safe area, no header row. Previous / Pause / Next and the scrubber sit on the video and auto-hide (~3 s, as on desktop). Below: title, one credits line, the queue name with "N of M", then the **queue as a vertical list** in the same row style, scrolled to the playing song, played songs faded. Swipe down on the video → mini bar. |
+| Portrait player | Video full width (16:9) directly under the safe area, no header row. Previous / Pause / Next and the scrubber sit on the video and auto-hide (~3 s, as on desktop). Below: title, one credits line, the queue name with "N of M", then the **queue as a vertical list** in the same row style, scrolled to the playing song, played songs faded. Swipe down on the video → mini bar (portrait: drag to minimise, `dashboard-phone-drag.md`). |
 | Landscape player | Turning the phone fills the screen height with the video; title, controls and queue label over it, auto-hiding. **List** slides in a vertical queue strip (112 × 63 thumbnails) over the video, which keeps playing at full size; it closes on a pick, ✕, or ~8 s without input (as the desktop list). |
 | No horizontal strip on phones | It shows ~3 tiny songs and fights horizontal swipes. The video is never cropped to gain height (§3.6). |
 | Serving | **Tailscale** (user): the dashboard is reached from the phone over the user's tailnet. The server keeps listening on 127.0.0.1 only (§3.0). |
@@ -162,7 +162,9 @@ the page. On phones:
     Pause button (on desktop a click on the video still toggles playback, as today).
   - A pointer that moves more than ~10 px is a swipe, not a tap: a completed swipe never also fires a tap, a seek or a
     control.
-  - **Swipe down** on the video closes the player to the mini bar (same as Back / Esc).
+  - **Swipe down** on the video closes the player to the mini bar (same as Back / Esc). In portrait this is now a drag
+    that follows the finger, from the video or the title block, and the mini bar can be dragged up to open
+    (`dashboard-phone-drag.md`, built 2026-12-07); landscape keeps the 60 px swipe.
   - The ~3 s auto-hide timer and the focus/pointer pause rules from `dashboard-redesign.md` §4 still apply.
   - The video zone uses `touch-action: none` so the browser does not scroll or zoom; the shield keeps every gesture away
     from the iframe.
