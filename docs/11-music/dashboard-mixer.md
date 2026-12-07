@@ -49,8 +49,8 @@ Mixer                                              ← page title
 - **Older selections** are read in the new terms: a remembered or Recent `this_year` becomes All moods × Last 12 months;
   a chart key becomes Romantic × All years. Recent chart queues still replay as charts.
 
-**Eras.** A Home Eras tile still opens the Mixer on its mood and years, with ‹ Home to go back
-(`home-moods-eras.md`). The choices are now visible and editable in the mix panel.
+**Eras.** A Home Eras tile no longer opens the Mixer (owner, 2026-12-07): it opens its own Home page, that mood in those
+years with no mix panel, ‹ Home to go back (`home-moods-eras.md`).
 
 ## 3. Recent on Home
 

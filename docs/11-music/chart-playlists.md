@@ -1,7 +1,7 @@
 # Music: chart playlists (New hits, Trending this week) — plan
 
 Status: **built 2026-12-05** (user approved the Step 0 boards the same day); seeding (§7 step 4) waits for the user.
-Build notes: §10. Canvas: "Music catalog dashboard redesign", row "Chart playlists" (boards `ChartListenBiggest`,
+Build notes: §10. **2026-12-07 (user):** Biggest of all time is renamed **All time hits**; on Charts, New hits and All time hits each get their own Mood chips (Any mood / Party / Romantic / Soulful, with counts). New hits narrows its 25 in rank order; All time hits takes the top 50 within the mood and years. Each section remembers its mood; Go to list restores it. Canvas: "Music catalog dashboard redesign", row "Chart playlists" (boards `ChartListenBiggest`,
 `ChartListenTrending`, `ChartListenNarrow`, `ChartsPlaylists`; sample numbers). Builds on `charts-health.md` (built) and `dashboard-remote.md` (focus model).
 
 ## 1. Problem
@@ -57,9 +57,9 @@ Listen
 
 | Tile | List | Narrowing | Row meta | Size |
 |---|---|---|---|---|
-| New hits | This Year songs, top 25 by last week's gain (§4.3) | none | "+2.1M this week" | 25 |
+| New hits | This Year songs, top 25 by last week's gain (§4.3) | Mood chips on Charts (2026-12-07) | "+2.1M this week" | 25 |
 | Trending this week | catalog songs, up to 25 by momentum (§4.2) | none | "+1.4M · 7× usual" | ≤ 25 |
-| Biggest of all time | catalog songs, top 50 by views | Years chips (All / 2020s / … / From – to) | views, 1B+ / 500M+ tags | 50 |
+| All time hits (was Biggest of all time) | catalog songs, top 50 by views | Mood chips (Charts, 2026-12-07), Years chips (All / 2020s / … / From – to) | views, 1B+ / 500M+ tags | 50 |
 
 - **Tiles**: the same tile component and size as the moods, with a chart icon instead of the mood colour. The count
   shows the list size. Trending is hidden whenever no song qualifies (§4.2).

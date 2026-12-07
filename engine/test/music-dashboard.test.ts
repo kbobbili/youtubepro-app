@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadMusicConfig, musicChannels } from '../src/music/config.ts';
-import { dashboardData, filmOverviews } from '../src/music/dashboard.ts';
+import { dashboardData, filmOverviews, ICON_FILES, installAsset, MANIFEST } from '../src/music/dashboard.ts';
 import type { Transport } from '../src/http.ts';
 import type { RankedSong } from '../src/music/rank.ts';
 import { finishMusicRun, saveMirrorProgress, saveRanking, startMusicRun, upsertMusicVideo } from '../src/music/store.ts';
@@ -179,5 +179,31 @@ describe('film synopses (Now playing column)', () => {
     expect(await overview(7)).toBe('');
     expect(logs).toHaveLength(1);
     expect(await overview(7)).toBe('Found.');
+  });
+});
+
+describe('home-screen install (dashboard-install.md §3)', () => {
+  it('serves the manifest as JSON with the manifest content type', () => {
+    const a = installAsset('/manifest.webmanifest')!;
+    expect(a.type).toBe('application/manifest+json');
+    const m = JSON.parse(a.body() as string);
+    expect(m).toMatchObject({ display: 'standalone', start_url: '/', scope: '/', name: 'Media Center' });
+    expect(m.icons.map((i: { purpose: string }) => i.purpose)).toEqual(['any', 'any', 'maskable']);
+  });
+
+  it('serves every listed icon as a PNG, including the ones the manifest names', () => {
+    for (const f of ICON_FILES) {
+      const a = installAsset(`/icons/${f}`)!;
+      expect(a.type).toBe('image/png');
+      expect((a.body() as Buffer).subarray(1, 4).toString('latin1')).toBe('PNG');
+    }
+    for (const i of MANIFEST.icons) expect(ICON_FILES.has(i.src.replace('/icons/', ''))).toBe(true);
+    expect(installAsset('/favicon.ico')?.type).toBe('image/png');
+  });
+
+  it('answers nothing for other paths, so no file outside the list can be read', () => {
+    for (const p of ['/icons/make-icons.py', '/icons/../dashboard.ts', '/icons/%2e%2e%2fdashboard.html', '/icons/other.png', '/manifest.json', '/']) {
+      expect(installAsset(p)).toBeNull();
+    }
   });
 });

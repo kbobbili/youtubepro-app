@@ -131,7 +131,8 @@ Docs: `dashboard-home.md` §4 (Moods and Eras rows), §10 item 2 and §13; the H
   and 2000s only.
 - Every song in a mood's playlist that is not still a New hit is on exactly one Moods or Eras tile of that mood
   (current-year New hits are on New hits only; see §2).
-- An Eras tile still opens the Mixer on that mood and those years; ▶ plays it; Back returns to Home.
+- An Eras tile opens its own Home page (that mood, those years, newest year first with year headings; no Mixer filters;
+  owner, 2026-12-07); ▶ plays it; Back returns to Home; Go to list from the player reopens that page.
 - The tests in §5 pass.
 
 ## 7. Decisions and open points
@@ -157,7 +158,7 @@ rollover and sparse catalogs; the moving Moods length is stated as accepted beha
   this year's songs stay on New hits.
 - **Checks (Hindi and Telugu, 1440 px and 390 px):** Moods "2020–2025"; Eras 2015–19, 2010–14 and 2000s only;
   on the live catalog every mood-playlist song outside New hits is on exactly one tile (Hindi 2,100, Telugu 1,050); an Eras
-  tile opens the Mixer on its mood and years, plays on P, and Back returns to Home; the Eras row's ‹ › show while it
+  tile opens its own Home page (no Mixer filters), plays on P, and Back returns to Home; the Eras row's ‹ › show while it
   overflows. Tests in `engine/test/music-home.test.ts`.
 - **Edge:** on a server behind UTC, for the hours of 31 December after UTC midnight, a song whose film came out on
   1 January of that year has matured (the catalog uses the UTC date) but its year is not yet in Moods (the local year).

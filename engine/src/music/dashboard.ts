@@ -496,6 +496,41 @@ function mirrorHealth(store: Store, cfg: MusicConfig): DashboardData['health']['
 }
 
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.html');
+const ICONS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'icons');
+
+// ---- Home-screen install (dashboard-install.md §3): the manifest and icons, read-only and the same for everyone ----
+
+/** The web app manifest: full screen from the home screen, dark like the page. */
+export const MANIFEST = {
+  name: 'Media Center',
+  short_name: 'Media Center',
+  start_url: '/', // where it opens follows dashboard-home.md §9 (§3.6)
+  scope: '/',
+  display: 'standalone',
+  background_color: '#0E0F13',
+  theme_color: '#0E0F13',
+  icons: [
+    { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+} as const;
+
+/** Only these files are served from icons/; the URL never names a path on disk. */
+export const ICON_FILES: ReadonlySet<string> = new Set(['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']);
+
+/** The install files for a request path, or null when the path is not one of them. */
+export function installAsset(pathname: string): { type: string; cache: string; body: () => Buffer | string } | null {
+  if (pathname === '/manifest.webmanifest') {
+    return { type: 'application/manifest+json', cache: 'no-cache', body: () => JSON.stringify(MANIFEST) };
+  }
+  const file = /^\/icons\/([a-z0-9-]+\.png)$/.exec(pathname)?.[1];
+  if (file && ICON_FILES.has(file)) {
+    return { type: 'image/png', cache: 'public, max-age=604800', body: () => fs.readFileSync(path.join(ICONS, file)) };
+  }
+  if (pathname === '/favicon.ico') return installAsset('/icons/favicon-32.png'); // browsers ask for it unprompted
+  return null;
+}
 
 /**
  * A film's synopsis for the Now playing column (/api/film?id=<tmdbId>): read from TMDB on first request and kept in
@@ -691,6 +726,10 @@ export function serveDashboard(o: {
       if (url.pathname === '/') {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
         res.end(fs.readFileSync(PAGE, 'utf8'));
+      } else if (installAsset(url.pathname)) {
+        const a = installAsset(url.pathname)!;
+        res.writeHead(200, { 'content-type': a.type, 'cache-control': a.cache });
+        res.end(a.body());
       } else if (url.pathname === '/api/data') {
         const store = new Store(o.dbFile);
         try {

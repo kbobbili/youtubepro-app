@@ -40,6 +40,8 @@ better than lists do.
 - **Phone tabs:** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts and Health.
 - **Recent moves to Home** (user, 2026-12-06, `dashboard-mixer.md` §3): beside Made for you on the web as a 2 × 2 grid,
   under it on phones; never the Daily Mix. The Mixer no longer shows Recent.
+  **2026-12-07 (user):** Recent keeps the last 12 queues per language, shown as up to three 2 × 2 pages that scroll
+  sideways (‹ › on the web, swipe on phones, the D-pad moves between pages; up/down stays on a page while it can).
 - **Mood rooms are undecided** (§8). Settle a finite set of moods first, so the lines between them are clear. Then
   decide how to combine JioSaavn's human-curated lists with Claude's tagging.
 
@@ -58,6 +60,10 @@ better than lists do.
   YouTube quota. Three daily mixes published as YouTube playlists would have cost about 7,500 units a day, against the
   quota sports has priority on.
 - Per language: Home follows the हिंदी / తెలుగు switch like every other page.
+- **A faint background on Home itself (user, 2026-12-07).** Eight faint contour lines sweep across the top as long,
+  gentle arcs (no tight curves near the corner; user, same day) over a soft orange and pink glow, and fade out before the second row. They appear on Home only, not on its list
+  pages. The lines are drawn once in the page (no image file). The user chose this from six options on a design canvas,
+  then asked for fainter lines and fewer of them.
 
 ## 4. Sections
 
@@ -141,6 +147,10 @@ label: New hit, Favorite or All-time hit. Rows have hearts like every other list
 - In the mini bar, the player deck and the Now playing column.
 - In the ⋯ menu on phones, where rows have no room for a heart.
 - With a remote: ⋯ on the focused row (`dashboard-remote.md`). There is no dedicated key.
+- **Adding a favorite from a heart (user, 2026-12-07):** the heart pops and four small orange and pink hearts bubble up
+  about 50 to 90 px, side by side, in under a second. Removing one only updates the heart. Nothing moves under reduced
+  motion. A row's heart never takes focus when clicked, so a page that redraws after the click (an Artist page) keeps
+  its scroll position.
 
 ### 6.2 Favorites page
 
@@ -151,6 +161,13 @@ under its own mood.
 **Songs with no mood.** An album-only song has no mood tag. The mood switch gains an **All** option, first, which
 lists every favorite, songs with no mood included. Mood options list only songs tagged with that mood. Home's Favorites
 tiles stay per mood. The `HomeFavorites` board shows it (All 51: the 48 mood favorites plus 3 album-only songs).
+
+**On an artist page (user, 2026-12-07).** A heart chip with a count leads the Mood row. It narrows the page to your
+favorites by that artist and works with Mood and Years. The "♥ N" after the song count in the header turns the same
+filter on and off. Songs stay most viewed first, like the rest of the page. The filter includes the artist's album-only
+favorites, filtered by the mood their row shows. The chip and the header count show only once the artist has a
+favorite. Play, Shuffle, Recent and Go to list keep the filter ("Pritam · Favorites · Party"). Opening another artist
+starts with the filter off.
 
 ### 6.3 Storage: on the server (decided); store method (proposal)
 
