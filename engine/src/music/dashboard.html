@@ -345,6 +345,10 @@
   #mini .circ.solid { background: var(--text); }
   #mini .mprog { align-self: stretch; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
   #mini .ql { font-size: 12px; color: var(--sec); white-space: nowrap; }
+  #mini button.ql { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--sec); min-width: 0; cursor: pointer; border-radius: 6px; }
+  #mini button.ql:hover, #mini button.ql:focus-visible { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+  #mini button.ql:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #mini button.ql:disabled { cursor: default; text-decoration: none; color: var(--sec); }
   #mini #mExpand { background: var(--sel); }
   /* Volume in the bar (laptops and monitors): speaker and slider in the right zone; at 1000 px and below the slider
      opens above the speaker on hover or focus. Phones use their side buttons. */
@@ -418,7 +422,11 @@
   #side .st1 { font: 600 22px/1.25 var(--head); }
   #side .st2 { color: var(--sec); font-size: 14px; margin-top: 2px; }
   #side .slabel:empty { display: none; }
-  #side .slabel { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sec); margin-top: 6px; }
+  #side .slabel { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  /* The Up next line: the queue's name, and Go to list (opens the page it came from; dashboard-player-polish.md §4.6). */
+  #side .sline { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-top: 6px; }
+  #side .sline:has(.slabel:empty) { display: none; }
+  #side .sgo { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; font-size: 13px; }
   #side .slist { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; display: flex; flex-direction: column; gap: 2px; }
   #side .srow { display: grid; grid-template-columns: 28px 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: left; font: inherit; }
   #side .srow:hover { background: var(--sel); }
@@ -1078,7 +1086,7 @@
       <button class="circ" data-act="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
       </div>
       <div class="mprog"><span data-t="cur">0:00</span><div class="prog" data-prog><div class="fill"></div></div><span data-t="dur">0:00</span></div></div>
-      <div class="mright"><span class="ql" data-qlabel></span>
+      <div class="mright"><button class="ql" data-qlabel data-goqueue disabled></button>
       <div class="mvol"><button class="circ vmute" id="mMute" aria-label="Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ic-vol2" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="ic-vol1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="ic-vol0" d="M16 9l5 6M21 9l-5 6"/></svg></button><div class="vpop"><input type="range" class="vrange" id="mVol" min="0" max="100" step="1" value="100" aria-label="Volume"></div></div>
       <button class="circ" id="mPip" aria-label="Video preview" aria-pressed="true" title="Video preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor"/></svg></button>
       <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -1088,7 +1096,7 @@
   <aside id="side" aria-label="Now playing">
     <div class="svid" id="sVid"></div>
     <div class="shead"><div><div class="st1" id="sTitle"></div><div class="st2" id="sSub"></div></div><button class="fav" id="sFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button></div>
-    <div class="slabel" id="sLabel"></div>
+    <div class="sline"><div class="slabel" id="sLabel"></div><button class="btn ghost sgo" id="sGo" data-goqueue hidden>Go to list<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="slist" id="sList"></div>
     <div class="sfacts" id="sFacts" hidden></div>
   </aside>
@@ -1197,7 +1205,7 @@ const S = {
 };
 if (!['home', 'listen', 'years', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
 /** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
-const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false };
+const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false, recipe: null }; // recipe: the page it came from
 const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0, sOff: null };
 let V = { list: [], play: [], label: '', color: ACCENT, grouped: false, recipe: null, onPlay: null }; // what the current Browse screen would play
 let vidIndex = new Map(); // videoId → song, every language (queue restore)
@@ -2808,7 +2816,7 @@ function onPlayError(code) {
 function startQueue(list, i, o) {
   if (!list.length) return;
   if (o.recipe) remember(o.recipe, o.label, o.color, o.shuffle);
-  Object.assign(Q, { items: list.slice(), index: Math.max(0, i), label: o.label, color: o.color ?? ACCENT, shuffle: !!o.shuffle, grouped: !!o.grouped && !o.shuffle });
+  Object.assign(Q, { items: list.slice(), index: Math.max(0, i), label: o.label, color: o.color ?? ACCENT, shuffle: !!o.shuffle, grouped: !!o.grouped && !o.shuffle, recipe: o.recipe ?? null });
   P.fails = 0;
   $('pMsg').hidden = true;
   renderQueueList();
@@ -3053,7 +3061,7 @@ function renderNow() {
   $('iSub').textContent = sub;
   $('lPos').textContent = `${Q.index + 1} of ${Q.items.length}`;
   const ql = `${Q.label} · ${Q.index + 1} of ${Q.items.length}`;
-  document.querySelectorAll('[data-qlabel]').forEach((e) => { e.textContent = ql; });
+  document.querySelectorAll('[data-qlabel]').forEach((e) => { e.textContent = ql; if (e.tagName === 'BUTTON') { e.disabled = !Q.recipe; e.title = Q.recipe ? 'Go to list' : ''; } });
   document.querySelectorAll('[data-qdot]').forEach((e) => { e.style.background = Q.color; });
   document.querySelectorAll('[data-qname]').forEach((e) => { e.textContent = Q.label; });
   document.querySelectorAll('[data-qpos]').forEach((e) => { e.textContent = `${Q.index + 1} of ${Q.items.length}`; });
@@ -3091,6 +3099,7 @@ function renderSide() {
   $('side').style.setProperty('--qc', Q.color);
   const L = lang(), onQueuePage = pageIsQueue();
   $('sList').hidden = onQueuePage;
+  $('sGo').hidden = onQueuePage || !Q.recipe;
   if (onQueuePage) delete $('sList').dataset.key;
   $('sFacts').hidden = !onQueuePage;
   if (onQueuePage) { // the page lists the queue already: the song's film and credits instead
@@ -3216,7 +3225,7 @@ const setSub = () => { $('pSub').textContent = (P.list ? $('pSub').dataset.short
 function saveQueue() {
   if (!Q.items.length) return;
   try {
-    localStorage.setItem(LS.queue, JSON.stringify({ ids: Q.items.map((s) => s.videoId), label: Q.label, color: Q.color, index: Q.index, position: P.savedPos, shuffle: Q.shuffle, grouped: Q.grouped }));
+    localStorage.setItem(LS.queue, JSON.stringify({ ids: Q.items.map((s) => s.videoId), label: Q.label, color: Q.color, index: Q.index, position: P.savedPos, shuffle: Q.shuffle, grouped: Q.grouped, recipe: Q.recipe }));
   } catch { /* storage full or blocked: resume is best-effort */ }
 }
 function restoreQueue() {
@@ -3229,7 +3238,7 @@ function restoreQueue() {
   let index = items.findIndex((s) => s.videoId === curId);
   const position = index >= 0 ? saved.position || 0 : 0;
   if (index < 0) index = Math.min(saved.index, items.length - 1);
-  Object.assign(Q, { items, index, label: saved.label, color: saved.color ?? ACCENT, shuffle: !!saved.shuffle, grouped: !!saved.grouped });
+  Object.assign(Q, { items, index, label: saved.label, color: saved.color ?? ACCENT, shuffle: !!saved.shuffle, grouped: !!saved.grouped, recipe: saved.recipe ?? null });
   renderQueueList();
   P.started = false; P.savedPos = position;
   loadAt(index, position, false);
@@ -3257,6 +3266,42 @@ function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search =
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
 function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); nav(); }
+/** Go to list: open the page the playing queue came from, as it was set (language, mood, years), scrolled so the
+ *  playing song is row 5 (dashboard-player-polish.md §4.6). */
+function openQueuePage() {
+  const r = Q.recipe;
+  if (!r || !S.data) return;
+  closeMenu(); closeMore(false);
+  const chart = r.kind === 'chart' ? CHART_ALIAS[r.chart] ?? r.chart : null;
+  if (r.lang && r.lang !== S.lang) S.lang = r.lang;
+  clearSearch(false);
+  Object.assign(S, { from: null, home: null, artist: null, album: null, customOpen: false });
+  if (r.kind === 'listen') { S.place = 'listen'; S.listen = r.mood; S.sc.listen.era = r.era; }
+  else if (r.kind === 'year') { S.place = 'years'; S.year = r.year ?? null; S.yera = r.era ?? null; S.sc.year.mood = r.mood; }
+  else if (r.kind === 'artist') { S.place = 'artists'; S.artist = { id: r.id, role: r.role }; S.role = r.role; Object.assign(S.sc.artist, { mood: r.mood, era: r.era }); }
+  else if (r.kind === 'album') { S.place = 'albums'; S.album = r.key; S.sc.album.mood = r.mood; }
+  else if (r.kind === 'search') { S.q = r.q; $('q').value = r.q; Object.assign(S.sc.search, { mood: r.mood, era: r.era }); }
+  else if (chart) { S.place = 'charts'; if (chart === 'alltime') S.sc.charts.era = r.era; if (chart === 'year') S.sc.charts.year = r.year; }
+  else if (r.kind === 'home') { S.place = 'home'; S.home = { kind: 'list', key: r.key }; }
+  else if (r.kind === 'fav') { S.place = 'home'; S.home = { kind: 'fav' }; S.favMood = r.mood; }
+  else if (r.kind === 'mix') { S.place = 'home'; S.home = { kind: 'mix' }; }
+  else return;
+  saveScope();
+  nav();
+  scrollToPlaying(chart);
+}
+/** Scroll the page so the playing song's row sits fifth (four rows of room above it); songs 1–4 leave the list at its
+ *  top. Rows not yet mounted are mounted first. `sec`: a Charts section to look in. */
+function scrollToPlaying(sec) {
+  const v = Q.items[Q.index]?.videoId, host = sec ? $('screen').querySelector(`[data-sec="${sec}"]`) : $('screen');
+  if (!v || !host) return;
+  const find = () => host.querySelector(`.row[data-v="${CSS.escape(v)}"]`);
+  let row = find();
+  while (!row && !sec && mountMore()) row = find();
+  if (!row) { if (sec) scrollTo({ top: Math.max(0, host.getBoundingClientRect().top + scrollY - 16), behavior: 'instant' }); return; }
+  const top = row.getBoundingClientRect().top + scrollY - 4 * (row.offsetHeight || 56) - 8;
+  scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+}
 /** Years with a year selected (from a row's ⋯ menu or a Charts mood column). */
 function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; S.yera = null; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); nav(); }
 /** "From – to" steppers: move one end by a year; the other end follows so the range never inverts. */
@@ -3307,6 +3352,7 @@ document.addEventListener('click', (e) => {
   if (fb) { e.stopPropagation(); toggleFav(favSong(fb)); return; }
   if (t.closest('[data-favtoggle]')) { const s = menuSong; closeMenu(true); toggleFav(s); return; }
   if (t.closest('[data-backhome]')) { backHome(); return; }
+  if (t.closest('[data-goqueue]')) { openQueuePage(); return; }
   const hs = t.closest('[data-hscroll]');
   if (hs) { pageHRow(hs.closest('.hsect'), Number(hs.dataset.hscroll)); return; }
   const hm = t.closest('[data-home],[data-hera],[data-favmood]');

@@ -1,7 +1,8 @@
 # Music dashboard: player polish and light theme
 
 Status: **proposed 2026-12-06** (user accepted the recommendations below the same day). **Chunk 1 built 2026-12-07**
-(user chose bar option A; build notes §7); **chunk 2 built 2026-12-07**; chunks 3–4 not started. Dashboard only (`engine/src/music/dashboard.html`): no engine, catalog, playlist, weekly-run or
+(user chose bar option A; build notes §7); **chunk 2 built 2026-12-07**; chunk 3 replaced by **Go to list** (user, 2026-12-07; §4.6), built 2026-12-07;
+chunk 4 not started. Dashboard only (`engine/src/music/dashboard.html`): no engine, catalog, playlist, weekly-run or
 YouTube quota change.
 
 **Design canvas:** "Music catalog dashboard redesign", https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud, row "Player
@@ -13,6 +14,8 @@ polish: volume, motion, follow, light theme":
 | [`PolishVolumeVideo`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-PolishVolumeVideo) | Volume on the docked video (right column) and on the floating preview, on hover |
 | [`PolishMotion`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-PolishMotion) | Open and minimise as frames: web (column video ↔ full window), phone (mini bar ↔ full screen) |
 | [`PolishFollow`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-PolishFollow) | The list follows the playing song at row 5; when it stops following |
+| [`PolishGoToList`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-PolishGoToList) | Go to list on the Up next line: today, A (text button, chosen), B (icon), C (the name); the bar's name |
+| [`PolishGoToListResult`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-PolishGoToListResult) | After the click: the list's page at the playing song, row 5 |
 | [`PolishLight`](https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud#artboard-PolishLight) | An artist page in the light theme with the Now playing column, the theme toggle, mood colours per theme |
 
 ## 1. Requests (user, 2026-12-06)
@@ -31,7 +34,7 @@ polish: volume, motion, follow, light theme":
 | --- | --- | --- |
 | 1 | 1 cursor + 4 volume | `PolishVolumeBar`, `PolishVolumeVideo` |
 | 2 | 2 open/minimise animation | `PolishMotion` (feel is judged in the build) |
-| 3 | 3 list follows the playing song | `PolishFollow` |
+| 3 | ~~3 list follows the playing song~~ → Go to list (§4.6) | `PolishGoToList` (option A, user) |
 | 4 | 5 light theme | `PolishLight` |
 
 (The user wrote "1 & 4, then 2, then 4, then 5"; the second 4 is read as 3, the only request left.)
@@ -91,7 +94,11 @@ others. Laptops and monitors only.
   re-parent the iframe. The page under the player does not move.
 - **Reduced motion:** with the system "reduce motion" setting on, no movement: a 120 ms fade at most.
 
-### 4.4 The list follows the playing song (chunk 3)
+### 4.4 The list follows the playing song (dropped)
+
+**Dropped 2026-12-07 (user):** replaced by Go to list (§4.6). Only its arrival rule survives: opening the queue's page
+from Go to list lands the playing song at row 5. The design below is kept for reference.
+
 
 - **Where:** only on the page that owns the playing queue (`pageIsQueue()`); on Charts, only the playing chart's
   section. Web, and phone list pages too.
@@ -115,6 +122,20 @@ others. Laptops and monitors only.
 - **Stays dark in both:** the full player, the video overlays and their gradients, the docked and floating video.
 - **Mood colours per theme:** the dark values stay; light gets deeper shades for text, chips and tints that pass
   4.5:1 on its ground (shown on `PolishLight`). Mood dots and bars may keep the bright values where they are not text.
+
+### 4.6 Go to list (replaces chunk 3)
+
+Asked by the user (2026-12-07): after navigating away it is unclear which list is playing.
+
+- **Where:** a "Go to list ›" pill at the end of the right column's Up next line (`Up next · <list>`), option A on
+  `PolishGoToList`. The bar's list name ("New hits · Romantic · 10 of 42") does the same, for windows without the
+  column; narrow windows already hide that name. Phones: unchanged.
+- **What:** opens the page the queue was started from, as it was set (language, mood, years, artist, album, search,
+  chart section, Home list), and scrolls so the playing song is row 5 (songs 1–4: the list's top). Rows not yet
+  mounted are mounted first. The list does not keep following later songs.
+- **When it shows:** only when the queue has a page (`Q.recipe`; a song played on its own has none: no button, the bar's
+  name is plain) and only away from that page (on it, the column shows the film, as before).
+- **Data:** the queue keeps its recipe, saved with the queue in `mc.queue`, so it survives a reload.
 
 ## 5. Verification (each chunk)
 
@@ -165,4 +186,16 @@ others. Laptops and monitors only.
 - Checked in a browser (animations frozen mid-way): grow from the right column (1700 px), shrink into the column, into
   the floating preview (1440 px) and toward the bar with the preview off; phone slide up and down (393 px); the same
   iframe element and src before and after, still playing; reduced motion uses the fade only.
+
+**Go to list, 2026-12-07 (option A, user):**
+- `Q.recipe` is set by `startQueue` and saved/restored with the queue. `openQueuePage` maps each recipe kind (listen,
+  year, artist, album, search, chart, home, fav, mix) to the page state, switches language when the recipe's differs,
+  then `scrollToPlaying` mounts rows until the playing one exists and scrolls it to row 5. The column's `#sGo` and the
+  bar's `button.ql[data-goqueue]` call it.
+- Checked in a browser: an artist page (Romantic, 2015–19, song 12) reopened with its scope, song at row 5, button gone
+  on arrival; Mixer Romantic, song 401 of 902 (grouped, not yet mounted): mounted, row 5; Biggest of all time, song 21:
+  Charts at that section, row 5; the recipe survives a reload; a single song: no button, bar name disabled; at 1440 px
+  the bar's name (a Telugu list while browsing Hindi) switched language and landed at row 5.
+- Not built: the result board's "Back returns to the page you were on"; the web has no page history today (Back only
+  returns to Home from a page opened there).
 
