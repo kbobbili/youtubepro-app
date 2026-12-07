@@ -39,7 +39,7 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 | Bottom tabs on phones | **Home, Mixer, Albums, Years, More** (Artists, Charts and Health in More; `dashboard-home.md` §9, 2026-12-06; was Listen, Years, Artists, More). The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
 | More holds the less-used places | A bottom sheet with **Charts** and **Health** (Health's line carries years curated and today's quota, which the rail's status card showed). **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
 | Top bar | App name and icon, हि / తె switch on the right; search box below it on Home and the Mixer. Search stays out of the tabs (as in `dashboard-remote.md` §2). |
-| Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge. Playing row highlighted in the mood colour. Overflow rule: §3.3. |
+| Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge (a read-only heart in its place on favorites, §3.9). Playing row highlighted in the mood colour. Overflow rule: §3.3. |
 | Scrolled lists | The narrowing area scrolls away; a slim sticky bar keeps the title, Shuffle (icon) and Play N. |
 | Mini bar | A floating card above the tabs: thumbnail, song, film · singers, Pause, Next; a 2 px progress line on its top edge. Previous, times and the queue label move to the player. Tap opens the player. |
 | Portrait player | Video full width (16:9) directly under the safe area, no header row. Previous / Pause / Next and the scrubber sit on the video and auto-hide (~3 s, as on desktop). Below: title, one credits line, the queue name with "N of M", then the **queue as a vertical list** in the same row style, scrolled to the playing song, played songs faded. Swipe down on the video → mini bar (portrait: drag to minimise, `dashboard-phone-drag.md`). |
@@ -217,6 +217,28 @@ to stop that. A browser has to make the frame believe it is still visible:
 blocked video, the 200-song batch hand-off and resume after reload. Label videos refuse to play in an automated
 browser, so the check used YouTube's demo videos. **Still to run on the phones:** lock and app switch through at least
 two songs, lock-screen controls, Firefox (Android) and Brave (iPhone).
+
+### 3.9 Favorites on the phone (2026-12-07, user; built 2026-12-07)
+
+Design canvas: "Phone: where the favorite heart goes", https://claude.ai/artifact/AtcYzupnsdL5zu3Ajga4SD (boards
+[`Main`](https://claude.ai/artifact/AtcYzupnsdL5zu3Ajga4SD#artboard-Main) = A, the player;
+[`ListHold`](https://claude.ai/artifact/AtcYzupnsdL5zu3Ajga4SD#artboard-ListHold) = E, lists;
+[`PlayerList`](https://claude.ai/artifact/AtcYzupnsdL5zu3Ajga4SD#artboard-PlayerList) = F, the player's queue). The
+user rejected a chip row, a heart on the video controls, a tappable heart on every row (titles drop to about 160 px)
+and double-tap to favorite.
+
+- **Player (portrait):** a tappable heart beside the title in the details block, left of ⋯. It is the deck's
+  heart: same pop and four-heart burst, hidden for a song with no song key.
+- **Song rows:** a favorite shows a **read-only** orange heart in the ⋯ slot; other rows keep ⋯. A tap on the heart
+  is a tap on the row (it plays). Thumbnails, type and the three lines (song, film · year, credits) are unchanged.
+- **The Favorites page keeps ⋯** on every row, since every row there is a favorite.
+- **The player's queue rows** have no ⋯: a favorite gets a 24 px column with an 18 px heart, the other rows keep their
+  full width. The hearts follow every change made elsewhere (title heart, mini bar, menu).
+- **Press and hold any song row** (every list and the player's queue) for 500 ms to open its ⋯ menu, anchored under
+  the row. The row lightens after 120 ms; Android vibrates briefly. A move past 10 px (a scroll), a release or a
+  cancel stops it. The click that follows a hold is swallowed, so the song does not also play. The row blocks text
+  selection, the iOS callout, image drag and the context menu.
+- Desktop, tablet and the remote are unchanged.
 
 ## 4. Verification
 

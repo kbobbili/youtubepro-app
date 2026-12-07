@@ -144,8 +144,11 @@ label: New hit, Favorite or All-time hit. Rows have hearts like every other list
 ### 6.1 Where the heart appears
 
 - On every song row on every page (Mixer, Years, Albums, Artists, Charts, Search, Home lists).
-- In the mini bar, the player deck and the Now playing column.
-- In the ⋯ menu on phones, where rows have no room for a heart.
+- In the mini bar, the player deck and the Now playing column, including every Up next row there (user, 2026-12-07):
+  always shown, outline or filled, and a click toggles it without playing the song.
+- On phones (`dashboard-mobile.md` §3.9, 2026-12-07): rows show a read-only heart in place of ⋯ on favorites (not on
+  the Favorites page) and change it through the ⋯ menu, which press and hold also opens; the player has a heart
+  beside the title.
 - With a remote: ⋯ on the focused row (`dashboard-remote.md`). There is no dedicated key.
 - **Adding a favorite from a heart (user, 2026-12-07):** the heart pops and four small orange and pink hearts bubble up
   about 50 to 90 px, side by side, in under a second. Removing one only updates the heart. Nothing moves under reduced
