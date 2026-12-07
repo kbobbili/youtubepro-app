@@ -1,7 +1,7 @@
 # Music dashboard: player polish and light theme
 
 Status: **proposed 2026-12-06** (user accepted the recommendations below the same day). **Chunk 1 built 2026-12-07**
-(user chose bar option A; build notes §7); chunks 2–4 not started, their boards not yet approved. Dashboard only (`engine/src/music/dashboard.html`): no engine, catalog, playlist, weekly-run or
+(user chose bar option A; build notes §7); **chunk 2 built 2026-12-07**; chunks 3–4 not started. Dashboard only (`engine/src/music/dashboard.html`): no engine, catalog, playlist, weekly-run or
 YouTube quota change.
 
 **Design canvas:** "Music catalog dashboard redesign", https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud, row "Player
@@ -84,8 +84,9 @@ others. Laptops and monitors only.
 - **Web:** opening grows the `#player` box from where it sits (column slot, floating preview, or the bar's thumbnail
   when no video shows) to the full window; minimising shrinks it back into that place. About 250 ms, ease-out to
   open, ease-in to close. The deck and top controls fade in after the box lands and fade out before it shrinks.
-- **Phone:** opening rises the player from the mini bar to full screen (the video grows out of the bar's thumbnail);
-  minimising, ⌄ or swipe down, drops it back into the bar.
+- **Phone:** opening slides the player up from the mini bar to full screen, fading in from 60%; minimising (⌄ or
+  swipe down) slides it back down into the bar. (Built as a slide, not a grow from the thumbnail: scaling a 16:9
+  thumbnail to a tall portrait screen distorts the whole player.)
 - **Mechanism:** animate the box's own size and position (or a transform from the measured start rectangle); never
   re-parent the iframe. The page under the player does not move.
 - **Reduced motion:** with the system "reduce motion" setting on, no movement: a 120 ms fade at most.
@@ -151,4 +152,17 @@ others. Laptops and monitors only.
   player closed; the hand shows after open and close; no volume controls on phones.
 - **Known:** at 1440 px without the right column, the bar's queue label now truncates ("New hits · Roma…") because
   the volume takes room in the right zone; from 1600 px (the column hides the preview button) it fits.
+
+**Chunk 2, 2026-12-07 (open and minimise motion):**
+- `openPlayer` measures the player's small place first (`playerHome`: the docked or floating video if it shows, else
+  the bar's thumbnail; phone: the bar), switches to full window, then runs a Web Animations transform from that
+  rectangle to none (250 ms, ease-out). `closePlayer` measures the full window, closes, then shrinks: into the docked
+  or floating box (an inverse transform on the box that is already there) or, with no video showing, toward the bar's
+  thumbnail while fading (250 ms, ease-in). Only `transform` and `opacity` change; the iframe is never moved.
+- `#player.anim` holds the controls hidden while it grows (they fade in on landing); `#player.closing` keeps it
+  visible above the page while it shrinks and hides the docked overlay, whose hover controls would show scaled up.
+- A new open or close cancels a running animation. Reduced motion: open is a 120 ms fade; minimise has no motion.
+- Checked in a browser (animations frozen mid-way): grow from the right column (1700 px), shrink into the column, into
+  the floating preview (1440 px) and toward the bar with the preview off; phone slide up and down (393 px); the same
+  iframe element and src before and after, still playing; reduced motion uses the fade only.
 

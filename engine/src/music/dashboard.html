@@ -531,6 +531,12 @@
   #player.idle { cursor: none; }
   /* Docked or floating, the whole video is clickable (play / pause): the hand everywhere, idle or not. */
   #player.off, #player.off.idle { cursor: pointer; }
+  /* Open / minimise motion (dashboard-player-polish.md §4.3): the box is transformed from or to its small place, never
+     moved in the page. While it shrinks it stays above the page; while it grows the controls wait, then fade in. */
+  #player { transform-origin: 0 0; }
+  #player.closing { visibility: visible !important; z-index: 50 !important; pointer-events: none; }
+  #player.anim :is(#pTop, #pBottom) { opacity: 0 !important; }
+  #player.closing #pipBar { opacity: 0 !important; } /* its hover controls would show scaled up */
   /* Narrow window (600–999 px): a compact chip beside full screen, no volume slider or mute, four tiles. */
   @media (max-width: 999px) {
     body:not(.phone) .dhead .qchip { display: none; }
@@ -2886,8 +2892,62 @@ function mediaPosition(cur, dur) {
 }
 
 let playerReturn = null; // focus key to restore when the player closes
+// ---- Open / minimise motion: grow from and shrink into the docked video, the preview, or the bar (phone: slide) ----
+const RM_MQ = matchMedia('(prefers-reduced-motion: reduce)');
+const GROW = 'cubic-bezier(.2, .8, .2, 1)', SHRINK = 'cubic-bezier(.6, 0, .8, .2)', MOTION_MS = 250;
+let playerAnim = null;
+/** The player's small place on screen: the docked or floating video if it shows, else the bar's thumbnail (phone: the
+ *  bar). Null when there is none to grow from or shrink into. */
+function playerHome() {
+  const pl = $('player');
+  if (pl.classList.contains('off') && getComputedStyle(pl).visibility === 'visible') return pl.getBoundingClientRect();
+  if ($('mini').hidden) return null;
+  const r = (isPhone() ? $('mini') : $('mThumb')).getBoundingClientRect();
+  return r.width && r.height ? r : null;
+}
+const boxAt = (r, F) => (isPhone()
+  ? `translate(0, ${r.top - F.top}px)`
+  : `translate(${r.left - F.left}px, ${r.top - F.top}px) scale(${r.width / F.width}, ${r.height / F.height})`);
+function runMotion(frames, o, done) {
+  playerAnim?.cancel();
+  const a = $('player').animate(frames, o);
+  playerAnim = a;
+  const end = () => { if (playerAnim === a) playerAnim = null; done?.(); };
+  a.onfinish = end;
+  a.oncancel = end;
+}
+/** After the player became full window: grow it from `home` (measured before), controls fading in once it lands. */
+function growPlayer(home) {
+  const pl = $('player');
+  if (RM_MQ.matches || !home) { runMotion([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); return; }
+  const F = pl.getBoundingClientRect();
+  pl.classList.add('anim');
+  const from = isPhone() ? [{ transform: boxAt(home, F), opacity: .6 }, { transform: 'none', opacity: 1 }]
+    : [{ transform: boxAt(home, F) }, { transform: 'none' }];
+  runMotion(from, { duration: MOTION_MS, easing: GROW }, () => { pl.classList.remove('anim'); activity(); });
+}
+/** After the player closed: shrink it from full window (`F`, measured before) into its small place. */
+function shrinkPlayer(F) {
+  const pl = $('player'), home = playerHome();
+  const docked = pl.classList.contains('off') && getComputedStyle(pl).visibility === 'visible';
+  pl.classList.add('closing');
+  const done = () => pl.classList.remove('closing');
+  if (RM_MQ.matches || !home) {
+    if (docked) done(); else runMotion([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }, done);
+    return;
+  }
+  if (docked) { // the box already sits in the column or the preview: start it looking full window
+    const r = home, inv = `translate(${F.left - r.left}px, ${F.top - r.top}px) scale(${F.width / r.width}, ${F.height / r.height})`;
+    runMotion([{ transform: inv }, { transform: 'none' }], { duration: MOTION_MS, easing: SHRINK }, done);
+    return;
+  }
+  const to = isPhone() ? [{ transform: 'none', opacity: 1 }, { transform: boxAt(home, F), opacity: .3 }]
+    : [{ transform: 'none', opacity: 1 }, { transform: boxAt(home, F), opacity: .4 }];
+  runMotion(to, { duration: MOTION_MS, easing: SHRINK }, done);
+}
 function openPlayer() {
   const was = P.open;
+  const home = was ? null : playerHome();
   if (!was) {
     const a = document.activeElement;
     playerReturn = a && ($('main').contains(a) || a === $('mini')) ? fkey(a) : null;
@@ -2908,10 +2968,12 @@ function openPlayer() {
   }
   if (!was && !isPhone() && keyNav) $('pPlay').focus({ preventScroll: true, focusVisible: true }); // OK pauses straight away
   activity();
+  if (!was) growPlayer(home);
 }
 function closePlayer() {
   if (!P.open) return;
   P.open = false;
+  const full = $('player').getBoundingClientRect();
   closeList(false);
   $('player').classList.add('off', 'idle');
   $('player').setAttribute('aria-hidden', 'true');
@@ -2922,6 +2984,7 @@ function closePlayer() {
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   if (document.activeElement && $('player').contains(document.activeElement)) document.activeElement.blur();
   showMini(!!Q.items.length);
+  shrinkPlayer(full);
   const el = playerReturn && byKey(playerReturn, $('main'));
   playerReturn = null;
   if (el) focusEl(el); else focusPage('memo');
