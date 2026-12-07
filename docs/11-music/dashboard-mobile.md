@@ -17,7 +17,7 @@ https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud (private to the user), row **"
 | `MobilePlayerLandList` | Landscape player with the vertical queue strip slid in from the right |
 | `MobileYearsMap` | Years as a compact year × mood grid |
 | `MobileSearch` | Search results, artist card, mood chips |
-| `MobileMore` | The More sheet: Charts, Health |
+| `MobileMore` | The More sheet: Charts, Health (since 2026-12-07 the built sheet holds Years, Charts, Health) |
 | `MobileRailAlt` | Rejected alternative (72 px rail on a phone), kept for comparison |
 
 The canvas uses sample data and colour blocks for thumbnails; the build uses live data. The canvas board
@@ -36,8 +36,8 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 
 | Decision | Detail |
 |---|---|
-| Bottom tabs on phones | **Home, Mixer, Albums, Years, More** (Artists, Charts and Health in More; `dashboard-home.md` §9, 2026-12-06; was Listen, Years, Artists, More). The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
-| More holds the less-used places | A bottom sheet with **Charts** and **Health** (Health's line carries years curated and today's quota, which the rail's status card showed). **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
+| Bottom tabs on phones | **Home, Mixer, Artists, Albums, More** (Years and Charts in More, Health from the foot of Charts; user, 2026-12-07: Artists sits right after Mixer everywhere, and Years moved into More to keep five tabs. Was Home, Mixer, Albums, Years, More, `dashboard-home.md` §9, 2026-12-06; before that Listen, Years, Artists, More). The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
+| More holds the less-used places | A bottom sheet with **Charts** and **Health** (Health's line carries years curated and today's quota, which the rail's status card showed). **Changed 2026-12-07 (user):** Health left the sheet; it is reached from the link at the foot of Charts (`charts-health.md` §2), so the sheet holds Years and Charts. **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
 | Top bar | App name and icon, हि / తె switch on the right; search box below it on Home and the Mixer. Search stays out of the tabs (as in `dashboard-remote.md` §2). |
 | Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge (a read-only heart in its place on favorites, §3.9). Playing row highlighted in the mood colour. Overflow rule: §3.3. |
 | Scrolled lists | The narrowing area scrolls away; a slim sticky bar keeps the title, Shuffle (icon) and Play N. |
@@ -92,9 +92,9 @@ the page. On phones:
   stay in step with what is on screen.
 - **Esc and keyboard Back** keep `goBack()`. On phones its last step (open the rail) does nothing, because there is no
   rail.
-- **More sheet as a dialog:** opening moves focus to Charts; focus stays inside the sheet; the page and tab bar behind it
+- **More sheet as a dialog:** opening moves focus to its first item (Years); focus stays inside the sheet; the page and tab bar behind it
   are `inert` (no taps, no scroll, not announced). The scrim tap, swipe down, Back or Esc closes it and focus returns
-  to the More tab. Picking Charts or Health closes the sheet and opens that page. The mini bar, when shown, stays
+  to the More tab. Picking Years, Charts or Health closes the sheet and opens that page. The mini bar, when shown, stays
   visible above the scrim but is inert while the sheet is open.
 - **Player focus:** opening from the mini bar or a row moves focus to the minimise button; closing returns focus to the
   element that opened it (as today, `playerReturn`).
@@ -239,6 +239,24 @@ and double-tap to favorite.
   cancel stops it. The click that follows a hold is swallowed, so the song does not also play. The row blocks text
   selection, the iOS callout, image drag and the context menu.
 - Desktop, tablet and the remote are unchanged.
+
+### 3.10 Coming back to the app (2026-12-07, user; built 2026-12-07)
+
+- **Back after a long listen opens the player.** When the page becomes visible again on a phone after at least
+  10 minutes away, with music still playing and the player minimised, the player opens at once (no motion); Back
+  minimises it to the page you left. A shorter return, or a return with the music paused or stopped, keeps the page you
+  were on. The user rejected "always open the player": a quick app switch must not lose the page.
+- **Tapping the notification does nothing (user's phone, 2026-12-07), and the page cannot change that.** Media Session
+  sets the notification's title, artwork and Play / Pause / Next / Previous; there is no action for a tap on its body.
+  What a tap does is the browser's choice, and the sound comes from YouTube's frame, so the notification may be the
+  frame's. Return through the app switcher instead; the rule above then lands on the player after a long listen.
+- **No error flash after the lock screen (2026-12-07, user; built 2026-12-07).** Coming back from a locked phone showed
+  "Could not load the catalog: NetworkError…" for a few seconds: the overdue 60 s refresh fired before Wi-Fi was back.
+  Now the refresh pauses while the page is hidden. On return it runs once after 1.5 s, if the data is more than 60 s
+  old. It waits for the browser's `online` event if the phone is offline. A failed refresh with songs already on screen
+  says nothing (the user chose silence) and retries every 5 s. The banner, now "Can't reach Media Center. Trying
+  again…", shows only when there is nothing on screen yet, or after 10 minutes of failures while the page is visible
+  (time hidden does not count). The raw error goes to the console only.
 
 ## 4. Verification
 

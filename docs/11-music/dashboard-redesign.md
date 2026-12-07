@@ -59,7 +59,7 @@ PLAY     Full video + list strip  ⇄  List pulled up
 
 ### Side rail (every Browse screen)
 App name "Media Center" with a screen-and-play icon (user, 2026-12-05: Sports highlights will join this app later, so the
-name is not music-specific); places: Home, Mixer, Albums, Years, Artists, Charts, with Health at the bottom; a small status
+name is not music-specific); places: Home, Mixer, Albums, Years, Artists, with Charts at the bottom (Artists last since 2026-12-07; Health left the menu 2026-12-07 and is linked from the foot of Charts); a small status
 card at the bottom: years curated and today's YouTube quota (used / limit). The rail never holds moods or filters.
 Since 2026-12-06 (`dashboard-home.md` §9) the Hindi / Telugu switch (remembered in `localStorage`) sits in the top-right
 corner of the page, spelled out (हिंदी / తెలుగు); "Listen" is renamed **Mixer** (the internal place key stays `listen`).

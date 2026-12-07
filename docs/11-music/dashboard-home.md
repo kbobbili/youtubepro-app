@@ -315,14 +315,17 @@ Until then the Moods row uses the three published moods. Adding moods later chan
 ## 9. Navigation changes
 
 - **Web menu:** Home first, and Listen is renamed **Mixer**. Today's menu is Listen, Albums, Years, Artists, Charts,
-  Health, so it becomes Home, Mixer, Albums, Years, Artists, Charts, Health (boards updated 2026-12-06).
+  Health, so it becomes Home, Mixer, Albums, Years, Artists, Charts, Health (boards updated 2026-12-06). Since
+  2026-12-07 (user) the web menu is Home, Mixer, Albums, Years, Artists, with Charts at the bottom (Health left the menu
+  and is linked from the foot of Charts).
 - **Language switch:** in the top bar's right corner on web (हिंदी / తెలుగు) and phone (हि / తె), and removed from the
   menu. It is still remembered in `mc.lang`.
 - **Opening the app** lands on Home, unless a queue is playing and the last place was another page. Today the last
   place is remembered (`mc.place`). Whether Home should always win is open.
 - **Phone tabs (decided, user 2026-12-06):** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts
   and Health; artists are also reachable from Home's row. Adding Home this way keeps five tabs. Not drawn: the More sheet
-  gaining Artists (today's `MobileMore` board shows Charts and Health).
+  gaining Artists (today's `MobileMore` board shows Charts and Health). **Changed 2026-12-07 (user):** Home, Mixer,
+  Artists, Albums, More; Years moves into More, next to Charts and Health.
 - **Charts** keeps Trending this week and the full lists. Home's New hits and All-time hits tiles are mood cuts of the
   same charts.
 - **Remote focus order:** Home is rows of tiles. Down moves between sections, Left and Right move within a row, OK opens

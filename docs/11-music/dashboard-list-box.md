@@ -69,7 +69,11 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
    Mix has **no** mood chips.
 4. **Home tile pages get chips.** On a New hits tile's page the chips are the moods. On an All-time hits tile's page
    the chips are the moods, a divider, then the JioSaavn tags (Dance, Workout, Road trip), each tag in its own colour.
-   The tile you opened is the selected chip. The Moods tiles follow the same layout.
+   The tile you opened is the selected chip. The Moods tiles follow the same layout. **Any mood** comes first on all
+   three (user, 2026-12-07): every mood chip's list of that row together, each song once, tags not included, in the
+   row's order (New hits as ranked, Moods and All-time hits most viewed first; on All-time that is the per-mood top 50s
+   combined, not a new top 50). It has a neutral card and a Mood column, as Any mood does elsewhere. Home has no Any
+   mood tile.
 5. **Long titles wrap** on phones, album names included, with no cut-off "…".
 6. **Two containers, app-wide.** A chooser panel above picks what you look at (Years picker, Albums picker, Mixer
    mood tiles); the box narrows and plays it. Every filter inside a box is a chip: the grey segmented switches go. A box
@@ -121,6 +125,8 @@ the songs by year with the matched words highlighted. **Search has no chips** (u
 and the big lists it can return (an artist's songs) are filtered on the artist's page, reached from Top matches. A
 song-name search with no artist or album match shows only the Songs box ([“kesariya”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchSong),
 [“tum”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchMany)).
+
+**Matching is a plain substring (user, 2026-12-07).** The query, lowercased, must appear as typed in the song, film or credits; the highlight marks it. Matching that ignored spaces and punctuation ("newyork" finding "New York") was built and then reverted the same day: the user did not like it.
 
 **Both languages (user, 2026-12-07).** Search looks in every language, but each language keeps its own box: one mixed
 list would break the rule that every page, queue, Recent entry and Go to list belongs to one language, and would hide

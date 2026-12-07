@@ -58,25 +58,26 @@
   .ic-pause { display: none; } body.playing .ic-pause { display: block; } body.playing .ic-play { display: none; }
 
   /* ---- Layout: rail + main ---- */
-  /* Menu: a 72 px icon strip; expands to 280 px over the page (scrim, no reflow) when focus enters; the pin keeps it
-     open and pushes the page instead. No hover expand. */
+  /* Menu: a 72 px icon strip; expands to 280 px when focus enters, pushing the page aside (user, 2026-12-07: never over
+     the page); the pin keeps it open. A click outside closes an unpinned menu. No hover expand. */
   #app { display: flex; min-height: 100vh; }
   /* The menu scrolls only itself (short windows) and never the page behind it. */
   #rail { position: fixed; left: 0; top: 0; bottom: 0; z-index: 30; width: 72px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 10px 0; display: flex; flex-direction: column; gap: 22px; transition: width .16s ease, padding .16s ease; }
   #rail:has(#rfoot[hidden]) { padding-bottom: 22px; }
+  #rail .pbottom { margin-bottom: -12px; } /* Charts sits lower than the rail's 22 px rhythm: 10 px from the edge or the Now playing footer */
   body.rail-open #rail, body.pinned #rail { width: 280px; padding-left: 14px; padding-right: 14px; }
-  body.rail-open:not(.pinned) #rail { box-shadow: 12px 0 40px rgba(0,0,0,.5); }
   body:not(.rail-open):not(.pinned) #rail { cursor: pointer; }
   #scrim { position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.45); display: none; }
-  body.rail-open:not(.pinned) #scrim { display: block; }
   #rail .lbl { display: none; white-space: nowrap; }
   body.rail-open #rail .lbl, body.pinned #rail .lbl { display: inline; }
   .brand { display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; font: 700 22px var(--head); letter-spacing: -.02em; white-space: nowrap; }
   body.rail-open .brand, body.pinned .brand { padding: 0 6px; }
   .brand .lbl { flex: 1; }
-  #pin { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--sec); flex: none; }
-  body.rail-open #pin, body.pinned #pin { display: inline-flex; }
-  #pin[aria-pressed=true] { background: var(--sel); color: var(--text); }
+  /* The panel toggle (user, 2026-12-07; replaced the pin): always shown; under the logo in the strip, at the end of the
+     brand row when open. */
+  #pin { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 0; background: transparent; color: var(--sec); flex: none; }
+  #pin:hover { background: var(--raised); color: var(--text); }
+  body:not(.rail-open):not(.pinned) .brand { flex-direction: column; padding: 0; gap: 14px; }
   .places { display: flex; flex-direction: column; gap: 4px; }
   .places button { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 15px; font-weight: 500; min-height: 48px; text-align: left; white-space: nowrap; }
   .places button > svg { flex: none; width: 22px; }
@@ -109,8 +110,8 @@
   .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
   .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
   :root { --side-w: 440px; }
-  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; margin-left: 72px; }
-  body.pinned #main { margin-left: 280px; }
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; margin-left: 72px; transition: margin-left .16s ease; }
+  body.pinned #main, body.rail-open #main { margin-left: 280px; }
   .wrap { padding: 24px 40px 40px; max-width: 1240px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
   .search { display: flex; align-items: center; gap: 12px; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 0 6px 0 16px; min-height: 48px; }
   /* Selected: the same border, a step brighter; no ring around the box. */
@@ -251,6 +252,7 @@
   .chip.dashed[aria-pressed=true] { border-style: solid; }
   .esel { background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 0 10px; min-height: 36px; }
   .tile.dim { opacity: .45; }
+  .chealth { text-align: center; padding: 8px 0 4px; }
   .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 15px; min-height: 44px; }
 
 
@@ -423,7 +425,7 @@
   body.side.has-mini #main { margin-right: var(--side-w); padding-bottom: var(--mini-h, 78px); }
   body.side.has-mini .wrap { max-width: none; }
   body.side.has-mini #mini { position: fixed; left: 72px; right: 0; bottom: 0; z-index: 8; }
-  body.side.has-mini.pinned #mini { left: 280px; }
+  body.side.has-mini:is(.pinned, .rail-open) #mini { left: 280px; }
   /* A right-hand rail: the left menu's tint, from the top of the window to the bar (board C). Its edge is tinted like
      the list boxes' borders (.selcard), with the playing queue's colour: on the queue's own page the two match. */
   body.side.has-mini #side { position: fixed; top: 0; right: 0; bottom: var(--mini-h, 78px); width: var(--side-w); z-index: 6; box-sizing: border-box; background: var(--rail); border: solid color-mix(in srgb, var(--qc, var(--neutral)) 26%, var(--bg)); border-width: 0 1px; padding: 24px 24px 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -702,7 +704,7 @@
   body.phone #qBack { flex: none; margin-left: -10px; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; }
   body.phone .search input { font-size: 16px; }
   body.phone .search kbd { display: none; }
-  /* Tabs: Home, Mixer, Albums, Years, More (Artists, Charts, Health in More). */
+  /* Tabs: Home, Mixer, Albums, Years, More (Artists, Charts in More; Health from the foot of Charts). */
   body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
   #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 12px var(--body); }
   #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
@@ -1054,7 +1056,7 @@
   .rcard .rth { position: relative; flex: none; width: 86px; height: 86px; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; background: var(--line2); }
   .rcard .rth img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .rcard .rth.one img { grid-column: 1 / 3; grid-row: 1 / 3; }
-  .rcard .rp { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: #111216; display: flex; align-items: center; justify-content: center; }
+  .rcard .rp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: #111216; display: flex; align-items: center; justify-content: center; }
   .rcard .rtx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .rcard .rtx b { font: 700 19px/1.15 var(--head); letter-spacing: -.01em; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rcard .rtx span { font-size: 14px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1134,7 +1136,7 @@
     <div class="brand">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
       <span class="lbl">Media Center</span>
-      <button id="pin" type="button" aria-label="Keep the menu open" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z"/><path d="M12 13v7"/></svg></button>
+      <button id="pin" type="button" aria-label="Open the menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
     </div>
     <div class="places">
       <button data-place="home" aria-label="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl">Home</span></button>
@@ -1142,12 +1144,11 @@
       <button data-place="albums" aria-label="Albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Albums</span></button>
       <button data-place="years" aria-label="Years"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
       <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
-      <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
     </div>
     <div class="grow"></div>
-    <!-- Health is internal (charts-health.md §4): at the bottom of the menu, out of the listening places. -->
-    <div class="places">
-      <button data-place="health" aria-label="Health"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Health</span></button>
+    <!-- Charts sits at the bottom of the menu; Health is internal (charts-health.md §4), reached from the foot of Charts. -->
+    <div class="places pbottom">
+      <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
     </div>
     <div id="rfoot" hidden><button id="nowp" data-act="open-player" aria-label="Now playing">
       <span class="nic"><svg class="eq" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="2.4" height="16" rx="1.2"/><rect x="9" y="4" width="2.4" height="16" rx="1.2"/><rect x="14" y="4" width="2.4" height="16" rx="1.2"/><rect x="19" y="4" width="2.4" height="16" rx="1.2"/></svg></span>
@@ -1200,17 +1201,16 @@
   <nav id="tabs" aria-label="Main">
     <button data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
     <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Mixer</button>
+    <button data-tab="artists"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artists</button>
     <button data-tab="albums"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Albums</button>
-    <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
     <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
   </nav>
 </div>
 <div id="moreScrim" hidden></div>
 <div id="moreSheet" role="dialog" aria-modal="true" aria-label="More" hidden>
   <div class="grab" aria-hidden="true"></div>
-  <button class="mitem" data-place="artists"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mtx"><b>Artists</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="mitem" data-place="years"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg></span><span class="mtx"><b>Years</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-  <button class="mitem" data-place="health"><span class="mic" style="color:var(--soulful)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="mtx"><b>Health</b><small id="moreHealth"></small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
 
 <div id="player" class="off" aria-hidden="true">
@@ -1338,17 +1338,37 @@ async function load() {
     if (!loadGate.current(seq)) return;
     derive(d);
     S.data = d;
+    load.okAt = Date.now();
+    load.failSince = 0;
     $('err').hidden = true;
     if (!S.lang || !d.languages.some((l) => l.language === S.lang)) S.lang = d.languages[0]?.language;
     renderBrowse(true);
     if (!load.done) { load.done = true; restoreQueue(); }
   } catch (e) {
     if (!loadGate.current(seq)) return;
-    $('err').textContent = `Could not load the catalog: ${e.message}`;
-    $('err').hidden = false;
+    console.warn('Music data refresh failed:', e);
+    // With songs on screen a failed refresh stays silent (a phone waking from lock has no network for a moment);
+    // the banner shows only with nothing to show, or after LOAD_QUIET_MS of failing while visible.
+    load.failSince ||= Date.now();
+    if (!S.data || Date.now() - load.failSince >= LOAD_QUIET_MS) {
+      $('err').textContent = "Can't reach Media Center. Trying again…";
+      $('err').hidden = false;
+    }
     clearTimeout(load.retry);
-    load.retry = setTimeout(() => load(), 5000); // a run writing the database can lock it for a moment
+    // a run writing the database can lock it for a moment; a hidden page waits until it is shown again
+    if (!document.hidden) load.retry = setTimeout(() => load(), 5000);
   }
+}
+const LOAD_QUIET_MS = 10 * 60_000;
+const POLL_MS = 60_000;
+/** The page is shown again: time away does not count as failing; refresh once the network is back (a phone waking
+ *  from lock reconnects after a moment), unless the data is still fresh. */
+function loadOnReturn() {
+  load.failSince = 0;
+  clearTimeout(load.retry);
+  if (load.okAt && Date.now() - load.okAt < POLL_MS) return;
+  if (navigator.onLine === false) return; // the 'online' event refreshes
+  load.retry = setTimeout(() => load(), 1500);
 }
 /** One song shape for every screen and the queue. Playlist songs carry no credits: joined from the year songs by video ID. */
 function norm(d, L, s, year) {
@@ -1533,11 +1553,9 @@ function renderRail() {
     $('plangs').innerHTML = d.languages.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
   }
   document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
-  const tab = ['artists', 'charts', 'health'].includes(S.place) ? 'more' : S.place;
+  const tab = ['years', 'charts', 'health'].includes(S.place) ? 'more' : S.place;
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  const done = L.years.filter((y) => y.status === 'complete').length, all = L.years.length;
-  $('moreHealth').textContent = `${done} of ${all} years · quota ${d.quota.used.toLocaleString('en')} / ${d.quota.limit.toLocaleString('en')}`;
+  document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === (S.place === 'health' ? 'charts' : S.place)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 
 // ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll ----
@@ -2209,12 +2227,24 @@ function homeData(L, key) {
     const songs = kind === 'tag' ? all.sort(byViews).slice(0, ALL_TIME_PER_MOOD) : all.sort(byViews);
     return { songs, title: `${kind === 'tag' ? 'All-time hits' : 'Moods'} · ${TAG_NAME[mood]}`, meta: `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, color: TAGC[mood] };
   }
+  const order = new Map((L.newHitsOrder ?? []).map((v, i) => [v, i]));
+  const byNewHits = (a, b) => (order.get(a.videoId) ?? 1e9) - (order.get(b.videoId) ?? 1e9) || b.views - a.views;
+  // Any mood ("<row>:all", user 2026-12-07): every mood chip's list of that row together, once each (tags stay apart),
+  // in the row's own order: New hits as ranked, Moods and All-time hits most viewed first.
+  if (mood === 'all' && (kind === 'new' || kind === 'mood' || kind === 'all')) {
+    const seen = new Set();
+    const songs = moodKeys(L).flatMap((m) => homeData(L, `${kind}:${m}`)?.songs ?? []).filter((s) => !seen.has(s.videoId) && seen.add(s.videoId))
+      .sort(kind === 'new' ? byNewHits : byViews);
+    const r = L.home.moods;
+    const t = { new: 'New hits', mood: `Moods · ${span(r)}`, all: 'All-time hits' }[kind];
+    const meta = kind === 'new' ? `${songs.length} songs · last 12 months` : kind === 'mood' ? `${songs.length} songs` : `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`;
+    return { songs, title: t, meta, color: moodColor('all') };
+  }
   const ml = L.lists.find((l) => l.key === mood && l.kind === 'mood');
   if (!ml) return null;
   if (kind === 'new') {
-    const order = new Map((L.newHitsOrder ?? []).map((v, i) => [v, i]));
     const ty = L.lists.find((l) => l.key === 'this_year')?.songs ?? [];
-    const songs = ty.filter((s) => s.mood === mood).sort((a, b) => (order.get(a.videoId) ?? 1e9) - (order.get(b.videoId) ?? 1e9) || b.views - a.views);
+    const songs = ty.filter((s) => s.mood === mood).sort(byNewHits);
     return { songs, title: `New hits · ${moodName(mood)}`, meta: `${songs.length} songs · last 12 months`, color: moodColor(mood) };
   }
   if (kind === 'mood') {
@@ -2376,7 +2406,7 @@ function renderHomePage() {
   if (h.kind === 'fav') { renderFavorites(L, back); return; }
   if (h.kind === 'mix') { renderMix(L, back); return; }
   if (h.kind === 'era') { renderEraPage(L, back, h); return; }
-  const d = homeData(L, h.key), fav = !!h.fav;
+  const d = homeData(L, h.key), fav = !!h.fav, md = h.key.endsWith(':all'); // Any mood: neutral card (pink with ♥), a Mood column
   if (!d) { S.home = null; renderHome(); return; }
   const songs = favOnly(d.songs, fav);
   setView({ list: songs, label: favName(d.title, fav), color: d.color, recipe: { kind: 'home', lang: S.lang, key: h.key, ...favR(fav) } });
@@ -2387,16 +2417,17 @@ function renderHomePage() {
   const catYears = L.catSongs.map((s) => s.year);
   const range = row === 'new' ? 'Last 12 months' : row === 'mood' ? span(L.home.moods) : catYears.length ? `${Math.min(...catYears)}–${Math.max(...catYears)}` : '';
   const n = (k) => favOnly(homeData(L, k)?.songs ?? [], fav).length;
-  const moodChips = moodKeys(L).map((m) => chip('data-hkey', `${row}:${m}`, h.key === `${row}:${m}`, moodName(m), n(`${row}:${m}`), moodColor(m))).join('');
+  const anyChip = row === 'new' || row === 'mood' || row === 'all' ? chip('data-hkey', `${row}:all`, h.key === `${row}:all`, 'Any mood', n(`${row}:all`)) : '';
+  const moodChips = anyChip + moodKeys(L).map((m) => chip('data-hkey', `${row}:${m}`, h.key === `${row}:${m}`, moodName(m), n(`${row}:${m}`), moodColor(m))).join('');
   const tagChips = tagKind ? TAGS.filter((t) => homeData(L, `${tagKind}:${t}`)?.songs.length).map((t) => chip('data-hkey', `${tagKind}:${t}`, h.key === `${tagKind}:${t}`, TAG_NAME[t], n(`${tagKind}:${t}`), TAGC[t])).join('') : '';
   const name = { new: 'New hits', mood: 'Moods', all: 'All-time hits' }[row] ?? d.title;
   // The ♥ shows once any list of this Home row holds a favorite, so it stays put as the chips change.
   const rowKeys = [...moodKeys(L).map((m) => `${row}:${m}`), ...(tagKind ? TAGS.map((t) => `${tagKind}:${t}`) : [])];
   const heart = favFilter('data-ffav="home"', fav, favCount(d.songs), rowKeys.some((k) => favCount(homeData(L, k)?.songs ?? []) > 0));
-  $('screen').innerHTML = `${back}${selCard(d.color, `${titleBand({ t: name, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${CHIP_DIV}${tagChips}` : ''}`)}${playRow(songs.length, songs.length ? yearSpan(songs) : '')}`,
-    `<div class="rows">${songsHead(false)}<div id="rows"></div></div>`)}`;
+  $('screen').innerHTML = `${back}${selCard(md ? favTint(null, fav) : d.color, `${titleBand({ t: name, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${CHIP_DIV}${tagChips}` : ''}`)}${playRow(songs.length, songs.length ? yearSpan(songs) : '')}`,
+    `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
-  mountRows($('rows'), songs.map((s, i) => listenRow(s, i, i + 1, false)), `home|${S.lang}|${h.key}|${fav}|${songs.length}`);
+  mountRows($('rows'), songs.map((s, i) => listenRow(s, i, i + 1, md)), `home|${S.lang}|${h.key}|${fav}|${songs.length}`);
 }
 
 /** An Eras tile's page: the era's years as the title, mood chips (switching keeps the era), newest year first with year
@@ -2702,6 +2733,7 @@ function renderCharts() {
   }
   const mkey = `<div class="mkey" aria-hidden="true">${CHART_MOODS.map((m) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`).join('')}</div>`;
   html += selCard(null, `${titleBand({ t: 'Mood through the years', tag: 'h2', meta: myears.length ? `${myears[0].y}–${myears[myears.length - 1].y}` : '' })}${myears.length ? mkey : ''}`, chart, { cls: 'csec', attrs: ' aria-label="Mood through the years"' });
+  html += '<div class="chealth"><button class="linkbtn" data-place="health">Health</button></div>';
   $('screen').innerHTML = html;
 }
 
@@ -2821,7 +2853,8 @@ function renderHealth() {
       <h4>Artist credits</h4>${hbar('Singers', sg, 100, `${sg}%`)}${hbar('Music director', md, 100, `${md}%`)}</div></section>`;
   }).join('');
 
-  $('screen').innerHTML = `<div class="hhead"><h1>Health</h1>${verdict}</div>
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="charts">${ICON_L(16)}Charts</button></div>
+    <div class="hhead"><h1>Health</h1>${verdict}</div>
     <div class="cards">${cards.map(([, c]) => c).join('')}</div>
     ${problems}
     <h2 class="hsec">How the catalog is built</h2>
@@ -3991,6 +4024,16 @@ for (const el of [$('pShield'), $('pTop'), $('pBottom'), $('pInfo'), $('mini')])
 }
 document.addEventListener('pointerdown', (e) => { if (M.d?.active && e.pointerId !== M.d.id) mLost(); }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) mLost(); });
+// ---- Phones: back after a long listen opens the player (dashboard-mobile.md §3.10). A quick app switch keeps the page
+// you were on; only a return after AWAY_OPEN_MS with music still playing lands on the player, shown at once (no motion).
+const AWAY_OPEN_MS = 10 * 60_000;
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  const away = hiddenAt ? Date.now() - hiddenAt : 0;
+  hiddenAt = 0;
+  if (away >= AWAY_OPEN_MS && isPhone() && P.playing && !P.open && Q.items.length) openPlayer({ motion: false });
+});
 // A click right after a drag is not a tap.
 // ---- Phones: press and hold a song row opens its ⋯ menu (dashboard-mobile.md §3.9), on every list and the player's
 // queue. A move past 10 px (a scroll) or an early release cancels it; the click that follows a hold is swallowed, so
@@ -4343,7 +4386,7 @@ function focusPage(mode = 'initial') {
   if (el) focusEl(el);
 }
 
-// ---- Menu: Left from the leftmost control expands it over the page; Right or Back closes it and returns focus ----
+// ---- Menu: Left from the leftmost control expands it, pushing the page; Right or Back closes it and returns focus ----
 let railReturn = null;
 function openRail() {
   const a = document.activeElement;
@@ -4360,18 +4403,23 @@ function closeRail(back) {
   if (el) focusEl(el); else focusPage('memo');
 }
 $('rail').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) document.body.classList.add('rail-open'); }); // keyboard only: no hover or click expand
-$('rail').addEventListener('focusout', () => setTimeout(() => { if (!$('rail').contains(document.activeElement)) document.body.classList.remove('rail-open'); }, 0));
-$('scrim').addEventListener('click', () => closeRail(true));
+$('rail').addEventListener('focusout', () => setTimeout(() => { if (!railPress && !$('rail').contains(document.activeElement)) document.body.classList.remove('rail-open'); }, 0));
+// A click or tap outside an open menu closes it (it no longer has a scrim to click). Closing reflows the page, so it
+// waits for the click: closing on press would move the target from under the pointer before the release.
+let railPress = false;
+document.addEventListener('pointerdown', (e) => { railPress = document.body.classList.contains('rail-open') && !$('rail').contains(e.target); }, true);
+document.addEventListener('click', () => { if (railPress) { railPress = false; closeRail(false); } }, true);
+document.addEventListener('pointerup', () => setTimeout(() => { if (railPress) { railPress = false; closeRail(false); } }, 0), true);
 // The wheel over the menu (or its scrim) never scrolls the page behind it.
 $('rail').addEventListener('wheel', (e) => { const r = $('rail'); if (r.scrollHeight <= r.clientHeight) e.preventDefault(); }, { passive: false });
 $('scrim').addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
 // Keep the menu's Now playing footer exactly as tall as the mini bar (it wraps to two lines in narrow windows).
 new ResizeObserver(() => { const h = $('mini').offsetHeight; if (h) document.documentElement.style.setProperty('--mini-h', `${h}px`); }).observe($('mini'));
-// With a mouse, a click on the strip's empty area (logo, background) expands it so the pin can be reached; no hover.
-$('rail').addEventListener('click', (e) => { if (!e.target.closest('button')) document.body.classList.add('rail-open'); });
 function setPinned(on) {
   document.body.classList.toggle('pinned', on);
-  $('pin').setAttribute('aria-pressed', String(on));
+  $('pin').setAttribute('aria-expanded', String(on));
+  $('pin').setAttribute('aria-label', on ? 'Close the menu' : 'Open the menu');
+  if (!on) document.body.classList.remove('rail-open');
   try { localStorage.setItem(LS.pin, on ? '1' : ''); } catch { /* best-effort */ }
   applySide();
 }
@@ -4494,7 +4542,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 load();
-setInterval(() => load(), 60_000); // updates the screens only; the queue and playback are left alone
+// Updates the screens only; the queue and playback are left alone. No polling while the page is hidden.
+setInterval(() => { if (!document.hidden && Date.now() - (load.okAt ?? 0) >= POLL_MS - 1000) load(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(load.retry); else loadOnReturn(); });
+window.addEventListener('online', () => { if (!document.hidden) { clearTimeout(load.retry); load(); } });
 </script>
 </body>
 </html>

@@ -24,7 +24,7 @@ The browse pages were laid out for a mouse. With arrow keys or a remote:
 | One column, top to bottom | Every song page reads **choose → narrow → act → list**. |
 | Action row after the filters | Directly above the first row: the scoped title on the left, Play and Shuffle right after it (user). |
 | Language in native script | The menu shows हि and తె (Noto Sans Devanagari / Telugu) instead of "Hi" / "Te"; expanded, "हि Hindi" and "తె Telugu" (user). |
-| Collapsible menu | 72 px icon strip by default; expands to 280 px **over** the page (no reflow) when focus moves into it. A pin keeps it open with a mouse (remembered). No hover expand. |
+| Collapsible menu | 72 px icon strip by default; expands to 280 px when focus moves into it. A pin keeps it open with a mouse (remembered). No hover expand. **Changed 2026-12-07 (user):** the expanded menu pushes the page aside (as when pinned) instead of covering it, with no scrim or shadow; a click outside closes it, after the click lands so the page shift never moves its target. **Changed 2026-12-07 (user):** the pin became a panel toggle (sidebar icon, no border), always shown: under the logo in the strip, at the end of the brand row when open. A click opens or closes the menu and is remembered (`mc.pin`); it replaces the pin and the click on the strip's empty area. Keyboard focus still opens the menu for the moment. |
 | Now playing in the menu | Shown whenever a queue exists: the player is always two presses away. |
 | Remote ▶ starts a focused tile or Recent chip | No need to open the list first. Play/pause works on every page. |
 | Year steppers replace dropdowns | ◀ and ▶ are their own buttons (Right moves onto ▶, OK steps). Used for the year page and for "From – to". No edit mode. |

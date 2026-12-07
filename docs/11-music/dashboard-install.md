@@ -120,8 +120,9 @@ plan unless the user asks.
   one (`dashboard-mobile.md` §3.2, `popstate` in the page). The place itself (the bottom tab) is not an entry. Verify
   in the app, on Android: Back closes menus, the player and opened pages first, one per press, and only exits the app
   at a bottom tab with nothing open. On iPhone (no Back gesture in the app), every layer can be closed from the page.
-- **Fresh data:** the page reloads its data every 60 seconds while open (screens only; the queue and playback are left
-  alone), and once when the page starts. Opening the app from the icon may resume the suspended page instead of
+- **Fresh data:** the page reloads its data every 60 seconds while open and visible (screens only; the queue and playback
+  are left alone), once when the page starts, and once on return if the data is older than a minute
+  (`dashboard-mobile.md` §3.10). Opening the app from the icon may resume the suspended page instead of
   starting a new one. Check both after a weekly run: a cold start (app closed from the app switcher) and a resume
   after the phone has slept. Each should show the new week within a minute.
 - **Status bar and notch:** content is not hidden under the status bar or home indicator, in portrait and in the
