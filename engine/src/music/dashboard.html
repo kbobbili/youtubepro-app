@@ -164,8 +164,7 @@
   body.phone .peek.lift svg { bottom: -10px; }
   .peek.half svg { bottom: -21px; } /* History: between the default and lift */
   body.phone .peek.half svg { bottom: -15px; }
-  .peek.high svg { top: -6px; bottom: auto; overflow: visible; } /* Home All-time hits: the tag chips fill the bottom right */
-  body.phone .peek.high svg { top: -4px; }
+  body.phone .peek.sun svg { bottom: -2px; overflow: visible; } /* Daily Mix on phones: most of the sun clears the edge (the drawing runs past its view box; the header still clips it) */
   body.phone .peek.top svg { top: -42px; right: -22px; }
   .peek .hole { fill: var(--bg); fill-opacity: .8; }
   .peek .shine { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 3; stroke-linecap: round; }
@@ -207,6 +206,41 @@
   .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
   .g-list { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 70px; }
   .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 70px; }
+  /* Charts (charts-weekly.md §4): Top 25 this week, Top 10 albums this week, Milestones. */
+  .g-week { grid-template-columns: 40px 56px 64px minmax(0, 2.2fr) minmax(0, 1.4fr) 110px 56px 48px 40px 44px; }
+  .g-walb { grid-template-columns: 40px 56px 64px minmax(0, 2.2fr) minmax(0, 1.4fr) 120px 56px; }
+  .g-walb.nomv { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.4fr) 120px; }
+  .g-mile { grid-template-columns: 64px 64px minmax(0, 2fr) minmax(0, 1.4fr) 220px 40px 44px; }
+  .row .rk2 { font: 600 18px var(--head); color: var(--text); }
+  :is(.row, .rhead) :is(.wk, .bst) { text-align: right; font-size: 14px; color: var(--sec); font-variant-numeric: tabular-nums; }
+  .rhead :is(.wk, .bst) { font-size: 13px; color: var(--dim); }
+  .row .pw { display: none; }
+  .mv { justify-self: start; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; font: 700 12px var(--head); white-space: nowrap; }
+  .mv.up { background: color-mix(in srgb, #3FCF8E 16%, transparent); color: #5FE3A6; }
+  .mv.down { background: #1A1C22; color: var(--sec); }
+  .mv.same { color: var(--dim); font-size: 15px; }
+  .mv:is(.new, .back) { font: 700 11px var(--body); letter-spacing: .05em; }
+  .mv.new { background: var(--accent); color: #111216; }
+  .mv.back { border: 1px solid var(--line2); color: var(--sec); }
+  .mbadge { justify-self: start; display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 28px; padding: 0 9px; box-sizing: border-box; border-radius: 999px; font: 700 14px var(--head); white-space: nowrap; }
+  .mbadge.hit { background: #4FD1D9; color: #111216; }
+  .mbadge.to { border: 1.5px solid #4FD1D9; color: #4FD1D9; }
+  .mbadge.place { color: var(--text); font-size: 16px; justify-content: flex-start; padding: 0; }
+  .row .mprog { display: flex; flex-direction: column; gap: 5px; }
+  .mprog b { color: #4FD1D9; font: 700 14px var(--head); }
+  .mprog i { display: block; height: 6px; border-radius: 999px; background: linear-gradient(to right, #4FD1D9 var(--p), var(--line) var(--p)); }
+  .mprog small { color: var(--dim); font-size: 12px; }
+  @media (max-width: 1000px) {
+    .g-week { grid-template-columns: 32px 52px 64px minmax(0, 2fr) minmax(0, 1.2fr) 96px 48px 40px 40px 44px; gap: 10px; }
+    .g-walb { grid-template-columns: 32px 52px 64px minmax(0, 2fr) minmax(0, 1.2fr) 110px 48px; gap: 10px; }
+    .g-walb.nomv { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.2fr) 110px; gap: 10px; }
+    .g-mile { grid-template-columns: 56px 64px minmax(0, 2fr) minmax(0, 1.2fr) 190px 40px 44px; gap: 10px; }
+  }
+  @media (max-width: 720px) {
+    .g-week { grid-template-columns: 28px 52px 64px minmax(0, 1fr) 96px 40px 44px; } .g-week :is(.cr, .wk, .bst) { display: none; }
+    .g-walb { grid-template-columns: 28px 52px 64px minmax(0, 1fr) 110px; } .g-walb.nomv { grid-template-columns: 28px 64px minmax(0, 1fr) 110px; } .g-walb :is(.cr, .wk) { display: none; }
+    .g-mile { grid-template-columns: 56px 64px minmax(0, 1fr) 170px 40px 44px; } .g-mile .cr { display: none; }
+  }
   .row { cursor: pointer; }
   .row:hover { background: #191B21; }
   .row.on { background: #1E2027; }
@@ -351,7 +385,10 @@
   .mseg:hover, .mseg:focus-visible { filter: brightness(1.15); }
   .mseg:focus-visible { outline-offset: 2px; z-index: 2; }
   .mseg::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 6px 10px; white-space: pre; font-size: 12px; line-height: 1.4; color: var(--text); text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: none; opacity: 0; z-index: 3; }
-  .mseg:hover::after, .mseg:focus-visible::after { opacity: 1; }
+  .mseg::after { display: none; } /* hidden tips still widen the page: on phones the right-hand ones pushed the layout past the screen and the fixed bottom bar below it */
+  .mseg:hover::after, .mseg:focus-visible::after { display: block; opacity: 1; }
+  .mcolumn:nth-child(-n+3) .mseg::after { left: 0; transform: none; } /* edge columns: the tip opens inward */
+  .mcolumn:nth-last-child(-n+3) .mseg::after { left: auto; right: 0; transform: none; }
   .myear { text-align: center; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
   th { color: var(--dim); text-align: left; font-weight: 500; padding: 8px 8px 8px 0; }
@@ -778,6 +815,24 @@
   body.phone .row.g-cart { grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; }
   body.phone .g-cart > :nth-child(4) { display: none; }
   body.phone .row.g-cart :is(.n, .vw) { display: block; } /* Artists on top keeps its rank and views */
+  /* Charts' weekly rows (charts-weekly.md §4): the place over its movement left of the picture; the figure on line two. */
+  body.phone .row:is(.g-week, .g-walb, .g-mile) { column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-week { grid-template-columns: 40px 96px minmax(0, 1fr) 44px; grid-template-areas: "n th tt more" "mv th cr more"; }
+  body.phone .row.g-walb { grid-template-columns: 40px 96px minmax(0, 1fr); grid-template-areas: "n th tt" "mv th cr"; }
+  body.phone .row.g-walb.nomv { grid-template-areas: "n th tt" "n th cr"; }
+  body.phone .row.g-mile { grid-template-columns: 56px 96px minmax(0, 1fr) 44px; grid-template-areas: "bd th tt more" "bd th cr more"; }
+  body.phone .row:is(.g-week, .g-walb) .n { display: block; grid-area: n; align-self: end; justify-self: center; }
+  body.phone .row.g-walb.nomv .n { align-self: center; }
+  body.phone .row:is(.g-week, .g-walb) .mv { grid-area: mv; align-self: start; justify-self: center; margin-top: 3px; min-width: 38px; height: 20px; padding: 0 5px; font-size: 11px; }
+  body.phone .row:is(.g-week, .g-walb) .mv:is(.new, .back) { font-size: 9px; }
+  body.phone .row :is(.wk, .bst) { display: none; }
+  body.phone .row .pw { display: inline; }
+  body.phone .row.g-walb .cr { display: none; }
+  body.phone .row.g-walb .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
+  body.phone .row.g-mile .mbadge { grid-area: bd; align-self: center; min-width: 48px; height: 26px; font-size: 13px; }
+  body.phone .row.g-mile .mbadge.place { justify-content: center; }
+  body.phone .row.g-mile .mprog { gap: 4px; padding-top: 2px; }
+  body.phone .row.g-mile .mprog i { width: 100%; }
   body.phone #menu { max-width: calc(100vw - 16px); z-index: 55; }
   body.phone #menu button { min-height: 48px; }
   #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
@@ -984,7 +1039,9 @@
   .hrow, .harts { overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; scroll-padding: 4px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
   .hrow::-webkit-scrollbar { display: none; }
   .hrow > *, .harts > * { scroll-snap-align: start; }
-  .hscroll { margin-left: auto; align-self: center; display: flex; gap: 8px; }
+  /* The 40 px buttons overhang the ~31 px title line instead of growing the header, so a row with ‹ › (Recent) starts
+     level with its neighbour without them (Made for you). */
+  .hscroll { margin-left: auto; align-self: center; display: flex; gap: 8px; margin-block: -6px; }
   .hscroll[hidden] { display: none; }
   .hsb { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line2); background: var(--raised); color: var(--text); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .hsb:hover:not(:disabled) { background: #2C2F38; }
@@ -2181,7 +2238,7 @@ const filmYear = (s) => `<div class="sub subflex"><span class="ell">${esc(s.film
 const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
 const SC0 = { listen: { era: 'all', fav: false }, year: { mood: 'all', fav: false }, album: { mood: 'all', fav: false }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' }, history: { mood: 'all', fav: false, repeats: false },
-  charts: { era: 'all', year: null, role: 'sung', win: 'all', hmood: 'all', amood: 'all', tfav: false, hfav: false, afav: false, yfav: false } }; // charts: All time hits' years, Year in songs, Artists on top, New hits' and All time hits' moods
+  charts: { top: 'all', atop: 'all', mile: 'week', wfav: false, mfav: false, year: null, role: 'sung', win: 'all', yfav: false } }; // charts (charts-weekly.md): Top 25's and Top 10 albums' chips, Milestones' view, Year in songs, Artists on top
 S.sc = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS.scope) || '{}') || {}; } catch { saved = {}; }
@@ -2439,12 +2496,13 @@ const PEEK = {
   alltime: () => '<circle cx="140" cy="118" r="72" fill="currentColor" fill-opacity=".3"/><circle cx="140" cy="118" r="60" fill="none" stroke="currentColor" stroke-opacity=".3"/><circle cx="140" cy="118" r="49" fill="none" stroke="currentColor" stroke-opacity=".3"/><circle cx="140" cy="118" r="26" fill="currentColor" fill-opacity=".5"/><circle class="hole" cx="140" cy="118" r="6"/><path d="M52 22l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="currentColor" fill-opacity=".55"/><path d="M52 22l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" transform="translate(68 -2) scale(.55) rotate(14 52 44)" fill="currentColor" fill-opacity=".42"/>',
   mixer: () => '<path d="M44 12v150M88 12v150M132 12v150M176 12v150" stroke="currentColor" stroke-opacity=".24" stroke-width="3" stroke-linecap="round"/><rect x="31" y="97" width="26" height="13" rx="3.5" fill="currentColor" fill-opacity=".46"/><rect x="75" y="41" width="26" height="13" rx="3.5" fill="currentColor" fill-opacity=".46"/><rect x="119" y="71" width="26" height="13" rx="3.5" fill="currentColor" fill-opacity=".46"/><rect x="163" y="111" width="26" height="13" rx="3.5" fill="currentColor" fill-opacity=".46"/>',
   history: () => '<g transform="rotate(-8 120 100)"><rect x="34" y="34" width="180" height="116" rx="12" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><rect class="hole" x="58" y="56" width="132" height="44" rx="22" style="fill-opacity:.45"/><circle cx="84" cy="78" r="14" fill="currentColor" fill-opacity=".5"/><circle cx="164" cy="78" r="14" fill="currentColor" fill-opacity=".5"/><circle class="hole" cx="84" cy="78" r="5"/><circle class="hole" cx="164" cy="78" r="5"/><path d="M74 150l12-26h76l12 26" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/></g>',
+  calendar: () => '<g transform="rotate(-9 140 100)"><rect x="74" y="26" width="124" height="140" rx="10" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-opacity=".42" stroke-width="1.5"/><path d="M84 26h104a10 10 0 0 1 10 10v20H74V36a10 10 0 0 1 10-10z" fill="currentColor" fill-opacity=".38"/><rect x="102" y="14" width="8" height="24" rx="4" fill="currentColor" fill-opacity=".6"/><rect x="162" y="14" width="8" height="24" rx="4" fill="currentColor" fill-opacity=".6"/><rect x="88" y="70" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="109" y="70" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="130" y="70" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="88" y="90" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="109" y="90" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="130" y="90" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="172" y="90" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="88" y="110" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="109" y="110" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="130" y="110" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="151" y="110" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="172" y="110" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="88" y="130" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="109" y="130" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="130" y="130" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="151" y="130" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><rect x="172" y="130" width="13" height="11" rx="2" fill="currentColor" fill-opacity=".2"/><path d="M159 86V67l12-3v17" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="2.5" stroke-linejoin="round"/><circle cx="155" cy="87" r="4.5" fill="currentColor" fill-opacity=".7"/><circle cx="167" cy="82" r="4.5" fill="currentColor" fill-opacity=".7"/></g>',
+  summit: () => '<path d="M8 160 60 92 84 118 138 44 206 160Z" fill="currentColor" fill-opacity=".24"/><path d="M138 44 120 70l10-4 8 10 9-9 9 5z" fill="currentColor" fill-opacity=".45"/><path d="M30 154Q70 140 92 124T138 50" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><path d="M138 46V8" stroke="currentColor" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/><path d="M139 9h34l-9 10 9 10h-34z" fill="currentColor" fill-opacity=".6"/>',
   mix: () => '<circle cx="140" cy="128" r="56" fill="currentColor" fill-opacity=".32"/><path d="M140 60V36M92 80 76 64M188 80l16-16M81 94l-19-11" stroke="currentColor" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>',
 };
 const peek = (kind, ...a) => peekAt('', kind, ...a);
 /** `at` 'top': hangs from the top-right corner instead, for a header whose chip rows reach the bottom-right (Albums);
- *  'lift': bottom-right but raised, so more of it shows (Album page); 'high': from the top-right, nearly whole, beside the
- *  title (Home All-time hits, whose tag chips reach the bottom right). */
+ *  'lift': bottom-right but raised, so more of it shows (Album page, Home tile pages).  */
 const peekAt = (at, kind, ...a) => `<div class="peek${at ? ` ${at}` : ''}" aria-hidden="true"><svg viewBox="0 0 210 140">${PEEK[kind](...a)}</svg></div>`;
 /** Years and Era: the year (or an era's last year) big, the one before (or the era's first year) in outline behind. */
 const peekYears = (lo, hi) => peek('years', hi, lo === hi ? hi - 1 : lo);
@@ -3092,7 +3150,7 @@ function renderHomePage() {
   const rowKeys = [...moodKeys(L).map((m) => `${row}:${m}`), ...(tagKind ? TAGS.map((t) => `${tagKind}:${t}`) : [])];
   const heart = favFilter('data-ffav="home"', fav, favCount(d.songs), rowKeys.some((k) => favCount(homeData(L, k)?.songs ?? []) > 0));
   $('screen').innerHTML = `${back}${selCard(md ? favTint(null, fav) : d.color, `${titleBand({ t: name, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${CHIP_DIV}${tagChips}` : ''}`)}${playRow(songs.length, songs.length ? yearSpan(songs) : '')}`,
-    `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, { peek: row === 'new' ? peekAt('lift', 'newhits') : row === 'all' ? peekAt('high', 'alltime') : row === 'mood' ? peekAt('lift', 'moods') : '' })}`;
+    `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, { peek: row === 'new' ? peekAt('lift', 'newhits') : row === 'all' ? peekAt('lift', 'alltime') : row === 'mood' ? peekAt('lift', 'moods') : '' })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), songs.map((s, i) => listenRow(s, i, i + 1, md)), `home|${S.lang}|${h.key}|${fav}|${songs.length}`);
 }
@@ -3147,7 +3205,7 @@ function renderMix(L, back) {
   const split = songs.length ? `<div class="splitbar" role="img" aria-label="${esc(parts.map((p) => `${m.counts[p]} ${name[p].toLowerCase()}`).join(', '))}">${parts.filter((p) => m.counts[p]).map((p) => `<span style="flex:${m.counts[p]} 1 0;background:${MIX_COLOR[p]}"></span>`).join('')}</div>
     <div class="splitlg">${parts.map((p) => `<span><i style="background:${MIX_COLOR[p]}"></i>${name[p]} · ${m.counts[p]}</span>`).join('')}</div>` : '';
   const head = `${titleBand({ t: 'Daily Mix', color: ACCENT, meta: m.date ? esc(mixDay(m.date)) : '' })}${split}${playRow(songs.length)}`;
-  $('screen').innerHTML = `${back}${selCard(ACCENT, head, `<div class="rows"><div class="rhead g-mix"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>From</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, { peek: peekAt('lift', 'mix') })}`;
+  $('screen').innerHTML = `${back}${selCard(ACCENT, head, `<div class="rows"><div class="rhead g-mix"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>From</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, { peek: peekAt('lift sun', 'mix') })}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
   mountRows($('rows'), songs.map((s, i) => `<div class="row g-mix" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
@@ -3316,7 +3374,52 @@ function renderArtist() {
 }
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
-const CHART_ALLTIME = 50, CHART_YEAR = 10, CHART_ARTISTS = 10;
+const CHART_ALLTIME = 50, CHART_YEAR = 10, CHART_ARTISTS = 10, CHART_WEEK = 25, CHART_ALBUMS = 10, NEXT_TO_CROSS = 5;
+const MILEC = '#4FD1D9'; // Milestones (charts-weekly.md §2): apart from the Albums gold and the moods
+/* charts-core:begin (charts-weekly.md §3; tested in music-charts-page.test.ts) */
+const MILESTONES = [1e8, 5e8, ...Array.from({ length: 20 }, (_, i) => (i + 1) * 1e9)];
+/** One week's places: items with a gain in week `k`, most first (ties by id), the top `size`: id → place. */
+function weekPlaces(items, k, size) {
+  return new Map(items.filter((x) => x.gains[k] != null).sort((a, b) => b.gains[k] - a.gains[k] || (a.id < b.id ? -1 : 1)).slice(0, size).map((x, i) => [x.id, i + 1]));
+}
+/** A weekly chart over items { id, gains } (gains[0]: the newest week): this week's top `size` with each one's gain, last
+ *  week's place, weeks on the chart and best place in the weeks kept. `moves` is false while there is no earlier week. */
+function weeklyChart(items, size) {
+  const W = items.reduce((n, x) => Math.max(n, x.gains.length), 0);
+  if (!W) return { rows: [], moves: false };
+  const weeks = Array.from({ length: W }, (_, k) => weekPlaces(items, k, size)), byId = new Map(items.map((x) => [x.id, x]));
+  const rows = [...weeks[0]].map(([id, place]) => {
+    const on = weeks.map((w) => w.get(id)).filter(Boolean);
+    return { id, place, gain: byId.get(id).gains[0], last: weeks[1]?.get(id) ?? null, weeks: on.length, best: Math.min(...on) };
+  });
+  return { rows, moves: W > 1 };
+}
+/** ▲n / ▼n / = / NEW (first week on the chart) / BACK (on it before, not last week): [class, label]; null without moves. */
+function moveOf(r, moves) {
+  if (!moves) return null;
+  if (r.last == null) return r.weeks > 1 ? ['back', 'BACK'] : ['new', 'NEW'];
+  const d = r.last - r.place;
+  return d > 0 ? ['up', `▲${d}`] : d < 0 ? ['down', `▼${-d}`] : ['same', '='];
+}
+/** An album's weekly gains: each week, the sum over its songs with a gain that week (null when none had one). */
+function albumGains(songs, gains) {
+  const W = songs.reduce((n, s) => Math.max(n, gains[s.videoId]?.length ?? 0), 0);
+  return Array.from({ length: W }, (_, k) => songs.reduce((t, s) => { const g = gains[s.videoId]?.[k]; return g == null ? t : (t ?? 0) + g; }, null));
+}
+const nextMilestone = (v) => MILESTONES.find((m) => m > v) ?? null;
+const markLabel = (m) => (m >= 1e9 ? `${m / 1e9}B` : `${m / 1e6}M`);
+/** Whole weeks to a milestone at this week's gain: "Within a week", "About a week", "About N weeks", "Months away". */
+function etaText(remaining, gain) {
+  if (!(gain > 0)) return '';
+  const w = remaining / gain;
+  return w <= 1 ? 'Within a week' : w < 1.5 ? 'About a week' : w <= 26 ? `About ${Math.round(w)} weeks` : 'Months away';
+}
+/** The songs nearest their next milestone, by share of the way there (ties: more views), up to `n`. */
+function nextToCross(songs, gains, n) {
+  return songs.map((s) => { const m = nextMilestone(s.views); return m && { s, mark: m, share: s.views / m, eta: etaText(m - s.views, gains[s.videoId]?.[0]) }; })
+    .filter(Boolean).sort((a, b) => b.share - a.share || b.s.views - a.s.views).slice(0, n);
+}
+/* charts-core:end */
 const CHART_MOODS = ['soulful', 'romantic', 'party']; // top to bottom in a column; Party sits on the baseline
 const chartYears = (L) => [...new Set(L.catSongs.map((s) => s.year))].sort((a, b) => b - a);
 function chartYear(L) {
@@ -3349,22 +3452,91 @@ function chartData(L, r) {
     const songs = L.catSongs.filter((s) => inEra(r.era)(s) && inMood(s)).sort(byViews).slice(0, CHART_ALLTIME);
     return { songs, fig: new Map(songs.map((s) => [s.videoId, [compact(s.views)]])), label: title('All time hits', mood === 'all' ? '' : moodName(mood), eraLabel(L, r.era), fav ? 'Favorites' : ''), color: mood === 'all' ? MOODC.this_year : moodColor(mood), tags: true }; // Any mood: lime
   }
+  if (chart === 'week') return weekChart(L, r.top === 'year' ? 'year' : 'all', fav);
+  if (chart === 'miles') return milesData(L, r.mile === 'club' ? 'club' : 'week', fav);
   if (chart === 'year') {
     const songs = L.catSongs.filter((s) => s.year === r.year && (!fav || isFav(s))).sort(byViews).slice(0, CHART_YEAR);
     return { songs, fig: new Map(songs.map((s) => [s.videoId, [compact(s.views)]])), label: title(`${r.year} · top ${CHART_YEAR}`, fav ? 'Favorites' : ''), color: ACCENT };
   }
   return null;
 }
-/** A chart's grey facts after Play N and Shuffle: only what neither says (dashboard-list-box.md §3.2). */
-function chartMeta(L, chart, d, era, mood = 'all', fav = false) {
-  if (chart === 'new_hits') {
-    const cy = L.health.history.cycle;
-    return `This Year${L.newHits.basis === 'week' && cy ? ` · week to ${esc(shortDay(cy))}` : ''}`;
+// ---- Charts page: Top 25 this week, Top 10 albums this week, Milestones (charts-weekly.md) ----
+const thisYearIds = (L) => new Set((L.lists.find((l) => l.key === 'this_year')?.songs ?? []).map((s) => s.videoId));
+const weekOf = (L) => L.weeks ?? { cycles: [], since: null, gains: {}, crossed: [] };
+/** Views a day since release (at least one day): the charts' figure before the first weekly gains exist. */
+const perDayOf = (s, today) => Math.round(s.views / Math.max(1, Math.floor((today - Date.parse(s.releaseDate)) / 86_400_000)));
+/** Top 25 this week: catalog songs by this week's gain (`top` 'year': This Year songs only), with movement once there is
+ *  an earlier week; before any weekly gain, by views a day. */
+function weekChart(L, top, fav) {
+  const W = weekOf(L), ty = top === 'year' ? thisYearIds(L) : null;
+  const pool = L.catSongs.filter((s) => !ty || ty.has(s.videoId));
+  const base = { label: title('Top 25 this week', ty ? 'This year' : '', fav ? 'Favorites' : ''), color: ACCENT, wide: true };
+  if (W.cycles.length) {
+    const c = weeklyChart(pool.filter((s) => W.gains[s.videoId]).map((s) => ({ id: s.videoId, gains: W.gains[s.videoId] })), CHART_WEEK);
+    const rows = c.rows.map((x) => ({ ...x, s: L.catByVid.get(x.id) })).filter((x) => !fav || isFav(x.s));
+    return { ...base, basis: 'week', moves: c.moves, songs: rows.map((x) => x.s), meta: new Map(rows.map((x) => [x.id, x])), fig: new Map(rows.map((x) => [x.id, [`+${compact(x.gain)}`]])) };
   }
-  if (chart === 'trending') return `All years · ${esc(shortDay(L.trending.since))} – ${esc(shortDay(L.trending.until))}`;
-  const inE = L.catSongs.filter((s) => inEra(era)(s) && (mood === 'all' || s.mood === mood) && (!fav || isFav(s)));
-  const n1b = inE.filter((s) => s.views >= 1e9).length, n500 = inE.filter((s) => s.views >= 5e8).length;
-  return `top ${CHART_ALLTIME} of ${inE.length.toLocaleString('en')}${n1b ? ` · ${n1b} over 1B` : ''}${n500 ? ` · ${n500} over 500M` : ''}`;
+  const today = Date.parse(S.data.generatedAt.slice(0, 10));
+  const xs = pool.map((s) => [s, perDayOf(s, today)]).sort((a, b) => b[1] - a[1]).slice(0, CHART_WEEK).filter(([s]) => !fav || isFav(s));
+  return { ...base, basis: 'day', moves: false, songs: xs.map((x) => x[0]), fig: new Map(xs.map(([s, n]) => [s.videoId, [`${compact(n)} a day`]])) };
+}
+/** Top 10 albums this week: each film's songs' gains summed, week by week (`top` 'year': films with a This Year song). */
+function albumChart(L, top) {
+  const W = weekOf(L), ty = top === 'year' ? thisYearIds(L) : null;
+  const albums = [...L.albums.values()].filter((a) => !ty || a.songs.some((s) => ty.has(s.videoId)));
+  if (W.cycles.length) {
+    const items = albums.map((a) => ({ id: a.key, a, gains: albumGains(a.songs, W.gains) })).filter((x) => x.gains.some((g) => g != null));
+    const c = weeklyChart(items, CHART_ALBUMS), byKey = new Map(items.map((x) => [x.id, x.a]));
+    return { basis: 'week', moves: c.moves, rows: c.rows.map((x) => { const a = byKey.get(x.id); return { ...x, a, n: a.songs.filter((s) => W.gains[s.videoId]?.[0] != null).length, fig: `+${compact(x.gain)}` }; }) };
+  }
+  const today = Date.parse(S.data.generatedAt.slice(0, 10));
+  // Before weekly gains: catalog songs only, as Top 25 (a fresh upload's first days would swamp views a day).
+  const xs = albums.map((a) => [a, a.songs.filter((s) => L.catByVid.has(s.videoId))]).filter(([, ss]) => ss.length)
+    .map(([a, ss]) => [a, ss.reduce((t, s) => t + perDayOf(s, today), 0), ss.length]).sort((x, y) => y[1] - x[1]).slice(0, CHART_ALBUMS);
+  return { basis: 'day', moves: false, rows: xs.map(([a, n, k], i) => ({ id: a.key, a, place: i + 1, n: k, fig: `${compact(n)} a day` })) };
+}
+/** Milestones: 'week' = songs that passed 100M / 500M / every billion this week, then the five nearest their next one;
+ *  'club' = every song over 1B, most viewed first. Rows carry their badge ([class, label]) and figure. */
+function milesData(L, mile, fav) {
+  const W = weekOf(L), shown = [...L.byVid.values()], keep = (x) => !fav || isFav(x.s);
+  let rows;
+  if (mile === 'club') rows = shown.filter((s) => s.views >= 1e9).sort(byViews).map((s, i) => ({ s, badge: ['place', String(i + 1)], fig: [compact(s.views)] }));
+  else rows = [
+    ...W.crossed.map((c) => ({ s: L.byVid.get(c.videoId), mark: c.mark })).filter((x) => x.s).map((x) => ({ s: x.s, group: 'Crossed', badge: ['hit', markLabel(x.mark)], fig: [compact(x.s.views)] })),
+    ...nextToCross(shown.filter((s) => !W.crossed.some((c) => c.videoId === s.videoId)), W.gains, NEXT_TO_CROSS).map((x) => ({ s: x.s, group: 'Next to cross', badge: ['to', markLabel(x.mark)], prog: x })),
+  ];
+  rows = rows.filter(keep);
+  return { songs: rows.map((x) => x.s), rows, fig: new Map(), label: title(mile === 'club' ? '1B club' : 'Milestones', fav ? 'Favorites' : ''), color: MILEC };
+}
+const mvBadge = (mv) => (mv ? `<span class="mv ${mv[0]}">${esc(mv[1])}</span>` : '<span class="mv"></span>');
+/** A Top 25 row once there is movement: place, movement, the song, its gain, weeks on the chart, best place. */
+function weekRow(d, s, i) {
+  const m = d.meta.get(s.videoId), [main] = d.fig.get(s.videoId) ?? [''];
+  return `<div class="row chart g-week" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="n rk2 num">${m.place}</span>${mvBadge(moveOf(m, true))}${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
+    <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}<span class="pw"> · ${m.weeks} wk${m.weeks === 1 ? '' : 's'}</span></span><span class="wk">${m.weeks}</span><span class="bst">${m.best}</span>
+    ${favBtn(s)}${moreBtn(i)}</div>`;
+}
+const weekHead = '<div class="rhead g-week"><span>#</span><span></span><span></span><span>Song</span><span class="cr">Singers · Music</span><span style="text-align:right">This week</span><span class="wk">Weeks</span><span class="bst">Best</span><span></span><span></span></div>';
+/** A Milestones row: the badge (passed, next or 1B-club place), the song, its views or its way to the next milestone. */
+function mileRow(x, i) {
+  const s = x.s, p = x.prog;
+  const fig = p
+    ? `<span class="vw mprog"><span>${compact(s.views)} → <b>${markLabel(p.mark)}</b></span><i style="--p:${Math.min(100, Math.floor(p.share * 100))}%"></i>${p.eta ? `<small>${esc(p.eta)}</small>` : ''}</span>`
+    : `<span class="vw">${esc(x.fig[0])}</span>`;
+  return `<div class="row chart g-mile" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
+    <span class="mbadge ${x.badge[0]}">${esc(x.badge[1])}</span>${thumb(s.videoId)}
+    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
+    <div class="cr">${esc(credit(s))}</div>${fig}
+    ${favBtn(s)}${moreBtn(i)}</div>`;
+}
+/** A Top 10 albums row: place, movement, the album (opens it), its music, songs counted, this week's gain, weeks. */
+function albumWeekRow(x, moves) {
+  const a = x.a, m = albumMusic(a);
+  return `<div class="row g-walb${moves ? '' : ' nomv'}" data-album="${esc(a.key)}"><span class="n rk2 num">${x.place}</span>${moves ? mvBadge(moveOf(x, true)) : ''}${thumb(a.songs[0].videoId)}
+    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${a.year} · ${x.n} song${x.n === 1 ? '' : 's'}</div></div>
+    <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}</div><span class="vw">${esc(x.fig)}${moves ? `<span class="pw"> · ${x.weeks} wk${x.weeks === 1 ? '' : 's'}</span>` : ''}</span>${moves ? `<span class="wk">${x.weeks}</span>` : ''}</div>`;
 }
 /** Artists over some songs: songs and total views per artist in a role. */
 function tallyArtists(L, songs, role) {
@@ -3402,33 +3574,41 @@ function renderCharts() {
   const rc = (chart, extra = {}) => ({ kind: 'chart', lang: S.lang, chart, ...extra });
   let html = `<div class="pghead">${moreBack()}<h1 class="vh">Charts</h1></div>`;
 
-  // Trending first (the most "now" list); hidden whenever no song qualifies (chart-playlists.md §5).
-  // Each song chart has its own ♥ (sc.tfav, hfav, afav, yfav), counting what it would play once pressed.
+  // Each song chart has its own ♥ (sc.wfav, mfav, yfav), counting what it would play once pressed.
   const nFav = (r) => chartData(L, { ...r, fav: true })?.songs.length ?? 0, anyCat = favCount(L.catSongs) > 0;
   const heart = (w, on, r, any) => { const n = nFav(r); return favFilter(`data-ffav="chart:${w}"`, on, n, any || n > 0); };
-  const trend = chartData(L, rc('trending', favR(sc.tfav)));
-  if (trend) html += chartSection('trending', trend, { name: 'Trending this week', peek: 'trending', extra: chartMeta(L, 'trending', trend), head: 'This week', recipe: rc('trending', favR(sc.tfav)),
-    filters: narrowBar(L, { lead: heart('t', sc.tfav, rc('trending'), false) }) });
+  const W = weekOf(L), span = W.cycles.length ? `${esc(shortDay(W.since ?? W.cycles[0]))} – ${esc(shortDay(W.cycles[0]))}` : '';
 
-  // New hits and All time hits each keep their own mood (sc.hmood, sc.amood).
-  const moods = moodKeys(L);
-  if (!['all', ...moods].includes(sc.hmood)) sc.hmood = 'all';
-  if (!['all', ...moods].includes(sc.amood)) sc.amood = 'all';
-  const hitSongs = L.newHits.songs.map((x) => L.catByVid.get(x.videoId)).filter(Boolean);
-  const hits = chartData(L, rc('new_hits', { mood: sc.hmood, ...favR(sc.hfav) }));
-  html += chartSection('new_hits', hits, {
-    name: 'New hits', peek: 'newhits', peekAt: 'lift', head: L.newHits.basis === 'week' ? 'This week' : 'Per day', recipe: rc('new_hits', { mood: sc.hmood, ...favR(sc.hfav) }),
-    filters: narrowBar(L, { lead: heart('h', sc.hfav, rc('new_hits', { mood: sc.hmood }), favCount(hitSongs) > 0),
-      moods: { sel: sc.hmood, attr: 'data-cmood', pre: 'h:', count: (m) => favOnly(hitSongs, sc.hfav).filter((s) => m === 'all' || s.mood === m).length } }),
-    extra: chartMeta(L, 'new_hits', hits),
+  // Top 25 this week (charts-weekly.md §2.1): All years / This year by this week's gain; Biggest jumps is Trending.
+  const jumps = !!chartData(L, rc('trending'));
+  if (sc.top === 'jumps' && !jumps) sc.top = 'all';
+  const topChips = `${chip('data-ctop', 'all', sc.top === 'all', 'All years')}${chip('data-ctop', 'year', sc.top === 'year', 'This year')}${jumps ? chip('data-ctop', 'jumps', sc.top === 'jumps', 'Biggest jumps') : ''}`;
+  const wr = sc.top === 'jumps' ? rc('trending', favR(sc.wfav)) : rc('week', { top: sc.top, ...favR(sc.wfav) });
+  const wd = chartData(L, wr);
+  const wlead = heart('w', sc.wfav, sc.top === 'jumps' ? rc('trending') : rc('week', { top: sc.top }), anyCat);
+  html += chartSection('week', wd, {
+    name: 'Top 25 this week', peek: 'trending', recipe: wr, extra: span,
+    head: sc.top === 'jumps' || wd.basis === 'week' ? 'This week' : 'Per day',
+    filters: chipRow('Top 25', `${wlead}${topChips}`),
+    body: wd.moves ? (wd.songs.length ? `<div class="rows">${weekHead}${wd.songs.map((s, i) => weekRow(wd, s, i)).join('')}</div>` : '<div class="empty">No songs</div>') : undefined,
   });
 
-  const inA = (m, e) => L.catSongs.filter((s) => inEra(e)(s) && (m === 'all' || s.mood === m) && (!sc.afav || isFav(s))).length;
-  const big = chartData(L, rc('alltime', { era: sc.era, mood: sc.amood, ...favR(sc.afav) }));
-  html += chartSection('alltime', big, {
-    name: 'All time hits', peek: 'alltime', peekAt: 'lift', head: 'Views', recipe: rc('alltime', { era: sc.era, mood: sc.amood, ...favR(sc.afav) }),
-    filters: narrowBar(L, { lead: heart('a', sc.afav, rc('alltime', { era: sc.era, mood: sc.amood }), anyCat), moods: { sel: sc.amood, attr: 'data-cmood', pre: 'a:', count: (m) => inA(m, sc.era) }, eras: { sel: sc.era, count: (e) => inA(sc.amood, e) } }),
-    extra: chartMeta(L, 'alltime', big, sc.era, sc.amood, sc.afav),
+  // Top 10 albums this week (§2.2): rows open the album; no Play row, as on Albums.
+  const ac = albumChart(L, sc.atop === 'year' ? 'year' : 'all');
+  html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 albums this week', tag: 'h2' })}${chipRow('Albums', `${chip('data-catop', 'all', sc.atop !== 'year', 'All years')}${chip('data-catop', 'year', sc.atop === 'year', 'This year')}`)}${span ? `<div class="actrow prow" data-band><span class="pmeta">${span}</span></div>` : ''}`,
+    ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${ac.basis === 'week' ? 'This week' : 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>',
+    { cls: 'csec', attrs: ' aria-label="Top 10 albums this week"', peek: peek('albums') });
+
+  // Milestones (§2.3): this week's crossings and the next to cross, or the 1B club.
+  const club = [...L.byVid.values()].filter((s) => s.views >= 1e9).length;
+  if (sc.mile === 'club' && !club) sc.mile = 'week';
+  const mr = rc('miles', { mile: sc.mile, ...favR(sc.mfav) }), md = chartData(L, mr);
+  let last = null;
+  const mrows = md.rows.map((x, i) => { const h = x.group && x.group !== last ? `<div class="ghead${last === null ? ' first' : ''}">${esc(x.group)}</div>` : ''; last = x.group ?? last; return h + mileRow(x, i); }).join('');
+  html += chartSection('miles', md, {
+    name: 'Milestones', peek: 'summit', recipe: mr,
+    filters: chipRow('Milestones', `${heart('m', sc.mfav, rc('miles', { mile: sc.mile }), anyCat)}${chip('data-cmile', 'week', sc.mile !== 'club', 'This week')}${club ? chip('data-cmile', 'club', sc.mile === 'club', '1B club', club) : ''}`),
+    body: md.rows.length ? `<div class="rows">${mrows}</div>` : '<div class="empty">No songs</div>',
   });
 
   const Y = chartYear(L);
@@ -3445,7 +3625,7 @@ function renderCharts() {
       <div class="mixbar" role="img" aria-label="${esc(mix.map(([m, n]) => `${moodName(m)} ${n}`).join(', '))}">${mix.filter(([, n]) => n).map(([m, n]) => `<span style="flex:${n} 1 0;background:${moodColor(m)}"></span>`).join('')}</div>
       <div class="mixlab">${mix.map(([m, n]) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}<span class="num">${n}</span></span>`).join('')}</div></div>` : '';
     html += chartSection('year', d, {
-      name: 'Year in songs', extra: sc.yfav ? '' : `top ${Math.min(CHART_YEAR, yearSongs.length)} of ${yearSongs.length.toLocaleString('en')}`, shuffle: false, recipe: rc('year', { year: Y, ...favR(sc.yfav) }),
+      name: 'Year in songs', peek: 'calendar', peekAt: 'lift', extra: sc.yfav ? '' : `top ${Math.min(CHART_YEAR, yearSongs.length)} of ${yearSongs.length.toLocaleString('en')}`, shuffle: false, recipe: rc('year', { year: Y, ...favR(sc.yfav) }),
       filters: `<div>${stepper({ label: 'Year', fk: 'cyear', value: Y,
         prev: older ? `data-cyear="${older}"` : null, prevLabel: String(older ?? ''), next: newer ? `data-cyear="${newer}"` : null, nextLabel: String(newer ?? '') })}</div>${narrowBar(L, { lead: heart('y', sc.yfav, rc('year', { year: Y }), anyCat) })}`,
       body: `<div class="yband"><div>${chartRows(d, 'Views')}</div><div class="yside">${acard('sung', top('sung'))}${acard('composed', top('composed'))}${mixHtml}</div></div>`,
@@ -4434,7 +4614,7 @@ function openQueuePage() {
   const r = Q.recipe;
   if (!r || !S.data) return;
   closeMenu(); closeMore(false);
-  const chart = r.kind === 'chart' ? CHART_ALIAS[r.chart] ?? r.chart : null;
+  let chart = r.kind === 'chart' ? CHART_ALIAS[r.chart] ?? r.chart : null;
   if (r.kind === 'history' || r.kind === 'fav') S.plang = r.lang ?? 'all'; // personal pages: the language chip, never the global switch
   else if (r.lang && r.lang !== S.lang) S.lang = r.lang;
   clearSearch(false);
@@ -4445,12 +4625,14 @@ function openQueuePage() {
   else if (r.kind === 'artist') { S.place = 'artists'; S.artist = { id: r.id, role: r.role, fav: !!r.fav }; S.role = r.role; Object.assign(S.sc.artist, { mood: r.mood, era: r.era }); }
   else if (r.kind === 'album') { S.place = 'albums'; S.album = r.key; S.sc.album.mood = r.mood; S.sc.album.fav = fav; }
   else if (r.kind === 'search') { S.q = r.q; $('q').value = r.q; Object.assign(S.sc.search, { mood: r.mood, era: r.era }); }
+  // New hits and All time hits left Charts (charts-weekly.md §1): their Recent queues go to Home's lists of the same mood.
+  else if (chart === 'new_hits' || chart === 'alltime') { S.place = 'home'; S.home = { kind: 'list', key: `${chart === 'new_hits' ? 'new' : 'all'}:${r.mood ?? 'all'}`, fav }; chart = null; }
   else if (chart) {
     S.place = 'charts';
-    if (chart === 'alltime') Object.assign(S.sc.charts, { era: r.era, amood: r.mood ?? 'all', afav: fav });
-    if (chart === 'new_hits') Object.assign(S.sc.charts, { hmood: r.mood ?? 'all', hfav: fav });
+    if (chart === 'week') Object.assign(S.sc.charts, { top: r.top === 'year' ? 'year' : 'all', wfav: fav });
+    if (chart === 'trending') { Object.assign(S.sc.charts, { top: 'jumps', wfav: fav }); chart = 'week'; }
+    if (chart === 'miles') Object.assign(S.sc.charts, { mile: r.mile === 'club' ? 'club' : 'week', mfav: fav });
     if (chart === 'year') Object.assign(S.sc.charts, { year: r.year, yfav: fav });
-    if (chart === 'trending') S.sc.charts.tfav = fav;
   }
   else if (r.kind === 'home') { S.place = 'home'; S.home = { kind: 'list', key: r.key, fav }; }
   else if (r.kind === 'fav') { S.place = 'home'; S.home = { kind: 'fav' }; S.favMood = r.mood; }
@@ -4566,7 +4748,7 @@ document.addEventListener('click', (e) => {
     else if (a === 'shuffle') { const v = viewOf(act); startQueue(shuffled(v.play), 0, { label: v.label, color: v.color, shuffle: true, recipe: v.recipe }); }
     return;
   }
-  const el = t.closest('[data-lang],[data-place],[data-listen],[data-afav],[data-ffav],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-album],[data-ayear],[data-aera],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-cmood],[data-goyear],[data-more],[data-qi],.row[data-i]');
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-afav],[data-ffav],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-album],[data-ayear],[data-aera],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-ctop],[data-catop],[data-cmile],[data-goyear],[data-more],[data-qi],.row[data-i]');
   if (!el || el === document.body) return; // <body data-place> marks the current place for CSS: not a control
   const ds = el.dataset;
   if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; S.album = null; renderBrowse(); }
@@ -4623,7 +4805,9 @@ document.addEventListener('click', (e) => {
   else if (ds.cyear) { S.sc.charts.year = Number(ds.cyear); saveScope(); renderBrowse(); } // focus stays on the same ◀ or ▶
   else if (ds.crole) { S.sc.charts.role = ds.crole; saveScope(); renderBrowse(); }
   else if (ds.cwin) { S.sc.charts.win = ds.cwin; saveScope(); renderBrowse(); }
-  else if (ds.cmood) { const [w, m] = ds.cmood.split(':'); S.sc.charts[w === 'h' ? 'hmood' : 'amood'] = m; saveScope(); renderBrowse(); }
+  else if (ds.ctop) { S.sc.charts.top = ds.ctop; saveScope(); renderBrowse(); }
+  else if (ds.catop) { S.sc.charts.atop = ds.catop; saveScope(); renderBrowse(); }
+  else if (ds.cmile) { S.sc.charts.mile = ds.cmile; saveScope(); renderBrowse(); }
   else if (ds.more !== undefined) { e.stopPropagation(); openMenu(el, viewOf(el).list[Number(ds.more)]); }
   else if (ds.qi !== undefined) { // a strip song or a list row: play it; the list closes when a song is picked from it
     const fromList = !!el.closest('#pList');

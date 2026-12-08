@@ -5,7 +5,7 @@ import { loadMusicConfig } from '../src/music/config.ts';
 import type { RankedSong } from '../src/music/rank.ts';
 import { saveRanking, startMusicRun, staleMusicVideoIds, upsertMusicVideo } from '../src/music/store.ts';
 import {
-  collectViews, freshCycle, intervals, newHits, newViewsReport, trackedVideoIds, trending, TREND, weekly, type Reading,
+  collectViews, freshCycle, intervals, newHits, newViewsReport, trackedVideoIds, trending, TREND, weekGains, weekly, type Reading,
 } from '../src/music/views.ts';
 import { quotaDay } from '../src/quota.ts';
 import { Store } from '../src/store.ts';
@@ -186,5 +186,41 @@ describe('views step', () => {
     expect(classifyStop(store, err, NOW)?.status).toBe('quota_exhausted');
     expect(report).toMatchObject({ tracked: 120, read: 100 });
     expect(rows(store)).toHaveLength(100);
+  });
+});
+
+// ---- Charts page: gains by week, milestones (charts-weekly.md §3) ---------------------------------------------
+
+describe('week gains for the Charts page', () => {
+  it('no fresh cycle or a single reading: no weeks', () => {
+    expect(weekGains(new Map([['a', R(['2026-12-05', 100])]]), ['a'], '2026-12-05')).toEqual({ cycles: [], since: null, gains: {}, crossed: [] });
+    expect(weekGains(new Map(), [], null).cycles).toEqual([]);
+  });
+
+  it('chains weeks back from the cycle; each song gets its valid gain per week; songs with none are left out', () => {
+    const h = new Map([
+      ['a', R(['2026-11-21', 100], ['2026-11-28', 300], ['2026-12-05', 600])],
+      ['b', R(['2026-11-28', 1000], ['2026-12-05', 1700])], // joined a week later
+      ['c', R(['2026-12-05', 50])], // first reading only
+      ['d', R(['2026-11-28', 500], ['2026-12-05', 500])], // frozen: invalid
+    ]);
+    const w = weekGains(h, h.keys(), '2026-12-05');
+    expect(w.cycles).toEqual(['2026-12-05', '2026-11-28']);
+    expect(w.since).toBe('2026-11-28');
+    expect(w.gains).toEqual({ a: [300, 200], b: [700, null] });
+  });
+
+  it('milestones crossed in the newest week, highest mark only, biggest first', () => {
+    const h = new Map([
+      ['a', R(['2026-11-28', 99_500_000], ['2026-12-05', 100_400_000])],
+      ['b', R(['2026-11-28', 990_000_000], ['2026-12-05', 1_003_000_000])],
+      ['c', R(['2026-11-28', 120_000_000], ['2026-12-05', 130_000_000])], // no mark between
+      ['d', R(['2026-11-28', 450_000_000], ['2026-12-05', 1_100_000_000])], // passes 500M and 1B: 1B
+    ]);
+    expect(weekGains(h, h.keys(), '2026-12-05').crossed).toEqual([
+      { videoId: 'd', mark: 1_000_000_000, views: 1_100_000_000 },
+      { videoId: 'b', mark: 1_000_000_000, views: 1_003_000_000 },
+      { videoId: 'a', mark: 100_000_000, views: 100_400_000 },
+    ]);
   });
 });

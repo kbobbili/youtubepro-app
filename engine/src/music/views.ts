@@ -189,6 +189,66 @@ export function newHits(thisYear: Pick<CatalogSong, 'videoId' | 'views' | 'relea
   return { basis: 'week', songs: xs.map((x) => ({ videoId: x.s.videoId, gain: x.w!.current.gain })) };
 }
 
+// ---- Charts page: weekly gains by week, milestones (charts-weekly.md) -------------------------------------------
+
+/** View milestones: 100M, 500M, then every billion. */
+export const MILESTONES = [100_000_000, 500_000_000, ...Array.from({ length: 20 }, (_, i) => (i + 1) * 1_000_000_000)];
+
+export interface WeekGains {
+  /** Collection days that end a chart week, newest first: the fresh cycle, then each week's start before it. */
+  cycles: string[];
+  /** Where the newest week starts (the reading it is measured from); null with no week yet. */
+  since: string | null;
+  /** Video → its valid weekly gain for each of `cycles` (null: no valid gain that week). Songs with none are left out. */
+  gains: Record<string, (number | null)[]>;
+  /** Songs whose count passed a milestone in the newest week (the highest one passed), most views first. */
+  crossed: { videoId: string; mark: number; views: number }[];
+}
+
+const mostCommon = (xs: string[]): string | null => {
+  const n = new Map<string, number>();
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]?.[0] ?? null;
+};
+
+/**
+ * Each song's weekly gains week by week, for the Charts page's Top 25, albums chart, movement, weeks on the chart and
+ * best place (worked out in the page, so its filters rank the same way). Weeks chain back from the fresh cycle: a week
+ * ends where most songs' newest interval began. The chain is as long as the history kept (`HISTORY_DAYS`).
+ */
+export function weekGains(history: Map<string, Reading[]>, videoIds: Iterable<string>, cycle: string | null): WeekGains {
+  const empty: WeekGains = { cycles: [], since: null, gains: {}, crossed: [] };
+  if (!cycle) return empty;
+  const ivs = new Map<string, Interval[]>();
+  for (const id of videoIds) {
+    const iv = intervals(history.get(id) ?? []);
+    if (iv.length) ivs.set(id, iv);
+  }
+  const cycles: string[] = [];
+  let since: string | null = null;
+  for (let c: string | null = cycle; c && !cycles.includes(c); ) {
+    const from = mostCommon([...ivs.values()].flatMap((iv) => iv.filter((x) => x.to === c).map((x) => x.from)));
+    if (!from) break;
+    cycles.push(c);
+    since ??= from;
+    c = from;
+  }
+  if (!cycles.length) return empty;
+  const gains: WeekGains['gains'] = {};
+  const crossed: WeekGains['crossed'] = [];
+  for (const [id, iv] of ivs) {
+    const g = cycles.map((c) => iv.find((x) => x.to === c && x.valid)?.gain ?? null);
+    if (g.some((x) => x !== null)) gains[id] = g;
+    const cur = iv.find((x) => x.to === cycles[0] && x.valid);
+    if (!cur) continue;
+    const r = history.get(id)!, before = r.find((x) => x.checkedOn === cur.from)!.views, after = r.find((x) => x.checkedOn === cur.to)!.views;
+    const mark = MILESTONES.filter((m) => before < m && after >= m).pop();
+    if (mark) crossed.push({ videoId: id, mark, views: after });
+  }
+  crossed.sort((a, b) => b.mark - a.mark || b.views - a.views);
+  return { cycles, since, gains, crossed };
+}
+
 // ---- Reading history --------------------------------------------------------------------------------------------
 
 export function latestCycle(store: Store): string | null {

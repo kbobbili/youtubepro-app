@@ -11,7 +11,7 @@ import { latestCompleteRankings, shownRankings, type RankingSnapshot } from './s
 import { creditsIndex, type SongCredits } from './credits.ts';
 import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
-import { freshCycle, latestCycle, newHits, trending, viewHistory, weekly, type NewHits, type Reading, type Trending } from './views.ts';
+import { freshCycle, latestCycle, newHits, trending, viewHistory, weekGains, weekly, type NewHits, type Reading, type Trending, type WeekGains } from './views.ts';
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
 import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
@@ -144,6 +144,8 @@ export interface DashLanguage {
   trending: Trending | null;
   /** Every This Year song in New hits order (last week's gain, else views per day): Home's New hits × mood tiles. */
   newHitsOrder: string[];
+  /** Charts page (charts-weekly.md): every shown song's weekly gains by week, and this week's milestone crossings. */
+  weeks: WeekGains;
   /** Home's Moods and Eras ranges (docs/11-music/home-moods-eras.md §3): from the calendar, never from catalog contents. */
   home: HomeRanges;
   /** Home's New albums: album keys ("<year>|<film>") in order (home-new-albums.md); empty hides the row. */
@@ -164,7 +166,7 @@ export function previewLanguage(cfg: MusicConfig, language: string, now: string,
   return {
     language, years, collections: [], artists: {}, songsPerYear: cfg.ranking.songsPerYear.map((x) => ({ from: x.from, songs: x.songs })),
     coverage: { songs: 0, withSingers: 0, withComposers: 0, kept: 0, keptWithSingers: 0, keptWithComposers: 0 },
-    newHits: hits, trending: null, newHitsOrder: [], home, newAlbums: [], tags: {},
+    newHits: hits, trending: null, newHitsOrder: [], weeks: { cycles: [], since: null, gains: {}, crossed: [] }, home, newAlbums: [], tags: {},
     health: {
       funnel: { mirrored: 0, filmSongs: 0, ranked: 0, catalog: 0 }, exclusions: [], tracklists: {}, playback: { removed: 0, blockedUs: 0 }, views: { oldest: null, newest: null },
       history: { cycle: null, fresh: false, read: 0, of: 0, trending: 0, newHits: 0, newHitsBasis: hits.basis }, tags: [], corrections: null,
@@ -463,6 +465,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       newHits: hits,
       trending: trend,
       newHitsOrder,
+      weeks: weekGains(history, history.keys(), cycle),
       home,
       newAlbums: newAlbums(shownSongs, history, cycle, now).map((a) => a.key),
       tags: tagged.tags,

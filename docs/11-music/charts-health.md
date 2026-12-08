@@ -1,6 +1,7 @@
 # Music dashboard: Charts page and internal Health page: plan
 
 Status: **built 2026-12-05** (user approved the canvas boards the same day). Build notes: §9.
+**Superseded in part (2026-12-08):** the Charts sections are now Top 25 this week, Top 10 albums this week, Milestones, then Year in songs, Artists on top and Mood through the years: see `charts-weekly.md` (ADR-027).
 **Superseded in part (2026-12-05):** Rising now became **New hits** (last week's gain) and Gaining this week became
 **Trending this week** (momentum from a weekly view history), both also shown as tiles on Listen: see
 `chart-playlists.md`. The Rising and Gaining rules below are kept as history.

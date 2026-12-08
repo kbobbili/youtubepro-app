@@ -133,6 +133,11 @@ readers. On phones, the places in the More sheet (Artists, Charts, History) open
 tab they return to. A soft glow now tops every page but Health, in the mood's colour on mood lists; the contour lines stay
 on Home (`docs/11-music/dashboard-home.md` §3).
 
+## ADR-027 — Music dashboard: Charts shows what's winning; Home is what to play
+**Decision (user, 2026-12-08):** Charts stops repeating Home. New hits and All time hits leave Charts (they stay on Home), and Charts leads with three weekly boxes built on the weekly view history: **Top 25 this week** (catalog songs of any year by this week's gain, with ▲/▼/NEW/BACK, weeks on the chart and best place; chips All years, This year, Biggest jumps), **Top 10 albums this week** (films by their songs' summed gain) and **Milestones** (songs that passed 100M, 500M or a billion this week, the next to cross, the 1B club). Year in songs, Artists on top and Mood through the years stay.
+**Why:** Home answers "what should I play?"; Charts should answer "what's winning, and what changed?", which needs rank movement Home cannot show. Canvas: https://claude.ai/artifact/A12nyTJS4swVwbkvMRSLze.
+**Consequences:** `/api/data` gains `weeks` per language (gains per song per week, this week's crossings); the page ranks. Until the second weekly reading (2026-12-12) both charts rank by views a day; movement starts with the third. Trending is now the Biggest jumps chip. Details: `11-music/charts-weekly.md`.
+
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 

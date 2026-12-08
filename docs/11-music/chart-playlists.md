@@ -1,6 +1,7 @@
 # Music: chart playlists (New hits, Trending this week) — plan
 
 Status: **built 2026-12-05** (user approved the Step 0 boards the same day); seeding (§7 step 4) waits for the user.
+**2026-12-08 (user, ADR-027):** New hits and All time hits are no longer Charts sections (they stay on Home), and Trending is Top 25's Biggest jumps chip; the weekly history here now also feeds Charts' Top 25, Top 10 albums and Milestones: `charts-weekly.md`.
 Build notes: §10. **2026-12-07 (user):** Biggest of all time is renamed **All time hits**; on Charts, New hits and All time hits each get their own Mood chips (Any mood / Party / Romantic / Soulful, with counts). New hits narrows its 25 in rank order; All time hits takes the top 50 within the mood and years. Each section remembers its mood; Go to list restores it. Canvas: "Music catalog dashboard redesign", row "Chart playlists" (boards `ChartListenBiggest`,
 `ChartListenTrending`, `ChartListenNarrow`, `ChartsPlaylists`; sample numbers). Builds on `charts-health.md` (built) and `dashboard-remote.md` (focus model).
 

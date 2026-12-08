@@ -98,6 +98,7 @@ describe('charts data', () => {
     expect(h.newHits.basis).toBe('day');
     expect(h.newHits.songs).toEqual([{ videoId: 'v2026-1', perDay: Math.round(50_000_000 / 187) }]);
     expect(h.trending).toBeNull();
+    expect(h.weeks).toEqual({ cycles: [], since: null, gains: {}, crossed: [] });
     expect(h.health.history).toMatchObject({ cycle: null, fresh: false, read: 0, newHitsBasis: 'day' });
   });
 
@@ -113,6 +114,7 @@ describe('charts data', () => {
     expect(h.trending!.songs.map((s) => [s.videoId, s.momentum])).toEqual([['v2012-1', 7], ['v2026-2', 5]]); // the 1× song never appears
     expect(h.trending).toMatchObject({ since: '2026-11-28', until: '2026-12-05' });
     expect(h.health.history).toMatchObject({ cycle: '2026-12-05', fresh: true, read: 3, trending: 2, newHits: 2, newHitsBasis: 'week' });
+    expect(h.weeks).toMatchObject({ cycles: ['2026-12-05', '2026-11-28'], since: '2026-11-28', gains: { 'v2026-2': [2_500_000, 500_000], 'v2012-1': [1_400_000, 200_000] } }); // Charts page (charts-weekly.md §3)
   });
 });
 
