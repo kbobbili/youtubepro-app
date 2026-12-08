@@ -166,7 +166,7 @@ export function previewLanguage(cfg: MusicConfig, language: string, now: string,
   return {
     language, years, collections: [], artists: {}, songsPerYear: cfg.ranking.songsPerYear.map((x) => ({ from: x.from, songs: x.songs })),
     coverage: { songs: 0, withSingers: 0, withComposers: 0, kept: 0, keptWithSingers: 0, keptWithComposers: 0 },
-    newHits: hits, trending: null, newHitsOrder: [], weeks: { cycles: [], since: null, gains: {}, crossed: [] }, home, newAlbums: [], tags: {},
+    newHits: hits, trending: null, newHitsOrder: [], weeks: { cycles: [], since: null, gains: {}, crossed: [], from: null, joined: [] }, home, newAlbums: [], tags: {},
     health: {
       funnel: { mirrored: 0, filmSongs: 0, ranked: 0, catalog: 0 }, exclusions: [], tracklists: {}, playback: { removed: 0, blockedUs: 0 }, views: { oldest: null, newest: null },
       history: { cycle: null, fresh: false, read: 0, of: 0, trending: 0, newHits: 0, newHitsBasis: hits.basis }, tags: [], corrections: null,

@@ -74,6 +74,8 @@ Rules on every page:
   the menu; on a Year page → the Years map; in the player → the list (unchanged).
   A page opened from Home or one of its lists (an era, an artist, an album or year from ⋯) returns there instead,
   at the same scroll position; its "←" link names that place (`dashboard-home.md` §13). Phone Back does the same.
+  So does an album or artist opened from Charts (Top 10 albums, Artists on top, a row's ⋯): Back returns to Charts,
+  not the Albums or Artists page (bug fix, user 2026-12-08).
 - **Opening a page** focuses its current choice (the selected tile, the year, the first chip), not the search box.
 - **Each page remembers** its last focused control; coming back restores it.
 - **Visible focus ring** on everything (3 px ring with a dark gap); never lost after a re-render or a data poll.

@@ -26,6 +26,63 @@
     --head: 'Space Grotesk', Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif; --body: Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, -apple-system, "Segoe UI", sans-serif;
     --neutral: #8A8F9C;
   }
+
+  /* ==== PHONE SIZES: edit here (dashboard-phone-compact.md §3) ==========================================================
+     Every phone size lives in this block (body.phone only: laptops, desktops and the TV keep their own). Edit a line,
+     save, reload the page: no rebuild, no restart.
+     --ph-k slides every size between today's look (0) and the approved compact size (1): 0.5 is halfway back, 1.2
+     smaller still. Each line reads "today - (today - compact) * k"; change either number to retune that size on the
+     knob. Floors (max(...)) hold at any setting: song titles 14, other running text 12, thumbnails 80 wide, controls
+     drawn no smaller than 32.
+     One size off the knob: give it a plain value, e.g. --ph-tile: 140px;
+     Fixed, never on the knob: tap areas (44 px, extended past smaller drawn chips and buttons), the search box text
+     (16 px), short labels (11 px: tab names, chart and milestone badges), the 16:9 video, hairlines, radii. ==== */
+  body.phone {
+    --ph-k: 1;
+    /* Shell */
+    --ph-pad: calc(16px - (16px - 14px) * var(--ph-k));                    /* page side padding: today 16, compact 14 */
+    --ph-bar: max(44px, calc(68px - (68px - 52px) * var(--ph-k)));        /* top bar (brand, language): 68 → 52 */
+    --ph-tabs: max(44px, calc(56px - (56px - 50px) * var(--ph-k)));       /* bottom tabs, above the safe area: 56 → 50 */
+    --ph-tab-icon: calc(22px - (22px - 20px) * var(--ph-k));              /* tab icons: 22 → 20 (labels fixed at 11) */
+    --ph-mini: max(46px, calc(64px - (64px - 54px) * var(--ph-k)));       /* mini bar height: 64 → 54 */
+    --ph-mini-th: max(48px, calc(64px - (64px - 56px) * var(--ph-k)));    /* mini bar thumbnail width, 16:9: 64 → 56 */
+    --ph-menu-row: max(44px, calc(48px - (48px - 44px) * var(--ph-k)));   /* ⋯ menu rows: 48 → 44 */
+    --ph-sheet-row: max(44px, calc(60px - (60px - 48px) * var(--ph-k)));  /* More sheet rows: 60 → 48 */
+    /* Home */
+    --ph-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));         /* Home section headings: 22 → 18 */
+    --ph-home-gap: calc(26px - (26px - 18px) * var(--ph-k));              /* gap between Home sections: 26 → 18 */
+    --ph-tile: calc(150px - (150px - 132px) * var(--ph-k));               /* Home tiles, square: 150 → 132 */
+    --ph-tile-t: max(14px, calc(21px - (21px - 17px) * var(--ph-k)));     /* tile title: 21 → 17 (Eras tiles 5 more) */
+    --ph-tile-c: max(12px, calc(13px - (13px - 12px) * var(--ph-k)));     /* tile count line: 13 → 12 */
+    --ph-recent: calc(56px - (56px - 46px) * var(--ph-k));                /* Recent cards, tall: 56 → 46 */
+    --ph-recent-t: max(12px, calc(14px - (14px - 12.5px) * var(--ph-k))); /* Recent card text: 14 → 12.5 */
+    --ph-artist: calc(96px - (96px - 80px) * var(--ph-k));                /* Home artist circles: 96 → 80 */
+    --ph-peek: calc(130px - (130px - 112px) * var(--ph-k));               /* peek stickers in box headers, wide: 130 → 112 */
+    --ph-bub-r: calc(110px - (110px - 96px) * var(--ph-k));               /* Artists: largest bubble's radius at most: 110 → 96 */
+    --ph-bub-gap: .35;                                                     /* Artists: space between bubbles (packing units) */
+    /* Rows */
+    --ph-th: max(80px, calc(96px - (96px - 80px) * var(--ph-k)));         /* song row thumbnail width, 16:9: 96 → 80 */
+    --ph-th-hist: max(80px, calc(88px - (88px - 80px) * var(--ph-k)));    /* History row thumbnail width: 88 → 80 */
+    --ph-row-t: max(14px, calc(16px - (16px - 14px) * var(--ph-k)));      /* song title: 16 → 14 */
+    --ph-row-s: max(12px, calc(14px - (14px - 12px) * var(--ph-k)));      /* second line (film · year, credits): 14 → 12 */
+    --ph-row-py: calc(8px - (8px - 5px) * var(--ph-k));                   /* song row padding, top and bottom: 8 → 5 */
+    /* Box header */
+    --ph-box-py: calc(14px - (14px - 12px) * var(--ph-k));                /* box header padding, top and bottom: 14 → 12 */
+    --ph-band: max(16px, calc(24px - (24px - 20px) * var(--ph-k)));       /* box title (title band): 24 → 20 */
+    --ph-band-th: max(80px, calc(112px - (112px - 96px) * var(--ph-k)));  /* album page picture width, 16:9: 112 → 96 */
+    --ph-avatar: calc(56px - (56px - 48px) * var(--ph-k));                /* artist page avatar: 56 → 48 */
+    --ph-chip: max(32px, calc(44px - (44px - 32px) * var(--ph-k)));       /* chips as drawn (tapped at 44): 44 → 32 */
+    --ph-chip-t: max(12px, calc(15px - (15px - 13px) * var(--ph-k)));     /* chip text: 15 → 13 */
+    --ph-btn: max(32px, calc(48px - (48px - 38px) * var(--ph-k)));        /* Play, Shuffle as drawn (tapped at 44): 48 → 38 */
+    --ph-btn-t: max(12px, calc(15px - (15px - 14px) * var(--ph-k)));      /* Play, Shuffle text: 15 → 14 */
+    /* Player */
+    --ph-p-title: max(14px, calc(22px - (22px - 17px) * var(--ph-k)));    /* song title under the video: 22 → 17 */
+    --ph-p-sub: max(12px, calc(14px - (14px - 12.5px) * var(--ph-k)));    /* credits under it: 14 → 12.5 */
+    --ph-p-btn: max(44px, calc(52px - (52px - 44px) * var(--ph-k)));      /* Previous, Next (portrait): 52 → 44 */
+    --ph-p-play: max(44px, calc(64px - (64px - 54px) * var(--ph-k)));     /* Play / Pause (portrait): 64 → 54 */
+    --ph-p-icon: calc(26px - (26px - 22px) * var(--ph-k));                /* transport icons (portrait): 26 → 22 */
+    --ph-upnext: max(12px, calc(14px - (14px - 13px) * var(--ph-k)));     /* "Up next" heading: 14 → 13 */
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--body); }
   body.noscroll { overflow: hidden; }
@@ -373,6 +430,9 @@
   .mixbar > span { border-radius: 0; } .mixbar > span:first-child { border-radius: 4px 0 0 4px; } .mixbar > span:last-child { border-radius: 0 4px 4px 0; } .mixbar > span:only-child { border-radius: 4px; }
   .mixlab { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
   .mixlab > span { display: inline-flex; align-items: center; gap: 6px; } .mixlab .num { color: var(--sec); }
+  /* The Mixer on one year: top singer and top music director side by side (from the retired Year in songs). */
+  .yfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 12px; }
+  body.phone .yfacts { grid-template-columns: 1fr 1fr; gap: 8px; }
   .g-cart { grid-template-columns: 40px 36px minmax(0, 1fr) 120px 110px; }
   .row .an2 { font-weight: 600; font-size: 16px; }
   /* Mood through the years: one 100 % stacked column per film year; segments open Year × mood. */
@@ -405,18 +465,12 @@
   #mini .mmid { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
   #mini .mctl { display: flex; align-items: center; gap: 8px; }
   #mini .mright { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
-  #mini .mright .ql { margin-right: 8px; overflow: hidden; text-overflow: ellipsis; }
   #mini #mPip[aria-pressed=true] { color: var(--accent); }
   #mini .t1 { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mini .t2 { color: var(--sec); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mini .circ { background: none; }
   #mini .circ.solid { background: var(--text); }
   #mini .mprog { align-self: stretch; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--sec); }
-  #mini .ql { font-size: 12px; color: var(--sec); white-space: nowrap; }
-  #mini button.ql { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--sec); min-width: 0; cursor: pointer; border-radius: 6px; }
-  #mini button.ql:hover, #mini button.ql:focus-visible { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-  #mini button.ql:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #mini button.ql:disabled { cursor: default; text-decoration: none; color: var(--sec); }
   #mini #mExpand { background: var(--sel); }
   /* Volume in the bar (laptops and monitors): speaker and slider in the right zone; at 1000 px and below the slider
      opens above the speaker on hover or focus. Phones use their side buttons. */
@@ -489,12 +543,12 @@
   #side .svid { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; flex: none; }
   #side .st1 { font: 600 22px/1.25 var(--head); }
   #side .st2 { color: var(--sec); font-size: 14px; margin-top: 2px; }
-  #side .slabel:empty { display: none; }
-  #side .slabel { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  /* The Up next line: the queue's name, and Go to list (opens the page it came from; dashboard-player-polish.md §4.6). */
-  #side .sline { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-top: 6px; }
-  #side .sline:has(.slabel:empty) { display: none; }
-  #side .sgo { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; font-size: 13px; }
+  #side .slabel { font: 600 14px var(--body); color: var(--text); white-space: nowrap; }
+  /* The queue's chip (Go to list, as on the phone; dashboard-player-polish.md §4.6), then "Up next" and the position. */
+  #side .sq { margin-top: -4px; }
+  #side .sline { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+  #side :is(.sq, .sline)[hidden] { display: none; }
+  #side .spos { margin-left: auto; color: var(--sec); font-size: 13px; white-space: nowrap; }
   #side .slist { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; display: flex; flex-direction: column; gap: 2px; }
   #side .srow { display: grid; grid-template-columns: 28px 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: left; font: inherit; }
   #side .srow:hover { background: var(--sel); }
@@ -684,7 +738,6 @@
     #pTop, #pBottom, .lhead { padding-left: 20px; padding-right: 20px; }
     .lrows { margin: 0 18px 16px; }
     #mini { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) auto; }
-    #mini .ql { display: none; }
     #mini .mvol { margin-right: 0; }
     #mini .vpop { display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: 44px; height: 140px; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.55); z-index: 9; }
     #mini .vpop::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } /* keeps hover across the gap */
@@ -713,7 +766,7 @@
   .pbar, #tabs, #pChipTop, #pFs, #pInfo, #lPos, .ic-min, .ic-x, .shic { display: none; }
   .sline { display: contents; }
   .row .subflex .yr { flex: none; white-space: nowrap; }
-  body.phone { --pad: 16px; }
+  body.phone { --pad: var(--ph-pad); --tabs-h: calc(var(--ph-tabs) + env(safe-area-inset-bottom, 0px)); }
   html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; }
   body.phone #app, body.phone #main { min-height: 100vh; min-height: 100dvh; }
   body.phone #rail, body.phone #scrim { display: none !important; }
@@ -724,22 +777,26 @@
   body.phone h1 { font-size: 30px; }
   body.phone .phead .t { min-width: 0; }
   /* Top bar: brand and हि / తె; scrolls away with the page. */
-  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: 68px; padding-top: env(safe-area-inset-top, 0px); }
+  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: var(--ph-bar); padding-top: env(safe-area-inset-top, 0px); }
   .pname { font: 700 30px var(--head); letter-spacing: .015em; white-space: nowrap; } /* 37 px tile, 30 px name */
   .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
   .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
   .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
   .plangs button[aria-pressed=true] { background: var(--text); color: #111216; }
-  /* Search: on Listen and while searching (with Back); 16 px text so iPhone Safari does not zoom on focus. */
+  /* Search: only on the Search tab and while searching (user, 2026-12-08); 16 px text so iPhone Safari does not zoom on focus. */
   body.phone .sline { display: flex; align-items: center; gap: 4px; }
-  body.phone:not([data-place=listen]):not([data-place=search]):not([data-place=home]) .sline { display: none; }
+  body.phone:not([data-place=search]) .sline { display: none; }
   body.phone .sline .search { flex: 1; min-width: 0; }
-  body.phone #qBack { flex: none; margin-left: -10px; background: none; border: 0; color: var(--text); min-width: 44px; min-height: 44px; }
+  body.phone #qBack { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 0; min-height: 0; margin-right: 6px; padding: 0; border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); } /* the round ‹ of the box titles */
+  body.phone #qBack[hidden] { display: none; }
+  body.phone #qBack::after { content: ""; position: absolute; inset: -4px; }
   body.phone .search input { font-size: 16px; }
   body.phone .search kbd { display: none; }
-  /* Tabs: Home, Mixer, Albums, Years, More (Artists, Charts in More; Health from the foot of Charts). */
+  /* Tabs: Home, Mixer, Search, Albums, More (Artists, Charts, History in More; Health from the foot of Charts). */
   body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
   #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 12px var(--body); }
+  body.phone #tabs button { height: max(44px, calc(var(--ph-tabs) - 8px)); font-size: 11px; } /* tab names: a short label, fixed at 11 */
+  body.phone #tabs svg { width: var(--ph-tab-icon); height: var(--ph-tab-icon); }
   #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
   #tabs:has([aria-expanded=true]) [aria-current=page]:not([aria-expanded=true]) { color: var(--sec); font-weight: 500; }
   /* More: a bottom sheet above the tabs (and the mini bar); the page behind is inert. */
@@ -749,28 +806,33 @@
   #moreSheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 0 auto 8px; }
   .mitem { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: var(--text); text-align: left; }
   .mitem:hover { background: var(--sel); }
+  body.phone .mitem { min-height: var(--ph-sheet-row); }
   .mic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #23252D; display: flex; align-items: center; justify-content: center; }
   .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .mtx b { font-weight: 600; font-size: 16px; }
   .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Chips: one sideways-scrolling row each, no labels. */
-  body.phone .nrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); }
+  body.phone .nrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: max(2px, calc((44px - var(--ph-chip)) / 2)) var(--pad); }
   body.phone .nrow::-webkit-scrollbar { display: none; }
   body.phone .nrow > * { flex: none; }
-  body.phone .chip { min-height: 44px; }
+  body.phone .chip { position: relative; min-height: var(--ph-chip); font-size: var(--ph-chip-t); }
+  /* Tap areas (dashboard-phone-compact.md §2.3): a chip or button drawn under 44 px is tapped at 44, centred on it. */
+  /* Round controls get the same square box, so a tap on a corner of their 44 px square still lands on them. */
+  body.phone :is(.chip, :is(.actrow, #sticky) .btn, .stepper.sm .sbtn, #mini :is(.circ, .fav), .plangs button, #pInfo .fav)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  body.phone :is(.stepper.sm .sbtn, #mini :is(.circ, .fav), .plangs button, #pInfo .fav) { position: relative; }
   /* Containers sit 12 px from the screen edge; rows and chip rows reach the card's edges (--pad is its inset). */
   body.phone .selcard { margin: 0 -4px; border-radius: 18px; }
-  body.phone .schead { --pad: 12px; padding: 14px 12px; gap: 12px; border-radius: 17px 17px 0 0; }
+  body.phone .schead { --pad: 12px; padding: var(--ph-box-py) 12px; gap: 12px; border-radius: 17px 17px 0 0; }
   body.phone .scbody { --pad: 12px; padding: 4px 12px 8px; }
   body.phone .selcard.plain .scbody { padding: 10px 8px; }
-  body.phone .schead > h2 { font-size: 22px; }
-  body.phone .peek { width: 130px; border-top-right-radius: 17px; }
-  body.phone .peek svg { right: -10px; bottom: -20px; width: 130px; height: 87px; }
+  body.phone .schead > h2 { font-size: var(--ph-h2); }
+  body.phone .peek { width: var(--ph-peek); border-top-right-radius: 17px; }
+  body.phone .peek svg { right: -10px; bottom: -20px; width: var(--ph-peek); height: calc(var(--ph-peek) * 2 / 3); }
   /* Action row: title and count, Shuffle as an icon, Play N. */
   body.phone .actrow { flex-wrap: nowrap; gap: 10px; }
   body.phone .actrow .acts { flex: none; gap: 8px; }
-  body.phone :is(.actrow, #sticky) .btn { min-height: 48px; padding: 0 18px; font-size: 15px; gap: 8px; }
-  body.phone :is(.actrow, #sticky) .shuf { order: -1; width: 48px; padding: 0; justify-content: center; }
+  body.phone :is(.actrow, #sticky) .btn { position: relative; min-height: var(--ph-btn); padding: 0 18px; font-size: var(--ph-btn-t); gap: 8px; }
+  body.phone :is(.actrow, #sticky) .shuf { order: -1; width: var(--ph-btn); padding: 0; justify-content: center; }
   body.phone :is(.actrow, #sticky) .shuf .slbl { display: none; }
   body.phone .shic { display: block; }
   #sticky { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -778,26 +840,37 @@
   #sticky b { font: 600 16px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #sticky small { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #sticky .acts { display: flex; gap: 8px; flex: none; }
-  /* Song rows: 96 × 54 thumbnail, three lines (song; film · year; credits or the chart figure), ⋯. No number, no views. */
+  /* Back in the box title (hoistBack): a round ‹ before the title; on phones a copy floats top-left once it scrolls away. */
+  .tbrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tbrow > .tband { flex: 1; min-width: 0; }
+  .oback { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 999px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--c, var(--neutral)) 14%, var(--raised)); color: var(--text); }
+  .oback:hover { background: color-mix(in srgb, var(--c, var(--neutral)) 24%, var(--raised)); }
+  .nrow > .oback { align-self: center; }
+  body.phone .oback { width: 36px; height: 36px; }
+  body.phone .oback::after { content: ""; position: absolute; inset: -4px; } /* 44 px to the thumb */
+  #fback { position: fixed; z-index: 21; top: calc(env(safe-area-inset-top, 0px) + 10px); left: max(10px, env(safe-area-inset-left)); }
+  #fback .oback { background: color-mix(in srgb, var(--raised) 90%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0, 0, 0, .55); }
+  body:not(.phone) #fback, #sticky:not([hidden]) ~ #fback { display: none; }
+  /* Song rows: a 16:9 thumbnail (--ph-th), two lines (song; film · year, credits or the chart figure), ⋯. No number, no views. */
   body.phone .rhead { display: none; }
-  body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: 96px minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
-  body.phone .row.g-list { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
-  body.phone .row.g-albums { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-list { grid-template-columns: var(--ph-th) minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
+  body.phone .row.g-albums { grid-template-columns: var(--ph-th) minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row.g-albums .pn { display: inline; } body.phone .row.g-albums .nomus { display: none; }
-  /* The list box's title band at phone width (dashboard-list-box.md §4): 24 px, wraps (never "…"), meta on its own
-     line; album picture 112 × 63, avatar 56. The Play row's extras wrap under the buttons. */
+  /* The list box's title band at phone width (dashboard-list-box.md §4): wraps (never "…"), meta on its own line; title,
+     album picture and avatar sizes from PHONE SIZES. The Play row's extras wrap under the buttons. */
   body.phone .tband { flex-direction: column; align-items: flex-start; gap: 2px; }
-  body.phone .tband :is(h1, h2) { font-size: 24px; line-height: 1.2; gap: 10px; }
-  body.phone .tband :is(h1, h2) svg { width: 22px; height: 22px; }
+  body.phone .tband :is(h1, h2) { font-size: var(--ph-band); line-height: 1.2; gap: 10px; }
+  body.phone .tband :is(h1, h2) svg { width: calc(var(--ph-band) - 2px); height: calc(var(--ph-band) - 2px); }
   body.phone .tband .tmeta { font-size: 14px; }
   body.phone .tband.ident { flex-direction: row; align-items: center; gap: 12px; }
-  body.phone .tband.ident :is(h1, h2) { font-size: 24px; }
+  body.phone .tband.ident :is(h1, h2) { font-size: var(--ph-band); }
   body.phone .tband.ident .meta { font-size: 14px; }
-  body.phone .tband .athumb { width: 112px; height: 63px; border-radius: 10px; }
-  body.phone .tband .avatar { width: 56px; height: 56px; font-size: 20px; }
+  body.phone .tband .athumb { width: var(--ph-band-th); height: calc(var(--ph-band-th) * 9 / 16); border-radius: 10px; }
+  body.phone .tband .avatar { width: var(--ph-avatar); height: var(--ph-avatar); font-size: calc(var(--ph-avatar) * .36); }
   body.phone .actrow.prow { flex-wrap: wrap; gap: 8px 12px; }
   body.phone .prow .pmeta { flex-basis: 100%; font-size: 14px; }
-  body.phone .row .th { grid-area: th; width: 96px; height: 54px; border-radius: 8px; }
+  body.phone .row .th { grid-area: th; width: var(--ph-th); height: calc(var(--ph-th) * 9 / 16); border-radius: 8px; }
   body.phone .row .tt { grid-area: tt; align-self: end; }
   body.phone .row .cr { grid-area: cr; align-self: start; display: block; color: var(--dim); }
   body.phone .row .more { grid-area: more; visibility: visible; margin-right: -12px; }
@@ -805,26 +878,26 @@
 
   body.phone .row.chart .cr { display: none; }
   body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
-  body.phone .row .play { font-size: 16px; }
+  body.phone .row .play { font-size: var(--ph-row-t); }
   body.phone .row .play::after { border-radius: 0; }
-  body.phone .row :is(.sub, .cr) { font-size: 14px; }
+  body.phone .row :is(.sub, .cr, .vw) { font-size: var(--ph-row-s); }
   body.phone .ghead { padding: 14px 0 6px; }
-  body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row:is(.g-artists, .g-cart) > * { grid-area: auto; align-self: center; } /* the song rows' named areas (th, tt, cr, more) are not theirs */
   body.phone .g-artists > :nth-child(n+4) { display: none; }
-  body.phone .row.g-cart { grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; }
+  body.phone .row.g-cart { grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 10px; padding: var(--ph-row-py) 0; }
   body.phone .g-cart > :nth-child(4) { display: none; }
   body.phone .row.g-cart :is(.n, .vw) { display: block; } /* Artists on top keeps its rank and views */
   /* Charts' weekly rows (charts-weekly.md §4): the place over its movement left of the picture; the figure on line two. */
-  body.phone .row:is(.g-week, .g-walb, .g-mile) { column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
-  body.phone .row.g-week { grid-template-columns: 40px 96px minmax(0, 1fr) 44px; grid-template-areas: "n th tt more" "mv th cr more"; }
-  body.phone .row.g-walb { grid-template-columns: 40px 96px minmax(0, 1fr); grid-template-areas: "n th tt" "mv th cr"; }
+  body.phone .row:is(.g-week, .g-walb, .g-mile) { column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-week { grid-template-columns: 40px var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "n th tt more" "mv th cr more"; }
+  body.phone .row.g-walb { grid-template-columns: 40px var(--ph-th) minmax(0, 1fr); grid-template-areas: "n th tt" "mv th cr"; }
   body.phone .row.g-walb.nomv { grid-template-areas: "n th tt" "n th cr"; }
-  body.phone .row.g-mile { grid-template-columns: 56px 96px minmax(0, 1fr) 44px; grid-template-areas: "bd th tt more" "bd th cr more"; }
+  body.phone .row.g-mile { grid-template-columns: 56px var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "bd th tt more" "bd th cr more"; }
   body.phone .row:is(.g-week, .g-walb) .n { display: block; grid-area: n; align-self: end; justify-self: center; }
   body.phone .row.g-walb.nomv .n { align-self: center; }
   body.phone .row:is(.g-week, .g-walb) .mv { grid-area: mv; align-self: start; justify-self: center; margin-top: 3px; min-width: 38px; height: 20px; padding: 0 5px; font-size: 11px; }
-  body.phone .row:is(.g-week, .g-walb) .mv:is(.new, .back) { font-size: 9px; }
+  body.phone .row:is(.g-week, .g-walb) .mv:is(.new, .back) { font-size: 11px; padding: 0 4px; } /* short labels: never under 11 (§2.4) */
   body.phone .row :is(.wk, .bst) { display: none; }
   body.phone .row .pw { display: inline; }
   body.phone .row.g-walb .cr { display: none; }
@@ -834,7 +907,7 @@
   body.phone .row.g-mile .mprog { gap: 4px; padding-top: 2px; }
   body.phone .row.g-mile .mprog i { width: 100%; }
   body.phone #menu { max-width: calc(100vw - 16px); z-index: 55; }
-  body.phone #menu button { min-height: 48px; }
+  body.phone #menu button { min-height: var(--ph-menu-row); }
   #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
   #menu .mhd b { font-weight: 600; font-size: 15px; }
   #menu .mhd span { font-size: 13px; color: var(--sec); }
@@ -846,16 +919,17 @@
   body.phone .card .cb { padding: 14px; }
   body.phone .artistcard { padding: 14px; gap: 12px; }
   /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
-  body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; padding: 8px 6px 8px 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
+  body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; min-height: var(--ph-mini); padding: 0 6px 0 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
   body.phone #mini { display: flex; }
   body.phone #mini:hover { background: var(--raised); }
   body.phone #mini .mleft { flex: 1; gap: 10px; }
   body.phone #mini :is(.mmid, .mright) { display: contents; }
   body.phone #mini .mctl { gap: 10px; }
   body.phone #mini #mPip { display: none; }
-  body.phone #mini .th { width: 64px; height: 36px; }
+  body.phone #mini .th { width: var(--ph-mini-th); height: calc(var(--ph-mini-th) * 9 / 16); }
+  body.phone #mini .fav { width: 44px; height: 44px; } /* a 44 px tap area */
   body.phone #mini .mtxt { min-width: 0; }
-  body.phone #mini :is([data-act=prev], .ql, #mExpand) { display: none; }
+  body.phone #mini :is([data-act=prev], #mExpand) { display: none; }
   body.phone #mini .mprog { position: absolute; left: 0; right: 0; top: 0; min-width: 0; height: 2px; gap: 0; order: 0; flex-basis: auto; }
   body.phone #mini .mprog [data-t] { display: none; }
   body.phone #mini .prog { height: 2px; border-radius: 0; pointer-events: none; }
@@ -875,9 +949,9 @@
   body.phone :is(.dhead, .dtime, .dright, .dsep, .swrap) { display: none; }
   body.phone .dzones { display: contents; }
   body.phone .ptrans { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); justify-content: center; gap: 40px; pointer-events: none; }
-  body.phone #pBottom .ptrans .circ { pointer-events: auto; width: 52px; height: 52px; background: transparent; color: #fff; }
-  body.phone #pBottom .ptrans .circ.solid { width: 64px; height: 64px; background: var(--text); color: var(--bg); }
-  body.phone #pBottom .ptrans svg { width: 26px; height: 26px; }
+  body.phone #pBottom .ptrans .circ { pointer-events: auto; width: var(--ph-p-btn); height: var(--ph-p-btn); background: transparent; color: #fff; }
+  body.phone #pBottom .ptrans .circ.solid { width: var(--ph-p-play); height: var(--ph-p-play); background: var(--text); color: var(--bg); }
+  body.phone #pBottom .ptrans svg { width: var(--ph-p-icon); height: var(--ph-p-icon); }
   body.phone .pscrub { position: absolute; left: 14px; right: 14px; bottom: 0; pointer-events: none; }
   body.phone .pscrub > .time { display: block; position: absolute; bottom: 30px; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; }
   body.phone .pscrub > [data-t=cur] { left: 0; font-weight: 600; } body.phone .pscrub > [data-t=dur] { right: 0; color: #D6D8DD; }
@@ -905,12 +979,27 @@
   body.phone:not(.land) #pFs { margin-left: auto; }
   body.phone:not(.land) #pBottom { top: var(--vt); bottom: auto; height: var(--vh); padding: 0; background: rgba(0,0,0,.5); z-index: 2; } /* above the details panel, so the scrubber knob is not cut */
   body.phone:not(.land) #pList { top: calc(var(--vt) + var(--vh)); transform: none; transition: none; border-radius: 0; border-top: 0; }
-  body.phone:not(.land) #pInfo { display: flex; align-items: flex-start; gap: 8px; padding: 16px 16px 14px; border-bottom: 1px solid var(--line); }
+  body.phone:not(.land) #pInfo { display: flex; align-items: flex-start; gap: 8px; padding: 16px var(--ph-pad) 14px; border-bottom: 1px solid var(--line); }
   #pInfo .itx { flex: 1; min-width: 0; }
   #pInfo h2 { margin: 0; font: 700 22px/1.2 var(--head); letter-spacing: -.01em; }
   #iSub { margin-top: 4px; font-size: 14px; color: var(--sec); line-height: 1.4; }
+  body.phone #pInfo h2 { font-size: var(--ph-p-title); }
+  body.phone #iSub { font-size: var(--ph-p-sub); }
   #iMore { flex: none; width: 44px; height: 44px; margin-right: -10px; background: transparent; border: 0; color: var(--sec); }
-  body.phone .lhead { display: flex; padding: 10px 16px 4px; gap: 8px; flex-wrap: nowrap; }
+  /* The list chip (dashboard-phone-compact.md §4.1): the queue's name under the song, in the queue's colour (--lc, set
+     from its recipe; it keeps its colour from song to song). A tap is Go to list. Drawn smaller, tapped at 44 px. */
+  #player, #side { --lc: var(--neutral); }
+  :is(#pInfo, #side) .ichip { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; margin-top: 10px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lc) 45%, transparent); background: color-mix(in srgb, var(--lc) 14%, transparent); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.2; }
+  :is(#pInfo, #side) .ichip::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  :is(#pInfo, #side) .ichip .dot { background: var(--lc); }
+  :is(#pInfo, #side) .ichip .iqn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(#pInfo, #side) .ichip svg { flex: none; color: var(--sec); }
+  :is(#pInfo, #side) .ichip.plain { border-color: transparent; background: none; padding: 0; color: var(--sec); font-weight: 500; }
+  :is(#pInfo, #side) .ichip.plain::after { content: none; }
+  .lup { display: none; }
+  body.phone:not(.land) .lhead :is(#lTitle, [data-qdot]) { display: none; }
+  body.phone:not(.land) .lhead .lup { display: block; margin: 0; font: 600 var(--ph-upnext) var(--body); }
+  body.phone .lhead { display: flex; padding: 10px var(--ph-pad) 4px; gap: 8px; flex-wrap: nowrap; }
   body.phone :is(.lleft, .ltrans) { display: contents; }
   body.phone .lhead > .grow { display: block; }
   body.phone .lhead h2 { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -918,9 +1007,9 @@
   body.phone #lPos { display: inline; font-size: 13px; white-space: nowrap; }
   body.phone:not(.land) #lClose { display: none; }
   body.phone .lrows { margin: 0; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); background: transparent; border: 0; border-radius: 0; }
-  body.phone #lRows .row { padding: 8px 16px; }
+  body.phone #lRows .row { padding: var(--ph-row-py) var(--ph-pad); }
   body.phone #lRows .row.past { opacity: .5; }
-  body.phone #lRows .ghead { padding: 14px 16px 6px; border: 0; margin: 0; }
+  body.phone #lRows .ghead { padding: 14px var(--ph-pad) 6px; border: 0; margin: 0; }
   /* Landscape: the video fills the height (pillarboxed); after a tap ⌄, title and credits and the queue chip across its
      top, the transport in its middle, the times and scrubber along its bottom; all over the video box only. */
   body.phone.land #player { --lw: min(100vw, calc(100dvh * 16 / 9)); --lx: calc((100vw - var(--lw)) / 2); }
@@ -929,8 +1018,9 @@
   body.phone.land #pTop .ptxt { display: block; padding-top: 3px; }
   body.phone.land #pTitle { font: 700 19px/1.15 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.phone.land #pSub { font-size: 13px; color: #D6D8DD; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.phone.land #pChipTop { display: inline-flex; min-height: 40px; padding: 0 12px 0 14px; gap: 8px; font-size: 13px; max-width: 42%; }
-  body.phone.land #pChipTop .dot { width: 8px; height: 8px; }
+  /* The queue chip keeps opening the queue over the video; its colour is the queue's (--lc, §4.2), 44 px tall. */
+  body.phone.land #pChipTop { display: inline-flex; min-height: 44px; padding: 0 12px 0 14px; gap: 8px; font-size: 13px; max-width: 42%; border-color: color-mix(in srgb, var(--lc) 45%, transparent); }
+  body.phone.land #pChipTop .dot { width: 8px; height: 8px; background: var(--lc); }
   body.phone.land #pBottom { inset: 0; left: var(--lx); right: var(--lx); padding: 0; background: rgba(0,0,0,.45); }
   body.phone.land .ptrans { gap: 64px; }
   body.phone.land #pBottom .ptrans .circ { width: 56px; height: 56px; }
@@ -970,7 +1060,7 @@
   body.phone .row:not(.g-favs) .fav[aria-pressed=true] { display: inline-flex; grid-area: more; align-self: center; width: 44px; height: 44px; margin-right: -12px; pointer-events: none; }
   body.phone .row:not(.g-favs) .fav[aria-pressed=true] + .more { display: none; }
   .qfav { display: none; color: var(--accent); }
-  body.phone #lRows .row.isfav { grid-template-columns: 96px minmax(0, 1fr) 24px; grid-template-areas: "th tt qf" "th cr qf"; }
+  body.phone #lRows .row.isfav { grid-template-columns: var(--ph-th) minmax(0, 1fr) 24px; grid-template-areas: "th tt qf" "th cr qf"; }
   body.phone.land #lRows .row.isfav { grid-template-columns: 112px minmax(0, 1fr) 24px; grid-template-areas: "th tt qf"; }
   body.phone #lRows .row.isfav .qfav { display: flex; grid-area: qf; align-self: center; justify-content: center; }
   body.phone .row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -1116,35 +1206,35 @@
   @media (max-width: 1240px) { .hband { grid-template-columns: repeat(4, minmax(0, 1fr)); } .hband > .hsect:last-child { grid-column: span 2; } }
   @media (max-width: 1000px) { .hband { display: flex; flex-direction: column; gap: 40px; } .hband > .hsect:last-child { border-left: 0; padding-left: 0; } }
   @media (max-width: 1000px) { .htile .tl { font-size: 24px; } .htile.big { height: 210px; } .hrow, .hrow.c6 { --g: 14px; } .hrow.c5 { --n: 3; } }
-  /* Phones: every row scrolls sideways; square 150 px tiles with two thumbnails. */
-  body.phone .home { gap: 26px; }
-  body.phone .hsh h2 { font-size: 22px; } body.phone .hsh .m { font-size: 14px; }
+  /* Phones: every row scrolls sideways; square tiles (--ph-tile). */
+  body.phone .home { gap: var(--ph-home-gap); }
+  body.phone .hsh h2 { font-size: var(--ph-h2); } body.phone .hsh .m { font-size: 14px; }
   body.phone .hrow, body.phone .harts { scroll-snap-type: none; display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); scroll-padding: var(--pad); }
   body.phone .hrow::-webkit-scrollbar { display: none; }
-  body.phone .htile { flex: none; width: 150px; height: 150px; padding: 14px; border-radius: 16px; gap: 2px; }
-  body.phone .htile .tl { font-size: 21px; gap: 6px; }
+  body.phone .htile { flex: none; width: var(--ph-tile); height: var(--ph-tile); padding: 14px; border-radius: 16px; gap: 2px; }
+  body.phone .htile .tl { font-size: var(--ph-tile-t); gap: 6px; }
   body.phone .htile .tl svg { width: 18px; height: 18px; }
-  body.phone .htile .tc { font-size: 13px; }
+  body.phone .htile .tc { font-size: var(--ph-tile-c); }
   body.phone .htile.pic { padding: 0; }
   body.phone .htile .tx { gap: 2px; }
   body.phone .htile.pic .tx { padding: 0 12px 12px 14px; }
-  body.phone .htile.era .tl { font-size: 26px; }
-  /* Phones: square 150 px tiles like the other rows; the thumbnail takes what the three text lines leave. */
-  body.phone .htile.alb { height: 150px; padding: 10px 10px 12px; }
+  body.phone .htile.era .tl { font-size: calc(var(--ph-tile-t) + 5px); }
+  /* Phones: square tiles like the other rows; the thumbnail takes what the three text lines leave. */
+  body.phone .htile.alb { height: var(--ph-tile); padding: 10px 10px 12px; }
   body.phone .htile.alb .th { flex: 1 1 0; height: auto; min-height: 0; padding-top: 0; border-radius: 8px; margin-bottom: 6px; }
   body.phone .htile.alb .tl { font-size: 16px; }
   body.phone .htile.alb .tc { font-size: 12px; }
   body.phone .htile.era .st img { width: 72px; height: 40px; }
-  body.phone .hart, body.phone .hart .c { width: 96px; } body.phone .hart .c { height: 96px; font-size: 30px; }
-  body.phone .hart .n { font-size: 14px; max-width: 96px; } body.phone .hart .k { font-size: 12px; }
+  body.phone .hart, body.phone .hart .c { width: var(--ph-artist); } body.phone .hart .c { height: var(--ph-artist); font-size: calc(var(--ph-artist) * .3125); }
+  body.phone .hart .n { font-size: 14px; max-width: var(--ph-artist); } body.phone .hart .k { font-size: 12px; }
   /* Phones: Made for you, then Recent as a 2 × 2 grid of short cards (board HomeRecentMobile). */
-  body.phone .hband { display: flex; flex-direction: column; gap: 26px; }
+  body.phone .hband { display: flex; flex-direction: column; gap: var(--ph-home-gap); }
   body.phone .hband > .hsect:last-child { border-left: 0; padding-left: 0; }
-  body.phone .rgrid { grid-auto-rows: 56px; gap: 8px; }
+  body.phone .rgrid { grid-auto-rows: var(--ph-recent); gap: 8px; }
   body.phone .rcard { padding: 0 10px 0 0; gap: 10px; border-radius: 10px; overflow: hidden; }
-  body.phone .rcard .rth { width: 56px; height: 56px; border-radius: 0; }
+  body.phone .rcard .rth { width: var(--ph-recent); height: var(--ph-recent); border-radius: 0; }
   body.phone .rcard .rp, body.phone .rcard .rtx span { display: none; }
-  body.phone .rcard .rtx b { font: 600 14px/1.2 var(--body); letter-spacing: 0; color: var(--text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  body.phone .rcard .rtx b { font: 600 var(--ph-recent-t)/1.2 var(--body); letter-spacing: 0; color: var(--text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
   /* ---- Daily Mix and Favorites pages (boards HomeDailyMix, HomeFavorites) ---- */
   .g-mix { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 130px 90px 40px 44px; }
@@ -1169,7 +1259,7 @@
   .chip.afav[aria-pressed=true] { background: #FF9DB8; border-color: #FF9DB8; color: #111216; }
   .linkbtn.afavm { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; padding: 0; min-height: 0; vertical-align: middle; }
   .linkbtn.afavm[aria-pressed=true] { color: #FF9DB8; }
-  body.phone .row:is(.g-mix, .g-favs) { grid-template-columns: 96px minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: 8px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row:is(.g-mix, .g-favs) { grid-template-columns: var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row:is(.g-mix, .g-favs) :is(.srcl, .added) { display: none; }
 
   /* ---- History (listener-data.md §9, option A): the week strip, then the list box grouped by day ---- */
@@ -1220,8 +1310,8 @@
   body.phone .hwd .hwn { font-size: 12px; }
   body.phone .hwb { width: 18px; height: 56px; }
   body.phone .hwb i { border-radius: 2px; }
-  body.phone .row.g-hist { grid-template-columns: 88px minmax(0, 1fr) 44px; grid-template-areas: "th tt more"; column-gap: 12px; row-gap: 0; padding: 7px var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
-  body.phone .row.g-hist .th { width: 88px; height: 50px; }
+  body.phone .row.g-hist { grid-template-columns: var(--ph-th-hist) minmax(0, 1fr) 44px; grid-template-areas: "th tt more"; column-gap: 12px; row-gap: 0; padding: max(2px, calc(var(--ph-row-py) - 1px)) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-hist .th { width: var(--ph-th-hist); height: calc(var(--ph-th-hist) * 9 / 16); }
   body.phone .row.g-hist :is(.hht, .cr, .hhx, .tt > .subflex) { display: none; }
   body.phone .row.g-hist .tt { align-self: center; }
   body.phone .row.g-hist .hph { display: block; }
@@ -1240,7 +1330,6 @@
       <button data-place="home" aria-label="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl">Home</span></button>
       <button data-place="listen" aria-label="Mixer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lbl">Mixer</span></button>
       <button data-place="albums" aria-label="Albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Albums</span></button>
-      <button data-place="years" aria-label="Years"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
       <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
       <!-- Health is internal (charts-health.md §4), reached from the foot of Charts. -->
       <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
@@ -1273,6 +1362,7 @@
       <div id="screen"></div>
     </div>
     <div id="sticky" hidden></div>
+    <div id="fback" hidden></div>
     <div id="mini" hidden>
       <div class="mleft"><img class="th" id="mThumb" alt=""><div class="mtxt"><div class="t1" id="mTitle"></div><div class="t2" id="mSub"></div></div><button class="fav" id="mFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button></div>
       <div class="mmid"><div class="mctl">
@@ -1281,7 +1371,7 @@
       <button class="circ" data-act="next" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
       </div>
       <div class="mprog"><span data-t="cur">0:00</span><div class="prog" data-prog><div class="fill"></div></div><span data-t="dur">0:00</span></div></div>
-      <div class="mright"><button class="ql" data-qlabel data-goqueue disabled></button>
+      <div class="mright">
       <div class="mvol"><button class="circ vmute" id="mMute" aria-label="Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ic-vol2" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="ic-vol1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="ic-vol0" d="M16 9l5 6M21 9l-5 6"/></svg></button><div class="vpop"><input type="range" class="vrange" id="mVol" min="0" max="100" step="1" value="100" aria-label="Volume"></div></div>
       <button class="circ" id="mPip" aria-label="Video preview" aria-pressed="true" title="Video preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor"/></svg></button>
       <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -1291,15 +1381,16 @@
   <aside id="side" aria-label="Now playing">
     <div class="svid" id="sVid"></div>
     <div class="shead"><div><div class="st1" id="sTitle"></div><div class="st2" id="sSub"></div></div><button class="fav" id="sFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button></div>
-    <div class="sline"><div class="slabel" id="sLabel"></div><button class="btn ghost sgo" id="sGo" data-goqueue hidden>Go to list<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="sq" id="sQ"><button class="ichip" id="sChip" data-goqueue hidden><span class="dot"></span><span class="iqn"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span class="ichip plain" id="sChipL" hidden><span class="dot"></span><span class="iqn"></span></span></div>
+    <div class="sline" id="sLine"><div class="slabel">Up next</div><span class="spos num" id="sPos"></span></div>
     <div class="slist" id="sList"></div>
     <div class="sfacts" id="sFacts" hidden></div>
   </aside>
   <nav id="tabs" aria-label="Main">
     <button data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
     <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Mixer</button>
+    <button data-tab="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</button>
     <button data-tab="albums"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Albums</button>
-    <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
     <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
   </nav>
 </div>
@@ -1319,7 +1410,7 @@
     <button class="circ" id="pBack" aria-label="Back" data-frow="0"><svg class="ic-back" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="ic-min" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="ptxt"><div id="pTitle"></div><div id="pSub"></div></div>
     <!-- Phone landscape: the queue chip opens the vertical queue strip. -->
-    <button class="qchip" id="pChipTop" data-act="list"><span class="dot" data-qdot></span><span data-qname></span><span data-qpos></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="qchip" id="pChipTop" data-act="list"><span class="dot"></span><span data-qname></span><span data-qpos></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button class="circ" id="pFs" data-act="fs" aria-label="Full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <!-- One control deck (dashboard-player.md): title and queue chip, scrubber, three zones, Up next. data-frow: remote rows. -->
@@ -1356,11 +1447,11 @@
   </div>
   <section id="pList" class="zone" aria-label="Playlist">
     <!-- Phone portrait (dashboard-mobile.md §3.6): the playing song's details above the queue. -->
-    <div id="pInfo"><div class="itx"><h2 id="iTitle"></h2><div id="iSub"></div></div><button class="fav" id="iFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button><button class="more" id="iMore" aria-label="More" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
+    <div id="pInfo"><div class="itx"><h2 id="iTitle"></h2><div id="iSub"></div><button class="ichip" id="iChip" data-goqueue hidden><span class="dot"></span><span class="iqn"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span class="ichip plain" id="iChipL" hidden><span class="dot"></span><span class="iqn"></span></span></div><button class="fav" id="iFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button><button class="more" id="iMore" aria-label="More" aria-haspopup="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
     <div class="lhead">
       <button class="circ" id="lClose" aria-label="Hide the list"><svg class="ic-down" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="ic-x" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="lleft"><span class="dot" data-qdot style="width:10px;height:10px"></span>
-      <h2 id="lTitle"></h2>
+      <h2 id="lTitle"></h2><h2 class="lup">Up next</h2>
       <span class="sec" id="lMeta"></span></div>
       <span class="grow"></span>
       <span class="sec num" id="lPos"></span>
@@ -1390,21 +1481,27 @@ const pageTint = (mood, fav, page) => favTint(tint(mood), fav) ?? page;
 const TAGS = ['dance', 'workout', 'road_trip'];
 const TAG_NAME = { dance: 'Dance', workout: 'Workout', road_trip: 'Road trip' };
 const TAGC = { dance: '#B48CFF', workout: '#FF5470', road_trip: '#35CDB0' };
-const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', pip: 'mc.pip', vol: 'mc.vol' };
-/** Opening the app (dashboard-home.md §9): back to the last place while a queue is kept, otherwise Home. */
-const hadQueue = (() => { try { return !!JSON.parse(localStorage.getItem(LS.queue) || 'null')?.ids?.length; } catch { return false; } })();
+const LS = { lang: 'mc.lang', queue: 'mc.queue', scope: 'mc.scope', pip: 'mc.pip', vol: 'mc.vol' };
+/** Opening the app (dashboard-home.md §9): the URL names the page (`#/hindi/eras/romantic/2015-2019`), so a reload
+ *  or a copied link opens it; the bare address opens Home. Session storage keeps what the link leaves out (the scroll,
+ *  the "‹ Home" return) for a reload of the same tab. See ROUTES below. */
+const SS_PAGE = 'mc.page';
+const PAGE_KEYS = ['place', 'from', 'home', 'listen', 'role', 'artist', 'ayear', 'aera', 'album', 'plang', 'hday', 'q'];
+const reloaded = (() => { try { return JSON.parse(sessionStorage.getItem(SS_PAGE) || 'null'); } catch { return null; } })();
+localStorage.removeItem('mc.place'); // the old "last tab while a queue is kept" rule
 const S = {
-  data: null, lang: localStorage.getItem(LS.lang), place: (hadQueue && localStorage.getItem(LS.place)) || 'home',
+  data: null, lang: localStorage.getItem(LS.lang), place: 'home',
   from: null, // a page opened from Home (or one of its lists): { home, y }; Back and its "←" link return there
   home: null, favMood: 'all', // Home's own pages: { kind: 'list', key } | { kind: 'fav' } | { kind: 'mix' }; the Favorites mood
-  listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
+  listen: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
   plang: 'all', // History and Favorites: 'all' or one language (the language chips); every visit starts on 'all'
   hday: null, // History: the chosen local day ("YYYY-MM-DD"), or null for all 7 days; never saved (a day goes stale)
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
-if (!['home', 'listen', 'years', 'history', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
+if (S.place === 'years') S.place = 'listen'; // the Years page joined the Mixer (user, 2026-12-08)
+if (!['home', 'listen', 'search', 'history', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
 /** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
 const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false, recipe: null }; // recipe: the page it came from
 const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0, sOff: null };
@@ -2119,7 +2216,6 @@ function scrollId() {
   if (S.place === 'home') return S.home ? `${l}|home|${S.home.kind}|${S.home.key ?? ''}|${S.home.mood ?? ''}|${S.home.era ?? ''}` : `${l}|home`;
   if (S.place === 'artists') return S.artist ? `${l}|artist|${S.artist.id}|${S.artist.role}` : `${l}|artists`;
   if (S.place === 'albums') return S.album ? `${l}|album|${S.album}` : `${l}|albums`;
-  if (S.place === 'years') return `${l}|years|${S.yera ?? S.year ?? ''}`;
   return `${l}|${S.place}`;
 }
 /** Rows that scroll sideways (Home's rows, Recent's pages): how far each was scrolled, by its section and place in it. */
@@ -2134,6 +2230,20 @@ function saveY() {
   xmem.set(shownId, x);
 }
 function forgetY(id) { ymem.delete(id); xmem.delete(id); }
+/** The page on screen, for a reload (SS_PAGE): what S says plus its scroll. Saved after each render and as the page
+ *  goes away (a reload fires pagehide), so the scroll is the last one. */
+function savePage() {
+  if (!S.data || !shownId) return;
+  saveY();
+  const route = routeOf();
+  if (location.hash !== route) history.replaceState(history.state, '', route); // the entry keeps its Back marker
+  const o = { route, id: shownId, y: ymem.get(shownId) ?? 0, x: xmem.get(shownId) ?? {} };
+  for (const k of PAGE_KEYS) o[k] = S[k];
+  try { sessionStorage.setItem(SS_PAGE, JSON.stringify(o)); } catch { /* best-effort */ }
+}
+addEventListener('pagehide', savePage);
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePage(); });
+
 /** Put back the position saved for the page just drawn (top if none), drawing lazy rows down to it first. Android
  *  Chrome can still apply its own restoration a moment after Back, even with `scrollRestoration` manual (measured on
  *  the user's phone, 2026-12-08: restored to 1,281 px, then the browser moved it to 0 about 100 ms later), so the
@@ -2159,7 +2269,6 @@ function renderBrowse(refresh = false) {
   const a = document.activeElement;
   const keepRail = !!a && $('rail').contains(a), keep = a && (keepRail || $('screen').contains(a)) ? fkey(a) : null;
   localStorage.setItem(LS.lang, S.lang);
-  localStorage.setItem(LS.place, S.place);
   renderRail();
   $('q').placeholder = 'Songs, albums, artists';
   document.body.dataset.place = S.q ? 'search' : S.place;
@@ -2168,7 +2277,7 @@ function renderBrowse(refresh = false) {
   document.body.classList.toggle('home-root', homeRoot);
   document.body.style.setProperty('--wash', '#FF7A59'); // a mood list's setView recolours it
   if (homeRoot) drawHomeBg();
-  $('qBack').hidden = !(isPhone() && S.q);
+  $('qBack').hidden = !(isPhone() && (S.q || S.place === 'search')); // ‹ beside the field: back to the page before search (user, 2026-12-08)
   $('qClear').hidden = !S.q;
   $('qKey').hidden = !!S.q;
   if (!refresh) lastMount = { key: '', count: 0 };
@@ -2180,7 +2289,7 @@ function renderBrowse(refresh = false) {
   if (S.q) renderSearch();
   else if (S.place === 'home') renderHome();
   else if (S.place === 'listen') renderListen();
-  else if (S.place === 'years') renderYears();
+  else if (S.place === 'search') renderSearchStart();
   else if (S.place === 'history') renderHistory();
   else if (S.place === 'albums') S.album ? renderAlbum() : renderAlbums();
   else if (S.place === 'artists') S.artist ? renderArtist() : renderArtists();
@@ -2191,6 +2300,7 @@ function renderBrowse(refresh = false) {
     const own = $('screen').firstElementChild?.querySelector(':scope > .linkbtn[data-place]');
     if (own) own.parentElement.outerHTML = html; else $('screen').insertAdjacentHTML('afterbegin', html);
   }
+  hoistBack();
   // Phones scroll each chip row sideways: keep the selected chip in view (a Home list opened on Workout, say).
   for (const r of $('screen').querySelectorAll('.nrow')) {
     const on = r.querySelector('[aria-pressed=true]');
@@ -2201,6 +2311,7 @@ function renderBrowse(refresh = false) {
   restoreNext = false;
   if (back) restoreY();
   shownId = scrollId();
+  savePage();
   markPlaying();
   renderSide();
   syncLayers();
@@ -2208,6 +2319,10 @@ function renderBrowse(refresh = false) {
   const want = S.focusNext;
   S.focusNext = null;
   if (want === 'initial' || want === 'memo') focusPage(want, back);
+  else if (want === 'visible') { // a reload: focus the first row on screen, so the restored scroll stays (Play may be far above)
+    const el = (S.q || S.place === 'home' && !S.home) ? null : [...$('screen').querySelectorAll('.row .play')].find((e) => e.getBoundingClientRect().top >= 0);
+    if (el) focusQuiet(el); else focusPage('initial', back);
+  }
   else if (want) { const el = byKey(want, $('main')); if (el) { if (back) focusQuiet(el); else focusEl(el); } else focusPage('initial', back); }
   else if (keep && (!document.activeElement || document.activeElement === document.body)) {
     const root = keepRail ? $('rail') : $('main');
@@ -2215,25 +2330,58 @@ function renderBrowse(refresh = false) {
     if (el) focusEl(el, false); else if (!keepRail) focusPage('memo');
   }
 }
+/** Back in the box title (user, 2026-12-08; canvas "Muzic: Mixer years, search button, overlay back"): a page's "‹ Home"
+ *  / "‹ Artists" row goes, and a round ‹ with the same target leads the first box's title (or its first chip row), so the
+ *  list starts a row higher. On phones a copy floats top-left once that one scrolls away (#fback); the slim bar carries
+ *  its own. A page with no box (Health) keeps its link. */
+let backObs = null;
+function hoistBack() {
+  backObs?.disconnect(); backObs = null;
+  $('fback').hidden = true; $('fback').replaceChildren();
+  const sc = $('screen');
+  const b = sc.querySelector(':scope > div > .linkbtn.plain:is([data-place], [data-backhome]), :scope > .pghead > .hback');
+  const head = sc.querySelector('.selcard .schead');
+  if (!b || !head) return;
+  const btn = document.createElement('button');
+  for (const a of b.attributes) if (a.name.startsWith('data-')) btn.setAttribute(a.name, a.value);
+  btn.className = `oback${b.classList.contains('hback') ? ' hback' : ''}`; // hback: a More page's way back, phones only
+  btn.setAttribute('aria-label', b.getAttribute('aria-label') ?? `Back to ${b.textContent.trim()}`);
+  btn.innerHTML = ICON_L(20);
+  const pg = b.parentElement;
+  if (!pg.classList.contains('pghead')) pg.remove();
+  else { b.remove(); if (!pg.querySelector('.htot')) pg.replaceWith(...pg.childNodes); } // History keeps its total; elsewhere no empty row
+  const band = head.querySelector(':scope > .tband');
+  if (band) { const row = document.createElement('div'); row.className = 'tbrow'; band.before(row); row.append(btn, band); }
+  else (head.querySelector('.nrow') ?? head).prepend(btn);
+  btn.dataset.fk = 'oback';
+  if (!isPhone()) return;
+  const f = btn.cloneNode(true);
+  f.removeAttribute('data-fk'); f.tabIndex = -1; // the one in the title takes focus; this is for the thumb
+  $('fback').append(f);
+  backObs = new IntersectionObserver(([en]) => { $('fback').hidden = en.isIntersecting || en.boundingClientRect.top > 0; });
+  backObs.observe(btn);
+}
 /** The language switch in native script (हि / తె), never "Hi" / "Te"; the name shows when the menu is expanded. */
 const GLYPH = { hindi: 'हि', telugu: 'తె', english: 'En' };
 /** The web switch in the top-right corner spells the language out in its own script. */
 const NATIVE = { hindi: 'हिंदी', telugu: 'తెలుగు', english: 'English' };
 function renderRail() {
   const d = S.data, L = lang();
-  const langKey = d.languages.map((l) => l.language).join('|');
+  // The switch lists English first, then the others in the data's order (user, 2026-12-08).
+  const switchLangs = [...d.languages].sort((a, b) => (b.language === 'english') - (a.language === 'english'));
+  const langKey = switchLangs.map((l) => l.language).join('|');
   if ($('langs').dataset.k !== langKey) { // built once: a poll must not replace a focused button
     $('langs').dataset.k = langKey;
-    $('langs').innerHTML = d.languages.map((l) =>
+    $('langs').innerHTML = switchLangs.map((l) =>
       `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}">${esc(NATIVE[l.language] ?? cap(l.language))}</span></button>`).join('');
   }
   if ($('plangs').dataset.k !== langKey) {
     $('plangs').dataset.k = langKey;
-    $('plangs').innerHTML = d.languages.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
+    $('plangs').innerHTML = switchLangs.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
   }
   document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
-  const tab = ['artists', 'charts', 'history', 'health'].includes(S.place) ? 'more' : S.place;
-  if (!S.q && TAB_PLACES.includes(S.place)) lastTab = S.place;
+  const tab = S.q ? 'search' : ['artists', 'charts', 'history', 'health'].includes(S.place) ? 'more' : S.place;
+  if (!S.q && TAB_PLACES.includes(S.place) && S.place !== 'search') lastTab = S.place; // a More page's ‹ never lands on the empty Search tab
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === (S.place === 'health' ? 'charts' : S.place)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
@@ -2288,15 +2436,85 @@ function listenRow(s, i, n, md) {
 const filmYear = (s) => `<div class="sub subflex"><span class="ell">${esc(s.film)}</span><span class="yr">&nbsp;· ${s.year}</span></div>`;
 const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
-const SC0 = { listen: { era: 'all', fav: false }, year: { mood: 'all', fav: false }, album: { mood: 'all', fav: false }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' }, history: { mood: 'all', fav: false, repeats: false },
-  charts: { top: 'all', atop: 'all', mile: 'week', wfav: false, mfav: false, year: null, role: 'sung', win: 'all', yfav: false } }; // charts (charts-weekly.md): Top 25's and Top 10 albums' chips, Milestones' view, Year in songs, Artists on top
+const SC0 = { listen: { era: 'all', fav: false }, album: { mood: 'all', fav: false }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' }, history: { mood: 'all', fav: false, repeats: false },
+  charts: { top: 'all', alb: 'week', mile: 'week', wfav: false, mfav: false, year: null, role: 'sung', win: 'all', yfav: false } }; // charts (charts-weekly.md): Top 25's and Top 10's chips, Milestones' view, Artists on top (year, yfav: Year in songs, retired)
 S.sc = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(LS.scope) || '{}') || {}; } catch { saved = {}; }
   return Object.fromEntries(Object.entries(SC0).map(([k, v]) => [k, Object.fromEntries(Object.keys(v).map((f) => [f, saved[k]?.[f] ?? v[f]]))]));
 })();
 const saveScope = () => { try { localStorage.setItem(LS.scope, JSON.stringify(S.sc)); } catch { /* best-effort */ } };
-const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'years' ? 'year' : S.place === 'history' ? 'history' : S.place === 'albums' ? 'album' : S.place === 'charts' ? 'charts' : 'artist');
+// ---- ROUTES: the page in the URL (user, 2026-12-08), for reloads and links to copy. Written with replaceState after
+// every render, never pushed: phone Back keeps its own layer entries. `#/<language>/<page>[/…]`; a mood last when one
+// is chosen ("any" where the page needs one). Chips that only narrow (♥) stay out. ----
+const HOME_ROW = { new: 'new-hits', mood: 'moods', moodtag: 'moods', all: 'all-time', tag: 'all-time' };
+const seg = (x) => encodeURIComponent(String(x).replace(/_/g, '-'));
+const unseg = (x) => decodeURIComponent(x ?? '').replace(/-/g, '_');
+const moodSeg = (m) => (m && m !== 'all' ? [seg(m)] : []);
+function routeOf() {
+  const h = S.home, parts = [S.lang];
+  if (S.q) parts.push('search', encodeURIComponent(S.q));
+  else if (S.place === 'home') {
+    if (h?.kind === 'fav') parts.push('favorites');
+    else if (h?.kind === 'mix') parts.push('daily-mix');
+    else if (h?.kind === 'era') parts.push('eras', h.mood === 'all' ? 'any' : seg(h.mood), h.era);
+    else if (h?.kind === 'list') { const [k, sub] = h.key.split(':'); parts.push(HOME_ROW[k] ?? k, sub === 'all' ? 'any' : seg(sub)); }
+  } else if (S.place === 'listen') { // the years as their chip writes them: a year, an era, last12 or all (Years joined the Mixer)
+    const r = eraRange(S.sc.listen.era);
+    parts.push('mixer', r && r[0] === r[1] ? r[0] : S.sc.listen.era, S.listen && S.listen !== 'all' ? seg(S.listen) : 'any');
+  } else if (S.place === 'search') parts.push('search');
+  else if (S.place === 'albums') {
+    if (S.album) { const i = S.album.indexOf('|'); parts.push('album', S.album.slice(0, i), encodeURIComponent(S.album.slice(i + 1)), ...moodSeg(S.sc.album.mood)); }
+    else parts.push('albums', S.aera ?? S.ayear);
+  } else if (S.place === 'artists') { if (S.artist) parts.push('artist', S.artist.role, encodeURIComponent(S.artist.id), ...moodSeg(S.sc.artist.mood)); else parts.push('artists'); }
+  else parts.push(S.place);
+  return `#/${parts.filter((x) => x != null && x !== '').join('/')}`;
+}
+/** Open the page a URL names. False for an empty or unknown one (the caller keeps Home). Values are checked by the
+ *  pages themselves: an album or year that is gone falls back to its list, as it does today. */
+function applyRoute(hash) {
+  const p = (hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (!p.length) return false;
+  const [lng, page, a, b, c] = p;
+  const span = (x) => (/^\d{4}-\d{4}$/.test(x ?? '') ? { era: x, year: null } : /^\d{4}$/.test(x ?? '') ? { era: null, year: Number(x) } : null);
+  const st = { place: 'home', home: null, from: null, artist: null, album: null, q: '' };
+  if (!page) { /* the language's Home */ }
+  else if (page === 'favorites') st.home = { kind: 'fav' };
+  else if (page === 'daily-mix') st.home = { kind: 'mix' };
+  else if (page === 'eras' && span(b)?.era) st.home = { kind: 'era', mood: a === 'any' ? 'all' : unseg(a), era: b };
+  else if (['new-hits', 'moods', 'all-time'].includes(page)) {
+    const sub = !a || a === 'any' ? 'all' : unseg(a), tag = TAGS.includes(sub);
+    const k = page === 'new-hits' ? 'new' : page === 'moods' ? (tag ? 'moodtag' : 'mood') : (tag ? 'tag' : 'all');
+    st.home = { kind: 'list', key: `${k}:${sub}` };
+  } else if (page === 'mixer' || page === 'years') { // old Years links open the Mixer on that year or era
+    st.place = 'listen';
+    const y = span(a);
+    if (y) S.sc.listen.era = y.era ?? `${y.year}-${y.year}`; else if (a === 'all' || a === 'last12') S.sc.listen.era = a; // LAST12, not yet defined here
+    if (b) st.listen = b === 'any' ? 'all' : unseg(b); else if (page === 'years') st.listen = 'all';
+  } else if (page === 'search' && !a) st.place = 'search';
+  else if (page === 'albums') { const y = span(a); st.place = 'albums'; if (y) { st.ayear = y.year; st.aera = y.era; } }
+  else if (page === 'album' && span(a)?.year && b) { st.place = 'albums'; st.album = `${a}|${decodeURIComponent(b)}`; st.ayear = Number(a); st.aera = null; S.sc.album.mood = c ? unseg(c) : 'all'; }
+  else if (page === 'artists') st.place = 'artists';
+  else if (page === 'artist' && b) { st.place = 'artists'; st.artist = { id: decodeURIComponent(b), role: a === 'composed' ? 'composed' : 'sung' }; st.role = st.artist.role; S.sc.artist.mood = c ? unseg(c) : 'all'; }
+  else if (page === 'search' && a) st.q = decodeURIComponent(a);
+  else if (['charts', 'history', 'health'].includes(page)) st.place = page;
+  else return false;
+  S.lang = lng;
+  Object.assign(S, st);
+  $('q').value = S.q;
+  return true;
+}
+// Opening: a reload of the same page takes everything back from session storage, with its scroll; another URL (a
+// copied link) opens its page from the top; no URL opens Home.
+if (reloaded?.route && reloaded.route === location.hash) {
+  for (const k of PAGE_KEYS) if (k in reloaded) S[k] = reloaded[k];
+  applyRoute(location.hash); // the moods the link names
+  for (const k of ['from', 'plang', 'hday']) if (k in reloaded) S[k] = reloaded[k];
+  if (reloaded.id) { ymem.set(reloaded.id, reloaded.y ?? 0); xmem.set(reloaded.id, reloaded.x ?? {}); restoreNext = true; if ((reloaded.y ?? 0) > 200) S.focusNext = 'visible'; }
+} else applyRoute(location.hash);
+if (S.place === 'years') S.place = 'listen'; // the Years page joined the Mixer (user, 2026-12-08)
+if (!['home', 'listen', 'search', 'history', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
+const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'history' ? 'history' : S.place === 'albums' ? 'album' : S.place === 'charts' ? 'charts' : 'artist');
 const byViews = (a, b) => b.views - a.views;
 const byNewest = (a, b) => b.year - a.year || b.views - a.views;
 const title = (...parts) => parts.filter(Boolean).join(' · ');
@@ -2342,6 +2560,8 @@ function mixerData(L, mood, era) {
     const seen = new Set();
     songs = moods.flatMap((l) => l.songs).filter((s) => inEra(era)(s) && !seen.has(s.videoId) && seen.add(s.videoId)).sort(byNewest);
   }
+  const r = eraRange(era);
+  if (r && r[0] === r[1]) grouped = false; // one year (the Mixer's Year chips): most viewed first, no year heading
   const t = title(mood === 'all' ? '' : moodName(mood), era === LAST12 ? 'Last 12 months' : eraLabel(L, era)) || 'All moods';
   return { songs, title: t, color: mood === 'all' ? null : moodColor(mood), grouped, allMoods: mood === 'all' };
 }
@@ -2456,9 +2676,9 @@ function chip(attr, val, on, label, n, dot) {
 }
 const ICON_L = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 /** The tab pages (phone bottom bar, More aside) and the one a More page's back arrow returns to: the last one shown. */
-const TAB_PLACES = ['home', 'listen', 'albums', 'years'];
+const TAB_PLACES = ['home', 'listen', 'search', 'albums'];
 let lastTab = 'home';
-const TAB_NAME = { home: 'Home', listen: 'Mixer', albums: 'Albums', years: 'Years' };
+const TAB_NAME = { home: 'Home', listen: 'Mixer', search: 'Search', albums: 'Albums' };
 /** A More page's back arrow (phones only; desktop has the menu). */
 /** A More page's way back on phones (its place has no tab): "‹ Home", the tab it was opened from, styled like a detail
  *  page's back link. Hidden on wider screens, where the rail lists every place. */
@@ -2479,8 +2699,11 @@ function narrowBar(L, o) {
   if (o.eras) {
     const { sel, count } = o.eras;
     const buckets = eraBuckets(L);
-    const custom = sel !== 'all' && sel !== LAST12 && !buckets.some((b) => b.key === sel);
     const years = L.years.map((y) => y.year), lo = Math.min(...years), hi = Math.max(...years);
+    // `years` (the Mixer, user 2026-12-08): a third row, the open era's years. A chosen year is one of them, not "From – to".
+    const r0 = eraRange(sel), oneYear = !!o.eras.years && !!r0 && r0[0] === r0[1] && years.includes(r0[0]);
+    const custom = sel !== 'all' && sel !== LAST12 && !buckets.some((b) => b.key === sel) && !oneYear;
+    const open = o.eras.years ? buckets.find((b) => b.key === sel) ?? (oneYear ? buckets.find((b) => { const [a, z] = eraRange(b.key); return r0[0] >= a && r0[0] <= z; }) : null) : null;
     const [f, t] = eraRange(sel) ?? [lo, hi];
     // "From – to" opens two year steppers in place of the chip (no dropdowns).
     const range = S.customOpen
@@ -2488,7 +2711,10 @@ function narrowBar(L, o) {
           prev: f > lo ? 'data-erstep="from:-1"' : null, prevLabel: String(f - 1), next: f < hi ? 'data-erstep="from:1"' : null, nextLabel: String(f + 1) })}<span class="to">to</span>${stepper({ sm: true, label: 'To', fk: 'era-to', value: t,
           prev: t > lo ? 'data-erstep="to:-1"' : null, prevLabel: String(t - 1), next: t < hi ? 'data-erstep="to:1"' : null, nextLabel: String(t + 1) })}</span>`
       : `<button class="chip dashed" data-ecustom aria-pressed="${custom}">${custom ? esc(eraLabel(L, sel)) : 'From – to'}</button>`;
-    rows.push(['Years', `${o.eras.last12 ? chip('data-nera', LAST12, sel === LAST12, 'Last 12 months', count(LAST12)) : ''}${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map((b) => chip('data-nera', b.key, sel === b.key, b.label, count(b.key))).join('')}${range}`]);
+    const eraChip = (b) => { const c = chip('data-nera', b.key, sel === b.key, b.label, count(b.key)); return b === open && sel !== b.key ? c.replace('class="chip"', 'class="chip open"') : c; };
+    rows.push(['Years', `${o.eras.last12 ? chip('data-nera', LAST12, sel === LAST12, 'Last 12 months', count(LAST12)) : ''}${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map(eraChip).join('')}${range}`]);
+    const [oa, oz] = open ? eraRange(open.key) : [0, 0];
+    if (open && oz > oa) rows.push(['Year', years.filter((y) => y >= oa && y <= oz).sort((a, b) => b - a).map((y) => chip('data-nera', `${y}-${y}`, sel === `${y}-${y}`, String(y), count(`${y}-${y}`))).join('')]);
   }
   if (o.lead) { if (rows.length) rows[0][1] = o.lead + rows[0][1]; else rows.push(['Favorites', o.lead]); }
   if (!rows.length) return '';
@@ -2497,13 +2723,17 @@ function narrowBar(L, o) {
 }
 /** The list box's first band (dashboard-list-box.md §4): the list's name, with short meta beside it (under it on phones);
  *  or an identity (`pic`: the album picture or artist avatar, `role`, `sub` under the name). `icon` leads the name,
- *  `color` paints it. `meta` and `sub` are HTML. */
+ *  `color` paints it. `meta` and `sub` are HTML. `mood` ({ t, c }): the "Place · year · mood" titles end in the mood's
+ *  name, in its colour (dashboard-phone-compact.md §4.4). */
 function titleBand(o) {
   const tag = o.tag ?? 'h1';
   if (o.pic) return `<div class="tband ident${o.alb ? ' alb' : ''}">${o.pic}<div class="tbx"><div class="role">${esc(o.role)}</div><${tag}>${esc(o.t)}</${tag}><div class="meta">${o.sub ?? ''}</div></div></div>`;
-  return `<div class="tband"><${tag}${o.color ? ` style="color:${o.color}"` : ''}>${o.icon ?? ''}<span>${esc(o.t)}</span></${tag}>${o.meta ? `<span class="tmeta">${o.meta}</span>` : ''}</div>`;
+  const mw = o.mood?.t ? `${o.t ? ' · ' : ''}<span class="tmood" style="color:${o.mood.c}">${esc(o.mood.t)}</span>` : '';
+  return `<div class="tband"><${tag}${o.color ? ` style="color:${o.color}"` : ''}>${o.icon ?? ''}<span>${esc(o.t)}${mw}</span></${tag}>${o.meta ? `<span class="tmeta">${o.meta}</span>` : ''}</div>`;
 }
-/** The Play row (§3.2, option B): Play N, Shuffle, then grey facts neither says ("newest first", a year span). No title,
+/** A box title's mood part: a mood or JioSaavn tag key → its name and colour; "all" (Any mood) → none. */
+const titleMood = (m) => (!m || m === 'all' ? null : TAG_NAME[m] ? { t: TAG_NAME[m], c: TAGC[m] } : { t: moodName(m), c: moodColor(m) });
+/** The Play row (§3.2, option B): Play N, Shuffle, then grey facts neither says (a year span; never an obvious order). No title,
  *  and the song count is never repeated: Play N gives it. `extra` is HTML. */
 function playRow(n, extra = '', shuffle = true) {
   const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? `<button class="btn ghost shuf" data-act="shuffle" aria-label="Shuffle">${ICON_SHUF}<span class="slbl">Shuffle</span></button>` : ''}</div>` : '';
@@ -2571,8 +2801,9 @@ function groupedRows(songs, grouped, row) {
   return out;
 }
 
-// ---- Mixer (dashboard-mixer.md, dashboard-list-box.md §5.4): one box titled "Mixer": ♥ + mood chips, Years chips,
-// Play, then the songs. The charts live on Home and Charts, Recent on Home.
+// ---- Mixer (dashboard-mixer.md, dashboard-list-box.md §5.4): one box titled "Mixer · <years> · <mood>": ♥ + mood chips,
+// the eras, the open era's years (the Years page joined the Mixer, user 2026-12-08), Play, then the songs. The charts live
+// on Home and Charts, Recent on Home.
 function renderListen() {
   const L = lang(), sc = S.sc.listen;
   const k = mixerKey(L, S.listen ?? 'romantic', sc.era);
@@ -2586,11 +2817,13 @@ function renderListen() {
   const songs = favOnly(d.songs, fav), color = favTint(d.color, fav);
   setView({ list: songs, label: favName(d.title, fav), color: color ?? moodColor('all'), grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood, era: sc.era, ...favR(fav) } });
   const any = favCount(mixerData(L, mood, 'all')?.songs ?? []) + favCount(mixerData(L, mood, LAST12)?.songs ?? []) > 0;
-  // one box: "Mixer" → ♥ + mood chips → Years chips → Play → list
-  $('screen').innerHTML = `${selCard(color, `${titleBand({ t: 'Mixer' })}
+  // one box: "Mixer · 2023 · Romantic" → ♥ + mood chips → eras → the open era's years → Play → list
+  const yrs = sc.era === LAST12 ? 'Last 12 months' : eraLabel(L, sc.era);
+  const r1 = eraRange(sc.era), facts = r1 && r1[0] === r1[1] ? yearFacts(L, r1[0]) : '';
+  $('screen').innerHTML = `${selCard(color, `${titleBand({ t: title('Mixer', yrs), mood: titleMood(mood) })}
     ${chipRow('Mood', favFilter('data-ffav="listen"', fav, favCount(d.songs), any) + moodChips)}
-    ${narrowBar(L, { eras: { sel: sc.era, last12: true, count: (e) => favOnly(mixerData(L, mood, e)?.songs ?? [], fav).length } })}
-    ${playRow(songs.length, d.grouped && songs.length > 1 ? 'newest year first' : '')}`,
+    ${narrowBar(L, { eras: { sel: sc.era, last12: true, years: true, count: (e) => favOnly(mixerData(L, mood, e)?.songs ?? [], fav).length } })}
+    ${facts}${playRow(songs.length)}`,
     `<div class="rows">${songsHead(d.allMoods)}<div id="rows"></div></div>`, { peek: peek('mixer') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, d.allMoods)), `listen|${S.lang}|${mood}|${sc.era}|${fav}|${songs.length}`);
@@ -2602,6 +2835,13 @@ function renderListen() {
  *  songs and "See all N →", which switches language and keeps the query. With two or more song boxes each title names
  *  its language ("Hindi songs", "Telugu songs"); alone it is "Songs". No chips: a lookup. */
 const SEARCH_OTHER_ROWS = 5;
+/** The phone Search tab before anything is typed: the field above, nothing else (user, 2026-12-08). Wider screens have
+ *  the field in the top bar on every page, so a Search place left from a phone opens Home there. */
+function renderSearchStart() {
+  if (!isPhone()) { S.place = 'home'; renderHome(); return; }
+  setView({});
+  $('screen').innerHTML = '';
+}
 function renderSearch() {
   const L = lang();
   const d = searchData(L, S.q, 'all', 'all');
@@ -2668,7 +2908,7 @@ function renderSearch() {
   mountRows($('rows'), entries, `search|${S.lang}|${S.q}`);
 }
 
-/** Years and Albums (dashboard-list-box.md §5.4): the year picker as two chip rows inside the box: the eras, then the
+/** Albums (dashboard-list-box.md §5.4): the year picker as two chip rows inside the box: the eras, then the
  *  years of the open era (the chosen era, or the chosen year's). An era chip chooses the whole era; the open era's chip is
  *  outlined while one of its years is chosen. `o`: { era, year, eraAttr, yearAttr, n(lo, hi) → count }. */
 function yearChips(L, o) {
@@ -2681,37 +2921,6 @@ function yearChips(L, o) {
   const years = open ? L.years.map((y) => y.year).filter((y) => inEra(y, open)).sort((a, b) => b - a)
     .map((y) => chip(o.yearAttr, y, !o.era && y === o.year, String(y), o.n(y, y))).join('') : '';
   return `<div class="narrow" role="group" aria-label="Years"><div class="nrow" role="group" aria-label="Era" data-band>${eras}</div><div class="nrow" role="group" aria-label="Year" data-band>${years}</div></div>`;
-}
-
-/** Years (dashboard-years.md): one box: the year or era, its era and year chips, ♥ + Mood, Play, then the songs. */
-function renderYears() {
-  const L = lang(), sc = S.sc.year;
-  if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
-  const buckets = eraBuckets(L);
-  if (S.yera && !buckets.some((b) => b.key === S.yera)) S.yera = null;
-  if (!S.yera && !L.years.some((y) => y.year === S.year)) S.year = Math.max(...L.years.map((y) => y.year));
-  const sel = S.yera ? { era: S.yera } : { year: S.year };
-  const fav = !!sc.fav, d = yearsData(L, sel, sc.mood), songs = favOnly(d.songs, fav);
-  setView({ list: songs, label: favName(d.title, fav), color: pageTint(sc.mood, fav, PAGEC.years), grouped: d.grouped, recipe: { kind: 'year', lang: S.lang, ...sel, mood: sc.mood, ...favR(fav) } });
-  // Catalog songs per film year, for the era and year chips.
-  const per = new Map(L.years.map((y) => [y.year, 0]));
-  for (const s of new Map(L.all.filter((x) => x.inCat).map((x) => [x.videoId, x])).values()) if (per.has(s.year)) per.set(s.year, per.get(s.year) + 1);
-  const n = (lo, hi) => [...per].reduce((t, [y, c]) => t + (y >= lo && y <= hi ? c : 0), 0);
-  // one box: the year or era → era chips, year chips → ♥ + Mood → Play → rows
-  $('screen').innerHTML = `<h1 class="vh">Years</h1>
-    ${selCard(pageTint(sc.mood, fav, PAGEC.years), `${titleBand({ t: S.yera ? eraLabel(L, S.yera) : String(S.year), tag: 'h2' })}
-    ${yearChips(L, { era: S.yera, year: S.year, eraAttr: 'data-yera', yearAttr: 'data-yopen', n })}
-    ${narrowBar(L, { lead: favFilter('data-ffav="year"', fav, favCount(d.songs), favCount(d.all) > 0),
-      moods: { sel: sc.mood, count: (m) => favOnly(d.all, fav).filter((s) => m === 'all' || s.mood === m).length } })}
-    ${playRow(songs.length, d.grouped && songs.length > 1 ? 'newest year first' : '')}`,
-      '<div class="rows"><div class="rhead g-years"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Mood</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>', { peek: S.yera ? peekYears(...(eraRange(S.yera) ?? [S.year, S.year])) : peekYears(S.year, S.year) })}`;
-  if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
-  const row = (s, i) => `<div class="row g-years" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-      <span class="rk">${i + 1}</span>${thumb(s.videoId)}
-      <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${d.grouped ? filmYear(s) : `<div class="sub subflex"><span class="ell">${esc(s.film)}</span>${s.inWindow ? '<span class="tag">This Year</span>' : ''}</div>`}</div>
-      <div class="cr">${esc(credit(s))}</div>
-      ${moodCell(s)}<span class="vw">${compact(s.views)}</span>${favBtn(s)}${moreBtn(i)}</div>`;
-  mountRows($('rows'), groupedRows(songs, d.grouped, row), `years|${S.lang}|${S.yera ?? S.year}|${sc.mood}|${fav}|${songs.length}`);
 }
 
 /** History (listener-data.md §9, option A): the songs you heard in the last 7 local days, from any device. */
@@ -2809,10 +3018,9 @@ function renderAlbums() {
   // A year: its albums, most viewed first. An era: newest year first, most viewed within a year, with year headings.
   const [lo, hi] = S.aera ? eraRange(S.aera) : [S.ayear, S.ayear];
   const list = [...per.entries()].filter(([y]) => y >= lo && y <= hi).flatMap(([, as]) => as).sort((x, y) => y.year - x.year || y.views - x.views);
-  const nSongs = list.reduce((t, a) => t + a.songs.length, 0);
-  // one box: the year or era with its counts → era chips, year chips (album counts) → rows; no Play row
+  // one box: the year or era → era chips, year chips (album counts) → rows; no Play row, no totals (user, 2026-12-08)
   $('screen').innerHTML = `<h1 class="vh">Albums</h1>
-    ${selCard(PAGEC.albums, `${titleBand({ t: S.aera ? eraLabel(L, S.aera) : String(S.ayear), tag: 'h2', meta: `${list.length.toLocaleString('en')} albums · ${nSongs.toLocaleString('en')} songs` })}
+    ${selCard(PAGEC.albums, `${titleBand({ t: title('Albums', S.aera ? eraLabel(L, S.aera) : String(S.ayear)), tag: 'h2' })}
     ${yearChips(L, { era: S.aera, year: S.ayear, eraAttr: 'data-aera', yearAttr: 'data-ayear', n })}`,
       '<div class="rows"><div class="rhead g-albums"><span>#</span><span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div><div id="rows"></div></div>', { peek: peekAt('top', 'albums') })}`;
   if (!list.length) { $('rows').innerHTML = '<div class="empty">No albums</div>'; return; }
@@ -2951,7 +3159,7 @@ function paintHearts() {
 /** Lists built from favorites redraw; elsewhere only the hearts change. */
 function afterFav() {
   // Every song list carries the ♥ filter and its count (Search has none): redraw the page, keeping focus and rows.
-  if (!S.q && ['home', 'listen', 'years', 'history', 'albums', 'artists', 'charts'].includes(S.place)) renderBrowse(true);
+  if (!S.q && ['home', 'listen', 'history', 'albums', 'artists', 'charts'].includes(S.place)) renderBrowse(true);
   paintHearts();
 }
 async function toggleFav(s) {
@@ -3001,7 +3209,7 @@ function homeData(L, key) {
     // 2026-12-06). All-time: the top 50.
     if (kind === 'moodtag') all = all.filter((s) => s.year >= r.from && s.year <= r.to);
     const songs = kind === 'tag' ? all.sort(byViews).slice(0, ALL_TIME_PER_MOOD) : all.sort(byViews);
-    return { songs, title: `${kind === 'tag' ? 'All-time hits' : 'Moods'} · ${TAG_NAME[mood]}`, meta: `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, color: TAGC[mood] };
+    return { songs, title: `${kind === 'tag' ? 'All-time hits' : 'Moods'} · ${TAG_NAME[mood]}`, meta: kind === 'tag' ? `${songs.length} songs` : `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, color: TAGC[mood] };
   }
   const order = new Map((L.newHitsOrder ?? []).map((v, i) => [v, i]));
   const byNewHits = (a, b) => (order.get(a.videoId) ?? 1e9) - (order.get(b.videoId) ?? 1e9) || b.views - a.views;
@@ -3013,7 +3221,7 @@ function homeData(L, key) {
       .sort(kind === 'new' ? byNewHits : byViews);
     const r = L.home.moods;
     const t = { new: 'New hits', mood: `Moods · ${span(r)}`, all: 'All-time hits' }[kind];
-    const meta = kind === 'new' ? `${songs.length} songs · last 12 months` : kind === 'mood' ? `${songs.length} songs` : `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`;
+    const meta = kind === 'new' ? `${songs.length} songs · last 12 months` : `${songs.length} songs`;
     return { songs, title: t, meta, color: moodColor('all') };
   }
   const ml = L.lists.find((l) => l.key === mood && l.kind === 'mood');
@@ -3030,7 +3238,7 @@ function homeData(L, key) {
   }
   if (kind === 'all') {
     const songs = [...new Map(ml.songs.map((s) => [s.videoId, s])).values()].sort(byViews).slice(0, ALL_TIME_PER_MOOD);
-    return { songs, title: `All-time hits · ${moodName(mood)}`, meta: `${songs.length} songs${songs.length ? ` · ${yearSpan(songs)}` : ''}`, color: moodColor(mood) };
+    return { songs, title: `All-time hits · ${moodName(mood)}`, meta: `${songs.length} songs`, color: moodColor(mood) };
   }
   return null;
 }
@@ -3134,6 +3342,14 @@ function renderHome() {
   if (mix.songs.length) made.push(tile({ key: 'mix', size: 'big', c: ACCENT, title: 'Daily Mix', count: `${mixDay(mix.date, isPhone())} · ${nSongs(mix.songs.length)}`, songs: mix.songs }));
   made.push(tile({ key: 'fav:all', size: 'big', c: FAVC, title: 'Favorites', icon: ICON_HEART_FILL(24, FAVC), count: nSongs(favs.all.length), songs: favs.all }));
 
+  // The charts row (charts-weekly.md §5): two doors into the Charts boxes, after Recent, before New hits (user,
+  // 2026-12-08). The picture is the chart's #1: the song, or the album's most viewed other song (never the same frame
+  // twice). A tap opens the box on This week.
+  const wk = weekChart(L, false), a1 = albumChart(L).rows[0]?.a;
+  const chartTile = (sec, c, t, sub, p) => { picFilms.add(p.tmdbId); return `<button class="htile big pic" data-hchart="${sec}" style="--c:${c}" aria-label="${esc(`${t} ${sub}`)}">
+    <span class="hero" aria-hidden="true"><img loading="lazy" src="${thumbUrl(p.videoId)}" alt=""></span><span class="tx"><span class="tl">${esc(t)}</span><span class="tc">${esc(sub)}</span></span></button>`; };
+  const charts = [wk.songs[0] && chartTile('week', ACCENT, 'Top 25', 'Songs this week', wk.songs[0]), a1 && chartTile('albums', PAGEC.albums, 'Top 10', 'Albums this week', [...a1.songs].sort(byViews).find((x) => x.videoId !== wk.songs[0]?.videoId) ?? a1.songs[0])].filter(Boolean);
+
   const eraTiles = homeEras(L).flatMap((e) => moods.map((m) => {
     const ml = L.lists.find((l) => l.key === m), songs = (ml?.songs ?? []).filter((s) => s.year >= e.from && s.year <= e.to).sort(byViews);
     if (!songs.length) return '';
@@ -3161,15 +3377,15 @@ function renderHome() {
       <span class="rtx"><b>${esc(r.label)}</b><span>${sub}${r.shuffle ? ' · Shuffle' : ''}</span></span></button>`;
   });
 
-  const catYears = L.catSongs.map((s) => s.year);
   $('screen').innerHTML = `<div class="home"><h1 class="vh">Home</h1>
     ${recent.length ? `<div class="hband">${section('Made for you', '', row('c2', made))}${section('Recent', '', `<div class="rpages" role="group" data-band>${Array.from({ length: Math.ceil(recent.length / RECENT_PAGE) }, (_, p) => `<div class="rgrid">${recent.slice(p * RECENT_PAGE, (p + 1) * RECENT_PAGE).join('')}</div>`).join('')}</div>`)}</div>` : section('Made for you', '', row('c5', made))}
+    ${section(HOME_CHARTS, '', row('c5', charts))}
     ${section('New hits', 'Last 12 months', row('c5', listTiles('new', 'big')))}
     ${section('New albums', 'Last 6 months', row('c5', albums))}
     ${section('Moods', span(L.home.moods), row('c6', [...listTiles('mood', 'mid'), ...moodTagTiles()]))}
     ${section('Eras', '', row('side', eraTiles))}
     ${section('Artists', '', arts.length ? `<div class="harts" role="group" data-band>${arts.join('')}</div>` : '')}
-    ${section('All-time hits', catYears.length ? `${Math.min(...catYears)}–${Math.max(...catYears)}` : '', row('c6', [...listTiles('all', 'mid'), ...tagTiles()]))}
+    ${section('All-time hits', '', row('c6', [...listTiles('all', 'mid'), ...tagTiles()]))}
   </div>`;
   for (const sec of $('screen').querySelectorAll('.home .hsect')) { const x = kept.get(sec.getAttribute('aria-label')); if (x) hScroller(sec).scrollLeft = x; }
   watchHomeRows();
@@ -3190,17 +3406,18 @@ function renderHomePage() {
   // tags on Moods and All-time hits), the opened tile selected → Play → rows. A chip swaps the list in place.
   const kind = h.key.split(':')[0], row = kind === 'moodtag' ? 'mood' : kind === 'tag' ? 'all' : kind;
   const tagKind = row === 'mood' ? 'moodtag' : row === 'all' ? 'tag' : null;
-  const catYears = L.catSongs.map((s) => s.year);
-  const range = row === 'new' ? 'Last 12 months' : row === 'mood' ? span(L.home.moods) : catYears.length ? `${Math.min(...catYears)}–${Math.max(...catYears)}` : '';
+  const range = row === 'new' ? 'Last 12 months' : row === 'mood' ? span(L.home.moods) : ''; // All-time hits: no years (user, 2026-12-08)
   const n = (k) => favOnly(homeData(L, k)?.songs ?? [], fav).length;
   const anyChip = row === 'new' || row === 'mood' || row === 'all' ? chip('data-hkey', `${row}:all`, h.key === `${row}:all`, 'Any mood', n(`${row}:all`)) : '';
   const moodChips = anyChip + moodKeys(L).map((m) => chip('data-hkey', `${row}:${m}`, h.key === `${row}:${m}`, moodName(m), n(`${row}:${m}`), moodColor(m))).join('');
   const tagChips = tagKind ? TAGS.filter((t) => homeData(L, `${tagKind}:${t}`)?.songs.length).map((t) => chip('data-hkey', `${tagKind}:${t}`, h.key === `${tagKind}:${t}`, TAG_NAME[t], n(`${tagKind}:${t}`), TAGC[t])).join('') : '';
   const name = { new: 'New hits', mood: 'Moods', all: 'All-time hits' }[row] ?? d.title;
+  // The title names the chosen chip too ("Moods · Romantic", "All-time hits · Dance"); Any mood adds nothing.
+  const sub = h.key.slice(kind.length + 1), picked = md ? null : titleMood(sub);
   // The ♥ shows once any list of this Home row holds a favorite, so it stays put as the chips change.
   const rowKeys = [...moodKeys(L).map((m) => `${row}:${m}`), ...(tagKind ? TAGS.map((t) => `${tagKind}:${t}`) : [])];
   const heart = favFilter('data-ffav="home"', fav, favCount(d.songs), rowKeys.some((k) => favCount(homeData(L, k)?.songs ?? []) > 0));
-  $('screen').innerHTML = `${back}${selCard(md ? favTint(null, fav) : d.color, `${titleBand({ t: name, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${CHIP_DIV}${tagChips}` : ''}`)}${playRow(songs.length, songs.length ? yearSpan(songs) : '')}`,
+  $('screen').innerHTML = `${back}${selCard(md ? favTint(null, fav) : d.color, `${titleBand({ t: name, mood: picked, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${CHIP_DIV}${tagChips}` : ''}`)}${playRow(songs.length)}`, // the years once, under the title (user, 2026-12-08)
     `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, { peek: row === 'new' ? peekAt('lift', 'newhits') : row === 'all' ? peekAt('lift', 'alltime') : row === 'mood' ? peekAt('lift', 'moods') : '' })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), songs.map((s, i) => listenRow(s, i, i + 1, md)), `home|${S.lang}|${h.key}|${fav}|${songs.length}`);
@@ -3214,7 +3431,7 @@ function renderEraPage(L, back, h) {
   const fav = !!h.fav, songs = favOnly(d.songs, fav), color = d.color ?? (fav ? FAVC : moodColor(h.mood)), md = h.mood === 'all';
   setView({ list: songs, label: favName(d.title, fav), color, grouped: d.grouped, recipe: { kind: 'era', lang: S.lang, mood: h.mood, era: h.era, ...favR(fav) } });
   const [lo, hi] = eraRange(h.era) ?? [0, -1], years = hi - lo + 1;
-  $('screen').innerHTML = `${back}${selCard(favTint(tint(h.mood), fav), `${titleBand({ t: lo === hi ? String(lo) : `${lo}–${hi}`, meta: years > 1 ? `Era · ${years} years` : '' })}
+  $('screen').innerHTML = `${back}${selCard(favTint(tint(h.mood), fav), `${titleBand({ t: title('Eras', eraLabel(L, h.era)), mood: md ? null : titleMood(h.mood), meta: years > 1 ? `${years} years` : '' })}
     ${narrowBar(L, { lead: favFilter('data-ffav="era"', fav, favCount(d.songs), favCount(mixerData(L, 'all', h.era)?.songs ?? []) > 0),
       moods: { sel: h.mood, attr: 'data-eramood', count: (m) => favOnly(mixerData(L, m, h.era)?.songs ?? [], fav).length } })}
     ${playRow(songs.length, songs.length > 1 ? 'newest year first' : '')}`, `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, { peek: peekYears(lo, hi) })}`;
@@ -3238,7 +3455,7 @@ function renderFavorites(back) {
   const count = (m) => (m === 'all' ? d.all.length : d.all.filter((s) => favMood(s) === m).length);
   const head = `${titleBand({ t: title('Favorites', langPart(k)), color: FAVC, icon: ICON_HEART_FILL(28, FAVC) })}
     ${narrowBar(L, { moods: { sel: mood, attr: 'data-favmood', count, keys: moods } })}
-    ${playRow(songs.length, songs.length > 1 ? 'newest first' : '')}`;
+    ${playRow(songs.length)}`;
   const langN = Object.fromEntries(S.data.languages.map((x) => [x.language, favSongs(x).length]));
   $('screen').innerHTML = `${back}${langChips(langN)}${selCard(d.color, head, `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, { peek: peekAt('lift', 'favorites') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">No favorites</div>`; return; }
@@ -3264,9 +3481,11 @@ function renderMix(L, back) {
     <div class="cr">${esc(credit(s))}</div><span class="srcl s-${s.source}">${MIX_LABEL[s.source]}</span><span class="vw">${compact(s.views)}</span>
     ${favBtn(s)}${moreBtn(i)}</div>`), `mix|${S.lang}|${m.date}`);
 }
-/** Where Back returns when a page was opened from Home: Home itself, or the Home list it was opened from. */
-const homeFrom = () => (S.place === 'home' && !S.q ? { home: S.home } : null);
+/** Where Back returns when a page was opened from Home (Home itself, or the Home list it was opened from) or from
+ *  Charts (an album from Top 10 albums, an artist from Artists on top). Elsewhere null: the page's own Back applies. */
+const homeFrom = () => (S.q ? null : S.place === 'home' ? { home: S.home } : S.place === 'charts' ? { place: 'charts' } : null);
 function fromLabel(f) {
+  if (f?.place === 'charts') return 'Charts';
   const h = f?.home;
   if (!h) return 'Home';
   if (h.kind === 'mix') return 'Daily Mix';
@@ -3276,11 +3495,21 @@ function fromLabel(f) {
 }
 function backHome() {
   const f = S.from;
-  S.from = null; S.place = 'home'; S.home = f?.home ?? null; S.artist = null; S.album = null;
+  S.from = null; S.place = f?.place ?? 'home'; S.home = f?.home ?? null; S.artist = null; S.album = null;
   clearSearch(false);
   navBack();
 }
 /** Open a Home tile: a list, Favorites (on a mood) or the Daily Mix. */
+/** Home's charts row: open Charts on that box, This week, scrolled to it. */
+function openChartBox(sec) {
+  clearSearch(false);
+  Object.assign(S, { place: 'charts', home: null });
+  if (sec === 'week') S.sc.charts.top = 'all'; else S.sc.charts.alb = 'week';
+  saveScope();
+  nav();
+  const host = $('screen').querySelector(`[data-sec="${sec}"]`);
+  if (host) scrollTo({ top: Math.max(0, host.getBoundingClientRect().top + scrollY - 16), behavior: 'instant' });
+}
 function openHome(key) {
   clearSearch(false);
   S.place = 'home';
@@ -3327,9 +3556,10 @@ let bubPack = { key: '', out: null };
 function packBubbles(list, width) {
   // A narrow box gets a flatter size range (base 8, not 4), so its smallest bubbles still hold a name.
   const ax = Math.max(0.75, Math.min(1.9, width / 560)), base = width < 600 ? 8 : 4;
-  const key = `${width}|${list.map((a) => `${a.id}:${a.n}`).join(',')}`;
+  const cs = getComputedStyle($('bubs') ?? document.body); // PHONE SIZES (or the web defaults): radius cap and spacing
+  const capR = parseFloat(cs.getPropertyValue('--ph-bub-r')) || 110, gap = parseFloat(cs.getPropertyValue('--ph-bub-gap')) || 0.35, placed = [];
+  const key = `${width}|${capR}|${gap}|${list.map((a) => `${a.id}:${a.n}`).join(',')}`;
   if (bubPack.key === key) return bubPack.out;
-  const gap = 0.35, placed = [];
   for (const a of list) {
     const r = base + Math.sqrt(a.n);
     let spot = placed.length ? null : { x: 0, y: 0 };
@@ -3342,7 +3572,7 @@ function packBubbles(list, width) {
   const x0 = Math.min(...placed.map((p) => p.x - p.r)), x1 = Math.max(...placed.map((p) => p.x + p.r));
   const y0 = Math.min(...placed.map((p) => p.y - p.r)), y1 = Math.max(...placed.map((p) => p.y + p.r));
   const maxR = Math.max(...placed.map((p) => p.r));
-  const sc = Math.min(width / (x1 - x0), 110 / maxR); // the biggest bubble stays at most 220 px across on wide screens
+  const sc = Math.min(width / (x1 - x0), capR / maxR); // the biggest bubble stays at most 2 × capR across (220 px on wide screens)
   const off = (width - (x1 - x0) * sc) / 2;
   const out = { h: Math.ceil((y1 - y0) * sc), items: placed.map((p) => ({ a: p.a, R: p.r * sc, X: off + (p.x - x0) * sc, Y: (p.y - y0) * sc })) };
   bubPack = { key, out };
@@ -3416,13 +3646,14 @@ function renderArtist() {
       moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
       eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
     })}
-    ${playRow(songs.length, songs.length ? yearSpan(songs) : '')}`,
+    ${playRow(songs.length)}`, // the chosen years show on their chip, the artist's span under the name (user, 2026-12-08)
       `<div class="rows">${songsHead(sc.mood === 'all')}<div id="rows"></div></div>`, { peek: peekAt('lift', role === 'sung' ? 'singer' : 'composer') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, sc.mood === 'all')), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}|${fav}|${songs.length}`);
 }
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
+const HOME_CHARTS = 'Trending now'; // Home's row of Top 25 and Top 10 tiles (user, 2026-12-08: covers songs and albums)
 const CHART_ALLTIME = 50, CHART_YEAR = 10, CHART_ARTISTS = 10, CHART_WEEK = 25, CHART_ALBUMS = 10, NEXT_TO_CROSS = 5;
 const MILEC = '#4FD1D9'; // Milestones (charts-weekly.md §2): apart from the Albums gold and the moods
 /* charts-core:begin (charts-weekly.md §3; tested in music-charts-page.test.ts) */
@@ -3455,6 +3686,25 @@ function albumGains(songs, gains) {
   const W = songs.reduce((n, s) => Math.max(n, gains[s.videoId]?.length ?? 0), 0);
   return Array.from({ length: W }, (_, k) => songs.reduce((t, s) => { const g = gains[s.videoId]?.[k]; return g == null ? t : (t ?? 0) + g; }, null));
 }
+/** Last 3 months: items by their total gain over every week kept, most first (ties by id), the top `size`; each with
+ *  that total, its weeks on the weekly chart and its best weekly place (null if never on it). No movement. */
+function windowChart(items, size) {
+  const W = items.reduce((n, x) => Math.max(n, x.gains.length), 0);
+  if (!W) return { rows: [], moves: false };
+  const weeks = Array.from({ length: W }, (_, k) => weekPlaces(items, k, size));
+  const rows = items.map((x) => ({ id: x.id, gain: x.gains.reduce((t, g) => (g == null ? t : t + g), 0), n: x.gains.filter((g) => g != null).length }))
+    .filter((x) => x.n).sort((a, b) => b.gain - a.gain || (a.id < b.id ? -1 : 1)).slice(0, size)
+    .map((x, i) => { const on = weeks.map((w) => w.get(x.id)).filter(Boolean); return { id: x.id, place: i + 1, gain: x.gain, last: null, weeks: on.length, best: on.length ? Math.min(...on) : null }; });
+  return { rows, moves: false };
+}
+/** Recent 1B club: songs over a billion that joined in the history kept (`joined`: { videoId, on }), latest first, then
+ *  the rest, newest release first (ties: more views). Each as { s, on } (on: null for the rest). */
+function recentClub(songs, joined) {
+  const on = new Map(joined.map((j) => [j.videoId, j.on])), over = songs.filter((s) => s.views >= 1e9);
+  const recent = over.filter((s) => on.has(s.videoId)).sort((a, b) => on.get(b.videoId).localeCompare(on.get(a.videoId)) || b.views - a.views);
+  const rest = over.filter((s) => !on.has(s.videoId)).sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') || b.views - a.views);
+  return [...recent.map((s) => ({ s, on: on.get(s.videoId) })), ...rest.map((s) => ({ s, on: null }))];
+}
 const nextMilestone = (v) => MILESTONES.find((m) => m > v) ?? null;
 const markLabel = (m) => (m >= 1e9 ? `${m / 1e9}B` : `${m / 1e6}M`);
 /** Whole weeks to a milestone at this week's gain: "Within a week", "About a week", "About N weeks", "Months away". */
@@ -3470,11 +3720,16 @@ function nextToCross(songs, gains, n) {
 }
 /* charts-core:end */
 const CHART_MOODS = ['soulful', 'romantic', 'party']; // top to bottom in a column; Party sits on the baseline
-const chartYears = (L) => [...new Set(L.catSongs.map((s) => s.year))].sort((a, b) => b - a);
-function chartYear(L) {
-  const ys = chartYears(L), now = Math.max(...L.years.map((y) => y.year));
-  const want = S.sc.charts.year;
-  return ys.includes(want) ? want : ys.find((y) => y < now) ?? ys[0] ?? null;
+/** One film year's facts for the Mixer's header (from the retired Year in songs, user 2026-12-08): its top singer and
+ *  top music director (most catalog songs that year, ties by views; each opens the artist). Its mood mix is left out:
+ *  the mood chips above already count it. */
+function yearFacts(L, Y) {
+  const yearSongs = L.catSongs.filter((s) => s.year === Y);
+  if (!yearSongs.length) return '';
+  const top = (role) => tallyArtists(L, yearSongs, role).sort((a, b) => b.songs - a.songs || b.views - a.views)[0];
+  const acard = (role, a) => (a ? `<button class="acard" data-artist="${esc(a.id)}" data-role="${role}"><span class="avatar">${esc(initials(a.name))}</span>
+    <span style="min-width:0"><span class="role">${role === 'sung' ? 'Top singer' : 'Top music director'}</span><span class="an">${esc(a.name)}</span><span class="am">${a.songs} songs · ${compact(a.views)}</span></span></button>` : '');
+  return `<div class="yfacts" data-band>${acard('sung', top('sung'))}${acard('composed', top('composed'))}</div>`;
 }
 const viewsTag = (v) => (v >= 1e9 ? '1B+' : v >= 5e8 ? '500M+' : '');
 const CHART_ALIAS = { rising: 'new_hits', gaining: 'trending' }; // Recent entries saved before the rename (chart-playlists.md §3)
@@ -3501,7 +3756,7 @@ function chartData(L, r) {
     const songs = L.catSongs.filter((s) => inEra(r.era)(s) && inMood(s)).sort(byViews).slice(0, CHART_ALLTIME);
     return { songs, fig: new Map(songs.map((s) => [s.videoId, [compact(s.views)]])), label: title('All time hits', mood === 'all' ? '' : moodName(mood), eraLabel(L, r.era), fav ? 'Favorites' : ''), color: mood === 'all' ? MOODC.this_year : moodColor(mood), tags: true }; // Any mood: lime
   }
-  if (chart === 'week') return weekChart(L, r.top === 'year' ? 'year' : 'all', fav);
+  if (chart === 'week') return weekChart(L, fav, r.span);
   if (chart === 'miles') return milesData(L, r.mile === 'club' ? 'club' : 'week', fav);
   if (chart === 'year') {
     const songs = L.catSongs.filter((s) => s.year === r.year && (!fav || isFav(s))).sort(byViews).slice(0, CHART_YEAR);
@@ -3510,33 +3765,34 @@ function chartData(L, r) {
   return null;
 }
 // ---- Charts page: Top 25 this week, Top 10 albums this week, Milestones (charts-weekly.md) ----
-const thisYearIds = (L) => new Set((L.lists.find((l) => l.key === 'this_year')?.songs ?? []).map((s) => s.videoId));
-const weekOf = (L) => L.weeks ?? { cycles: [], since: null, gains: {}, crossed: [] };
+const weekOf = (L) => ({ cycles: [], since: null, gains: {}, crossed: [], from: null, joined: [], ...L.weeks });
 /** Views a day since release (at least one day): the charts' figure before the first weekly gains exist. */
 const perDayOf = (s, today) => Math.round(s.views / Math.max(1, Math.floor((today - Date.parse(s.releaseDate)) / 86_400_000)));
-/** Top 25 this week: catalog songs by this week's gain (`top` 'year': This Year songs only), with movement once there is
- *  an earlier week; before any weekly gain, by views a day. */
-function weekChart(L, top, fav) {
-  const W = weekOf(L), ty = top === 'year' ? thisYearIds(L) : null;
-  const pool = L.catSongs.filter((s) => !ty || ty.has(s.videoId));
-  const base = { label: title('Top 25 this week', ty ? 'This year' : '', fav ? 'Favorites' : ''), color: ACCENT, wide: true };
+/** Top 25 Songs: catalog songs of every year by this week's gain, with movement once there is an earlier week, or
+ *  (`span` 'q') by the total gained over the weeks kept; before any weekly gain, both by views a day.
+ *  No release-year filter (user, 2026-12-08: the chart is already a time window). */
+function weekChart(L, fav, span) {
+  const W = weekOf(L), pool = L.catSongs, q = span === 'q';
+  const base = { label: title('Top 25 Songs', q ? 'Last 3 months' : '', fav ? 'Favorites' : ''), color: ACCENT, wide: true };
   if (W.cycles.length) {
-    const c = weeklyChart(pool.filter((s) => W.gains[s.videoId]).map((s) => ({ id: s.videoId, gains: W.gains[s.videoId] })), CHART_WEEK);
+    const items = pool.filter((s) => W.gains[s.videoId]).map((s) => ({ id: s.videoId, gains: W.gains[s.videoId] }));
+    const c = q ? windowChart(items, CHART_WEEK) : weeklyChart(items, CHART_WEEK);
     const rows = c.rows.map((x) => ({ ...x, s: L.catByVid.get(x.id) })).filter((x) => !fav || isFav(x.s));
-    return { ...base, basis: 'week', moves: c.moves, songs: rows.map((x) => x.s), meta: new Map(rows.map((x) => [x.id, x])), fig: new Map(rows.map((x) => [x.id, [`+${compact(x.gain)}`]])) };
+    return { ...base, basis: q ? 'q' : 'week', moves: c.moves, songs: rows.map((x) => x.s), meta: new Map(rows.map((x) => [x.id, x])), fig: new Map(rows.map((x) => [x.id, [`+${compact(x.gain)}`]])) };
   }
   const today = Date.parse(S.data.generatedAt.slice(0, 10));
   const xs = pool.map((s) => [s, perDayOf(s, today)]).sort((a, b) => b[1] - a[1]).slice(0, CHART_WEEK).filter(([s]) => !fav || isFav(s));
   return { ...base, basis: 'day', moves: false, songs: xs.map((x) => x[0]), fig: new Map(xs.map(([s, n]) => [s.videoId, [`${compact(n)} a day`]])) };
 }
-/** Top 10 albums this week: each film's songs' gains summed, week by week (`top` 'year': films with a This Year song). */
-function albumChart(L, top) {
-  const W = weekOf(L), ty = top === 'year' ? thisYearIds(L) : null;
-  const albums = [...L.albums.values()].filter((a) => !ty || a.songs.some((s) => ty.has(s.videoId)));
+/** Top 10 Albums: each film's songs' gains summed, week by week, over films of every year; This week, or (`span` 'q')
+ *  the total over the weeks kept. */
+function albumChart(L, span) {
+  const W = weekOf(L), albums = [...L.albums.values()], q = span === 'q';
   if (W.cycles.length) {
     const items = albums.map((a) => ({ id: a.key, a, gains: albumGains(a.songs, W.gains) })).filter((x) => x.gains.some((g) => g != null));
-    const c = weeklyChart(items, CHART_ALBUMS), byKey = new Map(items.map((x) => [x.id, x.a]));
-    return { basis: 'week', moves: c.moves, rows: c.rows.map((x) => { const a = byKey.get(x.id); return { ...x, a, n: a.songs.filter((s) => W.gains[s.videoId]?.[0] != null).length, fig: `+${compact(x.gain)}` }; }) };
+    const c = q ? windowChart(items, CHART_ALBUMS) : weeklyChart(items, CHART_ALBUMS), byKey = new Map(items.map((x) => [x.id, x.a]));
+    const counted = (s) => (q ? W.gains[s.videoId]?.some((g) => g != null) : W.gains[s.videoId]?.[0] != null);
+    return { basis: q ? 'q' : 'week', moves: c.moves, rows: c.rows.map((x) => { const a = byKey.get(x.id); return { ...x, a, windowed: q, n: a.songs.filter(counted).length, fig: `+${compact(x.gain)}` }; }) };
   }
   const today = Date.parse(S.data.generatedAt.slice(0, 10));
   // Before weekly gains: catalog songs only, as Top 25 (a fresh upload's first days would swamp views a day).
@@ -3545,35 +3801,36 @@ function albumChart(L, top) {
   return { basis: 'day', moves: false, rows: xs.map(([a, n, k], i) => ({ id: a.key, a, place: i + 1, n: k, fig: `${compact(n)} a day` })) };
 }
 /** Milestones: 'week' = songs that passed 100M / 500M / every billion this week, then the five nearest their next one;
- *  'club' = every song over 1B, most viewed first. Rows carry their badge ([class, label]) and figure. */
+ *  'club' = the Recent 1B club: songs that joined in the history kept, latest first (badge 1B, "Joined Dec 3"), then
+ *  every other song over 1B, newest release first. Rows carry their badge ([class, label]) and figure. */
 function milesData(L, mile, fav) {
   const W = weekOf(L), shown = [...L.byVid.values()], keep = (x) => !fav || isFav(x.s);
   let rows;
-  if (mile === 'club') rows = shown.filter((s) => s.views >= 1e9).sort(byViews).map((s, i) => ({ s, badge: ['place', String(i + 1)], fig: [compact(s.views)] }));
+  if (mile === 'club') rows = recentClub(shown, W.joined).map((x, i) => (x.on ? { s: x.s, badge: ['hit', '1B'], fig: [compact(x.s.views), ` · Joined ${shortDay(x.on)}`] } : { s: x.s, badge: ['place', String(i + 1)], fig: [compact(x.s.views)] }));
   else rows = [
     ...W.crossed.map((c) => ({ s: L.byVid.get(c.videoId), mark: c.mark })).filter((x) => x.s).map((x) => ({ s: x.s, group: 'Crossed', badge: ['hit', markLabel(x.mark)], fig: [compact(x.s.views)] })),
     ...nextToCross(shown.filter((s) => !W.crossed.some((c) => c.videoId === s.videoId)), W.gains, NEXT_TO_CROSS).map((x) => ({ s: x.s, group: 'Next to cross', badge: ['to', markLabel(x.mark)], prog: x })),
   ];
   rows = rows.filter(keep);
-  return { songs: rows.map((x) => x.s), rows, fig: new Map(), label: title(mile === 'club' ? '1B club' : 'Milestones', fav ? 'Favorites' : ''), color: MILEC };
+  return { songs: rows.map((x) => x.s), rows, fig: new Map(), label: title(mile === 'club' ? 'Recent 1B club' : 'Milestones', fav ? 'Favorites' : ''), color: MILEC };
 }
 const mvBadge = (mv) => (mv ? `<span class="mv ${mv[0]}">${esc(mv[1])}</span>` : '<span class="mv"></span>');
 /** A Top 25 row once there is movement: place, movement, the song, its gain, weeks on the chart, best place. */
 function weekRow(d, s, i) {
   const m = d.meta.get(s.videoId), [main] = d.fig.get(s.videoId) ?? [''];
   return `<div class="row chart g-week" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n rk2 num">${m.place}</span>${mvBadge(moveOf(m, true))}${thumb(s.videoId)}
+    <span class="n rk2 num">${m.place}</span>${mvBadge(moveOf(m, d.moves))}${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}<span class="pw"> · ${m.weeks} wk${m.weeks === 1 ? '' : 's'}</span></span><span class="wk">${m.weeks}</span><span class="bst">${m.best}</span>
+    <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}<span class="pw"> · ${m.weeks} wk${m.weeks === 1 ? '' : 's'}</span></span><span class="wk">${m.weeks}</span><span class="bst">${m.best ?? '—'}</span>
     ${favBtn(s)}${moreBtn(i)}</div>`;
 }
-const weekHead = '<div class="rhead g-week"><span>#</span><span></span><span></span><span>Song</span><span class="cr">Singers · Music</span><span style="text-align:right">This week</span><span class="wk">Weeks</span><span class="bst">Best</span><span></span><span></span></div>';
+const weekHead = (h) => `<div class="rhead g-week"><span>#</span><span></span><span></span><span>Song</span><span class="cr">Singers · Music</span><span style="text-align:right">${h}</span><span class="wk">Weeks</span><span class="bst">Best</span><span></span><span></span></div>`;
 /** A Milestones row: the badge (passed, next or 1B-club place), the song, its views or its way to the next milestone. */
 function mileRow(x, i) {
   const s = x.s, p = x.prog;
   const fig = p
     ? `<span class="vw mprog"><span>${compact(s.views)} → <b>${markLabel(p.mark)}</b></span><i style="--p:${Math.min(100, Math.floor(p.share * 100))}%"></i>${p.eta ? `<small>${esc(p.eta)}</small>` : ''}</span>`
-    : `<span class="vw">${esc(x.fig[0])}</span>`;
+    : `<span class="vw">${esc(x.fig[0])}${x.fig[1] ? `<span class="dim">${esc(x.fig[1])}</span>` : ''}</span>`;
   return `<div class="row chart g-mile" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="mbadge ${x.badge[0]}">${esc(x.badge[1])}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
@@ -3584,7 +3841,7 @@ function mileRow(x, i) {
 function albumWeekRow(x, moves) {
   const a = x.a, m = albumMusic(a);
   return `<div class="row g-walb${moves ? '' : ' nomv'}" data-album="${esc(a.key)}"><span class="n rk2 num">${x.place}</span>${moves ? mvBadge(moveOf(x, true)) : ''}${thumb(a.songs[0].videoId)}
-    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${a.year} · ${x.n} song${x.n === 1 ? '' : 's'}</div></div>
+    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${a.year} · ${x.n} song${x.n === 1 ? '' : 's'}${x.windowed && x.best ? ` · best #${x.best}` : ''}</div></div>
     <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}</div><span class="vw">${esc(x.fig)}${moves ? `<span class="pw"> · ${x.weeks} wk${x.weeks === 1 ? '' : 's'}</span>` : ''}</span>${moves ? `<span class="wk">${x.weeks}</span>` : ''}</div>`;
 }
 /** Artists over some songs: songs and total views per artist in a role. */
@@ -3628,27 +3885,30 @@ function renderCharts() {
   const heart = (w, on, r, any) => { const n = nFav(r); return favFilter(`data-ffav="chart:${w}"`, on, n, any || n > 0); };
   const W = weekOf(L), span = W.cycles.length ? `${esc(shortDay(W.since ?? W.cycles[0]))} – ${esc(shortDay(W.cycles[0]))}` : '';
 
-  // Top 25 this week (charts-weekly.md §2.1): All years / This year by this week's gain; Biggest jumps is Trending.
+  // Top 25 Songs (charts-weekly.md §2): This week · Last 3 months, always shown (user, 2026-12-08: while history is
+  // short both rank the same weeks) · Biggest jumps (Trending), only when a song qualifies.
   const jumps = !!chartData(L, rc('trending'));
-  if (sc.top === 'jumps' && !jumps) sc.top = 'all';
-  const topChips = `${chip('data-ctop', 'all', sc.top === 'all', 'All years')}${chip('data-ctop', 'year', sc.top === 'year', 'This year')}${jumps ? chip('data-ctop', 'jumps', sc.top === 'jumps', 'Biggest jumps') : ''}`;
-  const wr = sc.top === 'jumps' ? rc('trending', favR(sc.wfav)) : rc('week', { top: sc.top, ...favR(sc.wfav) });
-  const wd = chartData(L, wr);
-  const wlead = heart('w', sc.wfav, sc.top === 'jumps' ? rc('trending') : rc('week', { top: sc.top }), anyCat);
+  if ((sc.top === 'jumps' && !jumps) || !['all', 'q', 'jumps'].includes(sc.top)) sc.top = 'all'; // 'year' (a dropped chip) may still be in a saved scope
+  const topChips = `${chip('data-ctop', 'all', sc.top === 'all', 'This week')}${chip('data-ctop', 'q', sc.top === 'q', 'Last 3 months')}${jumps ? chip('data-ctop', 'jumps', sc.top === 'jumps', 'Biggest jumps') : ''}`;
+  const topR = (fav) => (sc.top === 'jumps' ? rc('trending', fav) : rc('week', { ...(sc.top === 'q' ? { span: 'q' } : {}), ...fav }));
+  const wr = topR(favR(sc.wfav)), wd = chartData(L, wr);
+  const qspan = W.cycles.length ? `${esc(shortDay(W.from ?? W.since ?? W.cycles[0]))} – ${esc(shortDay(W.cycles[0]))}` : '';
   html += chartSection('week', wd, {
-    name: 'Top 25 this week', peek: 'trending', recipe: wr, extra: span,
-    head: sc.top === 'jumps' || wd.basis === 'week' ? 'This week' : 'Per day',
-    filters: chipRow('Top 25', `${wlead}${topChips}`),
-    body: wd.moves ? (wd.songs.length ? `<div class="rows">${weekHead}${wd.songs.map((s, i) => weekRow(wd, s, i)).join('')}</div>` : '<div class="empty">No songs</div>') : undefined,
+    name: 'Top 25 Songs', peek: 'trending', recipe: wr, extra: sc.top === 'q' ? qspan : span,
+    head: sc.top === 'jumps' || wd.basis === 'week' ? 'This week' : wd.basis === 'q' ? 'Last 3 months' : 'Per day',
+    filters: chipRow('Top 25', `${heart('w', sc.wfav, topR({}), anyCat)}${topChips}`),
+    body: wd.moves || wd.basis === 'q' ? (wd.songs.length ? `<div class="rows">${weekHead(wd.basis === 'q' ? 'Last 3 months' : 'This week')}${wd.songs.map((s, i) => weekRow(wd, s, i)).join('')}</div>` : '<div class="empty">No songs</div>') : undefined,
   });
 
-  // Top 10 albums this week (§2.2): rows open the album; no Play row, as on Albums.
-  const ac = albumChart(L, sc.atop === 'year' ? 'year' : 'all');
-  html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 albums this week', tag: 'h2' })}${chipRow('Albums', `${chip('data-catop', 'all', sc.atop !== 'year', 'All years')}${chip('data-catop', 'year', sc.atop === 'year', 'This year')}`)}${span ? `<div class="actrow prow" data-band><span class="pmeta">${span}</span></div>` : ''}`,
-    ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${ac.basis === 'week' ? 'This week' : 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>',
-    { cls: 'csec', attrs: ' aria-label="Top 10 albums this week"', peek: peek('albums') });
+  // Top 10 Albums: This week · Last 3 months; rows open the album; no Play row, as on Albums.
+  const ac = albumChart(L, sc.alb);
+  const albChips = chipRow('Top 10', `${chip('data-calb', 'week', sc.alb !== 'q', 'This week')}${chip('data-calb', 'q', sc.alb === 'q', 'Last 3 months')}`);
+  const aspan = ac.basis === 'q' ? qspan : span;
+  html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${aspan ? `<div class="actrow prow" data-band><span class="pmeta">${aspan}</span></div>` : ''}`,
+    ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${{ week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>',
+    { cls: 'csec', attrs: ' data-sec="albums" aria-label="Top 10 Albums"', peek: peek('albums') });
 
-  // Milestones (§2.3): this week's crossings and the next to cross, or the 1B club.
+  // Milestones: this week's crossings and the next to cross, or the Recent 1B club.
   const club = [...L.byVid.values()].filter((s) => s.views >= 1e9).length;
   if (sc.mile === 'club' && !club) sc.mile = 'week';
   const mr = rc('miles', { mile: sc.mile, ...favR(sc.mfav) }), md = chartData(L, mr);
@@ -3656,30 +3916,12 @@ function renderCharts() {
   const mrows = md.rows.map((x, i) => { const h = x.group && x.group !== last ? `<div class="ghead${last === null ? ' first' : ''}">${esc(x.group)}</div>` : ''; last = x.group ?? last; return h + mileRow(x, i); }).join('');
   html += chartSection('miles', md, {
     name: 'Milestones', peek: 'summit', recipe: mr,
-    filters: chipRow('Milestones', `${heart('m', sc.mfav, rc('miles', { mile: sc.mile }), anyCat)}${chip('data-cmile', 'week', sc.mile !== 'club', 'This week')}${club ? chip('data-cmile', 'club', sc.mile === 'club', '1B club', club) : ''}`),
+    filters: chipRow('Milestones', `${heart('m', sc.mfav, rc('miles', { mile: sc.mile }), anyCat)}${chip('data-cmile', 'week', sc.mile !== 'club', 'This week')}${club ? chip('data-cmile', 'club', sc.mile === 'club', 'Recent 1B club', club) : ''}`),
     body: md.rows.length ? `<div class="rows">${mrows}</div>` : '<div class="empty">No songs</div>',
   });
 
-  const Y = chartYear(L);
-  if (Y !== null) {
-    const ys = chartYears(L), older = ys.find((y) => y < Y) ?? null, newer = [...ys].reverse().find((y) => y > Y) ?? null;
-    const yearSongs = L.catSongs.filter((s) => s.year === Y);
-    const d = chartData(L, rc('year', { year: Y, ...favR(sc.yfav) }));
-    const top = (role) => tallyArtists(L, yearSongs, role).sort((a, b) => b.songs - a.songs || b.views - a.views)[0];
-    const acard = (role, a) => (a ? `<button class="acard" data-artist="${esc(a.id)}" data-role="${role}"><span class="avatar">${esc(initials(a.name))}</span>
-      <span style="min-width:0"><span class="role">${role === 'sung' ? 'Top singer' : 'Top music director'}</span><span class="an">${esc(a.name)}</span><span class="am">${a.songs} songs · ${compact(a.views)}</span></span></button>` : '');
-    const mix = ['party', 'romantic', 'soulful'].map((m) => [m, L.lists.find((l) => l.key === m)?.songs.filter((s) => s.year === Y).length ?? 0]);
-    const mixTotal = mix.reduce((a, [, n]) => a + n, 0);
-    const mixHtml = mixTotal ? `<div class="mix"><span class="role">Mood mix</span>
-      <div class="mixbar" role="img" aria-label="${esc(mix.map(([m, n]) => `${moodName(m)} ${n}`).join(', '))}">${mix.filter(([, n]) => n).map(([m, n]) => `<span style="flex:${n} 1 0;background:${moodColor(m)}"></span>`).join('')}</div>
-      <div class="mixlab">${mix.map(([m, n]) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}<span class="num">${n}</span></span>`).join('')}</div></div>` : '';
-    html += chartSection('year', d, {
-      name: 'Year in songs', peek: 'calendar', peekAt: 'lift', extra: sc.yfav ? '' : `top ${Math.min(CHART_YEAR, yearSongs.length)} of ${yearSongs.length.toLocaleString('en')}`, shuffle: false, recipe: rc('year', { year: Y, ...favR(sc.yfav) }),
-      filters: `<div>${stepper({ label: 'Year', fk: 'cyear', value: Y,
-        prev: older ? `data-cyear="${older}"` : null, prevLabel: String(older ?? ''), next: newer ? `data-cyear="${newer}"` : null, nextLabel: String(newer ?? '') })}</div>${narrowBar(L, { lead: heart('y', sc.yfav, rc('year', { year: Y }), anyCat) })}`,
-      body: `<div class="yband"><div>${chartRows(d, 'Views')}</div><div class="yside">${acard('sung', top('sung'))}${acard('composed', top('composed'))}${mixHtml}</div></div>`,
-    });
-  }
+  // Year in songs left Charts (user, 2026-12-08): its top singer, top music director and mood mix sit in the Mixer on
+  // one year (yearFacts). Old Recent entries of it open the Mixer on that year.
 
   // Artists on top: total catalog views; "Last 12 months" counts songs released in the last year and opens the artist on those years.
   const today = new Date(S.data.generatedAt), from = new Date(today - 365 * 86_400_000).toISOString().slice(0, 10);
@@ -4097,9 +4339,8 @@ function startQueue(list, i, o) {
   $('pMsg').hidden = true;
   renderQueueList();
   playAt(Q.index, true);
-  // Laptop and monitor: play in place (preview or column, mini bar); the full player opens only on request. Phones
-  // have no preview, so they still open the player.
-  if (isPhone()) openPlayer();
+  // Every screen plays in place: the full player opens only on request (phones: a tap on the mini bar; audio first,
+  // user 2026-12-08). An open player stays open.
   if (o.recipe) renderBrowse(true); // Recent gains this queue
 }
 /** `wake`: show the video controls (not for a pick from the portrait queue, dashboard-mobile.md §3.6). */
@@ -4243,7 +4484,7 @@ const mEase = (t) => t * t * (3 - 2 * t);
 function mMeasure() {
   const v = $('pVideo'), t = $('mThumb').getBoundingClientRect();
   const F = { left: v.offsetLeft, top: v.offsetTop, width: v.offsetWidth, height: v.offsetHeight };
-  M.g = F.width && t.width ? { F, T: t, travel: Math.max(1, t.top - F.top) } : null;
+  M.g = F.width && t.width ? { F, T: t, travel: Math.max(1, t.top - F.top), tabs: $('tabs').offsetHeight || 72 } : null; // the tabs slide by their own height
   return M.g;
 }
 /** Start moving from `p` (or carry on from where a running motion is). False when there is nothing to move into. */
@@ -4274,7 +4515,7 @@ function mPaint() {
   $('pBg').style.opacity = String(1 - mEase(mSeg(p, 0.08, 0.8)));
   if ($('mini').hidden) $('mini').hidden = false; // openPlayer hides it; it stays while moving
   $('mini').style.opacity = String(mEase(mSeg(p, 0.62, 0.97)));
-  $('tabs').style.transform = `translateY(${(72 * (1 - mEase(mSeg(p, 0.55, 1)))).toFixed(1)}px)`;
+  $('tabs').style.transform = `translateY(${(g.tabs * (1 - mEase(mSeg(p, 0.55, 1)))).toFixed(1)}px)`;
 }
 function mPaintSoon() { if (!M.paint) M.paint = requestAnimationFrame(() => { M.paint = 0; mPaint(); }); }
 /** At rest, or abandoned (rotation): clear every temporary style; the state already matches the target. */
@@ -4421,6 +4662,14 @@ function onIdle() {
 }
 
 // ---- Now playing: mini bar, player fades, strip, list ----
+/** The queue's own colour (dashboard-phone-compact.md §4.1), for the phone player's list chips: a queue of one mood (or
+ *  one JioSaavn tag) takes that colour; every other queue is grey (Daily Mix, History, search, Any mood, no recipe).
+ *  Not Q.color, which is always set, and not --qc, which follows the playing song. */
+function queueTone(r) {
+  if (!r || ['mix', 'history', 'search'].includes(r.kind)) return 'var(--neutral)';
+  const m = r.kind === 'home' ? String(r.key ?? '').split(':')[1] : r.mood;
+  return (m !== 'this_year' && MOODC[m]) || TAGC[m] || 'var(--neutral)';
+}
 function renderNow() {
   paintHearts();
   const s = Q.items[Q.index];
@@ -4443,9 +4692,13 @@ function renderNow() {
   $('mSub').textContent = [s.film, s.singers.join(', ')].filter(Boolean).join(' · ');
   $('iTitle').textContent = s.song;
   $('iSub').textContent = sub;
-  $('lPos').textContent = `${Q.index + 1} of ${Q.items.length}`;
+  $('lPos').textContent = `${Q.index + 1} / ${Q.items.length}`;
+  // The list chip under the song (portrait): Go to list; a queue with no page to go to shows a plain label.
+  for (const id of ['player', 'side']) $(id).style.setProperty('--lc', queueTone(Q.recipe));
+  for (const e of document.querySelectorAll('#pInfo .iqn, #sQ .iqn')) e.textContent = Q.label;
+  $('iChip').hidden = $('sChip').hidden = !Q.recipe; $('iChipL').hidden = $('sChipL').hidden = !!Q.recipe;
+  for (const id of ['iChip', 'sChip']) $(id).setAttribute('aria-label', `Go to list: ${Q.label}`);
   const ql = `${Q.label} · ${Q.index + 1} of ${Q.items.length}`;
-  document.querySelectorAll('[data-qlabel]').forEach((e) => { e.textContent = ql; if (e.tagName === 'BUTTON') { e.disabled = !Q.recipe; e.title = Q.recipe ? 'Go to list' : ''; } });
   document.querySelectorAll('[data-qdot]').forEach((e) => { e.style.background = c; });
   document.querySelectorAll('[data-qname]').forEach((e) => { e.textContent = Q.label; });
   document.querySelectorAll('[data-qpos]').forEach((e) => { e.textContent = `${Q.index + 1} of ${Q.items.length}`; });
@@ -4483,7 +4736,7 @@ function renderSide() {
   $('side').style.setProperty('--qc', moodColor(s.mood));
   const L = lang(), onQueuePage = pageIsQueue();
   $('sList').hidden = onQueuePage;
-  $('sGo').hidden = onQueuePage || !Q.recipe;
+  $('sQ').hidden = $('sLine').hidden = onQueuePage;
   if (onQueuePage) delete $('sList').dataset.key;
   $('sFacts').hidden = !onQueuePage;
   if (onQueuePage) { // the page lists the queue already: the song's film and credits instead
@@ -4494,7 +4747,6 @@ function renderSide() {
     const credit = (k, v, wide) => (v ? `<div${wide ? ' class="wide"' : ''}><span class="sk">${k}</span><div class="sv">${v}</div></div>` : '');
     const n = a ? a.songs.length : 0;
     $('sSub').textContent = [s.film, s.year].filter(Boolean).join(' · ');
-    $('sLabel').textContent = '';
     $('sFacts').innerHTML = `<div class="schips">${s.songKey ? `<button class="schip moodb${moodNotSaved(s) ? ' ns' : ''}" data-moodnow data-mk="${esc(moodK(s))}" aria-haspopup="menu" aria-label="Mood: ${esc(moodName(s.mood))}"${moodBusy(s) ? ' disabled' : ''}><span class="dot" style="background:${moodColor(s.mood)}"></span><span class="mt">${esc(moodNotSaved(s) ? 'Not saved' : moodName(s.mood))}</span></button>` : `<span class="schip"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>`}
         <span class="schip">${compact(s.views)} views</span>${pos >= 0 ? `<span class="schip">#${pos + 1} of ${s.year}</span>` : ''}</div>
       <div class="scredits">${credit('Singers', links(s.singers, s.singerIds, 'sung'))}${credit('Music', links(s.composers, s.composerIds, 'composed'))}${credit('Lyrics', esc((s.lyricists ?? []).join(', ')), true)}</div>
@@ -4504,7 +4756,7 @@ function renderSide() {
         <div class="sacts">${a ? `<button class="btn ghost" data-album="${esc(a.key)}">Open album</button>` : ''}</div></div>`;
     filmAbout(s);
   } else {
-    $('sLabel').textContent = `Up next · ${Q.label}`;
+    $('sPos').textContent = `${Q.index + 1} / ${Q.items.length}`;
     // The whole queue, scrollable end to end; songs before the playing one greyed; opens on the playing song. Redrawn
     // only when the queue or the song changes, so the 60 s refresh never moves a list the user scrolled.
     const key = `${Q.label}|${Q.items.length}|${Q.index}|${Q.items[0]?.videoId}`;
@@ -4657,6 +4909,8 @@ function navBack(focus = 'memo') { S.focusNext = focus; restoreNext = true; rend
 /** A tab, rail or More place, or a page's "‹" link: back at the place's position. The place you are already on (its
  *  top level) goes to its top and forgets the position, as phone apps do. */
 function go(place) {
+  if (place === 'search' && S.place !== 'search' && !S.q) searchReturn = { place: S.place, home: S.home, from: S.from, artist: S.artist, album: S.album };
+  else if (place !== 'search') searchReturn = null;
   const again = !S.q && S.place === place && !S.home && !S.from && !S.artist && !S.album;
   closeMore(false); if (place === 'history') S.plang = 'all'; S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false);
   if (again) { forgetY(scrollId()); for (const r of $('screen').querySelectorAll(H_ROWS)) r.scrollLeft = 0; nav('memo'); } else navBack(); // again: rows back to their start too (Home keeps them across its own redraws)
@@ -4672,6 +4926,7 @@ function openQueuePage() {
   const r = Q.recipe;
   if (!r || !S.data) return;
   closeMenu(); closeMore(false);
+  if (P.open) closePlayer(); // the phone player's list chip: down to the mini bar, the song plays on
   let chart = r.kind === 'chart' ? CHART_ALIAS[r.chart] ?? r.chart : null;
   if (r.kind === 'history' || r.kind === 'fav') S.plang = r.lang ?? 'all'; // personal pages: the language chip, never the global switch
   else if (r.lang && r.lang !== S.lang) S.lang = r.lang;
@@ -4679,18 +4934,19 @@ function openQueuePage() {
   Object.assign(S, { from: null, home: null, artist: null, album: null, customOpen: false });
   const fav = !!r.fav;
   if (r.kind === 'listen') { S.place = 'listen'; S.listen = r.mood; S.sc.listen.era = r.era; S.sc.listen.fav = fav; }
-  else if (r.kind === 'year') { S.place = 'years'; S.year = r.year ?? null; S.yera = r.era ?? null; S.sc.year.mood = r.mood; S.sc.year.fav = fav; }
+  else if (r.kind === 'year') { S.place = 'listen'; S.listen = r.mood ?? 'all'; S.sc.listen.era = r.era ?? `${r.year}-${r.year}`; S.sc.listen.fav = fav; } // a Years queue kept in Recent
   else if (r.kind === 'artist') { S.place = 'artists'; S.artist = { id: r.id, role: r.role, fav: !!r.fav }; S.role = r.role; Object.assign(S.sc.artist, { mood: r.mood, era: r.era }); }
   else if (r.kind === 'album') { S.place = 'albums'; S.album = r.key; S.sc.album.mood = r.mood; S.sc.album.fav = fav; }
   else if (r.kind === 'search') { S.q = r.q; $('q').value = r.q; Object.assign(S.sc.search, { mood: r.mood, era: r.era }); }
   // New hits and All time hits left Charts (charts-weekly.md §1): their Recent queues go to Home's lists of the same mood.
   else if (chart === 'new_hits' || chart === 'alltime') { S.place = 'home'; S.home = { kind: 'list', key: `${chart === 'new_hits' ? 'new' : 'all'}:${r.mood ?? 'all'}`, fav }; chart = null; }
+  // Year in songs left Charts too (user, 2026-12-08): its Recent queues open the Mixer on that year.
+  else if (chart === 'year') { S.place = 'listen'; S.listen = 'all'; S.sc.listen.era = `${r.year}-${r.year}`; S.sc.listen.fav = fav; chart = null; }
   else if (chart) {
     S.place = 'charts';
-    if (chart === 'week') Object.assign(S.sc.charts, { top: r.top === 'year' ? 'year' : 'all', wfav: fav });
+    if (chart === 'week') Object.assign(S.sc.charts, { top: r.span === 'q' ? 'q' : 'all', wfav: fav });
     if (chart === 'trending') { Object.assign(S.sc.charts, { top: 'jumps', wfav: fav }); chart = 'week'; }
     if (chart === 'miles') Object.assign(S.sc.charts, { mile: r.mile === 'club' ? 'club' : 'week', mfav: fav });
-    if (chart === 'year') Object.assign(S.sc.charts, { year: r.year, yfav: fav });
   }
   else if (r.kind === 'home') { S.place = 'home'; S.home = { kind: 'list', key: r.key, fav }; }
   else if (r.kind === 'fav') { S.place = 'home'; S.home = { kind: 'fav' }; S.favMood = r.mood; }
@@ -4711,11 +4967,11 @@ function scrollToPlaying(sec) {
   let row = find();
   while (!row && !sec && mountMore()) row = find();
   if (!row) { if (sec) scrollTo({ top: Math.max(0, host.getBoundingClientRect().top + scrollY - 16), behavior: 'instant' }); return; }
-  const top = row.getBoundingClientRect().top + scrollY - 4 * (row.offsetHeight || 56) - 8;
+  const top = row.getBoundingClientRect().top + scrollY - 4 * (row.offsetHeight || 56) - 8; // 56: only before a row is measured
   scrollTo({ top: Math.max(0, top), behavior: 'instant' });
 }
-/** Years with a year selected (from a row's ⋯ menu or a Charts mood column). */
-function openYear(year, mood) { clearSearch(false); S.place = 'years'; S.year = year; S.yera = null; if (mood !== undefined) S.sc.year.mood = mood; saveScope(); nav(); }
+/** The Mixer on one year (a row's ⋯ menu, a Charts mood column): Years joined the Mixer (user, 2026-12-08). */
+function openYear(year, mood) { openListen(mood ?? S.listen ?? 'all', `${year}-${year}`); }
 /** "From – to" steppers: move one end by a year; the other end follows so the range never inverts. */
 function stepEra(end, by) {
   const L = lang(), years = L.years.map((y) => y.year), lo = Math.min(...years), hi = Math.max(...years);
@@ -4735,6 +4991,8 @@ function startFocused(t) {
   }
   const ht = t.closest?.('#screen [data-home]');
   if (ht) { const d = homeQueue(lang(), ht.dataset.home); if (d?.songs.length) startQueue(d.songs, 0, { label: d.label, color: d.color, recipe: d.recipe }); return true; }
+  const hct = t.closest?.('#screen [data-hchart="week"]');
+  if (hct) { const r = { kind: 'chart', lang: S.lang, chart: 'week' }, d = chartData(lang(), r); if (d?.songs.length) startQueue(d.songs, 0, { label: d.label, color: d.color, recipe: r }); return true; }
   const he = t.closest?.('#screen [data-hera]');
   if (he) {
     const [mood, era] = he.dataset.hera.split('|'), d = mixerData(lang(), mood, era);
@@ -4781,6 +5039,8 @@ document.addEventListener('click', (e) => {
   }
   const hs = t.closest('[data-hscroll]');
   if (hs) { pageHRow(hs.closest('.hsect'), Number(hs.dataset.hscroll)); return; }
+  const hc = t.closest('#screen [data-hchart]');
+  if (hc) { openChartBox(hc.dataset.hchart); return; }
   const hm = t.closest('[data-home],[data-hera],[data-favmood],[data-hkey],[data-eramood]');
   if (hm) {
     const ds = hm.dataset;
@@ -4793,7 +5053,12 @@ document.addEventListener('click', (e) => {
   }
   if (t.closest('#iMore')) { e.stopPropagation(); if ($('menu').hidden) openMenu(t.closest('#iMore'), Q.items[Q.index]); else closeMenu(); return; }
   const tabBtn = t.closest('#tabs [data-tab]');
-  if (tabBtn) { if (tabBtn.dataset.tab === 'more') openMore(); else go(tabBtn.dataset.tab); return; }
+  if (tabBtn) {
+    const tb = tabBtn.dataset.tab;
+    if (tb === 'more') openMore();
+    else { go(tb); if (tb === 'search') $('q').focus({ preventScroll: true }); } // the keyboard opens with the tap
+    return;
+  }
   const act = t.closest('[data-act]');
   if (act) {
     const a = act.dataset.act;
@@ -4807,7 +5072,7 @@ document.addEventListener('click', (e) => {
     else if (a === 'shuffle') { const v = viewOf(act); startQueue(shuffled(v.play), 0, { label: v.label, color: v.color, shuffle: true, recipe: v.recipe }); }
     return;
   }
-  const el = t.closest('[data-lang],[data-place],[data-listen],[data-afav],[data-ffav],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-yopen],[data-yera],[data-artist],[data-album],[data-ayear],[data-aera],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-ctop],[data-catop],[data-cmile],[data-goyear],[data-more],[data-qi],.row[data-i]');
+  const el = t.closest('[data-lang],[data-place],[data-listen],[data-afav],[data-ffav],[data-nmood],[data-nera],[data-ecustom],[data-erstep],[data-recent],[data-cell],[data-col],[data-artist],[data-album],[data-ayear],[data-aera],[data-arole],[data-cyear],[data-crole],[data-cwin],[data-ctop],[data-calb],[data-cmile],[data-goyear],[data-more],[data-qi],.row[data-i]');
   if (!el || el === document.body) return; // <body data-place> marks the current place for CSS: not a control
   const ds = el.dataset;
   if (ds.lang) { S.lang = ds.lang; if (ds.keepq === undefined) clearSearch(false); S.artist = null; S.album = null; renderBrowse(); }
@@ -4837,8 +5102,6 @@ document.addEventListener('click', (e) => {
     else openYear(Number(at), key);
   }
   else if (ds.col) openListen(ds.col, 'all');
-  else if (ds.yopen) { S.year = Number(ds.yopen); S.yera = null; renderBrowse(); } // the picker: the page stays, focus too
-  else if (ds.yera) { S.yera = ds.yera; renderBrowse(); }
   else if (ds.goyear) { const f = homeFrom(); closeMenu(); closePlayer(); S.from = f; openYear(Number(ds.goyear), 'all'); }
   else if (ds.artist) {
     S.from = homeFrom();
@@ -4865,7 +5128,7 @@ document.addEventListener('click', (e) => {
   else if (ds.crole) { S.sc.charts.role = ds.crole; saveScope(); renderBrowse(); }
   else if (ds.cwin) { S.sc.charts.win = ds.cwin; saveScope(); renderBrowse(); }
   else if (ds.ctop) { S.sc.charts.top = ds.ctop; saveScope(); renderBrowse(); }
-  else if (ds.catop) { S.sc.charts.atop = ds.catop; saveScope(); renderBrowse(); }
+  else if (ds.calb) { S.sc.charts.alb = ds.calb; saveScope(); renderBrowse(); }
   else if (ds.cmile) { S.sc.charts.mile = ds.cmile; saveScope(); renderBrowse(); }
   else if (ds.more !== undefined) { e.stopPropagation(); openMenu(el, viewOf(el).list[Number(ds.more)]); }
   else if (ds.qi !== undefined) { // a strip song or a list row: play it; the list closes when a song is picked from it
@@ -4885,7 +5148,19 @@ $('q').addEventListener('input', (e) => {
 $('qClear').addEventListener('click', () => { clearSearch(); $('q').focus({ preventScroll: true }); });
 $('mExpand').addEventListener('click', openPlayer);
 $('pBack').addEventListener('click', closePlayer);
-$('qBack').addEventListener('click', () => { S.focusNext = 'memo'; clearSearch(); });
+/** The page the Search tab was opened from: the search ‹ and phone Back return there, at its scroll position. */
+let searchReturn = null;
+function leaveSearch() {
+  const r = searchReturn;
+  S.focusNext = 'memo';
+  if (S.place !== 'search') { clearSearch(); return; } // a search opened elsewhere (Recent, See all): back to that page
+  searchReturn = null;
+  clearSearch(false);
+  Object.assign(S, r ?? { place: lastTab, home: null, from: null, artist: null, album: null });
+  restoreNext = true;
+  renderBrowse();
+}
+$('qBack').addEventListener('click', leaveSearch);
 $('pSwrap').querySelectorAll('.sarrow').forEach((b) => b.addEventListener('click', () => pageStrip(Number(b.dataset.dir) * stripTiles())));
 NARROW_MQ.addEventListener('change', () => { if (Q.items.length) renderStrip(); });
 $('lClose').addEventListener('click', () => closeList(true));
@@ -5042,16 +5317,6 @@ for (const el of [$('pShield'), $('pTop'), $('pBottom'), $('pInfo'), $('mini')])
 }
 document.addEventListener('pointerdown', (e) => { if (M.d?.active && e.pointerId !== M.d.id) mLost(); }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) mLost(); });
-// ---- Phones: back after a long listen opens the player (dashboard-mobile.md §3.10). A quick app switch keeps the page
-// you were on; only a return after AWAY_OPEN_MS with music still playing lands on the player, shown at once (no motion).
-const AWAY_OPEN_MS = 10 * 60_000;
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
-  const away = hiddenAt ? Date.now() - hiddenAt : 0;
-  hiddenAt = 0;
-  if (away >= AWAY_OPEN_MS && isPhone() && P.playing && !P.open && Q.items.length) openPlayer({ motion: false });
-});
 // A click right after a drag is not a tap.
 // ---- Phones: press and hold a song row opens its ⋯ menu (dashboard-mobile.md §3.9), on every list and the player's
 // queue. A move past 10 px (a scroll) or an early release cancels it; the click that follows a hold is swallowed, so
@@ -5147,7 +5412,7 @@ $('moreSheet').addEventListener('keydown', (e) => {
 });
 
 // ---- Back on phones (dashboard-mobile.md §3.2): each open layer is one history entry; the device Back closes the top
-// one. Entries only mark layers: the place itself stays in S and localStorage, never in the URL. ----
+// one. Entries only mark layers; the URL's page (ROUTES) is replaced on each render, never pushed. ----
 const layers = []; // open layers, oldest first: 'page' (Year / Artist), 'search', 'player', 'list', 'more', 'menu'
 const popIgnore = { n: 0, at: 0 };
 let lastNav = null, pageReturn = null;
@@ -5180,14 +5445,14 @@ function closeLayer(name) {
   else if (name === 'more') closeMore(true);
   else if (name === 'list') closeList(true);
   else if (name === 'player') closePlayer();
-  else if (name === 'search') { S.focusNext = 'memo'; clearSearch(); }
+  else if (name === 'search') leaveSearch();
   else if (name === 'page') closePage();
 }
 /** Back from an Artist page: to the page it was opened from, at the scroll position it was left at. */
 function closePage() {
   const r = pageReturn;
   pageReturn = null;
-  if (S.from && S.place !== 'home') { backHome(); return; } // a page opened from Home → back there
+  if (S.from && S.place !== 'home') { backHome(); return; } // a page opened from Home or Charts → back there
   if (S.place === 'home' && S.home) { S.home = null; navBack(); return; } // a Home page → Home
   if (r && !(r.place === 'artists' && r.artist) && !(r.place === 'albums' && r.album)) Object.assign(S, { place: r.place, artist: null, album: null });
   else { S.artist = null; S.album = null; }
@@ -5198,20 +5463,33 @@ addEventListener('popstate', (e) => {
   saveY();
   if (popIgnore.n > 0 && Date.now() - popIgnore.at < 1500) { popIgnore.n--; return; }
   popIgnore.n = 0;
+  // A URL typed or pasted into this tab (no marker), or desktop Back/Forward between such URLs: open its page.
+  if (!e.state || !isPhone()) {
+    const target = location.hash;
+    if (target !== routeOf() && target.length > 2) {
+      // overlays close; the page and search layers are replaced by the new page, not walked back
+      while (layers.length) { const l = layers.pop(); if (l !== 'page' && l !== 'search') closeLayer(l); }
+      if (!applyRoute(target)) Object.assign(S, { place: 'home', home: null, artist: null, album: null, from: null });
+      if (!e.state) history.replaceState({ mcDepth: 0 }, '');
+      S.focusNext = 'initial'; renderBrowse();
+    } else if (!e.state) history.replaceState({ mcDepth: layers.length }, '');
+    return;
+  }
   const d = e.state?.mcDepth ?? 0;
   // Close the layers open when Back was pressed, no more: going back to a Home list re-opens its own 'page' layer, which
   // the next Back closes (a forward step, or a stale entry after a reload, changes nothing).
   for (let n = layers.length - d; n > 0 && layers.length; n--) closeLayer(layers.pop());
 });
-history.replaceState({ mcDepth: 0 }, '');
+history.replaceState({ mcDepth: 0 }, '', location.hash || undefined);
 /** Year / Artist pages and search results are layers too: kept in step with S after every render. */
 function syncLayers() {
   if (!isPhone()) return;
   const detail = (S.place === 'artists' && !!S.artist) || (S.place === 'albums' && !!S.album) || (S.place === 'home' && !!S.home) || (!!S.from && S.place !== 'home');
   if (detail && !layers.includes('page')) { pageReturn = lastNav; pushLayer('page'); }
   else if (!detail) dropLayer('page');
-  if (S.q && !layers.includes('search')) pushLayer('search');
-  else if (!S.q) dropLayer('search');
+  const searching = !!S.q || S.place === 'search'; // the Search tab too, so phone Back leaves it
+  if (searching && !layers.includes('search')) pushLayer('search');
+  else if (!searching) dropLayer('search');
 }
 
 // ---- Sticky slim bar: once the action row scrolls away, its title, Shuffle and Play N stay at the top ----
@@ -5223,7 +5501,8 @@ function watchActRow() {
   // The box's name, then what its chips select (dashboard-list-box.md: the Play row has no title of its own).
   const head = a.closest('.schead'), t = head?.querySelector('.tband :is(h1, h2)')?.textContent ?? '';
   const meta = [...(head?.querySelectorAll('.nrow [aria-pressed=true]') ?? [])].map((c) => [...c.childNodes].find((n) => n.nodeType === 3)?.textContent ?? '').filter((x) => x && x !== t).join(' · '); // Years: the year chip repeats the title
-  $('sticky').innerHTML = `<span class="dot" style="background:${esc(V.color)}"></span><div class="at"><b>${esc(t)}</b><small>${esc(meta)}</small></div>${a.querySelector('.acts').outerHTML.replace(' data-entry', '')}`;
+  const ob = $('fback').firstElementChild;
+  $('sticky').innerHTML = `${ob ? ob.outerHTML : ''}<span class="dot" style="background:${esc(V.color)}"></span><div class="at"><b>${esc(t)}</b><small>${esc(meta)}</small></div>${a.querySelector('.acts').outerHTML.replace(' data-entry', '')}`;
   actObs = new IntersectionObserver(([en]) => { $('sticky').hidden = en.isIntersecting || en.boundingClientRect.top > 0; });
   actObs.observe(a);
 }
@@ -5375,11 +5654,18 @@ function navigate(dir) {
   const rpage = hrow && cur.closest('.rpages > .rgrid'), inPage = rpage && pick(cur, dir, focusables(rpage));
   if (inPage) { focusEl(inPage); return; }
   if (hrow) {
-    const rows = [...$('screen').querySelectorAll('.home [data-band]')], nb = rows[rows.indexOf(hrow) + (dir === 'down' ? 1 : -1)];
-    if (nb) {
-      const r = cur.getBoundingClientRect(), cx = (r.left + r.right) / 2, mid = (el) => { const c = el.getBoundingClientRect(); return Math.abs((c.left + c.right) / 2 - cx); };
-      const best = focusables(nb).sort((x, y) => mid(x) - mid(y))[0];
-      if (best) { focusEl(best); return; }
+    // The next line of rows above or below, by position, not page order: on wide windows Made for you and Recent sit
+    // side by side, and neither is "below" the other. Both rows of that line are candidates; the nearest across wins.
+    const hr = hrow.getBoundingClientRect(), gap = (b) => { const c = b.getBoundingClientRect(); return c.height ? (dir === 'down' ? c.top - hr.bottom : hr.top - c.bottom) : -1; };
+    const ahead = [...$('screen').querySelectorAll('.home [data-band]')].filter((b) => gap(b) >= -4);
+    const line = Math.min(...ahead.map(gap)), nbs = ahead.filter((b) => gap(b) <= line + 8);
+    const r = cur.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const d = (el) => { const c = el.getBoundingClientRect(); return [Math.abs((c.left + c.right) / 2 - cx), Math.abs((c.top + c.bottom) / 2 - cy)]; };
+    const best = nbs.flatMap((b) => focusables(b)).map((el) => [el, ...d(el)]).sort((x, y) => x[1] - y[1] || x[2] - y[2])[0]?.[0];
+    if (best) { focusEl(best); return; }
+    if (!ahead.length) { // past the first or last line: leave Home's rows (never sideways into the row beside)
+      const n = pick(cur, dir, focusables($('main')).filter((el) => !el.closest('#screen .home [data-band]')));
+      if (n) { focusEl(enterBand(cur, n)); return; }
     }
   }
   const n = pick(cur, dir, focusables($('main')));
@@ -5396,7 +5682,6 @@ function initialFocus() {
   if (S.q) el = q('.artistcard button') ?? q('.albumcard button') ?? q('.actrow [data-entry]');
   else if (S.place === 'home') el = S.home ? q('.actrow [data-entry]') ?? q('.nrow [aria-pressed=true]') : q('.htile') ?? q('.hart');
   else if (S.place === 'listen') el = q('[data-listen][aria-pressed=true]') ?? q('[data-listen]');
-  else if (S.place === 'years') el = q('[data-yopen][aria-pressed=true],[data-yera][aria-pressed=true]') ?? q('[data-yopen]');
   else if (S.place === 'history') el = q('.hwk [aria-pressed=true]') ?? q('.hwd');
   else if (S.place === 'albums') el = S.album ? q('.actrow [data-entry]') ?? q('.nrow [aria-pressed=true]') : q('[data-ayear][aria-pressed=true],[data-aera][aria-pressed=true]') ?? q('[data-ayear]');
   else if (S.place === 'artists') el = S.artist ? q('.actrow [data-entry]') ?? q('.nrow [aria-pressed=true]') : q('.nrow [aria-pressed=true]');
@@ -5461,7 +5746,7 @@ function goBack() {
   }
   if (isPhone()) return; // no rail on phones
   if (S.place === 'home' && S.home && !S.q) { S.home = null; navBack(); return; } // a Home page → Home
-  if (S.from && !S.q) { backHome(); return; } // a page opened from Home → back there
+  if (S.from && !S.q) { backHome(); return; } // a page opened from Home or Charts → back there
   openRail();
 }
 
@@ -5524,6 +5809,10 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         if (S.q !== t.value.trim()) { clearTimeout(qT); S.q = t.value.trim(); renderBrowse(); }
         focusPage('initial');
+      } else if (k === 'ArrowRight' && t.selectionStart === t.value.length && t.selectionEnd === t.value.length) {
+        // Right past the end of the text reaches the language switch beside it (a remote has no Tab).
+        const b = [...$('langs').querySelectorAll('button')].sort((x, y) => (y.getAttribute('aria-pressed') === 'true') - (x.getAttribute('aria-pressed') === 'true')).find(visible);
+        if (b) { e.preventDefault(); focusEl(b, false); }
       }
     }
     return;

@@ -10,7 +10,7 @@ published, no change to Claude's moods.
 Home's All-time hits row gains three tiles after the mood tiles:
 
 ```text
-All-time hits  2005–2026
+All-time hits
 [Romantic] [Party] [Soulful] [Dance] [Workout] [Road trip]   ‹ ›
  └─ Claude's mood, top 50 ─┘ └──── JioSaavn tag, top 50 ────┘
 ```

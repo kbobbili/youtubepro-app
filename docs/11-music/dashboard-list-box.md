@@ -63,8 +63,9 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
 1. **One box per list.** The tinted header holds, top to bottom: **title → filters → Play row**. The songs come
    below it. Nothing that narrows the list sits outside the box.
 2. **Option B: no second title.** The selected chip already names the selection, and Play N gives the count. The Play
-   row is `Play N · Shuffle`, then only facts that neither says, in grey (for example "newest first", a year span,
-   "top 50 of 612 · 9 over 1B"). A song count is never repeated next to Play N.
+   row is `Play N · Shuffle`, then only facts that neither says, in grey (for example a year span, "top 50 of 612 · 9 over 1B"). A song
+   count is never repeated next to Play N. An obvious order is not stated: "newest first" (Favorites) and "newest year
+   first" (Mixer) were dropped (user, 2026-12-08).
 3. **Mood chips** go on Favorites (replacing the segmented switch), Era (new) and the Home tile pages (new). Daily
    Mix has **no** mood chips.
 4. **Home tile pages get chips.** On a New hits tile's page the chips are the moods. On an All-time hits tile's page
@@ -103,7 +104,7 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
 | Charts · All time hits | All time hits | Mood · Years | top 50 of N · over 1B · over 500M | Second title removed |
 | Charts · Year in songs | Year in songs | ◀ year ▶ | top 10 of N (Play only) | Second title removed |
 | Home tile list | New hits / All-time hits / Moods, with its range | Moods (+ tags on All-time and Moods) | year span | Chips new; title becomes the list name |
-| Favorites | ♥ Favorites | Mood | newest first | Switch → chips; heading moves into the box |
+| Favorites | ♥ Favorites | Mood | — ("newest first" dropped as obvious, user 2026-12-08) | Switch → chips; heading moves into the box |
 | Daily Mix | Daily Mix · date, split bar | — | — | Second title removed |
 | Era | Era years · "Era · N years" | Mood | newest year first | Chips new; title becomes the years |
 | Album | Picture, Album, film, year · music · N songs | Mood | — | Panel above the box goes; identity moves into the header |
@@ -180,8 +181,8 @@ box), with one change: the Mixer's title stays "Mixer".
 | Page | Title band | Chip rows | Play row |
 |---|---|---|---|
 | Mixer | Mixer (fixed, not the mood's name) | ♥ + All moods and the moods, counts in the chosen years; Years chips | Play N · Shuffle · newest year first |
-| Years | The year or era | Eras (song counts); the open era's years (song counts); ♥ + Mood | Play N · Shuffle |
-| Albums | The year or era · N albums · N songs | Eras (album counts); the open era's years (album counts) | none |
+| Years | Years · the year or era · the mood, if one is chosen | Eras (song counts); the open era's years (song counts); ♥ + Mood | Play N · Shuffle |
+| Albums | Albums · the year or era · N albums · N songs | Eras (album counts); the open era's years (album counts) | none |
 | History | Last 7 days or the day · N plays · N songs | The week strip (bars up to 88 px, 56 on phones); ♥ \| moods \| Played 2+ times | Play N · Shuffle |
 
 - The open era is the chosen era, or the chosen year's era. An era chip chooses the whole era; while one of its years
@@ -192,6 +193,12 @@ box), with one change: the Mixer's title stays "Mixer".
 - Gone: the mood tiles, the year buttons' mood-mix bars and the picker panel (`.cpanel`).
 - Opening a page still focuses the chosen mood, year (or era) or day. Remote order: title → chip rows → Play → rows.
   The phone sticky bar leaves out a chip that repeats the title (the year on Years).
+
+- Full-name titles (user, 2026-12-08): the Years, Albums and Eras boxes name the place first, then the year or era,
+  then the chosen mood ("Years · 2026 · Party", "Albums · 2026", "Eras · 2015–19 · Party", the era as its chip writes it; Eras meta is "N years").
+  Like Mixer, these are box titles, not page headings.
+  The Home row pages (New hits, Moods, All-time hits) do the same: the row's name, then the chosen mood or JioSaavn
+  tag ("Moods · Romantic", "All-time hits · Dance"); Any mood shows the row's name alone. The range stays as meta.
 
 ### 5.5 Page colours for Years, Albums and Artists; History grey (user, 2026-12-08)
 
@@ -208,6 +215,26 @@ The user asked for colour on the Years, Albums and Artists box headers, and a pl
 - The three colours sit apart from the moods, the JioSaavn tags (violet, red, teal), This Year lime and Favorites pink.
   They are first picks: change them in `PAGEC` in `dashboard.html`.
 - Charts (same day): with Any mood, New hits is now coral and All time hits lime; the two colours were swapped.
+
+### 5.6 Years into the Mixer, a Search tab, Back in the box title (user, 2026-12-08; ADR-030)
+
+Canvas: "Muzic: Mixer years, search button, overlay back", https://claude.ai/artifact/2jvMaBD3JRSgr5pnFe3DHi. Built the
+same day.
+
+- **Mixer:** ♥ + moods, then Last 12 months · All years · the eras · From – to, then the open era's years (the chosen era,
+  or the chosen year's era; its chip is outlined while one of its years is chosen). One year plays most viewed first
+  with no year heading. Title "Mixer · <years> · <mood>"; All years and Any mood add nothing.
+- **Years page removed** from the rail, the tabs and the place list. `#/<lang>/years/…`, Years queues in Recent and
+  ⋯ → Year open the Mixer on that year. Albums keeps its own era and year chips.
+- **Search:** phones show the field only on the Search tab (and while a search is open); the tab focuses it. The
+  empty tab shows nothing below the field. A round ‹ before the field (and phone Back) returns to the page Search
+  was opened from, at its scroll position. Web unchanged.
+- **Back:** each page's back row ("‹ Home", "‹ Artists", "‹ Albums · 2023", "‹ <Home list>", More pages' "‹ Home") becomes a
+  round ‹ before the first box's title, same target; on Artists (no title) it leads the Role chips. On phones a copy
+  floats top-left after it scrolls away, and the slim bar starts with one. Health (no box) keeps its link. History keeps
+  its listening total row.
+- **Said once:** no year range beside Play on New hits, Moods, All-time hits (the range stays under the title) and
+  Artist (the chosen years show on their chip, the span under the name); no "N albums · N songs" on Albums.
 
 ## 6. Build steps
 

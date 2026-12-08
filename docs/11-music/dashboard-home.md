@@ -26,8 +26,9 @@ better than lists do.
 
 ## 2. Decisions so far (user, 2026-12-06)
 
-- **Section order:** Made for you → New hits → New albums → Moods → Eras → Artists → All-time hits (New albums added
-  2026-12-06, `home-new-albums.md`; Made for you moved to the top 2026-12-06, user).
+- **Section order:** Made for you (+ Recent) → Trending now → New hits → New albums → Moods → Eras → Artists → All-time hits
+  (New albums added 2026-12-06, `home-new-albums.md`; Made for you moved to the top 2026-12-06, user; Trending now,
+  Top 25 and Top 10 tiles that open the Charts boxes, added 2026-12-08 after Recent, `charts-weekly.md` §5).
 - **The Mixer is not on Home.** Today's Listen page becomes the Mixer, reached from the menu.
 - **One Daily Mix,** made from new hits, favorites and all-time hits. The ratio and the randomness are still to be
   decided (§5).
@@ -80,7 +81,7 @@ Counts on the boards are samples.
 | 4 | **Moods** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip (three of the slots §8 reserved) | A mood: that mood, most viewed first. A tag: every tag song within these years, most viewed first, no cap (`moodtag:<tag>`, its own list, apart from All-time's; `mood-corrections-and-tag-moods.md` B.3); no minimum size | The current decade to last year, at least 3 calendar years (2020–2025 today; `home-moods-eras.md`) |
 | 5 | **Eras** | Earlier eras × the moods, trimmed by Moods (today 9: 2015–19, 2010–14, 2000s) | That era × mood scope, as the Mixer already plays it | By era |
 | 6 | **Artists** | 8 circles: top singers and music directors by views | The artist page | All years |
-| 7 | **All-time hits** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip | Moods: that mood within Biggest of all time. Tags: the top 50 by views of the songs JioSaavn's editors put in that kind of list (`jiosaavn-tags.md`); a tag with no songs hides its tile | 2005 to now |
+| 7 | **All-time hits** | 6: Party, Romantic, Soulful, then Dance, Workout, Road trip | Moods: that mood within Biggest of all time. Tags: the top 50 by views of the songs JioSaavn's editors put in that kind of list (`jiosaavn-tags.md`); a tag with no songs hides its tile | 2005 to now (not shown: no year range on All-time hits anywhere, user 2026-12-08) |
 
 Notes:
 - **Which lists are new.** Eras tiles open existing Mixer scopes. Three kinds of list are new, though each is a simple
@@ -288,7 +289,8 @@ A tile with no songs (Favorites at 0) keeps the plain coloured card with no pict
 
 ### 7.2 Picking rules
 
-- **No film twice on Home.** Tiles pick in page order (Made for you, New hits, Moods, All-time hits). Each takes the
+- **No film twice on Home.** Tiles pick in page order (Made for you, Trending now, New hits, Moods, All-time hits). The
+  Trending now tiles always show their chart's #1 (`charts-weekly.md` §5) and only mark its film as used. Each takes the
   highest song in its list whose film no earlier tile shows, and falls back to its top song. This keeps Favorites from
   repeating a mood Favorites tile's frame, and Moods from repeating All-time hits' frame.
 - Each song in an Eras or Recent tile comes from a different film.
@@ -344,9 +346,17 @@ Until then the Moods row uses the three published moods. Adding moods later chan
 - **Language switch:** in the top bar's right corner on web (हिंदी / తెలుగు) and phone (हि / తె), and removed from the
   menu. It is still remembered in `mc.lang`. It is hidden on History and Favorites, which use language chips instead
   (ADR-026). Since 2026-12-07 it has three parts (हिंदी / తెలుగు / English, phone हि / తె / En); English is a preview
-  language with no songs yet (ADR-026 follow-up).
-- **Opening the app** lands on Home, unless a queue is playing and the last place was another page. Today the last
-  place is remembered (`mc.place`). Whether Home should always win is open.
+  language with no songs yet (ADR-026 follow-up). Since 2026-12-08 English comes first (English / हिंदी / తెలుగు,
+  phone En / हि / తె; user).
+- **Opening the app and links (ADR-028, user 2026-12-08):** the URL names the page; the bare address opens Home. A
+  reload keeps the page, and in the same tab its scroll and "‹ Home" return too (session storage `mc.page`); focus goes
+  to the first row on screen so the scroll stays. `mc.place` and the "last place while a queue is kept" rule are gone.
+  Format `#/<language>/<page>`, the mood last when one is chosen:
+  Home `#/hindi`; `#/hindi/new-hits|moods|all-time/<mood, tag or any>` (`road-trip`); `#/hindi/eras/<mood|any>/2015-2019`;
+  `#/hindi/favorites`; `#/hindi/daily-mix`; `#/hindi/mixer`; `#/hindi/years/<year|era>[/<mood>]`;
+  `#/hindi/albums/<year|era>`; `#/hindi/album/<year>/<film>[/<mood>]`; `#/hindi/artists`;
+  `#/hindi/artist/<sung|composed>/<id>[/<mood>]`; `#/hindi/search/<text>`; `#/hindi/charts|history|health`.
+  Written with `replaceState`, never pushed (phone Back keeps its layer entries); a URL pasted into the tab opens its page.
 - **Phone tabs (decided, user 2026-12-06):** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts
   and Health; artists are also reachable from Home's row. Adding Home this way keeps five tabs. Not drawn: the More sheet
   gaining Artists (today's `MobileMore` board shows Charts and Health). **Changed 2026-12-07 (user):** Home, Mixer,

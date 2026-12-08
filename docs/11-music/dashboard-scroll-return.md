@@ -33,8 +33,8 @@ Albums lists (`pageReturn`). C1 is what defeats it on phones. Overlays (⋯ menu
 ### 3.1 How long a position is kept, and what resets it (user, 2026-12-08: accepted as proposed)
 
 - **Kept** in the page's memory while the page stays open: across tab switches, the player, pages and language
-  switches. Never written to storage or the URL. No timer. The rule for coming back after 10 minutes away
-  (`dashboard-mobile.md` §3.10) is unchanged.
+  switches. Never written to storage or the URL. No timer. Coming back to the app keeps the page you were on
+  (`dashboard-mobile.md` §3.10).
 - **Reset by**
   - **Reload or closing the app.** If the phone unloads a backgrounded tab, the app reopens at the top as after any
     reload.

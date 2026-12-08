@@ -193,7 +193,7 @@ describe('views step', () => {
 
 describe('week gains for the Charts page', () => {
   it('no fresh cycle or a single reading: no weeks', () => {
-    expect(weekGains(new Map([['a', R(['2026-12-05', 100])]]), ['a'], '2026-12-05')).toEqual({ cycles: [], since: null, gains: {}, crossed: [] });
+    expect(weekGains(new Map([['a', R(['2026-12-05', 100])]]), ['a'], '2026-12-05')).toEqual({ cycles: [], since: null, gains: {}, crossed: [], from: null, joined: [] });
     expect(weekGains(new Map(), [], null).cycles).toEqual([]);
   });
 
@@ -222,5 +222,16 @@ describe('week gains for the Charts page', () => {
       { videoId: 'b', mark: 1_000_000_000, views: 1_003_000_000 },
       { videoId: 'a', mark: 100_000_000, views: 100_400_000 },
     ]);
+  });
+
+  it('the oldest week start, and songs that joined the 1B club within the history kept, latest first', () => {
+    const h = new Map([
+      ['a', R(['2026-11-21', 980_000_000], ['2026-11-28', 1_010_000_000], ['2026-12-05', 1_020_000_000])],
+      ['b', R(['2026-11-21', 990_000_000], ['2026-11-28', 995_000_000], ['2026-12-05', 1_001_000_000])],
+      ['c', R(['2026-11-21', 1_500_000_000], ['2026-11-28', 1_510_000_000], ['2026-12-05', 1_520_000_000])], // over before the history: not joined
+    ]);
+    const w = weekGains(h, h.keys(), '2026-12-05');
+    expect(w.from).toBe('2026-11-21');
+    expect(w.joined).toEqual([{ videoId: 'b', on: '2026-12-05' }, { videoId: 'a', on: '2026-11-28' }]);
   });
 });

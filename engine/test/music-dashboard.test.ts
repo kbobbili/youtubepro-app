@@ -98,7 +98,7 @@ describe('charts data', () => {
     expect(h.newHits.basis).toBe('day');
     expect(h.newHits.songs).toEqual([{ videoId: 'v2026-1', perDay: Math.round(50_000_000 / 187) }]);
     expect(h.trending).toBeNull();
-    expect(h.weeks).toEqual({ cycles: [], since: null, gains: {}, crossed: [] });
+    expect(h.weeks).toEqual({ cycles: [], since: null, gains: {}, crossed: [], from: null, joined: [] });
     expect(h.health.history).toMatchObject({ cycle: null, fresh: false, read: 0, newHitsBasis: 'day' });
   });
 

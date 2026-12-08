@@ -3,6 +3,9 @@
 Status: **future, not started** (user, 2026-12-05). The user will pick this up after the web dashboard redesign.
 Nothing here is decided until it is recorded in `docs/07-decisions.md`.
 
+**Direction (user, 2026-12-08):** try an Android TV app that wraps the web dashboard in a WebView first; build the
+native app below only if the WebView fails the go/no-go in `tv-version-updates.md` §7.3. This plan stays the fallback's scope.
+
 ## Context
 
 - The TV client is planned as a React Native TV app for Google TV (ADR-001). `apps/tv` is still a placeholder, and the

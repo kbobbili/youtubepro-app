@@ -83,6 +83,8 @@ Esc does today. The scrubber stop is new: it replaces ← / → seeking from any
 the existing keys (`dashboard-redesign.md` §4) stay.
 
 ### 3.4 Phone portrait (below 600 px)
+> **2026-12-08 (built):** compact sizes, the list chip under the title (Go to list, in the queue's colour) and the
+> "Up next" heading: `dashboard-phone-compact.md` §3–4. The landscape chip (§3.5) takes the queue's colour and is 44 px.
 - **Playing (controls hidden):** the 16:9 video under the top safe area with nothing on it but a 3 px progress line on
   its bottom edge. Below: title (22 px) and credits with ⋯, then the queue header (mood dot, name, "3 of 219") and the
   queue rows (96 × 54, three lines). The queue gains the height the old details-plus-controls block used.

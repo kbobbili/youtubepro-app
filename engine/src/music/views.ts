@@ -203,6 +203,11 @@ export interface WeekGains {
   gains: Record<string, (number | null)[]>;
   /** Songs whose count passed a milestone in the newest week (the highest one passed), most views first. */
   crossed: { videoId: string; mark: number; views: number }[];
+  /** Where the oldest week starts (the earliest reading the chain reaches); null with no week yet. */
+  from: string | null;
+  /** Songs whose readings passed a billion within the history kept (the first reading at or over it), latest first:
+   *  the Recent 1B club (charts-weekly.md §2). Readings, not valid intervals: a crossing is a fact whatever the gain. */
+  joined: { videoId: string; on: string }[];
 }
 
 const mostCommon = (xs: string[]): string | null => {
@@ -217,7 +222,7 @@ const mostCommon = (xs: string[]): string | null => {
  * ends where most songs' newest interval began. The chain is as long as the history kept (`HISTORY_DAYS`).
  */
 export function weekGains(history: Map<string, Reading[]>, videoIds: Iterable<string>, cycle: string | null): WeekGains {
-  const empty: WeekGains = { cycles: [], since: null, gains: {}, crossed: [] };
+  const empty: WeekGains = { cycles: [], since: null, gains: {}, crossed: [], from: null, joined: [] };
   if (!cycle) return empty;
   const ivs = new Map<string, Interval[]>();
   for (const id of videoIds) {
@@ -225,12 +230,13 @@ export function weekGains(history: Map<string, Reading[]>, videoIds: Iterable<st
     if (iv.length) ivs.set(id, iv);
   }
   const cycles: string[] = [];
-  let since: string | null = null;
+  let since: string | null = null, oldest: string | null = null;
   for (let c: string | null = cycle; c && !cycles.includes(c); ) {
     const from = mostCommon([...ivs.values()].flatMap((iv) => iv.filter((x) => x.to === c).map((x) => x.from)));
     if (!from) break;
     cycles.push(c);
     since ??= from;
+    oldest = from;
     c = from;
   }
   if (!cycles.length) return empty;
@@ -246,7 +252,14 @@ export function weekGains(history: Map<string, Reading[]>, videoIds: Iterable<st
     if (mark) crossed.push({ videoId: id, mark, views: after });
   }
   crossed.sort((a, b) => b.mark - a.mark || b.views - a.views);
-  return { cycles, since, gains, crossed };
+  const joined: WeekGains['joined'] = [];
+  for (const id of ivs.keys()) {
+    const r = [...history.get(id)!].sort((a, b) => a.checkedOn.localeCompare(b.checkedOn));
+    const i = r.findIndex((x) => x.views >= 1e9);
+    if (i > 0) joined.push({ videoId: id, on: r[i]!.checkedOn });
+  }
+  joined.sort((a, b) => b.on.localeCompare(a.on) || (a.videoId < b.videoId ? -1 : 1));
+  return { cycles, since, gains, crossed, from: oldest, joined };
 }
 
 // ---- Reading history --------------------------------------------------------------------------------------------

@@ -1,5 +1,8 @@
 # Music dashboard: Years page overhaul
 
+> **Superseded 2026-12-08 (ADR-030):** the Years page was removed; its era and year chips now sit in the Mixer box
+> (`dashboard-list-box.md` §5.6). Kept for history.
+
 Status: **built 2026-12-05** (`engine/src/music/dashboard.html`). The user chose direction B ("one page") on the canvas
 the same day. Verified in Chrome at 1440 px and in phone emulation (393 × 852). Builds on `dashboard-look.md` (choose
 panel and selection card) and the no-pipeline-terms rule (`docs/07-decisions.md`).

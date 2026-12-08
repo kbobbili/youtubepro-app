@@ -49,7 +49,7 @@ Touch targets ≥ 44 px, visible keyboard focus, real `<button>`/`<a>`/`<input>`
 ```text
 BROWSE   Home ── Mixer ── Albums ── Years ── Artists ── Charts ── Health   (+ Search; side rail + main column;
          mini bar at the bottom while playing)
-            │ click a song / Play: plays in place (preview or column, mini bar); phones open the player
+            │ click a song / Play: plays in place (preview or column, mini bar; phones: mini bar only)
             │ click the bar, or expand (on the bar, the preview or the column)
             ▼
 PLAY     Full video + list strip  ⇄  List pulled up
@@ -63,7 +63,7 @@ name is not music-specific); places: Home, Mixer, Albums, Years, Artists, with C
 card at the bottom: years curated and today's YouTube quota (used / limit). The rail never holds moods or filters.
 Since 2026-12-06 (`dashboard-home.md` §9) the Hindi / Telugu switch (remembered in `localStorage`) sits in the top-right
 corner of the page, spelled out (हिंदी / తెలుగు); "Listen" is renamed **Mixer** (the internal place key stays `listen`).
-The app opens on **Home**, or on the last place while a queue is kept.
+The app opens on **Home**, or on the page its URL names (ADR-028, 2026-12-08).
 
 ### Listen
 - One search box at the top ("Songs, films, artists" on every width since `dashboard-look.md`; `/` focuses it).

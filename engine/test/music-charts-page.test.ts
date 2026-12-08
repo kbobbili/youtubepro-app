@@ -14,8 +14,10 @@ const core = (() => {
   const html = fs.readFileSync(PAGE, 'utf8');
   const block = /\/\* charts-core:begin[^\n]*\n([\s\S]*?)\/\* charts-core:end \*\//.exec(html)?.[1];
   if (!block) throw new Error('charts-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { weeklyChart, moveOf, albumGains, nextMilestone, markLabel, etaText, nextToCross };`)() as {
+  return new Function(`${block}\nreturn { weeklyChart, windowChart, recentClub, moveOf, albumGains, nextMilestone, markLabel, etaText, nextToCross };`)() as {
     weeklyChart: (items: Item[], size: number) => { rows: Row[]; moves: boolean };
+    windowChart: (items: Item[], size: number) => { rows: (Omit<Row, 'best'> & { best: number | null })[]; moves: boolean };
+    recentClub: (songs: (Song & { releaseDate?: string })[], joined: { videoId: string; on: string }[]) => { s: Song; on: string | null }[];
     moveOf: (r: Row, moves: boolean) => [string, string] | null;
     albumGains: (songs: { videoId: string }[], gains: Record<string, (number | null)[]>) => (number | null)[];
     nextMilestone: (v: number) => number | null;
@@ -85,5 +87,34 @@ describe('milestones', () => {
     const xs = core.nextToCross(songs, { a: [3e6] }, 3);
     expect(xs.map((x) => [x.s.videoId, x.mark])).toEqual([['b', 1e8], ['a', 1e9], ['c', 5e8]]);
     expect(xs[1]!.eta).toBe('About 2 weeks');
+  });
+});
+
+describe('last 3 months: total gained over the weeks kept', () => {
+  it('ranks by the total; ties by id; best weekly place, or null if never on the weekly chart; no movement', () => {
+    const items: Item[] = [
+      { id: 'steady', gains: [4, 4, 4] }, // 12, never first in a week of 2
+      { id: 'spike', gains: [null, null, 11] }, // 11, first two weeks ago
+      { id: 'late', gains: [5, null, null] }, // 5: 2nd this week
+      { id: 'tie', gains: [null, 12, null] }, // 12, first last week
+    ];
+    const c = core.windowChart(items, 2);
+    expect(c.moves).toBe(false);
+    expect(c.rows.map((r) => [r.id, r.place, r.gain, r.best])).toEqual([['steady', 1, 12, 2], ['tie', 2, 12, 1]]);
+    expect(core.windowChart([], 25).rows).toEqual([]);
+  });
+});
+
+describe('Recent 1B club', () => {
+  it('songs that joined in the history kept, latest first; then the rest, newest release first; under 1B left out', () => {
+    const songs = [
+      { videoId: 'old', views: 2e9, releaseDate: '2016-01-01' },
+      { videoId: 'new', views: 1.2e9, releaseDate: '2024-05-01' },
+      { videoId: 'j1', views: 1.01e9, releaseDate: '2023-01-01' },
+      { videoId: 'j2', views: 1.05e9, releaseDate: '2019-01-01' },
+      { videoId: 'under', views: 9e8, releaseDate: '2025-01-01' },
+    ];
+    const r = core.recentClub(songs, [{ videoId: 'j2', on: '2026-11-28' }, { videoId: 'j1', on: '2026-12-05' }]);
+    expect(r.map((x) => [x.s.videoId, x.on])).toEqual([['j1', '2026-12-05'], ['j2', '2026-11-28'], ['new', null], ['old', null]]);
   });
 });

@@ -62,6 +62,9 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 - Setup steps go in the build notes (§7), not in code. This is the user's setup; the build only verifies through it.
 
 ### 3.1 Phone layout and shell
+> **Sizes (2026-12-08, built):** every phone size (top bar, tabs, mini bar, rows, chips, buttons, Home tiles, player)
+> now comes from the `PHONE SIZES` block and its `--ph-k` knob: `dashboard-phone-compact.md`. Pixel sizes below are the
+> original (`--ph-k: 0`) values.
 - **One phone layout**, chosen by `(max-width: 599px), (max-height: 500px) and (pointer: coarse)`: portrait phones,
   and phones turned sideways. A rotated phone (852 × 393) keeps the bottom tabs and phone rows on every page, so
   minimising the landscape player never swaps the navigation for the rail. The 600–1000 px tablet layout is unchanged
@@ -106,6 +109,8 @@ the page. On phones:
 - After a reload no layer is reopened; the place, scope and queue snapshot restore as today.
 
 ### 3.3 Rows and lists
+> **Compact rows (2026-12-08, built):** thumbnail 80 × 45, title 14, second line 12, chips drawn 32 (tapped 44):
+> `dashboard-phone-compact.md` §3.
 - Phone row template for Listen, Year, Artist, Search and chart lists: 96 × 54 thumbnail, three text lines, ⋯ (44 px
   target); no number or views column. Same `mountRows` chunking and focus keys.
 - **Overflow rule.** At 360 px the text gets about 176 px (360 − 2 × 16 padding − 96 thumbnail − 12 gap − 44 ⋯).
@@ -140,6 +145,8 @@ the page. On phones:
   bottom padding in sync as today.
 
 ### 3.6 Player
+> **Compact player and list chip (2026-12-08, built):** title 17, transport 44 + 54, the queue's name as a chip under
+> the song (Go to list), "Up next" heading: `dashboard-phone-compact.md` §3–4.
 > **Layout superseded (2026-12-06, user; built 2026-12-06):** `dashboard-player.md` §3.4–3.5 (canvas row "Player
 > controls"). Portrait shows a clean video with a 3 px progress line, and a tap brings the controls onto the video;
 > the title moves below the video and the details block loses its transport; landscape's **List** becomes the queue
@@ -245,16 +252,22 @@ and double-tap to favorite.
   selection, the iOS callout, image drag and the context menu.
 - Desktop, tablet and the remote are unchanged.
 
+### 3.9a Tapping a song plays it, minimised (2026-12-08, user; built 2026-12-08)
+
+- Listening is mostly audio, so a tap on a song or Play starts it with the player minimised: the mini bar shows it,
+  and a tap on the mini bar opens the video. If the player is already open, it stays open and plays the new song.
+- Replaces the earlier rule that phones open the player on every play.
+
 ### 3.10 Coming back to the app (2026-12-07, user; built 2026-12-07)
 
-- **Back after a long listen opens the player.** When the page becomes visible again on a phone after at least
-  10 minutes away, with music still playing and the player minimised, the player opens at once (no motion); Back
-  minimises it to the page you left. A shorter return, or a return with the music paused or stopped, keeps the page you
-  were on. The user rejected "always open the player": a quick app switch must not lose the page.
+- **Coming back keeps the page you were on (2026-12-08, user; built 2026-12-08).** However long you were away, the
+  player stays as you left it; a minimised player is not opened. Replaces the earlier rule that opened the player after
+  10 minutes away with music playing (dropped with §3.9a: the phone is audio-first). The user had rejected "always open
+  the player" before: a quick app switch must not lose the page.
 - **Tapping the notification does nothing (user's phone, 2026-12-07), and the page cannot change that.** Media Session
   sets the notification's title, artwork and Play / Pause / Next / Previous; there is no action for a tap on its body.
   What a tap does is the browser's choice, and the sound comes from YouTube's frame, so the notification may be the
-  frame's. Return through the app switcher instead; the rule above then lands on the player after a long listen.
+  frame's. Return through the app switcher instead.
 - **No error flash after the lock screen (2026-12-07, user; built 2026-12-07).** Coming back from a locked phone showed
   "Could not load the catalog: NetworkError…" for a few seconds: the overdue 60 s refresh fired before Wi-Fi was back.
   Now the refresh pauses while the page is hidden. On return it runs once after 1.5 s, if the data is more than 60 s

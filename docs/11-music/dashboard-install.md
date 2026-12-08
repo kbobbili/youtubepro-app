@@ -109,6 +109,7 @@ happens.
 
 `start_url` is `/`, but `/` doesn't always mean Home. When the page opens it goes back to the last place while a
 queue is kept, and to Home otherwise (`dashboard-home.md` §9). Someone who last played from Albums opens in Albums.
+**Superseded 2026-12-08 (ADR-028):** `/` now always opens Home; only a URL naming a page opens that page.
 
 **Recommendation:** keep this for the app. It is a decided behaviour, and the icon resumes listening where the user
 left off. If the icon should always open Home, that is a product change to §9. It would need its own launch handling
