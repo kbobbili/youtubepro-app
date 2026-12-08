@@ -41,6 +41,17 @@ describe('music dashboard data', () => {
     expect(d).not.toHaveProperty('runs');
   });
 
+  it('sends a preview language last, empty: every year pending, no lists, songs or artists', () => {
+    const d = dashboardData(new Store(':memory:'), cfg, NOW, { dailyBudgetUnits: 10_000 });
+    expect(d.languages.map((l) => l.language)).toEqual(['hindi', 'telugu', 'english']);
+    const en = d.languages[2]!;
+    expect(en).toMatchObject({ preview: true, collections: [], artists: {}, newAlbums: [], trending: null, tags: {} });
+    expect(en.years).toHaveLength(2026 - 2005 + 1);
+    expect(en.years.every((y) => y.status === 'pending' && y.songs.length === 0)).toBe(true);
+    expect(d.languages[0]).not.toHaveProperty('preview');
+    expect(d.health.weekly.map((w) => w.language)).toEqual(['hindi', 'telugu']);
+  });
+
   it('reports each language its own configured size: Hindi 100 a year, Telugu 50', () => {
     const store = new Store(':memory:');
     saveRanking(store, { language: 'telugu', year: 2012, complete: true, songs: songs(80, '2012-06-01'), issues: [], createdAt: NOW });
@@ -187,7 +198,7 @@ describe('home-screen install (dashboard-install.md §3)', () => {
     const a = installAsset('/manifest.webmanifest')!;
     expect(a.type).toBe('application/manifest+json');
     const m = JSON.parse(a.body() as string);
-    expect(m).toMatchObject({ display: 'standalone', start_url: '/', scope: '/', name: 'Media Center' });
+    expect(m).toMatchObject({ display: 'standalone', start_url: '/', scope: '/', name: 'Muzic' });
     expect(m.icons.map((i: { purpose: string }) => i.purpose)).toEqual(['any', 'any', 'maskable']);
   });
 

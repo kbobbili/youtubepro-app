@@ -25,7 +25,7 @@ with half of what an operator needs. The user asked for two pages:
 | No Labels section | The label-share chart is industry trivia, not listening. |
 | Every chart plays | Each song chart has Play N and Shuffle and is a queue like any other list (Recent remembers it). |
 | Charts stays on its page | Nothing from Charts appears on Listen, Years or Artists (keeps the "no recommendation rows" rule). |
-| Health at the bottom of the menu | Below the places, above the Now playing footer. Not part of the TV app. **Changed 2026-12-07 (user):** Health left the menu (rail and phone More sheet); Charts took its slot at the bottom of the rail, and a "Health" link sits at the foot of the Charts page. Health opens with a "‹ Charts" back link, and the rail keeps Charts current while it is shown. |
+| Health at the bottom of the menu | Below the places, above the Now playing footer. Not part of the TV app. **Changed 2026-12-07 (user):** Health left the menu (rail and phone More sheet); Charts took its slot at the bottom of the rail, and a "Health" link sits at the foot of the Charts page. Health opens with a "‹ Charts" back link, and the rail keeps Charts current while it is shown. **Changed 2026-12-07 (user):** Charts left the bottom of the rail and sits in the places list between Artists and History. |
 | Removed | Preview playlist size (card, the slim banner on every page, the `/api/data` preview params), the Recent runs table and its Claude cost column. |
 | Canvas first | Boards are drawn on the design canvas and approved before the build. |
 

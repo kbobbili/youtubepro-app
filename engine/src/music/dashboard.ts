@@ -151,6 +151,26 @@ export interface DashLanguage {
   /** JioSaavn tags (jiosaavn-tags.md §7): tag → members as stored (song key, video at refresh); Home's tag tiles. */
   tags: Record<string, { key: string; videoId: string }[]>;
   health: DashLanguageHealth;
+  /** A preview language (config `dashboard.previewLanguages`): in the switch and chips, with no catalog yet. */
+  preview?: true;
+}
+
+/** A preview language as the dashboard sends it: every year pending, no songs, lists, artists or tags. */
+export function previewLanguage(cfg: MusicConfig, language: string, now: string, home: HomeRanges): DashLanguage {
+  const first = cfg.ranking.songsPerYear[0]!.from, thisYear = Number(now.slice(0, 4));
+  const years: DashYear[] = [];
+  for (let year = thisYear; year >= first; year--) years.push({ year, status: 'pending', version: null, catalogVersion: null, createdAt: null, topN: songsForYear(cfg, year), songs: [] });
+  const hits = newHits([], new Map(), null, now);
+  return {
+    language, years, collections: [], artists: {}, songsPerYear: cfg.ranking.songsPerYear.map((x) => ({ from: x.from, songs: x.songs })),
+    coverage: { songs: 0, withSingers: 0, withComposers: 0, kept: 0, keptWithSingers: 0, keptWithComposers: 0 },
+    newHits: hits, trending: null, newHitsOrder: [], home, newAlbums: [], tags: {},
+    health: {
+      funnel: { mirrored: 0, filmSongs: 0, ranked: 0, catalog: 0 }, exclusions: [], tracklists: {}, playback: { removed: 0, blockedUs: 0 }, views: { oldest: null, newest: null },
+      history: { cycle: null, fresh: false, read: 0, of: 0, trending: 0, newHits: 0, newHitsBasis: hits.basis }, tags: [], corrections: null,
+    },
+    preview: true,
+  };
 }
 
 /** Moods' floor in calendar years (home-moods-eras.md §7, decided 2026-12-06). */
@@ -452,6 +472,8 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
     };
   });
 
+  for (const p of cfg.dashboard.previewLanguages) if (!(p in cfg.languages)) languages.push(previewLanguage(cfg, p, now, home));
+
   const day = quotaDay(now);
   const reserve = sportsReserveAt(cfg, now);
   const override = cfg.budget.sportsReserveOverride;
@@ -502,8 +524,8 @@ const ICONS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'icons');
 
 /** The web app manifest: full screen from the home screen, dark like the page. */
 export const MANIFEST = {
-  name: 'Media Center',
-  short_name: 'Media Center',
+  name: 'Muzic',
+  short_name: 'Muzic',
   start_url: '/', // where it opens follows dashboard-home.md §9 (§3.6)
   scope: '/',
   display: 'standalone',

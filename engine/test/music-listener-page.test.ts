@@ -145,6 +145,15 @@ describe('listener layer: Recent', () => {
     expect(srv.u.recent('hindi')).toEqual([]);
   });
 
+  it('never a queue across languages (Favorites on All): Recent is per language', async () => {
+    const srv = server(), a = page(srv);
+    a.L.startRecent({ kind: 'fav', lang: 'all', mood: 'all' }, 'Favorites', '#111111');
+    a.L.startRecent({ kind: 'fav', lang: 'telugu', mood: 'all' }, 'Favorites · Telugu', '#111111');
+    await flush();
+    expect(a.L.recent('hindi')).toEqual([]);
+    expect(labels(a.L.recent('telugu'))).toEqual(['Favorites · Telugu']);
+  });
+
   it('Shuffle and plain are one card, the latest start wins; two lists with the same label stay two', async () => {
     const srv = server(), a = page(srv);
     a.L.startRecent(year(2020), '2020', '#111111', false);

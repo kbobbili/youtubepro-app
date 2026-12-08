@@ -61,8 +61,13 @@ Served at `/manifest.webmanifest` with `content-type: application/manifest+json`
 
 ### 3.2 Icons
 
-- Drawn from the brand icon (the TV with the play triangle, `#FF7A59`) on a `#0E0F13` square. Keep the icon as it is
-  (`dashboard-look.md`): only the size and padding change.
+- Since 2026-12-07 (family logo, Option A; ADR-026 follow-up): the brand is a round coral badge (a diagonal gradient:
+  `#FFB27D` top left, `#FA6E4E` at 55%, deepening to `#B8245E` in the bottom-right third) with the TV-and-play mark in near-black (`#17120F`); it was a rounded-square tile
+  until the owner asked for a circle the same day. The same badge is the favicon, the PWA icons, the web
+  menu's mark (38 px, beside a 28 px name) and the phone header's mark (37 px, beside a 30 px name). The z in the name
+  ("Mu**z**ic") is drawn in a top-to-bottom version of the gradient (`#FFC48F`, `#FA6E4E`,
+  ending in a softer `#C93F55`). Sister apps (Sportz, Finanz) reuse the badge and the gradient z with their own symbol and colour. `icons/make-icons.py` redraws the PNGs.
+  Before: the coral outline mark on a `#0E0F13` square.
 - PNG files, made once and checked in next to the page (for example `engine/src/music/icons/`), served at `/icons/…`:
   `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (the whole mark, corners included, inside a centred circle
   whose diameter is 80% of the icon's width: the manifest specification's maskable safe zone, so launchers that

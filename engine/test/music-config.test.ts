@@ -17,6 +17,19 @@ describe('music config', () => {
     expect(musicChannels(cfg, 'hindi').map((c) => c.name)).toContain('T-Series');
   });
 
+  it('English is a dashboard preview language only: never a configured language or a weekly one', () => {
+    const cfg = loadMusicConfig();
+    expect(cfg.dashboard.previewLanguages).toEqual(['english']);
+    expect(cfg.languages).not.toHaveProperty('english');
+    expect(cfg.weekly.languages).not.toContain('english');
+    const r = raw();
+    r.dashboard.previewLanguages = ['hindi'];
+    expect(() => parseMusicConfig(r, [])).toThrow(/hindi is already a configured language/);
+    const r2 = raw();
+    delete r2.dashboard;
+    expect(parseMusicConfig(r2, []).dashboard.previewLanguages).toEqual([]);
+  });
+
   it('rejects collection ids that could reach a sports playlist', () => {
     const r = raw();
     r.collections.push({ id: 'bills', language: 'hindi', kind: 'this_year', title: 'x' });

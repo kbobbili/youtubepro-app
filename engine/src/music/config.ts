@@ -79,6 +79,12 @@ const MusicFile = z.object({
   recovery: z.object({ search: z.array(SearchRecoveryRule) }).default({ search: [] }),
   tags: Tags,
   collections: z.array(MusicCollection),
+  /**
+   * Languages the dashboard shows before their catalog exists (ADR-026 follow-up, user 2026-12-07: English ahead of its
+   * catalog). Dashboard only: an empty language in the switch and the personal pages' chips. Never read by the weekly
+   * run, mirror, ranking or publishing, and never a write-gate language.
+   */
+  dashboard: z.object({ previewLanguages: z.array(z.string().regex(/^[a-z]+$/)).default([]) }).default({ previewLanguages: [] }),
 });
 export type MusicConfig = z.infer<typeof MusicFile>;
 export type MusicChannel = z.infer<typeof Channel> & { language: string };
@@ -92,6 +98,7 @@ export function parseMusicConfig(raw: unknown, sportsCollectionIds: Iterable<str
   const errors: string[] = [];
   const sports = new Set(sportsCollectionIds);
   const seenChannels = new Map<string, string>();
+  for (const p of c.dashboard.previewLanguages) if (p in c.languages) errors.push(`dashboard.previewLanguages: ${p} is already a configured language`);
   for (const [lang, l] of Object.entries(c.languages)) {
     for (const ch of l.channels) {
       const prev = seenChannels.get(ch.id);

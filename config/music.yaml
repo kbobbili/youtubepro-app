@@ -173,6 +173,12 @@ tags:
         - { id: "1269084691", name: "Travel Cheddam" }
 
 # Published playlists. Ids must start with `music-` and may not collide with a sports collection id.
+# Dashboard only (ADR-026 follow-up, user 2026-12-07): English shows in the language switch and the History and
+# Favorites chips before its catalog exists. Not a configured language: the weekly run, mirror and publishing never
+# read this. Move it to `languages` when the English catalog is built.
+dashboard:
+  previewLanguages: [english]
+
 collections:
   - { id: music-hindi-this-year, language: hindi, kind: this_year, title: "Hindi · This Year" }
   - { id: music-hindi-party, language: hindi, kind: mood, mood: party, title: "Hindi · Party" }

@@ -157,6 +157,11 @@ label: New hit, Favorite or All-time hit. Rows have hearts like every other list
 
 ### 6.2 Favorites page
 
+**Every language (ADR-026, built 2026-12-07):** the page spans all languages. It opens on **All** and has language
+chips with counts under the back link (All · हिंदी · తెలుగు); a chip narrows the list, the moods and Play, and puts the
+language in the title ("Favorites · Telugu"). The global switch is hidden here. Songs stay newest hearted first across
+languages. A queue started on All is not added to Recent. Home's Favorites tile still shows the current language.
+
 The page is reached from Home's Favorites tiles (the always-present tile opens All, §4). It has a mood switch with counts (Party 12 · Romantic 27 · Soulful 9),
 a header in the mood's colour, Play and Shuffle, and the newest-hearted songs first with an Added column. A song shows
 under its own mood.
@@ -334,7 +339,9 @@ Until then the Moods row uses the three published moods. Adding moods later chan
   and is linked from the foot of Charts). **History** sits directly below Years (built 2026-12-07, `listener-data.md`
   §9): Home, Mixer, Albums, Years, History, Artists.
 - **Language switch:** in the top bar's right corner on web (हिंदी / తెలుగు) and phone (हि / తె), and removed from the
-  menu. It is still remembered in `mc.lang`.
+  menu. It is still remembered in `mc.lang`. It is hidden on History and Favorites, which use language chips instead
+  (ADR-026). Since 2026-12-07 it has three parts (हिंदी / తెలుగు / English, phone हि / తె / En); English is a preview
+  language with no songs yet (ADR-026 follow-up).
 - **Opening the app** lands on Home, unless a queue is playing and the last place was another page. Today the last
   place is remembered (`mc.place`). Whether Home should always win is open.
 - **Phone tabs (decided, user 2026-12-06):** Home, Mixer, Albums, Years, More. Artists moves into More, next to Charts

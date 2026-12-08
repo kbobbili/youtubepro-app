@@ -88,8 +88,7 @@ The app opens on **Home**, or on the last place while a queue is kept.
   (loading, or cued after a reload) its thumbnail covers YouTube's own big play button. ✕ or the bar's toggle
   hides it, and the choice is remembered (`mc.pip`). It is the one YouTube player box, shrunk in place by CSS: never
   moved in the page, which would reload the video. The bar keeps its thumbnail with the preview showing.
-- Now playing column (wide windows only; 2026-12-05, user chose "Monitor A"): at 1600 px and up (1800 px with the menu
-  pinned), while something plays and the player is closed, a 440 px column runs from the top of the window to the mini
+- Now playing column (wide windows only; 2026-12-05, user chose "Monitor A"): at 1600 px and up, while something plays and the player is closed, a 440 px column runs from the top of the window to the mini
   bar (which then spans the full width) as a right-hand rail: the left menu's tint, its left and right edges tinted like the list boxes' borders with the playing song's mood colour (canvas board C,
   user; a floating box looked stuck beside the scrolling list). The page grows to meet it. The
   video docks at its top (the same player box as the preview, moved by CSS; the floating preview and its toggle are not

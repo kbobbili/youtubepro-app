@@ -12,8 +12,8 @@ afterAll(() => { process.env.TZ = TZ0; });
 
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 type Song = { songKey: string; videoId: string; mood: string; song: string };
-type Play = { playId: string; songKey: string; videoId: string; playedAt: string; heardS: number };
-type Sel = { day: string | null; mood: string; fav: boolean; repeats: boolean; isFav: (s: Song) => boolean };
+type Play = { playId: string; songKey: string; videoId: string; playedAt: string; heardS: number; language?: string };
+type Sel = { day: string | null; mood: string; fav: boolean; repeats: boolean; isFav: (s: Song) => boolean; lang?: string };
 type Row = { play: Play; song: Song; day: string; times: number; qi: number };
 type View = {
   days: { key: string; start: number; end: number; plays: number; heardS: number; moods: Record<string, number> }[];
@@ -22,6 +22,7 @@ type View = {
   groups: { day: string; rows: Row[]; heardS: number }[];
   queue: Song[];
   counts: { mood: Record<string, number>; fav: number; repeats: number; anyFav: boolean };
+  langs: Record<string, number>;
   heardS: number;
 };
 const core = (() => {
@@ -174,6 +175,39 @@ describe('the strip, the box and the rows', () => {
     expect(v.total).toEqual({ plays: 0, heardS: 0 });
     expect(v.rows).toEqual([]);
     expect(v.queue).toEqual([]);
+  });
+});
+
+describe('the language chips (History spans languages, decision 2026-12-07)', () => {
+  const now = at(2026, 12, 7, 21, 50);
+  const tag = (p: Play, language: string): Play => ({ ...p, language });
+  const plays = [
+    tag(play('a', at(2026, 12, 7, 21, 41), 240), 'hindi'), tag(play('b', at(2026, 12, 7, 21, 37), 180), 'telugu'),
+    tag(play('a', at(2026, 12, 6, 8, 5), 60), 'hindi'), tag(play('c', at(2026, 12, 5, 23, 12), 300), 'english'),
+    tag(play('b', at(2026, 11, 29, 9), 100), 'telugu'), // outside the window
+  ];
+
+  it('All (or no language given) mixes every language, newest first', () => {
+    const v = view(plays, now, { lang: 'all' });
+    expect(v.rows.map((r) => r.play.language)).toEqual(['hindi', 'telugu', 'hindi', 'english']);
+    expect(view(plays, now).total).toEqual(v.total);
+    expect(v.total).toEqual({ plays: 4, heardS: 780 });
+  });
+
+  it('one language narrows everything: strip, totals, rows, chips and the queue', () => {
+    const v = view(plays, now, { lang: 'hindi' });
+    expect(v.total).toEqual({ plays: 2, heardS: 300 });
+    expect(v.days[6]).toMatchObject({ plays: 1, heardS: 240 });
+    expect(v.rows.every((r) => r.play.language === 'hindi')).toBe(true);
+    expect(v.counts.mood).toEqual({ all: 2, romantic: 2 });
+    expect(v.queue.map((s) => s.song)).toEqual(['A']);
+    expect(v.rows[0]!.times).toBe(2);
+  });
+
+  it('counts the window’s plays per language, whatever language, day or mood is chosen', () => {
+    const want = { hindi: 2, telugu: 1, english: 1 };
+    expect(view(plays, now).langs).toEqual(want);
+    expect(view(plays, now, { lang: 'telugu', day: '2026-12-06', mood: 'party' }).langs).toEqual(want);
   });
 });
 

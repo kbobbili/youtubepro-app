@@ -108,7 +108,8 @@ Rules on every page:
 - Collapsed 72 px strip by default at every width (today's ≤1000 px layout becomes the default).
 - Language switch shows हि / తె glyphs (load Noto Sans Devanagari and Noto Sans Telugu, 500–600 weights).
 - Expand over the content when focus enters, with a scrim; collapse when focus leaves.
-- Pin button (expanded only) keeps it open and pushes the content; saved in `localStorage`.
+- Pin button (expanded only) keeps it open and pushes the content; saved in `localStorage`. **Retired 2026-12-07 (user):**
+  no pin; see the menu note in §7.
 - "Now playing" entry at the bottom while a queue exists; OK opens the player.
 
 ### 4.5 Steppers and rows
@@ -167,7 +168,10 @@ from the §3 rules and uses React Native TV's native focus (`docs/12-tv-app/plan
 - **Menu**: a fixed 72 px strip; it expands to 280 px over the page with a scrim when focus enters it **by keyboard**
   (Left from the leftmost control, or Tab). A mouse click on a menu button does not expand it. A click on the strip's
   empty area or logo does, so the pin can be reached with a mouse (no hover expand). The pin pushes the page and is
-  saved as `mc.pin`. The status card (years curated, quota) shows only when the menu is expanded. The collapsed board
+  saved as `mc.pin`. **Changed 2026-12-07 (user):** the pin (and the panel toggle that briefly replaced it) is gone. A
+  click on the closed strip (its empty area or logo) opens the menu, pushing the page aside; a click on a place's icon
+  still goes straight to that place; a click anywhere outside the open menu closes it. Places, top to bottom: Home,
+  Mixer, Albums, Years, Artists, Charts, History (phones use the same order: `dashboard-mobile.md` §2). The status card (years curated, quota) shows only when the menu is expanded. The collapsed board
   has no room for it, and Health shows the same data.
 - **Menu follow-ups (user, 2026-12-05):** the menu is titled **Media Center**, with a screen-and-play icon, because
   Sports highlights will join this app later. Now playing sits in a footer as tall as the mini bar and level with it,

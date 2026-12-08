@@ -41,7 +41,7 @@ polish: volume, motion, follow, light theme":
 
 ## 3. Facts the design must respect
 
-- **One player element.** The full player, the right-column video (≥1600 px windows, 1800 with the menu pinned) and the
+- **One player element.** The full player, the right-column video (≥1600 px windows) and the
   floating preview (narrower laptop windows) are the same `#player` box, resized by CSS. It is never moved in the DOM:
   moving the YouTube iframe reloads the video (`dashboard-redesign.md`).
 - **Volume already exists** in the full player: speaker button (mute) and a slider, level and mute remembered in

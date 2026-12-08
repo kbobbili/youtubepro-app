@@ -53,7 +53,7 @@ A play stores only the song. Showing "played from Mixer · Romantic" on a Histor
 
 **Also in `user.db`, unchanged:** mood corrections and the Daily Mix.
 
-**Stays in the browser** (per device, by design): language, last place, the playing queue, filters, volume, menu pin.
+**Stays in the browser** (per device, by design): language, last place, the playing queue, filters, volume.
 
 ## 3. Architecture
 
@@ -429,7 +429,7 @@ section differ, this section wins.
 **As built (2026-12-07), where it differs from the canvas on purpose:** the chips, Play and Shuffle are the shared ones
 ("Any mood"; the ♥ chip shows its count and appears once the chosen days hold a favorite; on phones Play N with an icon
 Shuffle, as on every list, not two full-width buttons); the language switch is the shared one in the top bar; the phone
-tabs are the real ones (Home, Mixer, Artists, Albums, More). Chip counts are plays, and the box meta gives plays and
+tabs are the real ones (Home, Mixer, Albums, Years, More since 2026-12-07). Chip counts are plays, and the box meta gives plays and
 songs. Repeats (×N, Played 2+ times) count within the chosen day, or the whole week.
 
 **Layout taken from the canvas:**
@@ -441,7 +441,7 @@ songs. Repeats (×N, Played 2+ times) count within the chosen day, or the whole 
   heart · ⋯. Day headers: day name, then "N plays · time listened" in the dim colour.
 - **List box head:** title and meta on one line; ♥ chip, a divider, mood chips with counts, a divider, Played 2+ times;
   Play (accent) and Shuffle below. The head is tinted like the other list boxes.
-- **Phone:** a back arrow to More, "History", and the week's total on the right. The strip has 7 columns with
+- **Phone:** a back arrow (to the tab page last shown, since 2026-12-07; it was to More), "History", and the week's total on the right. The strip has 7 columns with
   one-letter days and "Today", and bars up to 56 px. Below it come the list box head (chips scrolling sideways, Play and
   Shuffle at full width), then rows: thumbnail (88 × 50), song over "time · film", and the heart (read-only when
   a favourite) or ⋯. The bottom tabs show More as active.
@@ -450,7 +450,11 @@ songs. Repeats (×N, Played 2+ times) count within the chosen day, or the whole 
 
 - **Place:** "History" in the web menu directly below Years (clock-with-arrow icon); on phones in More, below Years.
   The bottom tabs do not change. Place key `history`.
-- **Title row:** "History", the language switch on the right.
+- **Title row:** "History" (the week's total on phones). **Languages (ADR-026, built 2026-12-07):** the page spans
+  every language. Under the title, language chips with each language's plays in the window (All · हिंदी · తెలుగు; a
+  language with none is dimmed) narrow everything: strip, totals, list box, chips and Play. Every visit opens on All;
+  the global switch is hidden here and never changed by a chip. The list box title adds the language ("Last 7 days ·
+  Telugu"). The `history` recipe's `lang` is `all` or the chip's language.
 - **Week strip:** "All 7 days" (time listened and plays), then one column per day, oldest left, **Today** right. Column
   height = time listened, stacked by mood colour. A day with nothing is dimmed. Pressing a day narrows the list;
   pressing it again (or All 7 days) widens back. Days are the browser's local days (§9.1).
@@ -459,7 +463,7 @@ songs. Repeats (×N, Played 2+ times) count within the chosen day, or the whole 
 - **Rows**, newest first, under day headers ("Today · 16 plays · 1 h 18 m"): time, thumbnail, song and film · year,
   singers · music, mood, ×N on a repeated song's newest row, heart, ⋯ (the usual row menu).
 - **Play and Shuffle** play each song once, newest play first.
-- **Remote:** week strip → chips → Play and Shuffle → rows; Left and Right move along the days.
+- **Remote:** language chips → week strip → chips → Play and Shuffle → rows; Left and Right move along the days.
 - **Phones:** one-letter days and "Today"; rows show thumbnail, song, "time · film" and the heart or ⋯, as on other
   lists.
 - **Go to list** in the player opens History when the queue came from it.

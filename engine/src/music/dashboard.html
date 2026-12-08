@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Media Center</title>
+<title>Muzic</title>
 <!-- Home-screen install (docs/11-music/dashboard-install.md §3) -->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0E0F13">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Media Center">
+<meta name="apple-mobile-web-app-title" content="Muzic">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
@@ -58,26 +58,22 @@
   .ic-pause { display: none; } body.playing .ic-pause { display: block; } body.playing .ic-play { display: none; }
 
   /* ---- Layout: rail + main ---- */
-  /* Menu: a 72 px icon strip; expands to 280 px when focus enters, pushing the page aside (user, 2026-12-07: never over
-     the page); the pin keeps it open. A click outside closes an unpinned menu. No hover expand. */
+  /* Menu: a 72 px icon strip; expands to 280 px, pushing the page aside (user, 2026-12-07: never over the page), when
+     the strip is clicked or keyboard focus enters it. A click anywhere outside closes it. No pin, no hover expand. */
   #app { display: flex; min-height: 100vh; }
   /* The menu scrolls only itself (short windows) and never the page behind it. */
   #rail { position: fixed; left: 0; top: 0; bottom: 0; z-index: 30; width: 72px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 10px 0; display: flex; flex-direction: column; gap: 22px; transition: width .16s ease, padding .16s ease; }
   #rail:has(#rfoot[hidden]) { padding-bottom: 22px; }
-  #rail .pbottom { margin-bottom: -12px; } /* Charts sits lower than the rail's 22 px rhythm: 10 px from the edge or the Now playing footer */
-  body.rail-open #rail, body.pinned #rail { width: 280px; padding-left: 14px; padding-right: 14px; }
-  body:not(.rail-open):not(.pinned) #rail { cursor: pointer; }
+  body.rail-open #rail { width: 280px; padding-left: 14px; padding-right: 14px; }
+  body:not(.rail-open) #rail { cursor: pointer; }
   #scrim { position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.45); display: none; }
   #rail .lbl { display: none; white-space: nowrap; }
-  body.rail-open #rail .lbl, body.pinned #rail .lbl { display: inline; }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 0 12px; min-height: 44px; font: 700 22px var(--head); letter-spacing: -.02em; white-space: nowrap; }
-  body.rail-open .brand, body.pinned .brand { padding: 0 6px; }
+  body.rail-open #rail .lbl { display: inline; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 7px; min-height: 46px; font: 700 28px var(--head); letter-spacing: .015em; white-space: nowrap; } /* Option A lockup: 38 px round badge, 28 px name (dashboard-install.md §3.2) */
+  body.rail-open .brand { padding: 0 6px; }
   .brand .lbl { flex: 1; }
-  /* The panel toggle (user, 2026-12-07; replaced the pin): always shown; under the logo in the strip, at the end of the
-     brand row when open. */
-  #pin { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 0; background: transparent; color: var(--sec); flex: none; }
-  #pin:hover { background: var(--raised); color: var(--text); }
-  body:not(.rail-open):not(.pinned) .brand { flex-direction: column; padding: 0; gap: 14px; }
+  /* The z every family name shares, in the badge's gradient (dashboard-install.md §3.2). */
+  .brand .z, .pname .z { color: #FF7A59; display: inline-block; line-height: 1; background: linear-gradient(170deg, #FFC48F 32%, #FA6E4E 54%, #C93F55 80%); /* the ruby end is 40% softer than the badge's */ /* runs down the letter, with the stops over the lowercase z itself (about 30–80% of the em box); a single glyph is too narrow for a diagonal fade */ -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .places { display: flex; flex-direction: column; gap: 4px; }
   .places button { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 15px; font-weight: 500; min-height: 48px; text-align: left; white-space: nowrap; }
   .places button > svg { flex: none; width: 22px; }
@@ -85,7 +81,7 @@
   .places button:hover { color: var(--text); }
   /* Footer level with the mini bar: same height (kept in sync from #mini) and the same top line. */
   #rfoot { flex: none; margin: 0 -10px; padding: 0 10px; height: var(--mini-h, 65px); border-top: 1px solid var(--line); background: var(--panel); display: flex; align-items: center; }
-  body.rail-open #rfoot, body.pinned #rfoot { margin: 0 -14px; padding: 0 14px; }
+  body.rail-open #rfoot { margin: 0 -14px; padding: 0 14px; }
   #nowp { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 12px; border: 0; background: transparent; color: var(--text); min-height: 52px; width: 100%; min-width: 0; text-align: left; }
   #nowp:hover { background: var(--raised); }
   #nowp .nic { display: flex; width: 40px; height: 40px; flex: none; border-radius: 8px; background: var(--line2); align-items: center; justify-content: center; }
@@ -103,7 +99,7 @@
   @keyframes eqc { 0%, 100% { transform: scaleY(.5); } 20% { transform: scaleY(.25); } 45% { transform: scaleY(.9); } 70% { transform: scaleY(.4); } }
   @media (prefers-reduced-motion: reduce) { body.playing .eq rect { animation: none; } }
   #nowp .ntx { display: none; min-width: 0; flex-direction: column; gap: 2px; }
-  body.rail-open #nowp .ntx, body.pinned #nowp .ntx { display: flex; }
+  body.rail-open #nowp .ntx { display: flex; }
   #nowp small { font-size: 12px; color: var(--dim); }
   #nowp b { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #nowp .nl { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -111,7 +107,7 @@
   .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
   :root { --side-w: 440px; }
   #main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; margin-left: 72px; transition: margin-left .16s ease; }
-  body.pinned #main, body.rail-open #main { margin-left: 280px; }
+  body.rail-open #main { margin-left: 280px; }
   .wrap { padding: 24px 40px 40px; max-width: 1240px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
   .search { display: flex; align-items: center; gap: 12px; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 0 6px 0 16px; min-height: 48px; }
   /* Selected: the same border, a step brighter; no ring around the box. */
@@ -425,7 +421,7 @@
   body.side.has-mini #main { margin-right: var(--side-w); padding-bottom: var(--mini-h, 78px); }
   body.side.has-mini .wrap { max-width: none; }
   body.side.has-mini #mini { position: fixed; left: 72px; right: 0; bottom: 0; z-index: 8; }
-  body.side.has-mini:is(.pinned, .rail-open) #mini { left: 280px; }
+  body.side.has-mini.rail-open #mini { left: 280px; }
   /* A right-hand rail: the left menu's tint, from the top of the window to the bar (board C). Its edge is tinted like
      the list boxes' borders (.selcard), with the playing queue's colour: on the queue's own page the two match. */
   body.side.has-mini #side { position: fixed; top: 0; right: 0; bottom: var(--mini-h, 78px); width: var(--side-w); z-index: 6; box-sizing: border-box; background: var(--rail); border: solid color-mix(in srgb, var(--qc, var(--neutral)) 26%, var(--bg)); border-width: 0 1px; padding: 24px 24px 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -684,15 +680,15 @@
   html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; }
   body.phone #app, body.phone #main { min-height: 100vh; min-height: 100dvh; }
   body.phone #rail, body.phone #scrim { display: none !important; }
-  body.phone #main, body.phone.pinned #main { margin-left: 0; padding-bottom: calc(var(--tabs-h) + 8px); }
+  body.phone #main, body.phone.rail-open #main { margin-left: 0; padding-bottom: calc(var(--tabs-h) + 8px); }
   body.phone.has-mini #main { padding-bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 20px); }
   body.phone .wrap { padding: 0 max(var(--pad), env(safe-area-inset-right)) 16px max(var(--pad), env(safe-area-inset-left)); gap: 16px; }
   body.phone #err { margin: 12px 16px 0; }
   body.phone h1 { font-size: 30px; }
   body.phone .phead .t { min-width: 0; }
   /* Top bar: brand and हि / తె; scrolls away with the page. */
-  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: 60px; padding-top: env(safe-area-inset-top, 0px); }
-  .pname { font: 700 21px var(--head); letter-spacing: -.02em; white-space: nowrap; }
+  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: 68px; padding-top: env(safe-area-inset-top, 0px); }
+  .pname { font: 700 30px var(--head); letter-spacing: .015em; white-space: nowrap; } /* 37 px tile, 30 px name */
   .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
   .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
   .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
@@ -979,6 +975,8 @@
   .tlangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .tlangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
   body.phone .topbar { display: contents; }
   body.phone .tlangs { display: none; }
+  /* History and Favorites span languages (language chips under the title): the global switch steps aside there. */
+  body.personal .tlangs, body.personal .plangs { visibility: hidden; }
 
   /* ---- Home (dashboard-home.md §4, boards HomeWeb / HomeMobile): rows of tiles. Large tiles live on Home only;
      every list a tile opens keeps the small-thumbnail rows. --c is the tile colour; its tint and border mix it into
@@ -1130,9 +1128,10 @@
   body.phone .row:is(.g-mix, .g-favs) :is(.srcl, .added) { display: none; }
 
   /* ---- History (listener-data.md §9, option A): the week strip, then the list box grouped by day ---- */
-  .histhead { display: flex; align-items: center; gap: 6px; }
-  .histhead h1 { flex: 1; min-width: 0; }
-  .hback, .histhead .htot { display: none; }
+  /* A More page's title row (Artists, Charts, History): on phones a back arrow leads to the tab page it was opened from. */
+  .pghead { display: flex; align-items: center; gap: 6px; }
+  .pghead h1 { flex: 1; min-width: 0; }
+  .hback, .pghead .htot { display: none; }
   .hwk { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; align-items: end; padding: 22px 24px; }
   .hwd { border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 14px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; min-width: 0; }
   .hwd:not(:disabled):not([aria-pressed=true]):hover { background: var(--raised); }
@@ -1168,7 +1167,7 @@
     .row.g-hist .th { width: 64px; height: 36px; border-radius: 6px; }
   }
   body.phone .hback { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; border: 0; background: transparent; color: var(--text); }
-  body.phone .histhead .htot { display: block; color: var(--sec); font-size: 14px; white-space: nowrap; }
+  body.phone .pghead .htot { display: block; color: var(--sec); font-size: 14px; white-space: nowrap; }
   body.phone .hwk { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 12px 8px; }
   body.phone .hwall, body.phone .hwd :is(.hwmin, .hwdt), body.phone .hwn .hwl { display: none; }
   body.phone .hwn .hws { display: inline; }
@@ -1189,23 +1188,20 @@
 <div id="app">
   <nav id="rail" aria-label="Main">
     <div class="brand">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
-      <span class="lbl">Media Center</span>
-      <button id="pin" type="button" aria-label="Open the menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
+      <svg class="mark" width="38" height="38" viewBox="0 0 160 160" aria-hidden="true" style="flex:none"><defs><linearGradient id="mk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27D"/><stop offset=".55" stop-color="#FA6E4E"/><stop offset="1" stop-color="#B8245E"/></linearGradient></defs><circle cx="80" cy="80" r="80" fill="url(#mk1)"/><g transform="translate(80 81) scale(.78) translate(-80 -81)"><g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"/><path d="M60 128h40M80 106v22"/></g><path d="M70 54v32l26-16z" fill="#17120F" stroke="#17120F" stroke-width="6" stroke-linejoin="round"/></g></svg>
+      <span class="lbl">Mu<span class="z">z</span>ic</span>
     </div>
     <div class="places">
       <button data-place="home" aria-label="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl">Home</span></button>
       <button data-place="listen" aria-label="Mixer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lbl">Mixer</span></button>
       <button data-place="albums" aria-label="Albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Albums</span></button>
       <button data-place="years" aria-label="Years"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span class="lbl">Years</span></button>
-      <button data-place="history" aria-label="History"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg><span class="lbl">History</span></button>
       <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
+      <!-- Health is internal (charts-health.md §4), reached from the foot of Charts. -->
+      <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
+      <button data-place="history" aria-label="History"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg><span class="lbl">History</span></button>
     </div>
     <div class="grow"></div>
-    <!-- Charts sits at the bottom of the menu; Health is internal (charts-health.md §4), reached from the foot of Charts. -->
-    <div class="places pbottom">
-      <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
-    </div>
     <div id="rfoot" hidden><button id="nowp" data-act="open-player" aria-label="Now playing">
       <span class="nic"><svg class="eq" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="2.4" height="16" rx="1.2"/><rect x="9" y="4" width="2.4" height="16" rx="1.2"/><rect x="14" y="4" width="2.4" height="16" rx="1.2"/><rect x="19" y="4" width="2.4" height="16" rx="1.2"/></svg></span>
       <span class="ntx"><small>Now playing</small><b id="nowT"></b><span class="nl" id="nowL"></span></span>
@@ -1217,8 +1213,8 @@
     <div id="err" hidden></div>
     <div class="wrap">
       <!-- Phones (dashboard-mobile.md §3.1): brand and the language switch, in place of the rail. -->
-      <header class="pbar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"/></svg>
-        <span class="pname">Media Center</span><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
+      <header class="pbar"><svg class="mark" width="37" height="37" viewBox="0 0 160 160" aria-hidden="true" style="flex:none"><defs><linearGradient id="mk2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27D"/><stop offset=".55" stop-color="#FA6E4E"/><stop offset="1" stop-color="#B8245E"/></linearGradient></defs><circle cx="80" cy="80" r="80" fill="url(#mk2)"/><g transform="translate(80 81) scale(.78) translate(-80 -81)"><g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"/><path d="M60 128h40M80 106v22"/></g><path d="M70 54v32l26-16z" fill="#17120F" stroke="#17120F" stroke-width="6" stroke-linejoin="round"/></g></svg>
+        <span class="pname">Mu<span class="z">z</span>ic</span><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
       <div class="topbar"><div class="sline"><button class="x" id="qBack" type="button" aria-label="Back" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <label class="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A7B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -1246,7 +1242,7 @@
       <button class="circ" id="mExpand" aria-label="Open the player"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     </div>
   </main>
-  <!-- Wide windows (≥1600 px; 1800 with the menu pinned) while something plays: the video docks here (dashboard-redesign.md). -->
+  <!-- Wide windows (≥1600 px) while something plays: the video docks here (dashboard-redesign.md). -->
   <aside id="side" aria-label="Now playing">
     <div class="svid" id="sVid"></div>
     <div class="shead"><div><div class="st1" id="sTitle"></div><div class="st2" id="sSub"></div></div><button class="fav" id="sFav" data-fav data-cur aria-pressed="false" aria-label="Add to favorites"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg></button></div>
@@ -1257,17 +1253,17 @@
   <nav id="tabs" aria-label="Main">
     <button data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
     <button data-tab="listen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Mixer</button>
-    <button data-tab="artists"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Artists</button>
     <button data-tab="albums"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Albums</button>
+    <button data-tab="years"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Years</button>
     <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
   </nav>
 </div>
 <div id="moreScrim" hidden></div>
 <div id="moreSheet" role="dialog" aria-modal="true" aria-label="More" hidden>
   <div class="grab" aria-hidden="true"></div>
-  <button class="mitem" data-place="years"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg></span><span class="mtx"><b>Years</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="mitem" data-place="artists"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mtx"><b>Artists</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="history"><span class="mic" style="color:var(--soulful)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg></span><span class="mtx"><b>History</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-  <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-8M20 20v-5"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
 
 <div id="player" class="off" aria-hidden="true">
@@ -1346,7 +1342,7 @@ const ACCENT = '#FF7A59';
 const TAGS = ['dance', 'workout', 'road_trip'];
 const TAG_NAME = { dance: 'Dance', workout: 'Workout', road_trip: 'Road trip' };
 const TAGC = { dance: '#B48CFF', workout: '#FF5470', road_trip: '#35CDB0' };
-const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', pin: 'mc.pin', pip: 'mc.pip', vol: 'mc.vol' };
+const LS = { lang: 'mc.lang', place: 'mc.place', queue: 'mc.queue', scope: 'mc.scope', pip: 'mc.pip', vol: 'mc.vol' };
 /** Opening the app (dashboard-home.md §9): back to the last place while a queue is kept, otherwise Home. */
 const hadQueue = (() => { try { return !!JSON.parse(localStorage.getItem(LS.queue) || 'null')?.ids?.length; } catch { return false; } })();
 const S = {
@@ -1355,6 +1351,7 @@ const S = {
   home: null, favMood: 'all', // Home's own pages: { kind: 'list', key } | { kind: 'fav' } | { kind: 'mix' }; the Favorites mood
   listen: null, year: null, yera: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
+  plang: 'all', // History and Favorites: 'all' or one language (the language chips); every visit starts on 'all'
   hday: null, // History: the chosen local day ("YYYY-MM-DD"), or null for all 7 days; never saved (a day goes stale)
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
@@ -1411,7 +1408,7 @@ async function load() {
     // the banner shows only with nothing to show, or after LOAD_QUIET_MS of failing while visible.
     load.failSince ||= Date.now();
     if (!S.data || Date.now() - load.failSince >= LOAD_QUIET_MS) {
-      $('err').textContent = "Can't reach Media Center. Trying again…";
+      $('err').textContent = "Can't reach Muzic. Trying again…";
       $('err').hidden = false;
     }
     clearTimeout(load.retry);
@@ -1733,7 +1730,7 @@ function makeListener(o) {
     },
     /** A queue started from `recipe`: on top at once, then written in start order. Never the Daily Mix or History. */
     startRecent(recipe, label, color, shuffle) {
-      if (!recipe?.lang || NOT_RECENT.has(recipe.kind)) return;
+      if (!recipe?.lang || recipe.lang === 'all' || NOT_RECENT.has(recipe.kind)) return; // Recent is per language
       const r = bareRecipe(recipe), l = r.lang;
       const q = ops.get(l) ?? ops.set(l, []).get(l);
       q.push({ opId: ++opSeq, recipe: r, rkey: recipeKeyOf(r), label, color, shuffle: !!shuffle });
@@ -1939,7 +1936,9 @@ function historyDays(now) {
  * Everything the page shows, from the merged plays (any order) at time `now`.
  * - `songOf(play)` → the song as the page knows it today (by song key, then video), or null: a play whose song has
  *   left the catalog is hidden, not counted.
- * - `sel` = { day: "YYYY-MM-DD" | null, mood: 'all' | mood, fav: bool, repeats: bool, isFav(song) → bool }.
+ * - `sel` = { day: "YYYY-MM-DD" | null, mood: 'all' | mood, fav: bool, repeats: bool, isFav(song) → bool, lang }.
+ *   `lang` ('all' when left out) keeps one language's plays (a play carries its `language`): it narrows everything,
+ *   the strip and totals too. `langs` counts the window's plays per language whatever the other choices are.
  * A song is one song by its key (else its video). Repeats are counted within the chosen day (or the whole window), before
  * the mood, ♥ and Played 2+ times filters. Each chip counts the rows it would show with the other chips as they are.
  */
@@ -1947,12 +1946,14 @@ function historyView(plays, now, songOf, sel) {
   const days = historyDays(now).map((d) => ({ ...d, plays: 0, heardS: 0, moods: {} }));
   const from = days[0].start, to = days[days.length - 1].end;
   const idOf = (s) => s.songKey || s.videoId;
-  const all = [];
+  const all = [], langs = {}, lang = sel.lang ?? 'all';
   for (const p of plays) {
     const t = Date.parse(p.playedAt);
     if (!(t >= from && t < to)) continue;
     const song = songOf(p);
     if (!song) continue;
+    langs[p.language] = (langs[p.language] ?? 0) + 1;
+    if (lang !== 'all' && p.language !== lang) continue;
     const day = days.find((d) => t >= d.start && t < d.end);
     day.plays++; day.heardS += p.heardS;
     day.moods[song.mood] = (day.moods[song.mood] ?? 0) + p.heardS;
@@ -1984,7 +1985,7 @@ function historyView(plays, now, songOf, sel) {
     const g = groups[groups.length - 1];
     if (g?.day === r.day) { g.rows.push(r); g.heardS += r.play.heardS; } else groups.push({ day: r.day, start: days.find((d) => d.key === r.day).start, rows: [r], heardS: r.play.heardS });
   }
-  return { days, total, rows: out, groups, queue, counts, heardS: out.reduce((n, r) => n + r.play.heardS, 0) };
+  return { days, total, rows: out, groups, queue, counts, langs, heardS: out.reduce((n, r) => n + r.play.heardS, 0) };
 }
 /** Time listened: "1 h 18 m", "38 m", "0 m". */
 function listenedLabel(s) {
@@ -2067,6 +2068,7 @@ function renderBrowse(refresh = false) {
   renderRail();
   $('q').placeholder = 'Songs, albums, artists';
   document.body.dataset.place = S.q ? 'search' : S.place;
+  document.body.classList.toggle('personal', !S.q && (S.place === 'history' || (S.place === 'home' && S.home?.kind === 'fav')));
   const homeRoot = !S.q && S.place === 'home' && !S.home;
   document.body.classList.toggle('home-root', homeRoot);
   if (homeRoot) drawHomeBg();
@@ -2113,9 +2115,9 @@ function renderBrowse(refresh = false) {
   }
 }
 /** The language switch in native script (हि / తె), never "Hi" / "Te"; the name shows when the menu is expanded. */
-const GLYPH = { hindi: 'हि', telugu: 'తె' };
+const GLYPH = { hindi: 'हि', telugu: 'తె', english: 'En' };
 /** The web switch in the top-right corner spells the language out in its own script. */
-const NATIVE = { hindi: 'हिंदी', telugu: 'తెలుగు' };
+const NATIVE = { hindi: 'हिंदी', telugu: 'తెలుగు', english: 'English' };
 function renderRail() {
   const d = S.data, L = lang();
   const langKey = d.languages.map((l) => l.language).join('|');
@@ -2129,7 +2131,8 @@ function renderRail() {
     $('plangs').innerHTML = d.languages.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
   }
   document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
-  const tab = ['years', 'history', 'charts', 'health'].includes(S.place) ? 'more' : S.place;
+  const tab = ['artists', 'charts', 'history', 'health'].includes(S.place) ? 'more' : S.place;
+  if (!S.q && TAB_PLACES.includes(S.place)) lastTab = S.place;
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === (S.place === 'health' ? 'charts' : S.place)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
@@ -2306,6 +2309,9 @@ try { localStorage.removeItem('mc.recent'); } catch { /* storage off */ }
 const recentOf = (lang) => LISTEN.recent(lang);
 const remember = (recipe, label, color, shuffle) => LISTEN.startRecent(recipe, label, color, shuffle);
 function fromRecipe(r) {
+  // History and Favorites span languages: `lang` is 'all' or one language (the language chips).
+  if (r.kind === 'history') { const sel = histSel(r), v = historyData(r.lang ?? 'all', sel); return { songs: v.queue, label: histLabel(sel, r.lang), color: histColor(sel) }; }
+  if (r.kind === 'fav') { const d = favData(plangsOf(r.lang ?? 'all'), r.mood ?? 'all', r.lang); return { songs: d.songs, label: d.title, color: d.color }; }
   const L = S.data.languages.find((l) => l.language === r.lang);
   if (!L) return null;
   const fav = !!r.fav; // the ♥ filter, on any list but Favorites and the Daily Mix
@@ -2316,9 +2322,8 @@ function fromRecipe(r) {
   if (r.kind === 'search') { const d = searchData(L, r.q, r.mood, r.era); return { songs: d.songs, label: d.title, color: moodColor(r.mood), grouped: true }; }
   if (r.kind === 'chart') { const d = chartData(L, r); return d && { songs: d.songs, label: d.label, color: d.color }; }
   if (r.kind === 'era') { const d = mixerData(L, r.mood, r.era); return d && { songs: favOnly(d.songs, fav), label: favName(d.title, fav), color: d.color ?? (fav ? FAVC : moodColor(r.mood)), grouped: d.grouped }; }
-  if (r.kind === 'history') { const sel = histSel(r), v = historyData(L, sel); return { songs: v.queue, label: histLabel(sel), color: histColor(sel) }; }
-  if (r.kind === 'home' || r.kind === 'fav' || r.kind === 'mix') {
-    const d = homeQueue(L, r.kind === 'mix' ? 'mix' : r.kind === 'fav' ? `fav:${r.mood}` : r.key, r.kind === 'home' && fav);
+  if (r.kind === 'home' || r.kind === 'mix') {
+    const d = homeQueue(L, r.kind === 'mix' ? 'mix' : r.key, r.kind === 'home' && fav);
     return d && { songs: d.songs, label: d.label, color: d.color };
   }
   return null;
@@ -2345,6 +2350,12 @@ function chip(attr, val, on, label, n, dot) {
   return `<button class="chip" ${attr}="${esc(val)}" aria-pressed="${on}"${n === 0 && !on ? ' disabled' : ''}>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${esc(label)}${n !== undefined ? `<span class="cn">${n}</span>` : ''}</button>`;
 }
 const ICON_L = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+/** The tab pages (phone bottom bar, More aside) and the one a More page's back arrow returns to: the last one shown. */
+const TAB_PLACES = ['home', 'listen', 'albums', 'years'];
+let lastTab = 'home';
+const TAB_NAME = { home: 'Home', listen: 'Mixer', albums: 'Albums', years: 'Years' };
+/** A More page's back arrow (phones only; desktop has the menu). */
+const moreBack = () => `<button class="hback" data-moreback aria-label="Back to ${TAB_NAME[lastTab]}">${ICON_L(22)}</button>`;
 const ICON_R = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 /** ◀ value ▶ with ◀ and ▶ as separate buttons (Right moves onto ▶, OK steps). `prev`/`next` are the attrs of each
  *  button, or null at the end of the range; `fk` names them so focus stays on the same button after the step. */
@@ -2356,7 +2367,7 @@ function narrowBar(L, o) {
   const rows = [];
   if (o.moods) {
     const { sel, count } = o.moods, attr = o.moods.attr ?? 'data-nmood', pre = o.moods.pre ?? '';
-    rows.push(['Mood', `${chip(attr, `${pre}all`, sel === 'all', 'Any mood', count('all'))}${moodKeys(L).map((m) => chip(attr, `${pre}${m}`, sel === m, moodName(m), count(m), moodColor(m))).join('')}`]);
+    rows.push(['Mood', `${chip(attr, `${pre}all`, sel === 'all', 'Any mood', count('all'))}${(o.moods.keys ?? moodKeys(L)).map((m) => chip(attr, `${pre}${m}`, sel === m, moodName(m), count(m), moodColor(m))).join('')}`]);
   }
   if (o.eras) {
     const { sel, count } = o.eras;
@@ -2589,25 +2600,43 @@ const clockOf = (t) => new Date(t).toLocaleTimeString('en', { hour: 'numeric', m
 const nPlays = (n) => `${n.toLocaleString('en')} play${n === 1 ? '' : 's'}`;
 /** A `history` recipe's choices, with defaults (Go to list and Recent's checks pass whole recipes). */
 const histSel = (r) => ({ day: r.day ?? null, mood: r.mood ?? 'all', fav: !!r.fav, repeats: !!r.repeats });
-const histLabel = (sel) => title('History', sel.day ? histDayTitle(sel.day) : '', sel.mood === 'all' ? '' : moodName(sel.mood), sel.fav ? 'Favorites' : '', sel.repeats ? 'Played 2+ times' : '');
+const langPart = (k) => (k && k !== 'all' ? cap(k) : '');
+const histLabel = (sel, k) => title('History', langPart(k), sel.day ? histDayTitle(sel.day) : '', sel.mood === 'all' ? '' : moodName(sel.mood), sel.fav ? 'Favorites' : '', sel.repeats ? 'Played 2+ times' : '');
+/** The personal pages (History, Favorites) span every language, narrowed by the language chips; catalog pages keep the
+ *  global switch (decision 2026-12-07, docs/07-decisions.md). */
+function personalLang() {
+  if (S.plang !== 'all' && !S.data.languages.some((l) => l.language === S.plang)) S.plang = 'all';
+  return S.plang;
+}
+const plangsOf = (k) => S.data.languages.filter((l) => k === 'all' || l.language === k);
+/** Moods of several languages, in the first one's order, then any the others add. */
+const moodsOf = (Ls) => [...new Set(Ls.flatMap(moodKeys))];
+/** The language chips under a personal page's title: All, then each language in its own script, with counts. */
+function langChips(counts) {
+  const ls = S.data.languages;
+  if (ls.length < 2) return '';
+  const all = ls.reduce((n, l) => n + (counts[l.language] ?? 0), 0);
+  return `<div class="plrow nrow" role="group" aria-label="Language" data-band>${chip('data-plang', 'all', S.plang === 'all', 'All', all)}${ls.map((l) => chip('data-plang', l.language, S.plang === l.language, NATIVE[l.language] ?? cap(l.language), counts[l.language] ?? 0)).join('')}</div>`;
+}
 const histColor = (sel) => (sel.mood !== 'all' ? moodColor(sel.mood) : sel.fav ? FAVC : ACCENT);
 /** The page's numbers from the plays the listener layer holds (the server's, plus every tab's unsent ones). A play is
  *  matched to today's catalog by song key, then video; one whose song is gone is hidden. */
-function historyData(L, sel) {
-  const songOf = (p) => (p.songKey && L.byKey.get(p.songKey)) || L.byVid.get(p.videoId) || null;
-  return historyView(LISTEN.plays(L.language), Date.now(), songOf, { ...sel, isFav });
+function historyData(k, sel) {
+  const byLang = new Map(S.data.languages.map((L) => [L.language, L]));
+  const songOf = (p) => { const L = byLang.get(p.language); return (L && ((p.songKey && L.byKey.get(p.songKey)) || L.byVid.get(p.videoId))) || null; };
+  return historyView(S.data.languages.flatMap((L) => LISTEN.plays(L.language)), Date.now(), songOf, { ...sel, lang: k, isFav });
 }
 function renderHistory() {
-  const L = lang(), sc = S.sc.history;
-  if (sc.mood !== 'all' && !moodKeys(L).includes(sc.mood)) sc.mood = 'all';
+  const k = personalLang(), sc = S.sc.history, moods = moodsOf(plangsOf(k));
+  if (sc.mood !== 'all' && !moods.includes(sc.mood)) sc.mood = 'all';
   const today = dayKeyOf(Date.now());
   if (S.hday && !historyDays(Date.now()).some((d) => d.key === S.hday)) S.hday = null; // the day left the window
   const sel = { day: S.hday, mood: sc.mood, fav: !!sc.fav, repeats: !!sc.repeats };
-  const v = historyData(L, sel), color = histColor(sel);
+  const v = historyData(k, sel), color = histColor(sel);
   // Play and Shuffle play each song once, newest play first; a row plays that queue from its song.
-  setView({ list: v.queue, label: histLabel(sel), color, recipe: { kind: 'history', lang: S.lang, ...sel } });
+  setView({ list: v.queue, label: histLabel(sel, k), color, recipe: { kind: 'history', lang: k, ...sel } });
   // The week strip: All 7 days, then one column per day, oldest left, Today right.
-  const max = Math.max(1, ...v.days.map((d) => d.heardS)), moods = moodKeys(L);
+  const max = Math.max(1, ...v.days.map((d) => d.heardS));
   const cols = v.days.map((d) => {
     const dt = new Date(d.start), isToday = d.key === today, on = S.hday === d.key, name = isToday ? 'Today' : WDAY[dt.getDay()];
     const order = [...moods, ...Object.keys(d.moods).filter((m) => !moods.includes(m))].filter((m) => d.moods[m]);
@@ -2621,8 +2650,8 @@ function renderHistory() {
   const n = (m) => v.counts.mood[m] ?? 0;
   const heart = favFilter('data-ffav="history"', sel.fav, v.counts.fav, v.counts.anyFav);
   const chips = `${heart}${heart ? CHIP_DIV : ''}${chip('data-nmood', 'all', sc.mood === 'all', 'Any mood', n('all'))}${moods.map((m) => chip('data-nmood', m, sc.mood === m, moodName(m), n(m), moodColor(m))).join('')}${CHIP_DIV}${chip('data-hrep', '1', sel.repeats, 'Played 2+ times', v.counts.repeats)}`;
-  const head = `${titleBand({ t: S.hday ? histDayTitle(S.hday) : 'Last 7 days', tag: 'h2', meta: `${nPlays(v.rows.length)} · ${nSongs(v.queue.length)}` })}${chipRow('Narrow', chips)}${playRow(v.queue.length)}`;
-  $('screen').innerHTML = `<div class="histhead"><button class="hback" data-hback aria-label="Back to More">${ICON_L(22)}</button><h1>History</h1><span class="htot">${listenedLabel(v.total.heardS)}</span></div>
+  const head = `${titleBand({ t: title(S.hday ? histDayTitle(S.hday) : 'Last 7 days', langPart(k)), tag: 'h2', meta: `${nPlays(v.rows.length)} · ${nSongs(v.queue.length)}` })}${chipRow('Narrow', chips)}${playRow(v.queue.length)}`;
+  $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1>History</h1><span class="htot">${listenedLabel(v.total.heardS)}</span></div>${langChips(v.langs)}
     <section class="cpanel hwk" role="group" aria-label="Last 7 days" data-band>${all}${cols}</section>
     ${selCard(color, head, '<div class="rows" id="rows"></div>', { attrs: ' aria-label="Plays"' })}`;
   if (!v.rows.length) return; // an empty week: empty columns and "0 plays", nothing more
@@ -2639,7 +2668,7 @@ function renderHistory() {
         <div class="cr">${esc(credit(s))}</div>${moodCell(s)}<span class="hhx num">${r.times ? `×${r.times}` : ''}</span>${favBtn(s)}${moreBtn(i)}</div>`);
     }
   });
-  mountRows($('rows'), entries, `history|${S.lang}|${S.hday}|${sc.mood}|${sel.fav}|${sel.repeats}|${v.rows.length}`);
+  mountRows($('rows'), entries, `history|${k}|${S.hday}|${sc.mood}|${sel.fav}|${sel.repeats}|${v.rows.length}`);
 }
 
 /** Albums (dashboard-albums.md): pick a film year; its albums, most viewed first. An album opens its page. */
@@ -2724,7 +2753,7 @@ const LISTEN = makeListener({
   changed(kind, l) {
     if (!S.data) return;
     if (kind === 'favorites') { syncFavs(); afterFav(); return; }
-    if (kind === 'plays') { if (!S.q && S.place === 'history' && l === S.lang) renderBrowse(true); return; } // a play counted, grew or was saved
+    if (kind === 'plays') { if (!S.q && S.place === 'history' && (S.plang === 'all' || l === S.plang)) renderBrowse(true); return; } // a play counted, grew or was saved
     if (!S.q && S.place === 'home' && !S.home) renderBrowse(true); // Recent sits on Home's root
   },
 });
@@ -2825,10 +2854,11 @@ function favSongs(L) {
   return [...(FAV.get(L.language)?.values() ?? [])].sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.songKey.localeCompare(b.songKey))
     .map((f) => { const s = L.byKey.get(f.songKey); return s ? { ...s, addedAt: f.addedAt } : null; }).filter(Boolean);
 }
-function favData(L, mood) {
-  const all = favSongs(L);
+/** Favorites from one or more languages (`Ls`), newest hearted first; `k` names the language chip for the title. */
+function favData(Ls, mood, k) {
+  const all = Ls.flatMap(favSongs).sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.songKey.localeCompare(b.songKey));
   const songs = mood === 'all' ? all : all.filter((s) => favMood(s) === mood);
-  return { all, songs, title: mood === 'all' ? 'Favorites' : `Favorites · ${moodName(mood)}`, color: mood === 'all' ? FAVC : moodColor(mood) };
+  return { all, songs, title: title('Favorites', langPart(k), mood === 'all' ? '' : moodName(mood)), color: mood === 'all' ? FAVC : moodColor(mood) };
 }
 
 // =====================================================================================================================
@@ -2985,7 +3015,7 @@ function renderHome() {
     .map(({ t, d }) => tile({ key: `moodtag:${t}`, size: 'mid', c: TAGC[t], title: TAG_NAME[t], count: nSongs(d.songs.length), aria: `Moods, ${TAG_NAME[t]}, ${nSongs(d.songs.length)}`, songs: d.songs }));
 
   // Made for you: the Daily Mix and Favorites (always); no per-mood Favorites tiles (user, 2026-12-07).
-  const mix = mixData(L), favs = favData(L, 'all');
+  const mix = mixData(L), favs = favData([L], 'all');
   const made = [];
   if (mix.songs.length) made.push(tile({ key: 'mix', size: 'big', c: ACCENT, title: 'Daily Mix', count: `${mixDay(mix.date, isPhone())} · ${nSongs(mix.songs.length)}`, songs: mix.songs }));
   made.push(tile({ key: 'fav:all', size: 'big', c: FAVC, title: 'Favorites', icon: ICON_HEART_FILL(24, FAVC), count: nSongs(favs.all.length), songs: favs.all }));
@@ -3035,7 +3065,7 @@ function renderHome() {
 function renderHomePage() {
   const L = lang(), h = S.home;
   const back = `<div><button class="linkbtn plain" data-place="home">${ICON_L(16)}Home</button></div>`;
-  if (h.kind === 'fav') { renderFavorites(L, back); return; }
+  if (h.kind === 'fav') { renderFavorites(back); return; }
   if (h.kind === 'mix') { renderMix(L, back); return; }
   if (h.kind === 'era') { renderEraPage(L, back, h); return; }
   const d = homeData(L, h.key), fav = !!h.fav, md = h.key.endsWith(':all'); // Any mood: neutral card (pink with ♥), a Mood column
@@ -3086,22 +3116,23 @@ const addedDay = (iso) => {
 };
 /** Favorites (board FavoritesB): one box, ♥ Favorites → mood chips with counts → Play; newest hearted first, with an
  *  Added column. Tint: Favorites pink with Any mood, else the mood's colour. */
-function renderFavorites(L, back) {
-  const moods = moodKeys(L);
+function renderFavorites(back) {
+  const k = personalLang(), Ls = plangsOf(k), moods = moodsOf(Ls), L = Ls[0];
   if (S.favMood !== 'all' && !moods.includes(S.favMood)) S.favMood = 'all';
-  const mood = S.favMood, d = favData(L, mood), songs = d.songs;
-  setView({ list: songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: S.lang, mood } });
+  const mood = S.favMood, d = favData(Ls, mood, k), songs = d.songs;
+  setView({ list: songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: k, mood } });
   const count = (m) => (m === 'all' ? d.all.length : d.all.filter((s) => favMood(s) === m).length);
-  const head = `${titleBand({ t: 'Favorites', color: FAVC, icon: ICON_HEART_FILL(28, FAVC) })}
-    ${narrowBar(L, { moods: { sel: mood, attr: 'data-favmood', count } })}
+  const head = `${titleBand({ t: title('Favorites', langPart(k)), color: FAVC, icon: ICON_HEART_FILL(28, FAVC) })}
+    ${narrowBar(L, { moods: { sel: mood, attr: 'data-favmood', count, keys: moods } })}
     ${playRow(songs.length, songs.length > 1 ? 'newest first' : '')}`;
-  $('screen').innerHTML = `${back}${selCard(d.color, head, `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`)}`;
+  const langN = Object.fromEntries(S.data.languages.map((x) => [x.language, favSongs(x).length]));
+  $('screen').innerHTML = `${back}${langChips(langN)}${selCard(d.color, head, `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`)}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">No favorites</div>`; return; }
   mountRows($('rows'), songs.map((s, i) => `<div class="row g-favs" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div><span class="added">${esc(addedDay(s.addedAt))}</span><span class="vw">${compact(s.views)}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`), `favs|${S.lang}|${mood}|${songs.length}`);
+    ${favBtn(s)}${moreBtn(i)}</div>`), `favs|${k}|${mood}|${songs.length}`);
 }
 /** The Daily Mix (board HomeDailyMix): date and count, Play, Shuffle, the actual split, a source label on each row. */
 function renderMix(L, back) {
@@ -3142,14 +3173,14 @@ function openHome(key) {
   clearSearch(false);
   S.place = 'home';
   if (key === 'mix') S.home = { kind: 'mix' };
-  else if (key.startsWith('fav:')) { S.home = { kind: 'fav' }; S.favMood = key.slice(4); }
+  else if (key.startsWith('fav:')) { S.home = { kind: 'fav' }; S.favMood = key.slice(4); S.plang = 'all'; }
   else S.home = { kind: 'list', key };
   nav();
 }
 /** What a Home tile plays when remote ▶ starts it from Home (and what Recent replays). */
 function homeQueue(L, key, fav = false) {
   if (key === 'mix') { const m = mixData(L); return { songs: m.songs, label: 'Daily Mix', color: ACCENT, recipe: { kind: 'mix', lang: L.language } }; }
-  if (key.startsWith('fav:')) { const d = favData(L, key.slice(4)); return { songs: d.songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: L.language, mood: key.slice(4) } }; }
+  if (key.startsWith('fav:')) { const d = favData([L], key.slice(4)); return { songs: d.songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: L.language, mood: key.slice(4) } }; }
   const d = homeData(L, key);
   return d && { songs: favOnly(d.songs, fav), label: favName(d.title, fav), color: d.color, recipe: { kind: 'home', lang: L.language, key, ...favR(fav) } };
 }
@@ -3160,7 +3191,7 @@ function renderArtists() {
   setView({});
   const n = (r) => Object.values(L.stats).filter((a) => a[r === 'sung' ? 'sungCat' : 'composedCat'] > 0).length;
   // One box: the role chips with counts → rows; no Play row (dashboard-list-box.md §5.1)
-  $('screen').innerHTML = `<h1>Artists</h1>
+  $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1>Artists</h1></div>
     ${selCard(null, chipRow('Role', `${chip('data-arole', 'sung', role === 'sung', 'Singers', n('sung'))}${chip('data-arole', 'composed', role === 'composed', 'Music directors', n('composed'))}`),
       '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>Songs</span><span>Years</span></div><div id="rows"></div></div>')}`;
   if (!all.length) { $('rows').innerHTML = '<div class="empty">No credits</div>'; return; }
@@ -3284,7 +3315,7 @@ function renderCharts() {
   const L = lang(), sc = S.sc.charts;
   setView({});
   const rc = (chart, extra = {}) => ({ kind: 'chart', lang: S.lang, chart, ...extra });
-  let html = '<h1>Charts</h1>';
+  let html = `<div class="pghead">${moreBack()}<h1>Charts</h1></div>`;
 
   // Trending first (the most "now" list); hidden whenever no song qualifies (chart-playlists.md §5).
   // Each song chart has its own ♥ (sc.tfav, hfav, afav, yfav), counting what it would play once pressed.
@@ -3385,7 +3416,8 @@ const ageDays = (iso, now) => (iso ? (Date.parse(now) - Date.parse(iso)) / 86_40
 const langNames = (s) => (s ? s.split(',').map(cap).join(', ') : '—');
 
 function renderHealth() {
-  const d = S.data, now = d.generatedAt;
+  // Preview languages (config dashboard.previewLanguages) have no pipeline yet: Health leaves them out.
+  const d = { ...S.data, languages: S.data.languages.filter((l) => !l.preview) }, now = d.generatedAt;
   setView({});
   const card = (name, amber, body) => `<section class="card ${amber ? 'amber' : 'ok'}"><div class="chd"><h2>${esc(name)}</h2><span class="hst">${amber ? `${ICON_WARN}Needs attention` : `${ICON_OK}OK`}</span></div><div class="cb">${body}</div></section>`;
   const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v}</span></div>`;
@@ -4306,7 +4338,7 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { closeMore(false); S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
+function go(place) { closeMore(false); if (place === 'history') S.plang = 'all'; S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
 function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
@@ -4318,7 +4350,8 @@ function openQueuePage() {
   if (!r || !S.data) return;
   closeMenu(); closeMore(false);
   const chart = r.kind === 'chart' ? CHART_ALIAS[r.chart] ?? r.chart : null;
-  if (r.lang && r.lang !== S.lang) S.lang = r.lang;
+  if (r.kind === 'history' || r.kind === 'fav') S.plang = r.lang ?? 'all'; // personal pages: the language chip, never the global switch
+  else if (r.lang && r.lang !== S.lang) S.lang = r.lang;
   clearSearch(false);
   Object.assign(S, { from: null, home: null, artist: null, album: null, customOpen: false });
   const fav = !!r.fav;
@@ -4410,11 +4443,13 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-favtoggle]')) { const s = menuSong; closeMenu(true); toggleFav(s); return; }
   if (t.closest('[data-backhome]')) { backHome(); return; }
   if (t.closest('[data-goqueue]')) { openQueuePage(); return; }
-  const hw = t.closest('[data-hday],[data-hrep],[data-hback]');
-  if (hw) { // History: a day in the strip (again, or All 7 days: back to the week), Played 2+ times, and Back to More on phones
+  if (t.closest('[data-moreback]')) { go(lastTab); return; } // a More page's back arrow → the tab page it came from
+  const pl = t.closest('[data-plang]');
+  if (pl) { S.plang = pl.dataset.plang; renderBrowse(); return; } // History, Favorites: the language chips
+  const hw = t.closest('[data-hday],[data-hrep]');
+  if (hw) { // History: a day in the strip (again, or All 7 days: back to the week), Played 2+ times
     const ds = hw.dataset;
-    if (ds.hback !== undefined) openMore();
-    else if (ds.hrep !== undefined) setScope({ repeats: !S.sc.history.repeats });
+    if (ds.hrep !== undefined) setScope({ repeats: !S.sc.history.repeats });
     else { S.hday = ds.hday && ds.hday !== S.hday ? ds.hday : null; renderBrowse(); } // the strip stays, focus too
     return;
   }
@@ -4878,16 +4913,15 @@ function applyLayout() {
   if (P.open && portraitPlayer()) requestAnimationFrame(scrollListToCurrent); // CSS only: the YouTube player is never re-created
 }
 PHONE_MQ.addEventListener('change', applyLayout);
-/** Wide windows get the Now playing column: 1600 px, or 1800 with the menu pinned open (the page keeps ~1100 px). */
-const WIDE_MQ = matchMedia('(min-width: 1600px)'), WIDE_PIN_MQ = matchMedia('(min-width: 1800px)');
+/** Wide windows (1600 px) get the Now playing column. */
+const WIDE_MQ = matchMedia('(min-width: 1600px)');
 function applySide() {
-  const on = !isPhone() && (document.body.classList.contains('pinned') ? WIDE_PIN_MQ : WIDE_MQ).matches;
+  const on = !isPhone() && WIDE_MQ.matches;
   if (on === document.body.classList.contains('side')) return;
   document.body.classList.toggle('side', on);
   renderSide();
 }
 WIDE_MQ.addEventListener('change', applySide);
-WIDE_PIN_MQ.addEventListener('change', applySide);
 LAND_MQ.addEventListener('change', applyLayout);
 applyLayout();
 applySide();
@@ -5058,7 +5092,9 @@ function closeRail(back) {
   const el = r && (document.contains(r.el) && visible(r.el) ? r.el : byKey(r.key, $('main')));
   if (el) focusEl(el); else focusPage('memo');
 }
-$('rail').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) document.body.classList.add('rail-open'); }); // keyboard only: no hover or click expand
+$('rail').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) document.body.classList.add('rail-open'); }); // keyboard focus; no hover expand
+// A click on the closed strip opens it (a click on a place's icon still goes straight there).
+$('rail').addEventListener('click', (e) => { if (!e.target.closest('button')) document.body.classList.add('rail-open'); });
 $('rail').addEventListener('focusout', () => setTimeout(() => { if (!railPress && !$('rail').contains(document.activeElement)) document.body.classList.remove('rail-open'); }, 0));
 // A click or tap outside an open menu closes it (it no longer has a scrim to click). Closing reflows the page, so it
 // waits for the click: closing on press would move the target from under the pointer before the release.
@@ -5071,16 +5107,7 @@ $('rail').addEventListener('wheel', (e) => { const r = $('rail'); if (r.scrollHe
 $('scrim').addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
 // Keep the menu's Now playing footer exactly as tall as the mini bar (it wraps to two lines in narrow windows).
 new ResizeObserver(() => { const h = $('mini').offsetHeight; if (h) document.documentElement.style.setProperty('--mini-h', `${h}px`); }).observe($('mini'));
-function setPinned(on) {
-  document.body.classList.toggle('pinned', on);
-  $('pin').setAttribute('aria-expanded', String(on));
-  $('pin').setAttribute('aria-label', on ? 'Close the menu' : 'Open the menu');
-  if (!on) document.body.classList.remove('rail-open');
-  try { localStorage.setItem(LS.pin, on ? '1' : ''); } catch { /* best-effort */ }
-  applySide();
-}
-setPinned(localStorage.getItem(LS.pin) === '1');
-$('pin').addEventListener('click', () => setPinned(!document.body.classList.contains('pinned')));
+try { localStorage.removeItem('mc.pin'); } catch { /* the retired menu pin */ }
 
 /** Back: row → action row; on a Year page → the Years map; otherwise → the menu. */
 function goBack() {

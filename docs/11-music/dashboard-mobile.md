@@ -36,9 +36,9 @@ Opened at iPhone width (Chrome device emulation), the dashboard is the 800 px la
 
 | Decision | Detail |
 |---|---|
-| Bottom tabs on phones | **Home, Mixer, Artists, Albums, More** (Years, History and Charts in More, Health from the foot of Charts; user, 2026-12-07: Artists sits right after Mixer everywhere, and Years moved into More to keep five tabs. Was Home, Mixer, Albums, Years, More, `dashboard-home.md` §9, 2026-12-06; before that Listen, Years, Artists, More). The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
+| Bottom tabs on phones | **Home, Mixer, Albums, Years, More** (Artists, Charts and History in More, Health from the foot of Charts; user, 2026-12-07, later the same day: the tabs follow the web menu's order, Home, Mixer, Albums, Years, Artists, Charts, History, cut at four places plus More. Briefly Home, Mixer, Artists, Albums, More with Years in More. Was Home, Mixer, Albums, Years, More, `dashboard-home.md` §9, 2026-12-06; before that Listen, Years, Artists, More). The rail is hidden on phones, in portrait and landscape (§3.1). TV, desktop and tablets keep the rail. |
 | More holds the less-used places | A bottom sheet with **Charts** and **Health** (Health's line carries years curated and today's quota, which the rail's status card showed). **Changed 2026-12-07 (user):** Health left the sheet; it is reached from the link at the foot of Charts (`charts-health.md` §2), so the sheet holds Years and Charts. **Changed 2026-12-07 (user):** History joins it below Years (`listener-data.md`
-§9): Years, History, Charts. The History page's back arrow returns to the sheet. **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
+§9): Years, History, Charts. **Changed 2026-12-07 (user):** the sheet holds the menu's last three places in its order: Artists, Charts, History. **Changed 2026-12-07 (user):** Artists, Charts and History each carry a back arrow beside the title (phones only) that returns to the tab page last shown (Home, Mixer, Albums or Years; Home after a fresh load), not to the sheet. **Supersedes** "Health is desktop only" in `charts-health.md` §1 and §3 and `dashboard-remote.md` §3 for phones. |
 | Top bar | App name and icon, हि / తె switch on the right; search box below it on Home and the Mixer. Search stays out of the tabs (as in `dashboard-remote.md` §2). |
 | Song rows on phones | No number and no views. Thumbnail 96 × 54 with three lines: song, film · year, singers · music director; ⋯ at the right edge (a read-only heart in its place on favorites, §3.9). Playing row highlighted in the mood colour. Overflow rule: §3.3. |
 | Scrolled lists | The narrowing area scrolls away; a slim sticky bar keeps the title, Shuffle (icon) and Play N. |
@@ -93,9 +93,9 @@ the page. On phones:
   stay in step with what is on screen.
 - **Esc and keyboard Back** keep `goBack()`. On phones its last step (open the rail) does nothing, because there is no
   rail.
-- **More sheet as a dialog:** opening moves focus to its first item (Years); focus stays inside the sheet; the page and tab bar behind it
+- **More sheet as a dialog:** opening moves focus to its first item (Artists); focus stays inside the sheet; the page and tab bar behind it
   are `inert` (no taps, no scroll, not announced). The scrim tap, swipe down, Back or Esc closes it and focus returns
-  to the More tab. Picking Years, History or Charts closes the sheet and opens that page. The mini bar, when shown, stays
+  to the More tab. Picking Artists, Charts or History closes the sheet and opens that page. The mini bar, when shown, stays
   visible above the scrim but is inert while the sheet is open.
 - **Player focus:** opening from the mini bar or a row moves focus to the minimise button; closing returns focus to the
   element that opened it (as today, `playerReturn`).
@@ -118,7 +118,7 @@ the page. On phones:
 - Mood and chart tiles: two columns. Recent, Years and Mood chips: one horizontally scrolling row each (no wrap).
 - Since `dashboard-look.md` (2026-12-05): the tiles sit in a choose panel and the chips, action row and rows in a
   mood-tinted selection card, both 12 px from the screen edge; the top bar is 60 px with a 26 px icon and a 21 px
-  title; body text is Figtree; the search hint is "Songs, films, artists".
+  title (since 2026-12-07: 68 px, 37 px round badge, 30 px name; `dashboard-install.md` §3.2); body text is Figtree; the search hint is "Songs, films, artists".
 - Action row: title and count on the left, Shuffle as a 48 px icon button, Play N as the accent button.
 - Sticky slim bar once the action row scrolls out of view (IntersectionObserver), with the mood dot, title, count,
   Shuffle and Play N.
