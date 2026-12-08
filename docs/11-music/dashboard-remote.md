@@ -58,6 +58,7 @@ The choose panel and selection card (`dashboard-look.md`) are visual wrappers on
 | Home pages (a tile's list, Favorites, Daily Mix) | (Favorites: mood switch) → Play/Shuffle → rows; Back → Home |
 | Mixer (was Listen) | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |
 | Years | era and year buttons (one band) → Mood → Play/Shuffle → rows (`dashboard-years.md`; the Years map and Year page are gone) |
+| History | week strip (All 7 days, then the days; one band, Left / Right move along the days) → chips (♥, moods, Played 2+ times) → Play/Shuffle → rows (`listener-data.md` §9). Opening History focuses the chosen day, else All 7 days |
 | Artists list | Singers / Music directors → rows |
 | Artist | Mood → Years → Play/Shuffle → rows |
 | Search | artist card → Mood → Years (+ below-the-cut) → Play/Shuffle → rows |

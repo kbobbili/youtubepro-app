@@ -1,6 +1,6 @@
 # Music dashboard: listener data on the server (Favorites, Recent, History) — master plan
 
-Status: **approved for build 2026-12-07** (user); **phases 1 (server foundation), 2 (listener layer and Recent) and 3 (play counter and outbox, after the phone spike) built 2026-12-07**; next: the History page (phase 4), which also brings the page side of the `history` recipe kind (the server already refuses it for Recent). Dashboard only: no engine
+Status: **approved for build 2026-12-07** (user); **all five phases built 2026-12-07**: server foundation, listener layer and Recent, play counter and outbox (after the phone spike), the History page with the page side of the `history` recipe kind, and the docs (`dashboard-home.md` §6.3–6.4, `dashboard-remote.md`, `dashboard-mobile.md`). Open: the real-device checks in §13 (a locked phone through three songs, phone to laptop within a minute, offline then back), which need the owner's phones. Dashboard only: no engine
 database, catalog, playlist, weekly-run or YouTube quota change. Replaces the separate plan `recent-on-server.md` and the
 History draft of the same day (never committed); their decisions are carried here. **Revised 2026-12-07 after two
 reviews:** the counter's threshold check, outbox versions and tab coordination, per-play acceptance and batch sizing,
@@ -425,6 +425,12 @@ these artboards:
 The canvas uses sample songs, made-up numbers and colour blocks for thumbnails. The build uses live data, real
 thumbnails and the dashboard's own components (menu, list box, chips, row menu, heart). Where the canvas and this
 section differ, this section wins.
+
+**As built (2026-12-07), where it differs from the canvas on purpose:** the chips, Play and Shuffle are the shared ones
+("Any mood"; the ♥ chip shows its count and appears once the chosen days hold a favorite; on phones Play N with an icon
+Shuffle, as on every list, not two full-width buttons); the language switch is the shared one in the top bar; the phone
+tabs are the real ones (Home, Mixer, Artists, Albums, More). Chip counts are plays, and the box meta gives plays and
+songs. Repeats (×N, Played 2+ times) count within the chosen day, or the whole week.
 
 **Layout taken from the canvas:**
 

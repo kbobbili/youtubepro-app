@@ -172,7 +172,7 @@ favorites, filtered by the mood their row shows. The chip and the header count s
 favorite. Play, Shuffle, Recent and Go to list keep the filter ("Pritam · Favorites · Party"). Opening another artist
 starts with the filter off.
 
-### 6.3 Storage: on the server (decided); store method (proposal)
+### 6.3 Storage: on the server (decided and built)
 
 **Decision (user, 2026-12-06):** favorites live on the dashboard server, not in the browser. One list is shared by the
 laptop, the phone (over Tailscale) and later the TV app. This matters because favorites feed the Daily Mix, and
@@ -195,13 +195,15 @@ never writes and never takes the engine lock. SQLite's WAL mode lets it read whi
 
 SQLite gives safe concurrent writes from two devices at almost no cost.
 
-Proposed shape of `data/user.db`:
+Shape of `data/user.db` (user schema v3 since 2026-12-07):
 
 | Table | Columns | Purpose |
 | --- | --- | --- |
 | `favorites` | `language`, `tmdb_id`, `song_key`, `video_id`, `added_at`; primary key (`language`, `tmdb_id`, `song_key`) | The hearted songs |
 | `daily_mixes` | `language`, `date`, `position`, `tmdb_id`, `song_key`, `video_id`, `source` (new / favorite / all_time); primary key (`language`, `date`, `position`) | Today's mix, generated once and stored, so it stays the same all day even if the weekly run changes the catalog that day. Also the record behind "no song from yesterday's mix". Keeps the last 7 days |
 | `mood_corrections` | `language`, `tmdb_id`, `song_key`, `video_id`, `mood`, `corrected_at`; primary key (`language`, `tmdb_id`, `song_key`) | The listener's mood for a song (user schema v2, built 2026-12-06; `mood-corrections-and-tag-moods.md` A.4). Kept matched like favorites; a merge keeps the latest correction; choosing Claude's own mood deletes the row |
+| `recent_queues` | `language`, `recipe_key`, `recipe`, `label`, `color`, `shuffle`, `played_at`; primary key (`language`, `recipe_key`) | Home's Recent: the last 12 queues started per language, shared by every device (user schema v3, `listener-data.md` §4.1). Identity is the recipe without label, colour and shuffle; the server stamps the time |
+| `plays` | `play_id` (primary key), `language`, `tmdb_id`, `song_key`, `video_id`, `played_at`, `heard_s` | The History log: one row per song heard for 30 s (half of a song under a minute), from any device; kept 90 days (user schema v3, `listener-data.md` §4.1). `played_at` comes from the page and is checked |
 | `meta` | `schema_version` | Its own migrations, separate from the engine's `user_version` |
 
 Rules:
@@ -219,7 +221,12 @@ Rules:
   the primary key lets only the first write succeed, and the second request reads the stored mix.
 - **Mood is read from the catalog** when a list is shown, never stored, so re-tagging moves a favorite to its new mood.
 - **Endpoints:** `GET /api/favorites?lang=`, then `POST` and `DELETE` with a JSON body. Mood corrections: `POST` and
-  `DELETE /api/mood`, with the same checks plus a published mood.
+  `DELETE /api/mood`, with the same checks plus a published mood. Recent: `POST /api/recent` (upsert and trim to 12;
+  returns that language's Recent; `mix` and `history` recipes are refused). Plays: `POST /api/plays` (1–40 plays,
+  32 KB; each play accepted or rejected on its own; a known play ID keeps the larger seconds heard). `GET /api/data`
+  carries each language's `user` block: favorites, the Daily Mix, `recent` and `plays` (the last 8 days, newest first).
+  Every write goes through one shared gate (method, Origin allowlist, JSON, configured language), then its own checks
+  (`listener-data.md` §4.3–4.4).
 - **Writes are checked.** Writes are accepted only with a JSON content type and an `Origin` on an allowlist. Otherwise
   any web page open in the same browser could post to localhost (cross-site request forgery). The allowlist holds the
   local address (`http://127.0.0.1:<port>`, `http://localhost:<port>`) **and** the Tailscale address the phone uses
@@ -235,10 +242,17 @@ Rules:
 - **Failure behaviour:** if a write fails, the heart reverts and a short error shows. Reads never block the page: with
   no `user.db` yet, favorites are simply empty.
 
-### 6.4 Later use of the same store (not proposed now)
+### 6.4 Recent and History on the same store (built 2026-12-07)
 
-Play history, if the Daily Mix is ever personalized, and settings that should follow you between devices (language,
-last place). Today these stay in `localStorage`.
+Recent and History moved onto the store (`listener-data.md`). In the page, Favorites, Recent and plays share **one
+listener layer**: per language it holds the server's latest snapshot and this tab's unsaved overlay, and every page
+shows the two merged, so a refresh never drops an unsaved change and an acknowledged write moves into the snapshot at
+once. Plays go through a per-tab outbox in `localStorage` (`mc.outbox.<tabId>`), so a locked phone or a closed tab
+loses nothing; every tab reads every outbox for display. The History page (below Years; phones: in More) shows the last
+7 local calendar days, cut by the page from the server's 8.
+
+Still in `localStorage`, per device by design: language, last place, the playing queue, filters, volume, the menu
+state. A personalized Daily Mix from plays would use the same 90-day log with no data change (`listener-data.md` §10).
 
 ## 7. Thumbnails
 
@@ -317,7 +331,8 @@ Until then the Moods row uses the three published moods. Adding moods later chan
 - **Web menu:** Home first, and Listen is renamed **Mixer**. Today's menu is Listen, Albums, Years, Artists, Charts,
   Health, so it becomes Home, Mixer, Albums, Years, Artists, Charts, Health (boards updated 2026-12-06). Since
   2026-12-07 (user) the web menu is Home, Mixer, Albums, Years, Artists, with Charts at the bottom (Health left the menu
-  and is linked from the foot of Charts).
+  and is linked from the foot of Charts). **History** sits directly below Years (built 2026-12-07, `listener-data.md`
+  §9): Home, Mixer, Albums, Years, History, Artists.
 - **Language switch:** in the top bar's right corner on web (हिंदी / తెలుగు) and phone (हि / తె), and removed from the
   menu. It is still remembered in `mc.lang`.
 - **Opening the app** lands on Home, unless a queue is playing and the last place was another page. Today the last
