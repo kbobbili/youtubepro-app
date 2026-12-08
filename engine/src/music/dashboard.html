@@ -2106,6 +2106,53 @@ function derive(d) {
 // =====================================================================================================================
 // Screens: rail, Listen, Search, Years, Artists, Health
 // =====================================================================================================================
+// ---- Back returns to where you were (dashboard-scroll-return.md): one scroll position per page, saved when you leave it
+// (at the start of every click, key, Back and search), put back when you return to it. Programmatic scrolls are never
+// recorded. Kept until reload; the browser's own restoration is off so it cannot write over ours. ----
+history.scrollRestoration = 'manual';
+const ymem = new Map(); // scroll identity → scrollY
+let shownId = null, restoreNext = false;
+/** Which page this is: language + place + the item it shows. Chips and filters are not part of it (they redraw in place). */
+function scrollId() {
+  const l = S.lang;
+  if (S.q) return `${l}|search|${S.q}`;
+  if (S.place === 'home') return S.home ? `${l}|home|${S.home.kind}|${S.home.key ?? ''}|${S.home.mood ?? ''}|${S.home.era ?? ''}` : `${l}|home`;
+  if (S.place === 'artists') return S.artist ? `${l}|artist|${S.artist.id}|${S.artist.role}` : `${l}|artists`;
+  if (S.place === 'albums') return S.album ? `${l}|album|${S.album}` : `${l}|albums`;
+  if (S.place === 'years') return `${l}|years|${S.yera ?? S.year ?? ''}`;
+  return `${l}|${S.place}`;
+}
+/** Rows that scroll sideways (Home's rows, Recent's pages): how far each was scrolled, by its section and place in it. */
+const H_ROWS = '.hrow, .harts, .rpages';
+const hRowKey = (r) => { const sec = r.closest('section'); return `${sec?.getAttribute('aria-label') ?? ''}|${sec ? [...sec.querySelectorAll(H_ROWS)].indexOf(r) : 0}`; };
+const xmem = new Map(); // scroll identity → { row key → scrollLeft }
+function saveY() {
+  if (!shownId) return;
+  ymem.set(shownId, scrollY);
+  const x = {};
+  for (const r of $('screen').querySelectorAll(H_ROWS)) if (r.scrollLeft > 0) x[hRowKey(r)] = r.scrollLeft;
+  xmem.set(shownId, x);
+}
+function forgetY(id) { ymem.delete(id); xmem.delete(id); }
+/** Put back the position saved for the page just drawn (top if none), drawing lazy rows down to it first. Android
+ *  Chrome can still apply its own restoration a moment after Back, even with `scrollRestoration` manual (measured on
+ *  the user's phone, 2026-12-08: restored to 1,281 px, then the browser moved it to 0 about 100 ms later), so the
+ *  position is held for half a second: put back if something else moves it, released as soon as the user touches,
+ *  scrolls or presses a key. */
+let holdY = null;
+function restoreY() {
+  const y = ymem.get(scrollId()) ?? 0;
+  while (document.documentElement.scrollHeight < y + innerHeight && mountMore());
+  scrollTo({ top: y, behavior: 'instant' });
+  const x = xmem.get(scrollId()) ?? {};
+  for (const r of $('screen').querySelectorAll(H_ROWS)) { const l = x[hRowKey(r)]; if (l) r.scrollTo({ left: l, behavior: 'instant' }); }
+  const h = holdY = { y };
+  const check = () => { if (holdY === h && Math.abs(scrollY - h.y) > 2) scrollTo({ top: h.y, behavior: 'instant' }); };
+  requestAnimationFrame(check);
+  for (const ms of [50, 150, 300, 500]) setTimeout(check, ms);
+  setTimeout(() => { if (holdY === h) holdY = null; }, 600);
+}
+['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => addEventListener(ev, () => { holdY = null; }, { capture: true, passive: true }));
 function renderBrowse(refresh = false) {
   if (!S.data) return;
   // Focus survives re-renders and the 60 s poll: remember what had it, redraw, then put it back (dashboard-remote.md §4.3).
@@ -2150,14 +2197,18 @@ function renderBrowse(refresh = false) {
     if (on && r.scrollWidth > r.clientWidth && on.offsetLeft + on.offsetWidth > r.clientWidth) r.scrollLeft = Math.max(0, on.offsetLeft - r.offsetLeft - 24);
   }
   if (keepY !== null && scrollY !== keepY) scrollTo({ top: keepY, behavior: 'instant' });
+  const back = restoreNext;
+  restoreNext = false;
+  if (back) restoreY();
+  shownId = scrollId();
   markPlaying();
   renderSide();
   syncLayers();
   watchActRow();
   const want = S.focusNext;
   S.focusNext = null;
-  if (want === 'initial' || want === 'memo') focusPage(want);
-  else if (want) { const el = byKey(want, $('main')); if (el) focusEl(el); else focusPage('initial'); }
+  if (want === 'initial' || want === 'memo') focusPage(want, back);
+  else if (want) { const el = byKey(want, $('main')); if (el) { if (back) focusQuiet(el); else focusEl(el); } else focusPage('initial', back); }
   else if (keep && (!document.activeElement || document.activeElement === document.body)) {
     const root = keepRail ? $('rail') : $('main');
     const el = byKey(keep, root) ?? byKey(swapStep(keep), root);
@@ -3214,7 +3265,7 @@ function renderMix(L, back) {
     ${favBtn(s)}${moreBtn(i)}</div>`), `mix|${S.lang}|${m.date}`);
 }
 /** Where Back returns when a page was opened from Home: Home itself, or the Home list it was opened from. */
-const homeFrom = () => (S.place === 'home' && !S.q ? { home: S.home, y: scrollY } : null);
+const homeFrom = () => (S.place === 'home' && !S.q ? { home: S.home } : null);
 function fromLabel(f) {
   const h = f?.home;
   if (!h) return 'Home';
@@ -3227,9 +3278,7 @@ function backHome() {
   const f = S.from;
   S.from = null; S.place = 'home'; S.home = f?.home ?? null; S.artist = null; S.album = null;
   clearSearch(false);
-  S.focusNext = 'memo';
-  renderBrowse();
-  scrollTo(0, f?.y ?? 0);
+  navBack();
 }
 /** Open a Home tile: a list, Favorites (on a mood) or the Daily Mix. */
 function openHome(key) {
@@ -4330,7 +4379,7 @@ function closePlayer(o = {}) {
   if (o.motion === false) { /* the drag controller springs it */ } else if (portraitPlayer() && Q.items.length) motionClose(); else shrinkPlayer(full);
   const el = playerReturn && byKey(playerReturn, $('main'));
   playerReturn = null;
-  if (el) focusEl(el); else focusPage('memo');
+  if (el) focusQuiet(el); else focusPage('memo', true); // the page stays where it was (dashboard-scroll-return.md C4)
 }
 function openList() {
   if (!P.open || P.list || portraitPlayer()) return; // portrait phones show the queue under the video instead
@@ -4603,8 +4652,17 @@ function toast(text) {
 // =====================================================================================================================
 /** Open a page: scroll to the top, draw it, then focus its current choice ('initial') or its last focus ('memo'). */
 function nav(focus = 'initial') { S.focusNext = focus; scrollTo(0, 0); renderBrowse(); }
-function go(place) { closeMore(false); if (place === 'history') S.plang = 'all'; S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false); nav('memo'); }
-function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { renderBrowse(); } }
+/** Go back to a page (dashboard-scroll-return.md): draw it, then put back the scroll position it was left at. */
+function navBack(focus = 'memo') { S.focusNext = focus; restoreNext = true; renderBrowse(); }
+/** A tab, rail or More place, or a page's "‹" link: back at the place's position. The place you are already on (its
+ *  top level) goes to its top and forgets the position, as phone apps do. */
+function go(place) {
+  const again = !S.q && S.place === place && !S.home && !S.from && !S.artist && !S.album;
+  closeMore(false); if (place === 'history') S.plang = 'all'; S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false);
+  if (again) { forgetY(scrollId()); for (const r of $('screen').querySelectorAll(H_ROWS)) r.scrollLeft = 0; nav('memo'); } else navBack(); // again: rows back to their start too (Home keeps them across its own redraws)
+}
+/** Leave search; drawn (`render`), the page under it comes back at its position. */
+function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { restoreNext = true; renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
 function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); nav(); }
@@ -4695,7 +4753,8 @@ function startFocused(t) {
 }
 document.addEventListener('click', (e) => {
   const t = e.target;
-  lastNav = { place: S.place, year: S.year, artist: S.artist, album: S.album, key: screenKey(), y: scrollY }; // where Back from an Artist or Album page returns
+  saveY();
+  lastNav = { place: S.place, artist: S.artist, album: S.album }; // where Back from an Artist or Album page returns
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more') && !t.closest('[data-moodbtn],[data-moodnow]')) closeMenu();
   // A Search match card opens anywhere on it, as its Open button does; its "Also matching" links keep their own targets.
   const mc = !t.closest('button, a, .also') && t.closest('#screen .artistcard');
@@ -4821,9 +4880,9 @@ document.addEventListener('change', (e) => {
 let qT = 0;
 $('q').addEventListener('input', (e) => {
   clearTimeout(qT);
-  qT = setTimeout(() => { S.q = e.target.value.trim(); renderBrowse(); }, 120);
+  qT = setTimeout(() => { saveY(); const was = S.q; S.q = e.target.value.trim(); if (!was && S.q) scrollTo(0, 0); renderBrowse(); }, 120); // results open at the top
 });
-$('qClear').addEventListener('click', () => { clearSearch(); $('q').focus(); });
+$('qClear').addEventListener('click', () => { clearSearch(); $('q').focus({ preventScroll: true }); });
 $('mExpand').addEventListener('click', openPlayer);
 $('pBack').addEventListener('click', closePlayer);
 $('qBack').addEventListener('click', () => { S.focusNext = 'memo'; clearSearch(); });
@@ -5098,8 +5157,10 @@ function pushLayer(name) {
   layers.push(name);
   // One layer replacing another in the same tap (a ⋯ menu pick opening an Artist page) reuses the closed layer's
   // entry: a history.back() queued before a pushState can land on the wrong entry.
+  history.scrollRestoration = 'manual'; // per history entry on some browsers: set it on each one (dashboard-scroll-return.md)
   if (pendingBack > 0) { pendingBack--; history.replaceState({ mcDepth: layers.length }, ''); }
   else history.pushState({ mcDepth: layers.length }, '');
+  history.scrollRestoration = 'manual';
 }
 /** A layer closed from the page (✕, scrim, swipe, a pick): take its entry back off the history too. */
 function dropLayer(name) {
@@ -5122,22 +5183,25 @@ function closeLayer(name) {
   else if (name === 'search') { S.focusNext = 'memo'; clearSearch(); }
   else if (name === 'page') closePage();
 }
-/** Back from an Artist page: to the page it was opened from, at the same scroll position. */
+/** Back from an Artist page: to the page it was opened from, at the scroll position it was left at. */
 function closePage() {
   const r = pageReturn;
   pageReturn = null;
   if (S.from && S.place !== 'home') { backHome(); return; } // a page opened from Home → back there
-  if (S.place === 'home' && S.home) { S.home = null; nav('memo'); return; } // a Home page → Home
+  if (S.place === 'home' && S.home) { S.home = null; navBack(); return; } // a Home page → Home
   if (r && !(r.place === 'artists' && r.artist) && !(r.place === 'albums' && r.album)) Object.assign(S, { place: r.place, artist: null, album: null });
   else { S.artist = null; S.album = null; }
-  nav('memo');
-  if (r && r.key === screenKey()) scrollTo(0, r.y);
+  navBack();
 }
 addEventListener('popstate', (e) => {
+  history.scrollRestoration = 'manual';
+  saveY();
   if (popIgnore.n > 0 && Date.now() - popIgnore.at < 1500) { popIgnore.n--; return; }
   popIgnore.n = 0;
   const d = e.state?.mcDepth ?? 0;
-  while (layers.length > d) closeLayer(layers.pop()); // a forward step (or a stale entry after a reload) changes nothing
+  // Close the layers open when Back was pressed, no more: going back to a Home list re-opens its own 'page' layer, which
+  // the next Back closes (a forward step, or a stale entry after a reload, changes nothing).
+  for (let n = layers.length - d; n > 0 && layers.length; n--) closeLayer(layers.pop());
 });
 history.replaceState({ mcDepth: 0 }, '');
 /** Year / Artist pages and search results are layers too: kept in step with S after every render. */
@@ -5340,9 +5404,17 @@ function initialFocus() {
   else el = q('.card button') ?? null; // Health is read-only: nothing to focus but the page
   return el ?? q(FOCUSABLE);
 }
-function focusPage(mode = 'initial') {
+function focusPage(mode = 'initial', quiet = false) {
   const el = (mode === 'memo' ? byKey(memo.get(screenKey()), $('screen')) : null) ?? initialFocus();
-  if (el) focusEl(el);
+  if (el) { if (quiet) focusQuiet(el); else focusEl(el); }
+}
+/** Focus without moving the page (a return keeps its restored position). With the remote's D-pad, a focused element
+ *  left off screen is brought into view, so TV focus is never hidden. */
+function focusQuiet(el) {
+  focusEl(el, false);
+  if (!keyNav || !$('main').contains(el)) return;
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) { el.scrollIntoView({ block: 'nearest' }); if (holdY) holdY.y = scrollY; } // the hold keeps this instead
 }
 
 // ---- Menu: Left from the leftmost control expands it, pushing the page; Right or Back closes it and returns focus ----
@@ -5388,7 +5460,7 @@ function goBack() {
     return;
   }
   if (isPhone()) return; // no rail on phones
-  if (S.place === 'home' && S.home && !S.q) { S.home = null; nav('memo'); return; } // a Home page → Home
+  if (S.place === 'home' && S.home && !S.q) { S.home = null; navBack(); return; } // a Home page → Home
   if (S.from && !S.q) { backHome(); return; } // a page opened from Home → back there
   openRail();
 }
@@ -5438,6 +5510,7 @@ const DIRS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 const isBack = (k) => k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack';
 document.addEventListener('keydown', (e) => {
   keyNav = true;
+  saveY();
   const t = e.target, k = e.key;
   // Remote media keys work on every page and in the player.
   if (k === 'MediaPlayPause') { e.preventDefault(); toggle(); return; }
@@ -5498,6 +5571,7 @@ load();
 setInterval(() => { if (!document.hidden && Date.now() - (load.okAt ?? 0) >= POLL_MS - 1000) load(); }, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(load.retry); else loadOnReturn(); });
 window.addEventListener('online', () => { if (!document.hidden) { clearTimeout(load.retry); load(); } });
+
 </script>
 </body>
 </html>

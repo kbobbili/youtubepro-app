@@ -89,6 +89,10 @@ the page. On phones:
   in this order: ⋯ menu → More sheet → queue strip → player (to the mini bar; playback continues) → search → Year or
   Artist page (back to the page it was opened from, at the scroll position it left: the Years map, the Artists list,
   or Listen when an artist was opened from a row's ⋯). With no layer open, Back is left to the browser.
+- **Back lands where you left (2026-12-08, `dashboard-scroll-return.md`).** Every return (device Back, the "‹" links,
+  minimising the player, leaving search) puts the page back at its scroll position, Home's sideways rows included. Tabs and More pages remember
+  theirs until reload; tapping the one you are on goes to its top. Opening something new starts at the top. The
+  browser's own scroll restoration is off (it wrote "top" over the app's restore).
 - **Closing from the page** (✕, scrim tap, swipe down, picking an item) calls `history.back()` so the history entries
   stay in step with what is on screen.
 - **Esc and keyboard Back** keep `goBack()`. On phones its last step (open the rail) does nothing, because there is no
