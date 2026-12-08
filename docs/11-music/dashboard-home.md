@@ -64,6 +64,9 @@ better than lists do.
   gentle arcs (no tight curves near the corner; user, same day) over a soft orange and pink glow, and fade out before the second row. They appear on Home only, not on its list
   pages. The lines are drawn once in the page (no image file). The user chose this from six options on a design canvas,
   then asked for fainter lines and fewer of them.
+  **Since 2026-12-07 (user):** the glow, without the lines and about twice as strong (it was too faint to notice), shows at the top of every other page
+  too (Mixer, Albums, Years, Artists, Charts, History, Favorites and Home's list pages), except Health. On a mood list it
+  takes that mood's colour. The contour lines stay on Home itself, so Home still feels like the front door.
 
 ## 4. Sections
 

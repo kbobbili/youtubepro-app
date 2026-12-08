@@ -1,0 +1,164 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Badge.dc.html": {
+      "h": 160,
+      "title": "Badge component",
+      "w": 160,
+      "x": 1840,
+      "y": 3360
+    },
+    "Badges.dc.html": {
+      "h": 1120,
+      "title": "Round badge: six directions × three apps",
+      "w": 1760,
+      "x": 0,
+      "y": 3360
+    },
+    "Icon.dc.html": {
+      "h": 160,
+      "title": "Icon component",
+      "w": 160,
+      "x": 1400,
+      "y": 1260
+    },
+    "InContext.dc.html": {
+      "h": 700,
+      "title": "In use: phone header and home screen",
+      "w": 1320,
+      "x": 0,
+      "y": 1260
+    },
+    "Main.dc.html": {
+      "h": 840,
+      "title": "A · Screen (from today's icon)",
+      "w": 1200,
+      "x": 0,
+      "y": 0
+    },
+    "OptionB.dc.html": {
+      "h": 840,
+      "title": "B · The letter",
+      "w": 1200,
+      "x": 1280,
+      "y": 0
+    },
+    "OptionC.dc.html": {
+      "h": 840,
+      "title": "C · Glyph",
+      "w": 1200,
+      "x": 2560,
+      "y": 0
+    },
+    "PageStub.dc.html": {
+      "h": 340,
+      "title": "Page stub component",
+      "w": 358,
+      "x": 1860,
+      "y": 1260
+    },
+    "PhoneHeaders.dc.html": {
+      "h": 620,
+      "title": "Phone header: name size ideas",
+      "w": 1760,
+      "x": 0,
+      "y": 2380
+    },
+    "Switch.dc.html": {
+      "h": 44,
+      "title": "Switch component",
+      "w": 138,
+      "x": 1640,
+      "y": 1260
+    },
+    "TiltZ.dc.html": {
+      "h": 940,
+      "title": "Tilted z: 0° to 18° anticlockwise",
+      "w": 1480,
+      "x": 0,
+      "y": 5360
+    },
+    "WebRail.dc.html": {
+      "h": 620,
+      "title": "Web: name size ideas",
+      "w": 1780,
+      "x": 1840,
+      "y": 2380
+    },
+    "Wordmarks.dc.html": {
+      "h": 1640,
+      "title": "Wordmarks: coloured z and z fonts",
+      "w": 1320,
+      "x": 2080,
+      "y": 3360
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-08T04:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 3760,
+      "text": "One family, three directions: Muzic · Sportz · Finanz",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 1560,
+      "text": "In use",
+      "w": 240,
+      "x": 0,
+      "y": 960
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 3620,
+      "text": "Option A: making the name bigger",
+      "w": 240,
+      "x": 0,
+      "y": 2080
+    },
+    "t4": {
+      "kind": "title1",
+      "maxW": 3400,
+      "text": "Round badge and wordmark ideas",
+      "w": 240,
+      "x": 0,
+      "y": 3120
+    },
+    "t5": {
+      "kind": "title1",
+      "maxW": 1480,
+      "text": "Tilted z",
+      "w": 240,
+      "x": 0,
+      "y": 5120
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "OptionB.dc.html",
+    "OptionC.dc.html",
+    "InContext.dc.html",
+    "Icon.dc.html",
+    "PhoneHeaders.dc.html",
+    "WebRail.dc.html",
+    "Switch.dc.html",
+    "PageStub.dc.html",
+    "Badges.dc.html",
+    "Badge.dc.html",
+    "Wordmarks.dc.html",
+    "TiltZ.dc.html"
+  ],
+  "pages": [],
+  "title": "Personal apps · logos & icons"
+}

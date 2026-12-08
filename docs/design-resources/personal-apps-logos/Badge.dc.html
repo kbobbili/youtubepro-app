@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round badge</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div style="{{box}}">
+  <svg width="{{size}}" height="{{size}}" viewBox="0 0 160 160" role="img" aria-label="{{label}}">
+    <defs>
+      <linearGradient id="{{gid}}" gradientUnits="userSpaceOnUse" x1="16" y1="8" x2="144" y2="152">
+        <stop offset="0" stop-color="{{c0}}"></stop>
+        <stop offset=".55" stop-color="{{c1}}"></stop>
+        <stop offset="1" stop-color="{{c2}}"></stop>
+      </linearGradient>
+    </defs>
+    <circle cx="80" cy="80" r="{{r}}" fill="{{bg}}" stroke="{{ringC}}" stroke-width="{{ringW}}"></circle>
+    <sc-if value="{{depth}}" hint-placeholder-val="{{ false }}">
+      <ellipse cx="80" cy="46" rx="58" ry="32" fill="#FFFFFF" opacity=".16"></ellipse>
+      <circle cx="80" cy="80" r="76" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="3"></circle>
+    </sc-if>
+
+    <sc-if value="{{tv}}" hint-placeholder-val="{{ true }}">
+      <g transform="translate(80 81) scale(.78) translate(-80 -81)">
+        <g fill="none" stroke="{{ink}}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"></rect><path d="M60 128h40M80 106v22"></path></g>
+        <sc-if value="{{muzic}}" hint-placeholder-val="{{ true }}"><path d="M70 54v32l26-16z" fill="{{ink}}" stroke="{{ink}}" stroke-width="6" stroke-linejoin="round"></path></sc-if>
+        <sc-if value="{{sportz}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ink}}" stroke-width="6" stroke-linecap="round"><circle cx="80" cy="70" r="19"></circle><path d="M66 57c9 8 9 18 0 26M94 57c-9 8-9 18 0 26"></path></g></sc-if>
+        <sc-if value="{{finanz}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ink}}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M56 84l14-14 10 7 22-22"></path><path d="M90 55h12v12"></path></g></sc-if>
+      </g>
+    </sc-if>
+
+    <sc-if value="{{screen}}" hint-placeholder-val="{{ false }}">
+      <rect x="30" y="42" width="100" height="76" rx="16" fill="none" stroke="{{ink}}" stroke-width="11"></rect>
+      <g transform="translate(0 10)">
+        <sc-if value="{{muzic}}" hint-placeholder-val="{{ true }}"><path d="M70 54v32l26-16z" fill="{{ink}}" stroke="{{ink}}" stroke-width="6" stroke-linejoin="round"></path></sc-if>
+        <sc-if value="{{sportz}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ink}}" stroke-width="7" stroke-linecap="round"><circle cx="80" cy="70" r="20"></circle><path d="M65 56c9 8 9 20 0 28M95 56c-9 8-9 20 0 28"></path></g></sc-if>
+        <sc-if value="{{finanz}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ink}}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M54 86l15-15 11 8 24-24"></path><path d="M91 55h13v13"></path></g></sc-if>
+      </g>
+    </sc-if>
+
+    <sc-if value="{{glyph}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{muzic}}" hint-placeholder-val="{{ true }}"><path d="M64 48v64l54-32z" fill="{{ink}}" stroke="{{ink}}" stroke-width="12" stroke-linejoin="round"></path></sc-if>
+      <sc-if value="{{sportz}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ink}}" stroke-width="11" stroke-linecap="round"><circle cx="80" cy="80" r="40"></circle><path d="M52 52c18 16 18 40 0 56M108 52c-18 16-18 40 0 56"></path></g></sc-if>
+      <sc-if value="{{finanz}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ink}}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M42 108l28-30 20 14 30-36"></path><path d="M100 56h20v20"></path></g></sc-if>
+    </sc-if>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["soft","rich","screen","dark","glyph","depth","app"],"default":"soft"},"app":{"editor":"enum","options":["muzic","sportz","finanz"],"default":"muzic"},"size":{"editor":"int","default":160,"min":16,"max":512},"$preview":{"width":160,"height":160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'soft', app = this.props.app ?? 'muzic', size = Number(this.props.size ?? 160);
+    const SOFT = { muzic: ['#FF9A72', '#F77A55', '#F25C3D'], sportz: ['#C9EE7A', '#A6D84A', '#86BF2E'], finanz: ['#8DD8FF', '#5DB8F2', '#3C97E0'] };
+    const RICH = { muzic: ['#FFC15E', '#FF6A5C', '#D9367A'], sportz: ['#E4FF6B', '#5BD66A', '#119C7A'], finanz: ['#7DF0FF', '#3F8CFF', '#5B3BE0'] };
+    const APP = { muzic: ['#FFB27D', '#FA6E4E', '#B8245E'], sportz: ['#E8FF8C', '#7AD24E', '#14805A'], finanz: ['#A4EAFF', '#4A9BF5', '#3236C8'] };
+    const [c0, c1, c2] = (v === 'soft' ? SOFT : v === 'app' ? APP : RICH)[app];
+    const gid = `bg-${v}-${app}-${size}`;
+    const grad = `url(#${gid})`;
+    const NAME = { muzic: 'Muzic', sportz: 'Sportz', finanz: 'Finanz' };
+    return {
+      size, c0, c1, c2, gid, label: `${NAME[app]} badge`,
+      box: `width:${size}px;height:${size}px;line-height:0`,
+      r: v === 'dark' ? 78 : 80,
+      bg: v === 'dark' ? '#1A1C22' : grad,
+      ringC: v === 'dark' ? '#2E313A' : 'none', ringW: v === 'dark' ? 3 : 0,
+      ink: v === 'soft' || v === 'app' ? '#17120F' : v === 'dark' ? grad : '#FFFFFF',
+      tv: v === 'soft' || v === 'rich' || v === 'dark' || v === 'app',
+      screen: v === 'screen' || v === 'depth',
+      glyph: v === 'glyph', depth: v === 'depth',
+      muzic: app === 'muzic', sportz: app === 'sportz', finanz: app === 'finanz',
+    };
+  }
+}
+</script>
+</body>
+</html>

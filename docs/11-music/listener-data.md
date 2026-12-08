@@ -434,14 +434,15 @@ songs. Repeats (×N, Played 2+ times) count within the chosen day, or the whole 
 
 **Layout taken from the canvas:**
 
-- **Desktop week strip:** one panel, 8 equal columns. "All 7 days" first, with the total (Space Grotesk, 24 px) and
+- **Desktop week strip:** inside the list box under its title since 2026-12-08 (`dashboard-list-box.md` §5.4; bars up
+  to 88 px), 8 equal columns. Was: one panel above the box. "All 7 days" first, with the total (Space Grotesk, 24 px) and
   "N plays" under it. Then 7 day columns: time listened on top, a bar up to 120 px tall stacked party / romantic /
   soulful from the bottom, day name, and date ("4 Dec"). The selected column gets the accent outline.
 - **Desktop rows:** time · thumbnail (96 × 54) · song over "film · year" · singers · music · mood dot and name · ×N ·
   heart · ⋯. Day headers: day name, then "N plays · time listened" in the dim colour.
 - **List box head:** title and meta on one line; ♥ chip, a divider, mood chips with counts, a divider, Played 2+ times;
   Play (accent) and Shuffle below. The head is tinted like the other list boxes.
-- **Phone:** a back arrow (to the tab page last shown, since 2026-12-07; it was to More), "History", and the week's total on the right. The strip has 7 columns with
+- **Phone:** a "‹ Home" back link (to the tab page last shown, since 2026-12-07; it was to More; no "History" title since the same day) and the week's total on the right. The strip has 7 columns with
   one-letter days and "Today", and bars up to 56 px. Below it come the list box head (chips scrolling sideways, Play and
   Shuffle at full width), then rows: thumbnail (88 × 50), song over "time · film", and the heart (read-only when
   a favourite) or ⋯. The bottom tabs show More as active.

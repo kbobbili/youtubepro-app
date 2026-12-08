@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web menu, name size</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1780px; height: 620px; box-sizing: border-box; padding: 36px 40px; background: #0A0B0E; color: #ECEDEF; font-family: Figtree, system-ui, sans-serif; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px">
+
+  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #7D8290">1 · TODAY · MENU OPEN, 22 PX</span>
+    <div style="height: 500px; background: #0E0F13; border: 1px solid #23252D; border-radius: 20px; overflow: hidden; display: flex">
+      <div style="width: 220px; flex: none; background: #121318; border-right: 1px solid #23252D; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 0 8px; min-height: 44px">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2.5"></rect><path d="M8 21h8M12 18v3"></path><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"></path></svg>
+          <span style="font: 700 22px 'Space Grotesk', sans-serif; letter-spacing: -.02em">Muzic</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><span style="{{n.style}}"><span style="width: 18px; height: 18px; border-radius: 5px; border: 2px solid currentColor; box-sizing: border-box"></span>{{n.label}}</span></sc-for>
+        </div>
+      </div>
+      <div style="flex: 1; min-width: 0; padding: 22px 22px; display: flex; flex-direction: column; gap: 22px">
+        <div style="height: 44px; border: 1px solid #2A2D36; background: #16181E; border-radius: 12px"></div>
+        <span style="font: 700 40px/1 'Space Grotesk', sans-serif">Home</span>
+        <span style="font: 700 22px 'Space Grotesk', sans-serif">Made for you</span>
+        <div style="height: 150px; border-radius: 18px; background: #3a2a22"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #FF9B80">2 · BIGGER IN THE MENU · 32 PX</span>
+    <div style="height: 500px; background: #0E0F13; border: 1px solid #FF7A59; border-radius: 20px; overflow: hidden; display: flex">
+      <div style="width: 220px; flex: none; background: #121318; border-right: 1px solid #23252D; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 0 6px; min-height: 52px">
+          <dc-import name="Icon" variant="a" app="muzic" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+          <span style="font: 700 32px 'Space Grotesk', sans-serif; letter-spacing: -.03em">Muzic</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><span style="{{n.style}}"><span style="width: 18px; height: 18px; border-radius: 5px; border: 2px solid currentColor; box-sizing: border-box"></span>{{n.label}}</span></sc-for>
+        </div>
+      </div>
+      <div style="flex: 1; min-width: 0; padding: 22px 22px; display: flex; flex-direction: column; gap: 22px">
+        <div style="height: 44px; border: 1px solid #2A2D36; background: #16181E; border-radius: 12px"></div>
+        <span style="font: 700 40px/1 'Space Grotesk', sans-serif">Home</span>
+        <span style="font: 700 22px 'Space Grotesk', sans-serif">Made for you</span>
+        <div style="height: 150px; border-radius: 18px; background: #3a2a22"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #A3A7B2">3 · NAME IN THE TOP BAR · 32 PX</span>
+    <div style="height: 500px; background: #0E0F13; border: 1px solid #23252D; border-radius: 20px; overflow: hidden; display: flex">
+      <div style="width: 72px; flex: none; background: #121318; border-right: 1px solid #23252D; padding: 20px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 22px">
+        <dc-import name="Icon" variant="a" app="muzic" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><span style="width: 20px; height: 20px; border-radius: 5px; border: 2px solid #A3A7B2; box-sizing: border-box"></span></sc-for>
+      </div>
+      <div style="flex: 1; min-width: 0; padding: 22px 22px; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <span style="font: 700 32px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em">Muzic</span>
+          <div style="flex: 1; height: 44px; border: 1px solid #2A2D36; background: #16181E; border-radius: 12px"></div>
+        </div>
+        <span style="font: 700 40px/1 'Space Grotesk', sans-serif">Home</span>
+        <span style="font: 700 22px 'Space Grotesk', sans-serif">Made for you</span>
+        <div style="height: 150px; border-radius: 18px; background: #3a2a22"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1780,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const item = (label, on) => ({ label, style: 'display:flex;align-items:center;gap:12px;min-height:40px;padding:0 10px;border-radius:10px;font-size:15px;font-weight:600;' + (on ? 'background:#22252D;color:#FF7A59' : 'color:#A3A7B2') });
+    return { nav: [item('Home', true), item('Mixer'), item('Albums'), item('Years'), item('Artists'), item('Charts'), item('History')] };
+  }
+}
+</script>
+</body>
+</html>

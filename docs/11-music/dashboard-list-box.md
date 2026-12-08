@@ -1,6 +1,6 @@
 # Music dashboard: one list box on every song page — plan
 
-Status: **built 2026-12-07.** The user picked option B on the canvas,
+Status: **built 2026-12-07; amended and built 2026-12-08** (the pickers move into the box, §5.4). The user picked option B on the canvas,
 approved the phone boards (long album names may wrap) and then the rest of the app (§5.1). Builds on `dashboard-look.md` §3.3–3.4 (the selection card), `dashboard-home.md`
 (Home's pages), `dashboard-years.md`, `dashboard-albums.md` and `charts-health.md` §3. Data, ordering, queues, recipes,
 Recent and the pipeline do not change. This pass only changes the layout of `engine/src/music/dashboard.html`.
@@ -78,9 +78,12 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
 6. **Two containers, app-wide.** A chooser panel above picks what you look at (Years picker, Albums picker, Mixer
    mood tiles); the box narrows and plays it. Every filter inside a box is a chip: the grey segmented switches go. A box
    whose list is not songs (Artists, Artists on top, albums) has no Play row. Search has no chips.
+   **Amended 2026-12-08 (user, §5.4):** Mixer, Albums, Years and History have no picker panel any more; their picker
+   is chip rows (History: the week strip) inside the box, so every page opens with a titled box.
 7. **Mixer**: the Years chips move from the panel into the box (user, 2026-12-07).
 8. **Tint**: the header follows the selected mood (or tag). With "Any mood" it uses the page's own colour (Favorites
-   pink `#FF9DB8`, Daily Mix coral), else the neutral grey.
+   pink `#FF9DB8`, Daily Mix coral, and since 2026-12-08 Years, Albums and Artists, §5.5), else the neutral grey.
+   History's header is neutral grey with Any mood (2026-12-08; it was coral).
 
 ## 4. The box
 
@@ -105,17 +108,17 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
 | Era | Era years · "Era · N years" | Mood | newest year first | Chips new; title becomes the years |
 | Album | Picture, Album, film, year · music · N songs | Mood | — | Panel above the box goes; identity moves into the header |
 | Artist | Avatar, role, name, songs · years · ♥ N | ♥ + Mood, Years | year span | Panel above the box goes; identity moves into the header |
-| Years | The year or era | Mood | — | Box gains a title; picker unchanged above |
+| Years | The year or era | Era, Year (§5.4), Mood | — | Box gains a title; picker moves into the box (§5.4) |
 
 ### 5.1 The rest of the app
 
 | Page | Above the box | Title band | Filters | Play row |
 |---|---|---|---|---|
-| Artists | — | — (page `h1` stays above) | Singers · Music directors chips, with counts | none |
+| Artists | — | — (page `h1` stays above) | Singers · Music directors chips, with counts | none; the body is mood bubbles, then rows (`dashboard-artists.md`, 2026-12-08) |
 | Charts · Artists on top | — | Artists on top | Singers · Music directors, divider, All years · Last 12 months | none |
 | Charts · Mood through the years | — | Mood through the years · year range; colour key | — | none |
-| Albums | Year picker (unchanged) | The year or era · N albums · N songs | — | none |
-| Mixer | Mood tiles | The mood | Years chips (Last 12 months, All years, eras, From – to) | Play N · Shuffle · newest year first |
+| Albums | — (§5.4) | The year or era · N albums · N songs | Era, Year (album counts) | none |
+| Mixer | — (§5.4) | Mixer | ♥ + moods; Years chips (Last 12 months, All years, eras, From – to) | Play N · Shuffle · newest year first |
 
 ### 5.2 Search
 
@@ -166,6 +169,45 @@ The Artist page's heart chip is now on every song list except Favorites (already
 - The phone sticky bar shows the box's title and the selected chips, since the Play row has no title of its own.
 - Search ignores the mood and years of older Recent entries: it always lists every match.
 - First focus is Play on Favorites, Album and Artist too (it was the selected chip); the chosen chip when nothing plays.
+
+### 5.4 The pickers move into the box (user, 2026-12-08)
+
+The first box on Mixer, Albums, Years and History was a picker with no title, unlike every other box. Canvas
+"Muzic · First box headings", https://claude.ai/artifact/38YKRvbSHb7BYsiDgoLna3 (private to the user): the user chose
+row C (the picker as chip rows inside the box) over A (a heading on the picker) and B (the full-size picker inside the
+box), with one change: the Mixer's title stays "Mixer".
+
+| Page | Title band | Chip rows | Play row |
+|---|---|---|---|
+| Mixer | Mixer (fixed, not the mood's name) | ♥ + All moods and the moods, counts in the chosen years; Years chips | Play N · Shuffle · newest year first |
+| Years | The year or era | Eras (song counts); the open era's years (song counts); ♥ + Mood | Play N · Shuffle |
+| Albums | The year or era · N albums · N songs | Eras (album counts); the open era's years (album counts) | none |
+| History | Last 7 days or the day · N plays · N songs | The week strip (bars up to 88 px, 56 on phones); ♥ \| moods \| Played 2+ times | Play N · Shuffle |
+
+- The open era is the chosen era, or the chosen year's era. An era chip chooses the whole era; while one of its years
+  is chosen, the era chip is outlined, not filled.
+- Mixer mood chips stay pressable at 0: a mood with nothing in the chosen years opens on all years, as the tiles did.
+  With ♥ on, they count favorites.
+- History's language chips stay above the box: they narrow the whole page.
+- Gone: the mood tiles, the year buttons' mood-mix bars and the picker panel (`.cpanel`).
+- Opening a page still focuses the chosen mood, year (or era) or day. Remote order: title → chip rows → Play → rows.
+  The phone sticky bar leaves out a chip that repeats the title (the year on Years).
+
+### 5.5 Page colours for Years, Albums and Artists; History grey (user, 2026-12-08)
+
+The user asked for colour on the Years, Albums and Artists box headers, and a plain grey one on History.
+
+| Page | Colour with no mood chosen | Also used on |
+|---|---|---|
+| Years | indigo `#8C93FF` | its queues and the page glow |
+| Albums | gold `#E9C46A` | the Album page with Any mood |
+| Artists | mint `#5ED39A` | the Artist page with Any mood |
+| History | neutral grey (was coral) | queues keep coral |
+
+- A chosen mood still tints the header in the mood's colour, and the ♥ filter on Any mood still tints it pink.
+- The three colours sit apart from the moods, the JioSaavn tags (violet, red, teal), This Year lime and Favorites pink.
+  They are first picks: change them in `PAGEC` in `dashboard.html`.
+- Charts (same day): with Any mood, New hits is now coral and All time hits lime; the two colours were swapped.
 
 ## 6. Build steps
 

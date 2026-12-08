@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tilted z</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1480px; box-sizing: border-box; padding: 40px; background: #0A0B0E; color: #ECEDEF; font-family: Figtree, system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px">
+  <sc-for list="{{rows}}" as="row" hint-placeholder-count="5">
+    <div style="{{row.box}}">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font: 700 24px 'Space Grotesk', sans-serif">{{row.title}}</span>
+        <span style="font-size: 14px; line-height: 1.4; color: #A3A7B2">{{row.desc}}</span>
+      </div>
+      <sc-for list="{{row.apps}}" as="a" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <span style="display: flex; align-items: center; gap: 14px">
+            <dc-import name="Badge" variant="app" app="{{a.key}}" size="{{ 60 }}" hint-size="60px,60px"></dc-import>
+            <span style="font: 700 50px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em">{{a.pre}}<span style="{{a.z}}">z</span>{{a.post}}</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 10px">
+            <dc-import name="Badge" variant="app" app="{{a.key}}" size="{{ 37 }}" hint-size="37px,37px"></dc-import>
+            <span style="font: 700 30px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em">{{a.pre}}<span style="{{a.z}}">z</span>{{a.post}}</span>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1480,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const GRAD = { muzic: ['#FFC48F', '#FA6E4E', '#A81F5A'], sportz: ['#EEFF9A', '#7AD24E', '#0F7050'], finanz: ['#B4F0FF', '#4A9BF5', '#2B2FB8'] };
+    const parts = { muzic: ['Mu', 'ic'], sportz: ['Sport', ''], finanz: ['Finan', ''] };
+    const z = (k, deg) => `display:inline-block;line-height:1;background:linear-gradient(170deg,${GRAD[k][0]} 32%,${GRAD[k][1]} 54%,${GRAD[k][2]} 80%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;transform:rotate(${-deg}deg);transform-origin:50% 62%;margin:0 .03em`;
+    const apps = (deg) => Object.keys(parts).map((key) => ({ key, pre: parts[key][0], post: parts[key][1], z: z(key, deg) }));
+    const box = (pick) => `display:grid;grid-template-columns:220px repeat(3,minmax(0,1fr));gap:24px;align-items:center;background:#111217;border:1px solid ${pick ? '#FA6E4E' : '#23252D'};border-radius:20px;padding:22px 24px`;
+    const row = (deg, title, desc, pick) => ({ title, desc, apps: apps(deg), box: box(pick) });
+    return {
+      rows: [
+        row(0, 'Upright · 0°', 'What Muzic has now.'),
+        row(6, 'Tilt 6°', 'A slight lean: reads as energy, still almost upright.'),
+        row(10, 'Tilt 10°', 'Clearly tilted, still calm. My pick.', true),
+        row(14, 'Tilt 14°', 'Playful; the z starts to feel like a sticker.'),
+        row(18, 'Tilt 18°', 'Strong motion; busy next to the badge at header size.'),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

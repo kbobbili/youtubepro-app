@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home page, top</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 358px; height: 340px; box-sizing: border-box; padding-top: 6px; display: flex; flex-direction: column; gap: 16px; font-family: Figtree, sans-serif; color: #ECEDEF">
+  <div style="height: 46px; border: 1px solid #2A2D36; background: #16181E; border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 14px; color: #7D8290; font-size: 15px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A7B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Songs, albums, artists
+  </div>
+  <span style="font: 700 22px 'Space Grotesk', sans-serif">Made for you</span>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <div style="height: 150px; border-radius: 18px; background: #3a2a22; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; box-sizing: border-box">
+      <span style="font: 700 22px 'Space Grotesk', sans-serif; color: #FF7A59">Daily Mix</span>
+      <span style="font-size: 13px; font-weight: 600">Dec 7 · 50 songs</span>
+    </div>
+    <div style="height: 150px; border-radius: 18px; background: #3a2430; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; box-sizing: border-box">
+      <span style="font: 700 22px 'Space Grotesk', sans-serif; color: #F0719B">Favorites</span>
+      <span style="font-size: 13px; font-weight: 600">24 songs</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":358,"height":340}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

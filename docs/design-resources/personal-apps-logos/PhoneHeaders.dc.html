@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone header, name size</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;family=Noto+Sans+Devanagari:wght@600&amp;family=Noto+Sans+Telugu:wght@600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1760px; height: 620px; box-sizing: border-box; padding: 36px 40px; background: #0A0B0E; color: #ECEDEF; font-family: Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px">
+
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #7D8290">1 · TODAY · 21 PX</span>
+    <div style="height: 440px; background: #0E0F13; border: 1px solid #23252D; border-radius: 28px; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column">
+      <div style="min-height: 60px; display: flex; align-items: center; gap: 10px">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF7A59" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2.5"></rect><path d="M8 21h8M12 18v3"></path><path d="M10 8.5v5l4.5-2.5z" fill="#FF7A59"></path></svg>
+        <span style="font: 700 21px 'Space Grotesk', sans-serif; flex: 1">Muzic</span>
+        <dc-import name="Switch" hint-size="138px,44px"></dc-import>
+      </div>
+      <dc-import name="PageStub" hint-size="358px,340px"></dc-import>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #A3A7B2">2 · BIGGER LOCKUP · 28 PX</span>
+    <div style="height: 440px; background: #0E0F13; border: 1px solid #23252D; border-radius: 28px; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column">
+      <div style="min-height: 68px; display: flex; align-items: center; gap: 10px">
+        <dc-import name="Icon" variant="a" app="muzic" size="{{ 36 }}" hint-size="36px,36px"></dc-import>
+        <span style="font: 700 28px 'Space Grotesk', sans-serif; letter-spacing: -.02em; flex: 1">Muzic</span>
+        <dc-import name="Switch" hint-size="138px,44px"></dc-import>
+      </div>
+      <dc-import name="PageStub" hint-size="358px,340px"></dc-import>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #FF9B80">3 · HERO NAME · 34 PX</span>
+    <div style="height: 440px; background: #0E0F13; border: 1px solid #FF7A59; border-radius: 28px; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column">
+      <div style="min-height: 76px; display: flex; align-items: center; gap: 12px">
+        <dc-import name="Icon" variant="a" app="muzic" size="{{ 42 }}" hint-size="42px,42px"></dc-import>
+        <span style="font: 700 34px 'Space Grotesk', sans-serif; letter-spacing: -.03em; flex: 1">Muzic</span>
+        <dc-import name="Switch" hint-size="138px,44px"></dc-import>
+      </div>
+      <dc-import name="PageStub" hint-size="358px,340px"></dc-import>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #A3A7B2">4 · SHRINKS ON SCROLL · 44 → 24 PX</span>
+    <div style="height: 440px; background: #0E0F13; border: 1px solid #23252D; border-radius: 28px; overflow: hidden; padding: 0 16px; display: flex; flex-direction: column">
+      <div style="min-height: 60px; display: flex; align-items: center; justify-content: flex-end">
+        <dc-import name="Switch" hint-size="138px,44px"></dc-import>
+      </div>
+      <div style="display: flex; align-items: center; gap: 14px; padding: 2px 0 14px">
+        <dc-import name="Icon" variant="a" app="muzic" size="{{ 52 }}" hint-size="52px,52px"></dc-import>
+        <span style="font: 700 44px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em">Muzic</span>
+      </div>
+      <dc-import name="PageStub" hint-size="358px,340px"></dc-import>
+    </div>
+    <div style="background: #0E0F13; border: 1px solid #23252D; border-radius: 16px; padding: 8px 16px; display: flex; align-items: center; gap: 10px">
+      <dc-import name="Icon" variant="a" app="muzic" size="{{ 30 }}" hint-size="30px,30px"></dc-import>
+      <span style="font: 700 24px 'Space Grotesk', sans-serif; flex: 1">Muzic</span>
+      <span style="font-size: 13px; color: #7D8290">after scrolling</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round badge ideas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1760px; box-sizing: border-box; padding: 40px; background: #0A0B0E; color: #ECEDEF; font-family: Figtree, system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: grid; grid-template-columns: 240px repeat(3, minmax(0, 1fr)); gap: 24px; padding: 0 20px; font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #7D8290">
+    <span>DIRECTION</span><span>MUZIC</span><span>SPORTZ</span><span>FINANZ</span>
+  </div>
+  <sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+    <div style="display: grid; grid-template-columns: 240px repeat(3, minmax(0, 1fr)); gap: 24px; align-items: center; background: #111217; border: 1px solid #23252D; border-radius: 20px; padding: 18px 20px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font: 700 22px 'Space Grotesk', sans-serif">{{row.n}} · {{row.name}}</span>
+        <span style="font-size: 14px; line-height: 1.4; color: #A3A7B2">{{row.desc}}</span>
+      </div>
+      <sc-for list="{{row.apps}}" as="a" hint-placeholder-count="3">
+        <div style="display: flex; align-items: center; gap: 20px">
+          <dc-import name="Badge" variant="{{row.key}}" app="{{a.key}}" size="{{ 112 }}" hint-size="112px,112px"></dc-import>
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <span style="display: flex; align-items: center; gap: 10px">
+              <dc-import name="Badge" variant="{{row.key}}" app="{{a.key}}" size="{{ 38 }}" hint-size="38px,38px"></dc-import>
+              <span style="font: 700 28px 'Space Grotesk', sans-serif; letter-spacing: -.03em">{{a.name}}</span>
+            </span>
+            <span style="display: flex; align-items: flex-end; gap: 14px">
+              <dc-import name="Badge" variant="{{row.key}}" app="{{a.key}}" size="{{ 60 }}" hint-size="60px,60px"></dc-import>
+              <dc-import name="Badge" variant="{{row.key}}" app="{{a.key}}" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+              <dc-import name="Badge" variant="{{row.key}}" app="{{a.key}}" size="{{ 16 }}" hint-size="16px,16px"></dc-import>
+            </span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const apps = [{ key: 'muzic', name: 'Muzic' }, { key: 'sportz', name: 'Sportz' }, { key: 'finanz', name: 'Finanz' }];
+    const row = (n, key, name, desc) => ({ n, key, name, desc, apps });
+    return {
+      rows: [
+        row(1, 'soft', 'Soft', 'What Muzic has today: gentle two-tone gradient, dark TV.'),
+        row(2, 'rich', 'Rich gradient', 'Three-colour sunset-style gradient, white TV. More colour, more contrast.'),
+        row(3, 'screen', 'Screen only', 'Drops the TV stand so the screen fills the circle and reads at small sizes.'),
+        row(4, 'dark', 'Dark badge', 'Dark circle; the gradient moves into the TV itself. Calm, premium.'),
+        row(5, 'glyph', 'Symbol only', 'No TV frame: one bold white symbol. Clearest at 16–38 px; the circle is the family link.'),
+        row(6, 'depth', 'Depth', 'Screen only, plus a soft top highlight and inner ring for a little dimension.'),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

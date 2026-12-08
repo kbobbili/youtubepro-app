@@ -141,7 +141,7 @@ description follows.
 
 ### Artists
 Singer / music-director list (from the existing credits, plan §5.10) and an artist page with their songs in the catalog,
-most viewed first, Play and Shuffle. Not drawn on the canvas: follow the Listen row style.
+most viewed first, Play and Shuffle. Not drawn on the canvas: follow the Listen row style. Since 2026-12-08 the list page opens with mood bubbles: `dashboard-artists.md`.
 
 ### Health
 Superseded 2026-12-05 by `charts-health.md` (built): a listener **Charts** page joins the places, Health becomes an

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wordmarks, coloured z</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;family=Playfair+Display:ital,wght@1,800&amp;family=Unbounded:wght@800&amp;family=Pacifico&amp;family=Fredoka:wght@700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1320px; box-sizing: border-box; padding: 40px; background: #0A0B0E; color: #ECEDEF; font-family: Figtree, system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px">
+  <sc-for list="{{rows}}" as="row" hint-placeholder-count="7">
+    <div style="display: grid; grid-template-columns: 220px repeat(3, minmax(0, 1fr)); gap: 24px; align-items: center; background: #111217; border: 1px solid #23252D; border-radius: 20px; padding: 22px 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font: 700 22px 'Space Grotesk', sans-serif">{{row.title}}</span>
+        <span style="font-size: 14px; line-height: 1.4; color: #A3A7B2">{{row.desc}}</span>
+      </div>
+      <sc-for list="{{row.apps}}" as="a" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <span style="display: flex; align-items: center; gap: 12px">
+            <dc-import name="Badge" variant="screen" app="{{a.key}}" size="{{ 56 }}" hint-size="56px,56px"></dc-import>
+            <span style="font: 700 44px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em">{{a.pre}}<span style="{{a.z}}">z</span>{{a.post}}</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 10px">
+            <dc-import name="Badge" variant="screen" app="{{a.key}}" size="{{ 38 }}" hint-size="38px,38px"></dc-import>
+            <span style="font: 700 28px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em">{{a.pre}}<span style="{{a.z}}">z</span>{{a.post}}</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 10px; background: #F4F3EF; border-radius: 12px; padding: 8px 12px; align-self: flex-start">
+            <dc-import name="Badge" variant="screen" app="{{a.key}}" size="{{ 30 }}" hint-size="30px,30px"></dc-import>
+            <span style="font: 700 24px/1 'Space Grotesk', sans-serif; letter-spacing: -.03em; color: #15161A">{{a.pre}}<span style="{{a.zLight}}">z</span>{{a.post}}</span>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1320,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const SOLID = { muzic: '#FF6A5C', sportz: '#5BD66A', finanz: '#4A94FF' };
+    const DARK = { muzic: '#C8322A', sportz: '#1F8A3A', finanz: '#2160D0' };
+    const GRAD = { muzic: ['#FFC15E', '#FF6A5C', '#D9367A'], sportz: ['#E4FF6B', '#5BD66A', '#119C7A'], finanz: ['#7DF0FF', '#3F8CFF', '#5B3BE0'] };
+    const parts = { muzic: ['Mu', 'ic'], sportz: ['Sport', ''], finanz: ['Finan', ''] };
+    const grad = (k) => `background:linear-gradient(160deg,${GRAD[k].join(',')});-webkit-background-clip:text;background-clip:text;color:transparent`;
+    const make = (mode, font = '') => Object.keys(parts).map((key) => ({
+      key, pre: parts[key][0], post: parts[key][1],
+      z: (mode === 'plain' ? '' : mode === 'solid' ? `color:${SOLID[key]}` : grad(key)) + (font ? `;font-family:${font}` : ''),
+      zLight: (mode === 'plain' ? '' : `color:${DARK[key]}`) + (font ? `;font-family:${font}` : ''),
+    }));
+    return {
+      rows: [
+        { title: 'Plain', desc: 'Name in white; only the badge carries colour.', apps: make('plain') },
+        { title: 'Coloured z', desc: 'The shared z takes the app colour (the badge’s middle tone).', apps: make('solid') },
+        { title: 'Gradient z', desc: 'The z repeats the badge gradient. Richest, but subtle at small sizes.', apps: make('grad') },
+        { title: 'Serif italic z', desc: 'Playfair Display italic: an elegant flourish against the geometric name.', apps: make('solid', "'Playfair Display', serif;font-style:italic;font-weight:800") },
+        { title: 'Heavy wide z', desc: 'Unbounded ExtraBold: a chunky, wide z that pops.', apps: make('solid', "'Unbounded', sans-serif;font-weight:800") },
+        { title: 'Script z', desc: 'Pacifico: hand-lettered and playful; the most personal.', apps: make('solid', "'Pacifico', cursive;font-weight:400") },
+        { title: 'Rounded z', desc: 'Fredoka Bold: soft, friendly corners that echo the round badge.', apps: make('solid', "'Fredoka', sans-serif;font-weight:700") },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

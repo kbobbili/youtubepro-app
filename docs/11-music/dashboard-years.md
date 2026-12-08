@@ -17,6 +17,10 @@ on every year; not chosen).
 
 ## 2. Design (built)
 
+**Amended 2026-12-08** (`dashboard-list-box.md` §5.4, user): the choose panel is gone. The box opens with the year
+or era as its title, then two chip rows (the eras with song counts; the open era's years with song counts), then
+♥ + Mood, Play and the songs. The years' mood-mix bars are gone. The rest of this section is the 2026-12-05 layout.
+
 - **One page.** The choose panel holds one row per era: the era button ("2010–14 · 500 songs"), a hairline, then that
   era's year buttons, newest first. Each year button shows the year and a thin Party / Romantic / Soulful mix bar.
   Picking a year or an era fills the selection card below; the page does not change and focus stays on the button.

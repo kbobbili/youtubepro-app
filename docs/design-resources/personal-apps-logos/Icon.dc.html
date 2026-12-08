@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App icon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="{{box}}">
+  <svg width="{{size}}" height="{{size}}" viewBox="0 0 160 160" role="img" aria-label="{{label}}">
+    <rect x="0" y="0" width="160" height="160" rx="36" fill="{{tile}}"></rect>
+
+    <sc-if value="{{aMuzic}}" hint-placeholder-val="{{ true }}">
+      <g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"></rect><path d="M60 128h40M80 106v22"></path></g>
+      <path d="M70 54v32l26-16z" fill="#17120F"></path>
+    </sc-if>
+    <sc-if value="{{aSportz}}" hint-placeholder-val="{{ false }}">
+      <g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"></rect><path d="M60 128h40M80 106v22"></path></g>
+      <g fill="none" stroke="#17120F" stroke-width="6" stroke-linecap="round"><circle cx="80" cy="70" r="20"></circle><path d="M66 56c9 8 9 20 0 28M94 56c-9 8-9 20 0 28"></path></g>
+    </sc-if>
+    <sc-if value="{{aFinanz}}" hint-placeholder-val="{{ false }}">
+      <g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"></rect><path d="M60 128h40M80 106v22"></path></g>
+      <g fill="none" stroke="#17120F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M54 86l16-16 12 8 22-22"></path><path d="M92 56h12v12"></path></g>
+    </sc-if>
+
+    <sc-if value="{{isB}}" hint-placeholder-val="{{ false }}">
+      <text x="80" y="84" text-anchor="middle" dominant-baseline="central" font-family="'Space Grotesk', sans-serif" font-weight="700" font-size="112" fill="{{accent}}">{{letter}}</text>
+      <rect x="104" y="112" width="22" height="10" rx="5" fill="{{accent}}"></rect>
+    </sc-if>
+
+    <sc-if value="{{cMuzic}}" hint-placeholder-val="{{ false }}">
+      <g fill="{{accent}}"><rect x="38" y="76" width="16" height="44" rx="8"></rect><rect x="62" y="44" width="16" height="76" rx="8"></rect><rect x="86" y="60" width="16" height="60" rx="8"></rect><rect x="110" y="88" width="16" height="32" rx="8"></rect></g>
+    </sc-if>
+    <sc-if value="{{cSportz}}" hint-placeholder-val="{{ false }}">
+      <g fill="none" stroke="{{accent}}" stroke-width="12" stroke-linecap="round"><circle cx="80" cy="80" r="42"></circle><path d="M40 72c26-14 54 30 80 16"></path></g>
+    </sc-if>
+    <sc-if value="{{cFinanz}}" hint-placeholder-val="{{ false }}">
+      <g fill="none" stroke="{{accent}}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M38 112l28-30 20 14 32-40"></path></g>
+      <circle cx="118" cy="56" r="10" fill="{{accent}}"></circle>
+    </sc-if>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["a","b","c"],"default":"a"},"app":{"editor":"enum","options":["muzic","sportz","finanz"],"default":"muzic"},"size":{"editor":"int","default":160,"min":16,"max":512},"$preview":{"width":160,"height":160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.variant ?? 'a', app = this.props.app ?? 'muzic', size = Number(this.props.size ?? 160);
+    const ACC = { muzic: '#FF7A59', sportz: '#A6D84A', finanz: '#4FC3F7' };
+    const NAME = { muzic: 'Muzic', sportz: 'Sportz', finanz: 'Finanz' };
+    const accent = ACC[app];
+    return {
+      size, accent, label: `${NAME[app]} icon`, letter: app[0],
+      box: `width:${size}px;height:${size}px;line-height:0`,
+      tile: v === 'a' ? accent : '#191B21',
+      aMuzic: v === 'a' && app === 'muzic', aSportz: v === 'a' && app === 'sportz', aFinanz: v === 'a' && app === 'finanz',
+      isB: v === 'b',
+      cMuzic: v === 'c' && app === 'muzic', cSportz: v === 'c' && app === 'sportz', cFinanz: v === 'c' && app === 'finanz',
+    };
+  }
+}
+</script>
+</body>
+</html>

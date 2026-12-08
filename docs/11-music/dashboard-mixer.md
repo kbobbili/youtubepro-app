@@ -3,6 +3,10 @@
 Status: **approved and built, 2026-12-06** (user approved the canvas boards and asked for the build the same day).
 Dashboard only: no engine, playlist, weekly-run or YouTube quota change.
 
+**Amended 2026-12-08** (`dashboard-list-box.md` §5.4, user): one box titled **Mixer**: ♥ and mood chips (All moods,
+then the moods, counts in the chosen years), the Years chips, Play N · Shuffle, then the songs. The mix panel, its mood
+tiles and the visible page title above the box are gone; §2 below is the 2026-12-06 layout.
+
 **Design canvas:** "Music catalog dashboard redesign", https://claude.ai/artifact/G48MBdjWCdPd9T93Ezn7ud, rows "Mixer: a
 title, the mix (mood, then years), then the songs" and "Recent moves from the Mixer to Home".
 
@@ -45,7 +49,7 @@ Mixer                                              ← page title
 - **All moods** rows show the Mood column; a single mood's rows do not.
 - **Removed:** the chart tiles (New hits, Biggest of all time, Trending) and the This Year tile. Recent moves to Home
   (§3).
-- **Focus (remote):** mood tiles → years chips → Play / Shuffle → rows.
+- **Focus (remote):** mood chips → years chips → Play / Shuffle → rows (mood tiles until 2026-12-08).
 - **Older selections** are read in the new terms: a remembered or Recent `this_year` becomes All moods × Last 12 months;
   a chart key becomes Romantic × All years. Recent chart queues still replay as charts.
 

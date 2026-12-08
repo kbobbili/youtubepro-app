@@ -56,9 +56,9 @@ The choose panel and selection card (`dashboard-look.md`) are visual wrappers on
 |---|---|
 | Home | one band per row of tiles: Made for you → New hits → New albums → Moods → Eras (scrolls sideways) → Artists → All-time hits. Up / Down move between rows to the tile nearest across (a row below the fold comes before the mini bar); Left / Right within a row; OK opens a tile; ▶ / P plays it. Opening Home focuses the first tile (`dashboard-home.md` §9) |
 | Home pages (a tile's list, Favorites, Daily Mix) | (Favorites: mood switch) → Play/Shuffle → rows; Back → Home |
-| Mixer (was Listen) | Recent → mood tiles → chart tiles → Years (moods and Biggest only) → Play/Shuffle → rows |
-| Years | era and year buttons (one band) → Mood → Play/Shuffle → rows (`dashboard-years.md`; the Years map and Year page are gone) |
-| History | week strip (All 7 days, then the days; one band, Left / Right move along the days) → chips (♥, moods, Played 2+ times) → Play/Shuffle → rows (`listener-data.md` §9). Opening History focuses the chosen day, else All 7 days |
+| Mixer (was Listen) | ♥ + mood chips → Years chips → Play/Shuffle → rows (`dashboard-list-box.md` §5.4) |
+| Years | era chips → year chips → Mood → Play/Shuffle → rows (`dashboard-list-box.md` §5.4) |
+| History | language chips → week strip, inside the box since 2026-12-08 (All 7 days, then the days; one band, Left / Right move along the days) → chips (♥, moods, Played 2+ times) → Play/Shuffle → rows (`listener-data.md` §9). Opening History focuses the chosen day, else All 7 days |
 | Artists list | Singers / Music directors → rows |
 | Artist | Mood → Years → Play/Shuffle → rows |
 | Search | artist card → Mood → Years (+ below-the-cut) → Play/Shuffle → rows |

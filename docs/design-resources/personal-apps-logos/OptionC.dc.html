@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option C, Glyph</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1200px; height: 840px; box-sizing: border-box; padding: 52px 56px; background: #0E0F13; color: #ECEDEF; font-family: Figtree, system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px">
+
+  <header style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font: 700 14px 'Space Grotesk', sans-serif; letter-spacing: .12em; color: #FF9B80">OPTION C</span>
+    <h1 style="margin: 0; font: 700 40px/1.1 'Space Grotesk', sans-serif">Glyph</h1>
+    <p style="margin: 0; font-size: 16px; color: #A3A7B2">A single bold symbol in the app's colour on the same dark tile: sound bars, a ball, a rising line. Lowercase names.</p>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <sc-for list="{{apps}}" as="a" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+        <dc-import name="Icon" variant="{{variant}}" app="{{a.key}}" size="{{ 160 }}" hint-size="160px,160px"></dc-import>
+        <span style="font: 700 40px/1 'Space Grotesk', sans-serif; letter-spacing: -.01em">{{a.pre}}<span style="{{a.zStyle}}">{{a.z}}</span>{{a.post}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+    <div style="background: #121318; border: 1px solid #23252D; border-radius: 16px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center">
+      <sc-for list="{{apps}}" as="a" hint-placeholder-count="3">
+        <span style="display: flex; align-items: center; gap: 10px">
+          <dc-import name="Icon" variant="{{variant}}" app="{{a.key}}" size="{{ 36 }}" hint-size="36px,36px"></dc-import>
+          <span style="font: 700 22px 'Space Grotesk', sans-serif">{{a.pre}}<span style="{{a.zStyle}}">{{a.z}}</span>{{a.post}}</span>
+        </span>
+      </sc-for>
+    </div>
+    <div style="background: #F4F3EF; border: 1px solid #E2E0DA; border-radius: 16px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; color: #15161A">
+      <sc-for list="{{apps}}" as="a" hint-placeholder-count="3">
+        <span style="display: flex; align-items: center; gap: 10px">
+          <dc-import name="Icon" variant="{{variant}}" app="{{a.key}}" size="{{ 36 }}" hint-size="36px,36px"></dc-import>
+          <span style="font: 700 22px 'Space Grotesk', sans-serif">{{a.pre}}<span style="{{a.zLight}}">{{a.z}}</span>{{a.post}}</span>
+        </span>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: end">
+    <sc-for list="{{apps}}" as="a" hint-placeholder-count="3">
+      <div style="display: flex; align-items: flex-end; justify-content: center; gap: 20px">
+        <dc-import name="Icon" variant="{{variant}}" app="{{a.key}}" size="{{ 64 }}" hint-size="64px,64px"></dc-import>
+        <dc-import name="Icon" variant="{{variant}}" app="{{a.key}}" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+        <dc-import name="Icon" variant="{{variant}}" app="{{a.key}}" size="{{ 16 }}" hint-size="16px,16px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: -24px; font-size: 13px; color: #7D8290; text-align: center">
+    <span>64 · 32 · 16 px</span><span>64 · 32 · 16 px</span><span>64 · 32 · 16 px</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":840}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const variant = 'c', zAccent = false, lower = true;
+    const ACC = { muzic: '#FF7A59', sportz: '#A6D84A', finanz: '#4FC3F7' };
+    const DARK = { muzic: '#C2410C', sportz: '#4D7C0F', finanz: '#0369A1' };
+    const parts = { muzic: ['Mu', 'z', 'ic'], sportz: ['Sport', 'z', ''], finanz: ['Finan', 'z', ''] };
+    const apps = Object.keys(parts).map((key) => {
+      const [pre, z, post] = parts[key].map((s, i) => (lower ? s.toLowerCase() : s));
+      return { key, pre, z, post, zStyle: zAccent ? `color:${ACC[key]}` : '', zLight: zAccent ? `color:${DARK[key]}` : '' };
+    });
+    return { variant, apps };
+  }
+}
+</script>
+</body>
+</html>
