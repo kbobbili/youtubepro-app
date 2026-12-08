@@ -1,6 +1,6 @@
 # Music dashboard: listener data on the server (Favorites, Recent, History) — master plan
 
-Status: **approved for build 2026-12-07** (user); **phases 1 (server foundation) and 2 (listener layer and Recent) built 2026-12-07**; phase 3 starts with the phone spike. Dashboard only: no engine
+Status: **approved for build 2026-12-07** (user); **phases 1 (server foundation), 2 (listener layer and Recent) and 3 (play counter and outbox, after the phone spike) built 2026-12-07**; next: the History page (phase 4), which also brings the page side of the `history` recipe kind (the server already refuses it for Recent). Dashboard only: no engine
 database, catalog, playlist, weekly-run or YouTube quota change. Replaces the separate plan `recent-on-server.md` and the
 History draft of the same day (never committed); their decisions are carried here. **Revised 2026-12-07 after two
 reviews:** the counter's threshold check, outbox versions and tab coordination, per-play acceptance and batch sizing,
@@ -367,10 +367,15 @@ the player at index *n* with position *p* at time *T*:
   songs it skipped over, so the spike can measure the loss.
 - **The current song** starts its play at `playedAt = T − p`, with `p` seconds already heard.
 
-**Locked phones: unverified, and the first thing built in phase 3** (§12). Android Chrome keeps running page scripts
-while audio plays, so jumps are one at a time and nothing is lost. iOS Safari may freeze the page while the screen is
-locked. If so, several songs pass in one jump, and the songs in between are missing from History. (The phone
-background-playback checks in `dashboard-mobile.md` are themselves still marked unverified.)
+**Locked phones: measured by the phase 3 spike (2026-12-07), no songs lost.** About 90 minutes locked on each phone
+(an iPhone home-screen app on iOS 18, and Firefox on Android): 22 and 24 songs ended on their own, and every move was a
+jump of exactly one, seen by the page within about a second. The iPhone page kept running the whole time. Android
+throttled the page once, during a 2-minute buffering stall, which counts nothing because buffering is not playing. A
+lock-screen Next (Android) was one jump and credited the time heard. On both phones the lock-screen buttons go to
+YouTube's player, not to the page's Media Session handlers, which never ran; the counter follows the player, so this
+does not matter for counting. The iPhone lock screen shows ±10 seconds rather than Next and Previous (a separate
+follow-up, not part of this plan). The estimate question was not needed. Not exercised on a phone: a seek near the end
+before locking and a blocked video; both are covered by the unit tests.
 
 **If the spike shows iOS losing songs,** that is recorded as a known limit (§11), and a separate question goes to the
 owner: whether to accept an **estimate** for the songs in between (for example, credit each at the threshold when the
@@ -475,8 +480,8 @@ last two possible with no data change.
 - ⚠ **Only the dashboard's player is recorded.** Songs played in SmartTube on the TV (ADR-018) never appear in History
   or Recent. If most listening happens there, History will look thin.
 - Two tabs playing at once record both.
-- **Locked iPhone (if the spike confirms the page freezes):** songs that pass while the page is frozen, other than the
-  last one, are not recorded (§6).
+- **A page frozen while songs pass** (not seen on either phone in the spike, §6): the songs in between, other than the
+  last one, are not recorded.
 - A play lost before reaching the outbox (the browser killed within a second of crossing 30 s) is a missed row,
   nothing more.
 

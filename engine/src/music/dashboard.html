@@ -1339,7 +1339,6 @@ async function load() {
     derive(d);
     S.data = d;
     LISTEN.applyLoad(d.user, d.languages.map((L) => L.language), listenToken); // also sends what is waiting
-    if (!!d.spike !== SPIKE.on) { SPIKE.on = !!d.spike; spike('spike-on', { ua: navigator.userAgent, bg: BG_QUEUE }); } // TEMPORARY (phase 3 spike)
     syncFavs();
     load.okAt = Date.now();
     load.failSince = 0;
@@ -1435,12 +1434,20 @@ function moveMood(d, lang, key, vid, mood, corrected) {
  * - Recent starts are operations, each acknowledged only by its own POST, sent one at a time in start order. A
  *   temporary failure keeps the head and retries after the next refresh, backing off up to 10 minutes; 400 drops it.
  *
- * `o.send(path, method, body)` → Promise<{ status, body }> (status 0: the network failed); `o.now()` → ms;
- * `o.changed(kind, lang)` asks the page to redraw; `o.log(text)`.
+ * - Plays go through an outbox kept in storage, one key per tab (`mc.outbox.<tabId>`, written only by its tab), so a
+ *   play survives a closed tab or a lost network (§5.3). Every tab reads every key for display; a key whose tab closed,
+ *   or that has not been written for 3 minutes, is adopted by the next tab that sees it. Sent by language in batches of
+ *   at most 40 plays and 24 KB, one batch in flight; an acknowledgment clears an entry only if it has not grown since.
+ *
+ * `o.send(path, method, body, keepalive)` → Promise<{ status, body }> (status 0: the network failed); `o.now()` → ms;
+ * `o.changed(kind, lang)` asks the page to redraw; `o.log(text)`; `o.store` { get, set, remove, keys } (localStorage);
+ * `o.tabId`.
  */
 const RECENT_KEPT = 12;
 const NOT_RECENT = new Set(['mix', 'history']);
 const LISTEN_RETRY = { firstMs: 5000, maxMs: 10 * 60_000 };
+const OUTBOX = { prefix: 'mc.outbox.', max: 500, batchBytes: 24 * 1024, batchCount: 40, staleMs: 3 * 60_000, keptMs: 90 * 86_400_000, heardMaxS: 3600 };
+const utf8Len = (s) => new TextEncoder().encode(s).length;
 /** A recipe's identity, as the server makes it: the recipe without label, colour and shuffle (and `rkey`, the card's own copy of this key), as JSON with sorted keys. */
 function recipeKeyOf(recipe) {
   const r = JSON.parse(JSON.stringify(recipe));
@@ -1449,19 +1456,24 @@ function recipeKeyOf(recipe) {
 /** The recipe as sent: plain JSON, without the card's own fields. */
 const bareRecipe = (r) => JSON.parse(recipeKeyOf(r));
 function makeListener(o) {
-  const snap = new Map();       // language → { favorites: Map(song key → fav), recent: [{ recipe, label, color, shuffle, playedAt, rkey }] }
+  const snap = new Map();       // language → { favorites: Map(song key → fav), recent: [{ recipe, label, color, shuffle, playedAt, rkey }], plays: Map(play ID → play) }
   const favPending = new Map(); // "<language>\n<song key>" → { on, fav }: the overlay wins while pending
   const ops = new Map();        // language → Recent starts not yet acknowledged, oldest first
   const sending = new Set();    // languages with a Recent POST in flight
   const retry = { untilMs: 0, ms: 0 };
   let ackSeq = 0, opSeq = 0;
   let acked = [];               // acknowledgments a refresh in flight may not have seen: { seq, kind, lang, ... }
-  const of = (l) => snap.get(l) ?? snap.set(l, { favorites: new Map(), recent: [] }).get(l);
+  const box = new Map();        // this tab's outbox: play ID → play ({ playId, language, tmdbId, songKey, videoId, playedAt, heardS })
+  const boxKey = OUTBOX.prefix + (o.tabId ?? 'tab');
+  const boxRetry = { untilMs: 0, ms: 0 };
+  let boxSending = false, boxDirty = false, boxClosed = false;
+  const of = (l) => snap.get(l) ?? snap.set(l, { favorites: new Map(), recent: [], plays: new Map() }).get(l);
   const fromServer = (r) => ({ recipe: r.recipe, label: r.label, color: r.color, shuffle: !!r.shuffle, playedAt: r.playedAt, rkey: recipeKeyOf(r.recipe) });
 
   function applyAck(a) {
     const s = of(a.lang);
     if (a.kind === 'recent') s.recent = a.list.map(fromServer);
+    else if (a.kind === 'play') { const old = s.plays.get(a.play.playId); if (!old || old.heardS < a.play.heardS) s.plays.set(a.play.playId, a.play); }
     else if (a.on) s.favorites.set(a.fav.songKey, a.fav);
     else s.favorites.delete(a.songKey);
   }
@@ -1496,6 +1508,114 @@ function makeListener(o) {
     retry.untilMs = o.now() + retry.ms;
   }
 
+  // ---- The plays outbox (§5.3) ----
+  const readKey = (k) => { try { const v = JSON.parse(o.store?.get(k) ?? 'null'); return v && Array.isArray(v.entries) ? v : null; } catch { return null; } };
+  function persist() {
+    if (!o.store) return;
+    try {
+      if (box.size) o.store.set(boxKey, JSON.stringify({ beat: o.now(), closed: boxClosed, entries: [...box.values()] }));
+      else o.store.remove(boxKey);
+    } catch { /* storage full or blocked: the entries are still in memory */ }
+  }
+  /** Keep the larger of two copies of a play; true when `p` is new or grew. */
+  function keep(p) {
+    const old = box.get(p.playId);
+    if (old && old.heardS >= p.heardS) return false;
+    box.set(p.playId, p);
+    return true;
+  }
+  function trimBox() {
+    const cutoff = new Date(o.now() - OUTBOX.keptMs).toISOString();
+    for (const [id, p] of box) if (p.playedAt < cutoff) { box.delete(id); o.log(`Play dropped: past retention (${p.playedAt})`); }
+    if (box.size <= OUTBOX.max) return;
+    const oldest = [...box.values()].sort((a, b) => a.playedAt.localeCompare(b.playedAt)).slice(0, box.size - OUTBOX.max);
+    for (const p of oldest) { box.delete(p.playId); o.log(`Play dropped: the outbox is full (${p.playedAt})`); }
+  }
+  /** Take in the outboxes of tabs that closed or went quiet; their keys are removed. */
+  function adopt() {
+    if (!o.store) return;
+    let took = false;
+    for (const k of o.store.keys()) {
+      if (!k.startsWith(OUTBOX.prefix) || k === boxKey) continue;
+      const v = readKey(k);
+      if (v && !v.closed && o.now() - (v.beat ?? 0) < OUTBOX.staleMs) continue; // its tab is alive
+      for (const p of v?.entries ?? []) took = keep(p) || took;
+      try { o.store.remove(k); } catch { /* best-effort */ }
+    }
+    if (took) { trimBox(); persist(); }
+  }
+  const wire = (p) => ({ playId: p.playId, tmdbId: p.tmdbId, songKey: p.songKey, videoId: p.videoId, playedAt: p.playedAt, heardS: p.heardS });
+  /** The outbox as batches: by language, oldest first, at most 40 plays and 24 KB of JSON each. */
+  function batches() {
+    const out = [];
+    const byLang = new Map();
+    for (const p of [...box.values()].sort((a, b) => a.playedAt.localeCompare(b.playedAt))) (byLang.get(p.language) ?? byLang.set(p.language, []).get(p.language)).push(p);
+    for (const [language, list] of byLang) {
+      let cur = [], bytes = utf8Len(JSON.stringify({ language, plays: [] }));
+      const base = bytes;
+      for (const p of list) {
+        const n = utf8Len(JSON.stringify(wire(p))) + 1;
+        if (cur.length && (cur.length >= OUTBOX.batchCount || bytes + n > OUTBOX.batchBytes)) { out.push({ language, plays: cur }); cur = []; bytes = base; }
+        cur.push(p);
+        bytes += n;
+      }
+      if (cur.length) out.push({ language, plays: cur });
+    }
+    return out;
+  }
+  /** Send one batch; false on a temporary failure (stop and back off). A batch the server calls malformed is split once
+   *  into single plays; a single play that still fails is dropped, so the same failing batch is never resent. */
+  async function sendBatch(b, alone) {
+    let r;
+    try { r = await o.send('/api/plays', 'POST', { language: b.language, plays: b.plays.map(wire) }); } catch { r = { status: 0 }; }
+    if (r.status === 200 && Array.isArray(r.body?.stored)) {
+      const stored = new Map(r.body.stored.map((x) => [x.playId, x.heardS]));
+      const rejected = new Set((r.body.rejected ?? []).map((x) => x.playId));
+      for (const sent of b.plays) {
+        const now = box.get(sent.playId), held = stored.get(sent.playId);
+        if (held != null) {
+          ack({ kind: 'play', lang: sent.language, play: { ...sent, heardS: held } });
+          if (now && now.heardS <= held) box.delete(sent.playId); // grown since: sent again
+        } else {
+          o.log(`Play refused${rejected.has(sent.playId) ? '' : ' (no answer for it)'}: ${sent.playId}`);
+          if (now === sent) box.delete(sent.playId);
+        }
+      }
+      persist();
+      o.changed('plays', b.language);
+      return true;
+    }
+    if ([400, 413, 415].includes(r.status)) {
+      if (!alone && b.plays.length > 1) {
+        for (const p of b.plays) if (!(await sendBatch({ language: b.language, plays: [p] }, true))) return false;
+        return true;
+      }
+      for (const p of b.plays) { o.log(`Play dropped (${r.status}): ${p.playId}`); if (box.get(p.playId) === p) box.delete(p.playId); }
+      persist();
+      o.changed('plays', b.language);
+      return true;
+    }
+    return false; // network, 5xx, 503 (no user.db), 403 (origin not configured), 408, 429: keep everything
+  }
+  async function pumpPlays() {
+    if (boxSending || o.now() < boxRetry.untilMs) return;
+    trimBox();
+    if (!box.size) return;
+    boxSending = true;
+    boxDirty = false;
+    let ok = true;
+    for (const b of batches()) if (!(ok = await sendBatch(b, false))) break;
+    boxSending = false;
+    if (!ok) {
+      boxRetry.ms = Math.min(boxRetry.ms ? boxRetry.ms * 2 : LISTEN_RETRY.firstMs, LISTEN_RETRY.maxMs);
+      boxRetry.untilMs = o.now() + boxRetry.ms;
+      o.log(`Plays not sent; retrying in ${Math.round(boxRetry.ms / 1000)} s`);
+      return;
+    }
+    boxRetry.ms = 0; boxRetry.untilMs = 0;
+    if (boxDirty) return pumpPlays(); // a play was added or grew while sending
+  }
+
   const api = {
     /** A refresh begins: the counter it will compare against when it lands. */
     beginLoad: () => ackSeq,
@@ -1504,14 +1624,16 @@ function makeListener(o) {
       snap.clear();
       for (const l of languages) {
         const u = users?.[l] ?? {};
-        snap.set(l, { favorites: new Map((u.favorites ?? []).map((f) => [f.songKey, f])), recent: (u.recent ?? []).map(fromServer) });
+        snap.set(l, { favorites: new Map((u.favorites ?? []).map((f) => [f.songKey, f])), recent: (u.recent ?? []).map(fromServer), plays: new Map((u.plays ?? []).map((p) => [p.playId, { ...p, language: l }])) });
       }
       for (const a of acked) if (a.seq > token) applyAck(a);
       acked = acked.filter((a) => a.seq > token); // a refresh that started after them has landed
+      adopt();
+      persist(); // the heartbeat: other tabs see this one is alive
       api.resume();
     },
     /** Send what is waiting (after a refresh, a page load or a return to the page), unless backing off. */
-    resume() { for (const l of ops.keys()) void pump(l); },
+    resume() { for (const l of ops.keys()) void pump(l); void pumpPlays(); },
 
     // ---- Favorites ----
     /** language → Map(song key → fav): snapshot with the pending writes applied. */
@@ -1560,12 +1682,180 @@ function makeListener(o) {
       o.changed('recent', l);
       void pump(l);
     },
+    // ---- Plays ----
+    /** A play counted or grew (the play counter): into the outbox at once, then sent. */
+    recordPlay(p) {
+      const play = { ...p, heardS: Math.min(OUTBOX.heardMaxS, Math.floor(p.heardS)) };
+      if (play.heardS < 1 || !keep(play)) return;
+      trimBox();
+      persist();
+      boxDirty = true;
+      o.changed('plays', play.language);
+      void pumpPlays();
+    },
+    /** A language's plays, newest first: the server's, with every tab's unsent ones (the larger copy of each wins). */
+    plays(l) {
+      const m = new Map(of(l).plays);
+      const add = (p) => { if (p.language !== l) return; const old = m.get(p.playId); if (!old || old.heardS < p.heardS) m.set(p.playId, p); };
+      for (const p of box.values()) add(p);
+      if (o.store) for (const k of o.store.keys()) if (k.startsWith(OUTBOX.prefix) && k !== boxKey) for (const p of readKey(k)?.entries ?? []) add(p);
+      return [...m.values()].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
+    },
+    /** Rewrite this tab's key (its heartbeat), and take in quiet tabs' outboxes. */
+    beat() { adopt(); persist(); },
+    /** The page is going away: mark the key closed (another tab may adopt it) and send once without waiting. Browsers
+     *  cap keepalive bodies at 64 KB in all, so two batches at most; the rest go on the next load. */
+    closeTab() {
+      boxClosed = true;
+      trimBox();
+      persist();
+      for (const b of batches().slice(0, 2)) void o.send('/api/plays', 'POST', { language: b.language, plays: b.plays.map(wire) }, true).catch(() => {});
+    },
+    /** Back from the back-forward cache: the key is this tab's again. */
+    reopenTab() { boxClosed = false; persist(); void pumpPlays(); },
     /** For tests and the console: what is waiting. */
-    pending: () => ({ recent: [...ops].map(([l, q]) => [l, q.length]), favorites: favPending.size, acked: acked.length, retryMs: retry.ms }),
+    pending: () => ({ recent: [...ops].map(([l, q]) => [l, q.length]), favorites: favPending.size, acked: acked.length, retryMs: retry.ms, plays: box.size, playsRetryMs: boxRetry.ms }),
   };
   return api;
 }
 /* listener-core:end */
+
+/* listen-core:begin (engine/test/music-listen-counter.test.ts runs this block on its own: no DOM, no globals) */
+/**
+ * The play counter (listener-data.md §6). The page tells it what the player does; it decides what a play is and hands
+ * each play to `o.record` (the outbox) when it counts and again, larger, when it settles.
+ *
+ * - Heard time is the sum of the spans the player spent playing (state 1), from wall-clock timestamps: buffering,
+ *   pausing and seeking add nothing. A seek the page didn't make is seen on the next check (the position leaves the
+ *   span's track by more than SEEK_SLACK_S), and splits the span.
+ * - A play counts at 30 s heard, or half the song when the player reports a duration under a minute. Checked on every
+ *   event and on the page's 500 ms tick, so 30 s of playing with no event still counts.
+ * - A move the page didn't ask for (the phone playlist went on by itself: song ended, blocked video, lock-screen Next)
+ *   credits only what the page can prove: a jump of one closes the old span when the new song started (T − p), never
+ *   past the old song's end; a longer jump credits nothing to the songs in between and closes the old span at the last
+ *   moment the page was seen running.
+ * - A play's `playedAt` is when it first played (a restored, paused queue has not played yet).
+ *
+ * `o.now()` → ms; `o.uuid()`; `o.record({ playId, language, tmdbId, songKey, videoId, playedAt, heardS })`; `o.log(text)`.
+ */
+const PLAY_COUNTS_S = 30;
+const PLAY_MAX_S = 3600;
+const SEEK_SLACK_S = 3;
+function makePlayCounter(o) {
+  let cur = null;   // { song, qi, n, playId, playedAt, closedMs, open: { at, pos } | null, dur, counted, lastPos, ended }
+  let lastSeen = 0; // the last moment the page was seen running (an event or a check)
+  const thresholdMs = (c) => 1000 * (c.dur > 0 && c.dur < 60 ? c.dur / 2 : PLAY_COUNTS_S);
+  const heardMs = (c, at) => c.closedMs + (c.open ? Math.max(0, at - c.open.at) : 0);
+  const heardS = (c, at) => Math.min(PLAY_MAX_S, Math.floor(heardMs(c, at) / 1000));
+  const emit = (c, at) => o.record({ playId: c.playId, language: c.song.lang, tmdbId: c.song.tmdbId, songKey: c.song.songKey, videoId: c.song.videoId, playedAt: new Date(c.playedAt).toISOString(), heardS: heardS(c, at) });
+  function open(c, at, pos) { if (c.open) return; c.open = { at, pos }; c.playedAt ??= at; }
+  function close(c, at) { if (!c.open) return; c.closedMs += Math.max(0, at - c.open.at); c.open = null; }
+  function maybeCount(c, at) {
+    if (c.counted || heardMs(c, at) < thresholdMs(c) || heardS(c, at) < 1) return;
+    c.counted = true;
+    emit(c, at);
+  }
+  function settleAt(at) {
+    const c = cur;
+    if (!c) return;
+    cur = null;
+    close(c, at);
+    if (!c.counted && heardMs(c, at) >= thresholdMs(c) && heardS(c, at) >= 1) c.counted = true;
+    if (c.counted) emit(c, at);
+  }
+  function begin(song, qi, n, dur) {
+    cur = { song, qi, n, playId: o.uuid(), playedAt: null, closedMs: 0, open: null, dur: dur > 0 ? dur : 0, counted: false, lastPos: 0, ended: false };
+    return cur;
+  }
+  const seen = (now) => { lastSeen = now; };
+  const same = (c, vid) => !vid || vid === c.song.videoId;
+
+  return {
+    /** The page starts a song (playAt, a restored queue): the playing one settles now. */
+    start(song, qi, n) {
+      const now = o.now();
+      seen(now);
+      settleAt(now);
+      if (song) begin(song, qi, n, 0);
+    },
+    /** The player moved to queue index `qi` by itself; at time `T` it reports position `p` (s) of the new song. */
+    moved(song, qi, n, T, p, dur, playing) {
+      const c = cur;
+      if (c) {
+        const step = c.n === n ? (((qi - c.qi) % n) + n) % n : 0;
+        if (step === 1) {
+          let end = T - p * 1000; // when the new song started, by the player's clock
+          if (c.open && c.dur > 0) end = Math.min(end, c.open.at + Math.max(0, c.dur - c.open.pos) * 1000);
+          settleAt(Math.max(end, c.open?.at ?? end));
+        } else {
+          if (step > 1) o.log(`Play counter: the player jumped ${step} songs; ${step - 1} not credited`);
+          settleAt(Math.max(lastSeen, c.open?.at ?? lastSeen));
+        }
+      }
+      seen(T);
+      const d = begin(song, qi, n, dur);
+      if (playing) open(d, T - Math.max(0, p) * 1000, 0);
+      else if (p > 0) { d.closedMs = p * 1000; d.playedAt = T - p * 1000; }
+      d.lastPos = p;
+      maybeCount(d, T);
+    },
+    /** A player state change (YouTube's codes: 1 playing, 2 paused, 3 buffering, 0 ended, -1 unstarted, 5 cued). */
+    state(st, pos, dur, vid) {
+      const now = o.now();
+      seen(now);
+      const c = cur;
+      if (!c) return;
+      if (dur > 0 && same(c, vid)) c.dur = dur;
+      if (st === 1 && same(c, vid)) {
+        if (c.ended && pos < SEEK_SLACK_S) { this.restart(now, pos); return; } // a one-song loop came round again
+        c.ended = false;
+        open(c, now, pos);
+      } else if (st !== 1) {
+        close(c, now);
+        if (st === 0) c.ended = true;
+      }
+      if (same(c, vid)) c.lastPos = pos;
+      maybeCount(c, now);
+    },
+    /** The page's tick (and its return to view): count at the threshold, notice seeks and a loop coming round. */
+    check(pos, dur, playing, vid) {
+      const now = o.now();
+      seen(now);
+      const c = cur;
+      if (!c || !same(c, vid)) return;
+      if (dur > 0) c.dur = dur;
+      if (c.open && playing) {
+        const expected = c.open.pos + (now - c.open.at) / 1000;
+        if (Math.abs(pos - expected) > SEEK_SLACK_S) {
+          if (pos < SEEK_SLACK_S && c.dur > 0 && c.lastPos >= c.dur - 5) { this.restart(now, pos); return; }
+          close(c, now);
+          open(c, now, pos);
+        }
+      }
+      c.lastPos = pos;
+      maybeCount(c, now);
+    },
+    /** The same song started again from the top (a loop): the pass that ended settles, a new play begins. */
+    restart(now, pos) {
+      const c = cur;
+      if (!c) return;
+      const at = now - Math.max(0, pos) * 1000;
+      settleAt(Math.max(at, c.open?.at ?? at));
+      const d = begin(c.song, c.qi, c.n, c.dur);
+      open(d, at, 0);
+      d.lastPos = pos;
+    },
+    /** The page is going away (it may come back from the back-forward cache): write what a counted play has so far. */
+    snapshot() {
+      const now = o.now();
+      if (cur?.counted) emit(cur, now);
+      else if (cur) maybeCount(cur, now);
+    },
+    /** For tests and the console. */
+    current: () => (cur ? { playId: cur.playId, qi: cur.qi, heardS: heardS(cur, o.now()), counted: cur.counted, open: !!cur.open } : null),
+  };
+}
+/* listen-core:end */
 function derive(d) {
   vidIndex = new Map();
   for (const L of d.languages) {
@@ -2213,22 +2503,29 @@ function renderAlbum() {
 // a write that fails puts the heart back and says so. A pending write survives the 60 s poll.
 // =====================================================================================================================
 /** The listener layer (listener-data.md §5): favorites and Recent, server snapshot plus this tab's unsaved changes. */
-async function listenSend(path, method, body) {
+async function listenSend(path, method, body, keepalive = false) {
   try {
-    const r = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(path, { method, keepalive, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     let j = null;
     try { j = await r.json(); } catch { /* an error page */ }
     return { status: r.status, body: j };
   } catch { return { status: 0, body: null }; }
 }
+/** Storage for the plays outbox: one key per tab (listener-data.md §5.3). */
+const LISTEN_STORE = {
+  get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), remove: (k) => localStorage.removeItem(k),
+  keys: () => { const out = []; for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); return out.filter(Boolean); },
+};
 const LISTEN = makeListener({
-  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t),
+  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t), store: LISTEN_STORE, tabId: crypto.randomUUID(),
   changed(kind) {
     if (!S.data) return;
     if (kind === 'favorites') { syncFavs(); afterFav(); return; }
     if (!S.q && S.place === 'home' && !S.home) renderBrowse(true); // Recent sits on Home's root
   },
 });
+/** The play counter (listener-data.md §6): the player's events in, plays out to the outbox. */
+const COUNTER = makePlayCounter({ now: () => Date.now(), uuid: () => crypto.randomUUID(), record: (p) => LISTEN.recordPlay(p), log: (t) => console.info(t) });
 const FAV = new Map();  // language → Map(song key → { tmdbId, songKey, videoId, addedAt }): what the hearts show
 const FAVC = '#FF9DB8'; // Favorites' own colour (boards)
 const HEART_PATH = 'M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z';
@@ -3129,8 +3426,9 @@ function createPlayer() {
       onReady: () => { P.ytReady = true; applyVol(); applyWant(); },
       onStateChange: (e) => {
         const st = e.data;
-        spike('state', { s: st });
+        
         syncIndex();
+        COUNTER.state(st, P.yt.getCurrentTime?.() || 0, P.yt.getDuration?.() || 0, P.yt.getVideoData?.()?.video_id);
         P.playing = st === 1 || st === 3;
         if (st === 1) { P.started = true; P.fails = 0; $('pMsg').hidden = true; noCaptions(); applyVol(true); }
         document.body.classList.toggle('playing', P.playing);
@@ -3141,7 +3439,7 @@ function createPlayer() {
         if (st === 0) onEnded();
       },
       onApiChange: noCaptions,
-      onError: (e) => { spike('error', { code: e.data }); onPlayError(e.data); },
+      onError: (e) => onPlayError(e.data),
       onAutoplayBlocked: () => { P.playing = false; document.body.classList.remove('playing'); },
     },
   });
@@ -3206,7 +3504,8 @@ function syncIndex() {
   if (qi === Q.index) return;
   const vid = P.yt.getVideoData?.()?.video_id;
   if (vid && vid !== Q.items[qi].videoId) return;
-  spike('index', { from: Q.index, to: qi });
+  
+  COUNTER.moved(Q.items[qi], qi, n, Date.now(), P.yt.getCurrentTime?.() || 0, P.yt.getDuration?.() || 0, P.yt.getPlayerState?.() === 1);
   Q.index = qi;
   P.started = false; P.savedPos = 0;
   renderNow();
@@ -3257,8 +3556,9 @@ function startQueue(list, i, o) {
 function playAt(i, autoplay = true, wake = true) {
   const n = Q.items.length;
   if (!n) return;
-  spike('playAt', { i: ((i % n) + n) % n, autoplay });
+  
   Q.index = ((i % n) + n) % n;
+  COUNTER.start(Q.items[Q.index], Q.index, n); // the song that was playing settles
   P.started = false; P.savedPos = 0;
   const k = autoplay ? winIndex(Q.index) : -1;
   if (k >= 0) { P.want = null; P.pend = { k, t: Date.now() }; P.yt.playVideoAt(k); } // already in the player's playlist
@@ -3309,64 +3609,15 @@ function seekBy(sec) { if (P.ytReady && P.yt.getDuration) P.yt.seekTo(Math.max(0
 const MS = 'mediaSession' in navigator ? navigator.mediaSession : null;
 if (MS) {
   const on = (a, f) => { try { MS.setActionHandler(a, f); } catch { /* action not supported by this browser */ } };
-  on('play', () => { spike('ms-play'); if (P.ytReady && Q.items.length) P.yt.playVideo(); });
-  on('pause', () => { spike('ms-pause'); if (P.ytReady) P.yt.pauseVideo(); });
-  on('nexttrack', () => { spike('ms-next'); step(1); });
-  on('previoustrack', () => { spike('ms-prev'); step(-1); });
-  on('seekto', (d) => { spike('ms-seek', { to: d.seekTime }); if (P.ytReady && d.seekTime != null) P.yt.seekTo(d.seekTime, true); });
+  on('play', () => { if (P.ytReady && Q.items.length) P.yt.playVideo(); });
+  on('pause', () => { if (P.ytReady) P.yt.pauseVideo(); });
+  on('nexttrack', () => { step(1); });
+  on('previoustrack', () => { step(-1); });
+  on('seekto', (d) => { if (P.ytReady && d.seekTime != null) P.yt.seekTo(d.seekTime, true); });
   on('seekbackward', (d) => seekBy(-(d.seekOffset || 10)));
   on('seekforward', (d) => seekBy(d.seekOffset || 10));
 }
 
-// ---- TEMPORARY: the phase 3 phone spike (listener-data.md §12). On only while the server runs with --spike (/api/data
-// says so). Logs what the player and the page report, with the time, so a locked phone's run can be read afterwards:
-// whether events arrive on time, and whether the playlist index moves one song at a time. Remove with the spike. ----
-const SPIKE = { on: false, key: 'mc.spike.log', tab: Math.random().toString(36).slice(2, 8), lastTick: 0, beat: 0, sending: false };
-function spike(ev, extra) {
-  if (!SPIKE.on) return;
-  let e = { t: Date.now(), tab: SPIKE.tab, ev, hid: document.hidden, qi: Q.index, qn: Q.items.length };
-  try {
-    if (P.yt && P.ytReady) Object.assign(e, { k: P.yt.getPlaylistIndex?.(), st: P.yt.getPlayerState?.(), pos: Math.round((P.yt.getCurrentTime?.() || 0) * 10) / 10, dur: Math.round(P.yt.getDuration?.() || 0), vid: P.yt.getVideoData?.()?.video_id });
-  } catch { /* the player is gone */ }
-  if (extra) e = { ...e, ...extra };
-  try {
-    const log = JSON.parse(localStorage.getItem(SPIKE.key) || '[]');
-    log.push(e);
-    localStorage.setItem(SPIKE.key, JSON.stringify(log.slice(-5000)));
-  } catch { /* storage full */ }
-}
-async function spikeSend(keepalive = false) {
-  if (!SPIKE.on || SPIKE.sending || !S.lang) return;
-  let log;
-  try { log = JSON.parse(localStorage.getItem(SPIKE.key) || '[]'); } catch { log = []; }
-  if (!log.length) return;
-  SPIKE.sending = true;
-  const device = `${/iPhone|iPad/.test(navigator.userAgent) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop'} ${navigator.userAgent.slice(0, 120)}`;
-  try {
-    const r = await fetch('/api/spike', { method: 'POST', keepalive, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: S.lang, device, entries: log.slice(0, 1500) }) });
-    if (r.ok) {
-      const rest = JSON.parse(localStorage.getItem(SPIKE.key) || '[]');
-      localStorage.setItem(SPIKE.key, JSON.stringify(rest.slice(Math.min(log.length, 1500))));
-    }
-  } catch { /* sent on a later try */ }
-  SPIKE.sending = false;
-}
-function spikeTick() {
-  if (!SPIKE.on) return;
-  const now = Date.now(), gap = SPIKE.lastTick ? now - SPIKE.lastTick : 0;
-  SPIKE.lastTick = now;
-  if (gap > 2000) spike('tick-gap', { gap }); // the page was frozen or throttled
-  else if (now - SPIKE.beat >= 10_000) { SPIKE.beat = now; spike('beat'); }
-}
-setInterval(spikeTick, 500);
-setInterval(() => { if (!document.hidden) void spikeSend(); }, 15_000);
-document.addEventListener('visibilitychange', () => { spike(document.hidden ? 'hidden' : 'visible'); if (!document.hidden) void spikeSend(); });
-addEventListener('pagehide', (e) => { spike('pagehide', { persisted: e.persisted }); void spikeSend(true); });
-addEventListener('pageshow', (e) => spike('pageshow', { persisted: e.persisted }));
-document.addEventListener('freeze', () => spike('freeze'));
-document.addEventListener('resume', () => spike('resume'));
-addEventListener('online', () => spike('online'));
-addEventListener('offline', () => spike('offline'));
 function mediaMeta(s) {
   if (!MS || !window.MediaMetadata) return;
   const art = (q, size) => ({ src: `https://i.ytimg.com/vi/${encodeURIComponent(s.videoId)}/${q}.jpg`, sizes: size, type: 'image/jpeg' });
@@ -3787,8 +4038,10 @@ function markPlaying() {
   document.querySelectorAll('#screen .row[data-v]').forEach((r) => r.classList.toggle('on', r.dataset.v === v));
 }
 function tick() {
+  if (Date.now() - (tick.beatAt ?? 0) >= 30_000) { tick.beatAt = Date.now(); LISTEN.beat(); } // this tab's outbox is alive
   if (!P.ytReady || !Q.items.length) return;
   const dur = P.yt.getDuration?.() || 0;
+  COUNTER.check(P.yt.getCurrentTime?.() || 0, dur, P.yt.getPlayerState?.() === 1, P.yt.getVideoData?.()?.video_id);
   const cur = P.started ? P.yt.getCurrentTime?.() || 0 : P.savedPos;
   document.querySelectorAll('[data-t=cur]').forEach((e) => { e.textContent = fmtT(cur); });
   document.querySelectorAll('[data-t=dur]').forEach((e) => { e.textContent = fmtT(dur); });
@@ -3824,10 +4077,15 @@ function restoreQueue() {
   Object.assign(Q, { items, index, label: saved.label, color: saved.color ?? ACCENT, shuffle: !!saved.shuffle, grouped: !!saved.grouped, recipe: saved.recipe ?? null });
   renderQueueList();
   P.started = false; P.savedPos = position;
+  COUNTER.start(items[index], index, items.length); // restored paused: a play only once it plays
   loadAt(index, position, false);
   renderNow();
 }
 addEventListener('pagehide', saveQueue);
+// Closing or leaving the page: a counted play writes what it has so far, and the outbox is sent once without waiting
+// (the next load sends anything lost). Back from the back-forward cache, the outbox is this tab's again.
+addEventListener('pagehide', () => { COUNTER.snapshot(); LISTEN.closeTab(); });
+addEventListener('pageshow', (e) => { if (e.persisted) LISTEN.reopenTab(); });
 setInterval(() => { tick(); }, 500);
 setInterval(() => { if (P.playing) saveQueue(); }, 5000);
 
@@ -4097,7 +4355,7 @@ document.addEventListener('pointerup', (e) => {
   if (!scrub || e.pointerId !== scrub.id) return;
   const dur = P.yt.getDuration?.() || 0, f = scrub.f;
   endScrub();
-  if (dur) { spike('seek', { to: Math.round(f * dur) }); if (!P.started) P.yt.playVideo(); P.yt.seekTo(f * dur, true); }
+  if (dur) { if (!P.started) P.yt.playVideo(); P.yt.seekTo(f * dur, true); }
 });
 document.addEventListener('pointercancel', endScrub);
 /** The time under the pointer floats above the deck's scrubber (laptops; YouTube gives the embed no preview frames). */

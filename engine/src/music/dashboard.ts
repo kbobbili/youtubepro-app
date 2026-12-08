@@ -814,23 +814,9 @@ export function openUserStore(file: string, backupDir: string, log: (line: strin
   }
 }
 
-/**
- * TEMPORARY (listener-data.md §12, phase 3 spike): player event logs from the phones, appended to
- * `<spikeDir>/spike-<day>.jsonl`. On only when the server starts with `--spike`; remove with the spike.
- */
-export const SPIKE_MAX_BODY = 256 * 1024;
-export function appendSpike(dir: string, body: Record<string, unknown>, now: Date): number {
-  const entries = Array.isArray(body.entries) ? body.entries.slice(0, 5000) : [];
-  const device = typeof body.device === 'string' ? body.device.slice(0, 200) : '?';
-  if (!entries.length) return 0;
-  fs.mkdirSync(dir, { recursive: true });
-  fs.appendFileSync(path.join(dir, `spike-${localDay(now)}.jsonl`), entries.map((e) => JSON.stringify({ device, ...(e as object) })).join('\n') + '\n');
-  return entries.length;
-}
-
 export function serveDashboard(o: {
   dbFile: string; userDbFile: string; backupDir: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number;
-  tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void; spikeDir?: string;
+  tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void;
 }): http.Server {
   const overview = filmOverviews(o.tmdb, o.log);
   const user = openUserStore(o.userDbFile, o.backupDir, o.log);
@@ -885,7 +871,7 @@ export function serveDashboard(o: {
               o.log(`dashboard: user data failed (${(err as Error).message})`);
             }
           }
-          send(res, 200, { ...data, user: users, ...(o.spikeDir ? { spike: true } : {}) });
+          send(res, 200, { ...data, user: users });
         } finally {
           store.close();
         }
@@ -936,12 +922,6 @@ export function serveDashboard(o: {
           for (const r of c.write.rejected) o.log(`dashboard: play ${r.playId ?? '(no id)'} refused (${r.reason})`);
           send(res, 200, { stored: user.recordPlays(c.write.accepted, now), rejected: c.write.rejected });
         }).catch(writeFailed(res, 'plays'));
-      } else if (url.pathname === '/api/spike' && o.spikeDir) {
-        void readBody(req, SPIKE_MAX_BODY).then((body) => {
-          const c = checkWriteRequest(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages), methods: ['POST'] });
-          if (!c.ok) { refuse(res, req, 'spike', c); return; }
-          send(res, 200, { stored: appendSpike(o.spikeDir!, c.body, new Date()) });
-        }).catch(writeFailed(res, 'spike'));
       } else if (url.pathname === '/api/film') {
         const id = Number(url.searchParams.get('id'));
         if (!Number.isInteger(id) || id <= 0) { res.writeHead(400).end('bad id'); return; }

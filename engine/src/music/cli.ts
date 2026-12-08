@@ -75,7 +75,7 @@ const USAGE = `Usage:
   pnpm music tag-candidates --lang hindi|telugu
       Review table of JioSaavn editorial lists that search proposes per tag (ID, title, songs, our matches, top
       matches), for approving list IDs (docs/11-music/jiosaavn-tags-lists.md). Reads JioSaavn only; writes nothing.
-  pnpm music dashboard [--port 4173] [--spike]
+  pnpm music dashboard [--port 4173]
       Local read-only catalog browser at http://localhost:4173: playlists and every ranked song per year, thumbnails,
       an embedded player, and what-if cuts (songs per year). Updates live as the backfill curates years.
   pnpm music catalog
@@ -160,7 +160,7 @@ async function main(argv: string[]): Promise<number> {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       from: { type: 'string' }, to: { type: 'string' }, redo: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
-      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, spike: { type: 'boolean' },
+      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' },
     },
   });
   loadEnv(root);
@@ -355,10 +355,7 @@ async function main(argv: string[]): Promise<number> {
       const server = serveDashboard({
         dbFile, userDbFile: path.join(dataDir, 'user.db'), backupDir: path.join(dataDir, 'backups'), cfg: () => loadMusicConfig(root),
         dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log: (l) => console.log(l),
-        // TEMPORARY: the phase 3 phone spike (listener-data.md §12)
-        spikeDir: values.spike ? path.join(dataDir, 'logs') : undefined,
       });
-      if (values.spike) console.log(`Spike logging on: player events from every device go to ${path.join(dataDir, 'logs')}`);
       return await new Promise<number>((resolve) => {
         server.on('error', (err) => {
           console.log(`Error: ${err.message}`);
