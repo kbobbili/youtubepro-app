@@ -1332,6 +1332,62 @@
   body.phone .row.g-hist .hph { display: block; }
   body.phone .ghead.hgh { font-size: 14px; color: var(--sec); border: 0; margin: 0; }
   body.phone .hgh :is(.hgm, .hgdate) { display: none; }
+  /* People (sharing-phase-2-login.md §7.3, canvas "Muzic: People page"): the neutral list box; rows of people, a
+     person's devices, and one dialog for invites and confirms (a modal on wide screens, a bottom sheet on phones). */
+  .tbrow > .pend { margin-left: auto; flex: none; }
+  .chealth .linkbtn + .linkbtn { margin-left: 20px; }
+  .pplus { width: 16px; height: 16px; }
+  .pav { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 15px var(--head); flex: none; background: var(--pa-bg); color: var(--pa-fg); }
+  .tband .pav { width: 56px; height: 56px; font-size: 22px; }
+  .prow { display: grid; grid-template-columns: 44px minmax(0, 1fr) 150px 170px 24px; gap: 16px; align-items: center; padding: 10px 14px; border-radius: 12px; font-size: 14px; color: var(--sec); width: 100%; text-align: left; background: none; border: 0; font-family: inherit; }
+  button.prow { cursor: pointer; }
+  button.prow:hover, button.prow:focus-visible { background: var(--sel); }
+  .prow.ph { font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line); border-radius: 0; padding-bottom: 10px; }
+  .prow .pn { font-weight: 600; font-size: 16px; color: var(--text); display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .prow .pn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .now { color: var(--text); }
+  .prow .ps { display: none; }
+  .ptag { font: 500 12px var(--body); padding: 2px 10px; border-radius: 999px; border: 1px solid #3A3D46; color: #C9CCD3; flex: none; }
+  .ptag.inv { border-color: #4A3A22; color: #F5C26B; }
+  .drow { grid-template-columns: 44px minmax(0, 1fr) 150px 170px 110px; }
+  .dic { width: 40px; height: 40px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line); color: var(--sec); display: flex; align-items: center; justify-content: center; }
+  .dlb { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; background: none; border: 0; padding: 0; font: 600 16px var(--body); color: var(--text); cursor: pointer; text-align: left; }
+  .dlb > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dlb svg { flex: none; color: var(--dim); }
+  .dren { height: 40px; width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel); color: var(--text); padding: 0 12px; font: 500 15px var(--body); }
+  .prm { justify-self: end; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: none; color: var(--text); font: 500 14px var(--body); cursor: pointer; }
+  .prm:hover { background: var(--sel); }
+  .pfoot { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); margin: 6px -10px -12px; padding: 16px 24px 20px; }
+  .pdanger { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #5A2A2A; background: none; color: #FF8A80; font: 500 14px var(--body); cursor: pointer; }
+  .pdanger.solid { background: #5A2A2A; color: #FFD9D4; border-color: #5A2A2A; }
+  body.phone .prow { grid-template-columns: 44px minmax(0, 1fr) 20px; column-gap: 12px; padding: 10px 12px; }
+  body.phone .prow.ph, body.phone .prow .pc { display: none; }
+  body.phone .prow .ps { display: block; font-size: 14px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone .prow .pav { width: 44px; height: 44px; font-size: 16px; }
+  body.phone .tband .pav { width: 48px; height: 48px; font-size: 19px; }
+  body.phone .drow { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  body.phone .dic { width: 44px; height: 44px; }
+  body.phone .prm { height: 40px; }
+  body.phone .pfoot { justify-content: flex-start; padding: 14px 12px; }
+  body.phone .pdanger { height: 44px; font-size: 15px; }
+  #pScrim { position: fixed; inset: 0; z-index: 70; background: rgba(6, 7, 10, .66); }
+  #pDlg { position: fixed; z-index: 71; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 32px)); box-sizing: border-box; background: #17191F; border: 1px solid var(--line2); border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  #pDlg[hidden], #pScrim[hidden] { display: none; }
+  #pDlg h2 { margin: 0; font: 600 24px/1.2 var(--head); }
+  #pDlg .phd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  #pDlg .phd span { color: var(--sec); font-size: 14px; }
+  #pDlg label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--sec); }
+  #pDlg .fld { height: 52px; box-sizing: border-box; border-radius: 12px; border: 1px solid var(--line2); background: var(--panel); color: var(--text); padding: 0 16px; font: 500 17px var(--body); width: 100%; }
+  #pDlg .fld.link { background: #0F1014; font: 14px ui-monospace, Consolas, monospace; color: #C9CCD3; text-overflow: ellipsis; }
+  #pDlg .pacts { display: flex; gap: 10px; justify-content: flex-end; }
+  #pDlg .btn { min-height: 48px; }
+  #pDlg .btn:disabled { background: #3A2A26; color: #8A6E66; }
+  #pDlg .pdanger { height: 48px; padding: 0 22px; font-size: 15px; display: inline-flex; align-items: center; }
+  #pDlg .grab { display: none; }
+  body.phone #pDlg { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; border-radius: 20px 20px 0 0; border-bottom: 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); gap: 16px; }
+  body.phone #pDlg .grab { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 0 auto; }
+  body.phone #pDlg h2 { font-size: 22px; }
+  body.phone #pDlg .pacts > * { flex: 1; justify-content: center; min-height: 52px; }
   /* Signed out (sharing-phase-2-login.md §7.1): badge, name and one line, on Home's glow; nothing else of the app. */
   body.signed-out > :not(#gate) { display: none !important; }
   #gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: radial-gradient(75% 60% at 15% -10%, color-mix(in srgb, #FF7A59 22%, transparent), transparent 72%), radial-gradient(50% 50% at 95% 0%, color-mix(in srgb, #FF7A59 8%, transparent), transparent 70%), var(--bg); }
@@ -1359,6 +1415,8 @@
       <!-- Health is internal (charts-health.md §4), reached from the foot of Charts. -->
       <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
       <button data-place="history" aria-label="History"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg><span class="lbl">History</span></button>
+      <!-- People: the owner's hidden page (sharing-phase-2-login.md §7.3); shown to the owner only. -->
+      <button data-place="people" aria-label="People" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.8 4.5"/></svg><span class="lbl">People</span></button>
     </div>
     <div class="grow"></div>
     <div id="rfoot" hidden><button id="nowp" data-act="open-player" aria-label="Now playing">
@@ -1426,7 +1484,10 @@
   <button class="mitem" data-place="artists"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mtx"><b>Artists</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="history"><span class="mic" style="color:var(--soulful)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg></span><span class="mtx"><b>History</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="mitem" data-place="people" hidden><span class="mic" style="color:var(--neutral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.8 4.5"/></svg></span><span class="mtx"><b>People</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
+<div id="pScrim" hidden></div>
+<section id="pDlg" role="dialog" aria-modal="true" aria-labelledby="pDlgH" hidden></section>
 
 <div id="player" class="off" aria-hidden="true">
   <div id="pBg"></div>
@@ -1512,7 +1573,7 @@ const LS = { lang: 'mc.lang', queue: 'mc.queue', scope: 'mc.scope', pip: 'mc.pip
  *  or a copied link opens it; the bare address opens Home. Session storage keeps what the link leaves out (the scroll,
  *  the "‹ Home" return) for a reload of the same tab. See ROUTES below. */
 const SS_PAGE = 'mc.page';
-const PAGE_KEYS = ['place', 'from', 'home', 'listen', 'role', 'artist', 'ayear', 'aera', 'album', 'plang', 'hday', 'q'];
+const PAGE_KEYS = ['place', 'from', 'home', 'listen', 'role', 'artist', 'ayear', 'aera', 'album', 'plang', 'hday', 'q', 'person'];
 const reloaded = (() => { try { return JSON.parse(sessionStorage.getItem(SS_PAGE) || 'null'); } catch { return null; } })();
 localStorage.removeItem('mc.place'); // the old "last tab while a queue is kept" rule
 /** Who is signed in (sharing-phase-2-login.md §5.2), from /api/me: { id, name, role }. Owner-only things (Health, People,
@@ -1525,13 +1586,14 @@ const S = {
   home: null, favMood: 'all', // Home's own pages: { kind: 'list', key } | { kind: 'fav' } | { kind: 'mix' }; the Favorites mood
   listen: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
+  person: null, // People: the person whose page is open (their ID), or null for the list
   plang: 'all', // History: 'all' or one language (the language chips); every visit starts on 'all'
   hday: null, // History: the chosen local day ("YYYY-MM-DD"), or null for all 7 days; never saved (a day goes stale)
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
 };
 if (S.place === 'years') S.place = 'listen'; // the Years page joined the Mixer (user, 2026-12-08)
-if (!['home', 'listen', 'search', 'history', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
+if (!['home', 'listen', 'search', 'history', 'albums', 'artists', 'charts', 'health', 'people'].includes(S.place)) S.place = 'home';
 /** The active queue: a snapshot taken when playback starts; data polls never touch it (spec §4 Queue rules). */
 const Q = { items: [], index: -1, label: '', color: ACCENT, shuffle: false, grouped: false, recipe: null }; // recipe: the page it came from
 const P = { yt: null, ytReady: false, want: null, open: false, list: false, playing: false, started: false, savedPos: 0, fails: 0, idleT: 0, sOff: null };
@@ -2314,7 +2376,7 @@ function restoreY() {
 ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => addEventListener(ev, () => { holdY = null; }, { capture: true, passive: true }));
 function renderBrowse(refresh = false) {
   if (!S.data) return;
-  if (S.place === 'health' && !isOwner()) S.place = 'home'; // owner-only pages (§6.2)
+  if ((S.place === 'health' || S.place === 'people') && !isOwner()) S.place = 'home'; // owner-only pages (§6.2)
   // Focus survives re-renders and the 60 s poll: remember what had it, redraw, then put it back (dashboard-remote.md §4.3).
   const a = document.activeElement;
   const keepRail = !!a && $('rail').contains(a), keep = a && (keepRail || $('screen').contains(a)) ? fkey(a) : null;
@@ -2344,6 +2406,7 @@ function renderBrowse(refresh = false) {
   else if (S.place === 'albums') S.album ? renderAlbum() : renderAlbums();
   else if (S.place === 'artists') S.artist ? renderArtist() : renderArtists();
   else if (S.place === 'charts') renderCharts();
+  else if (S.place === 'people') renderPeople();
   else renderHealth();
   if (S.from && !S.q && S.place !== 'home') { // opened from Home: its "←" link returns there, replacing the page's own
     const html = `<div><button class="linkbtn plain" data-backhome>${ICON_L(16)}${esc(fromLabel(S.from))}</button></div>`;
@@ -2401,7 +2464,7 @@ function hoistBack() {
   if (!pg.classList.contains('pghead')) pg.remove();
   else { b.remove(); if (!pg.querySelector('.htot')) pg.replaceWith(...pg.childNodes); } // History keeps its total; elsewhere no empty row
   const band = head.querySelector(':scope > .tband');
-  if (band) { const row = document.createElement('div'); row.className = 'tbrow'; band.before(row); row.append(btn, band); }
+  if (band) { const row = document.createElement('div'); row.className = 'tbrow'; band.before(row); row.append(btn, band); const end = head.querySelector(':scope > .tbrow > .pend, :scope > .pend'); if (end && end.parentElement !== row) row.append(end); }
   else (head.querySelector('.nrow') ?? head).prepend(btn);
   btn.dataset.fk = 'oback';
   if (!isPhone()) return;
@@ -2430,7 +2493,8 @@ function renderRail() {
     $('plangs').innerHTML = switchLangs.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
   }
   document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
-  const tab = S.q ? 'search' : ['artists', 'charts', 'history', 'health'].includes(S.place) ? 'more' : S.place;
+  document.querySelectorAll('[data-place="people"]:is(#rail button, #moreSheet button)').forEach((b) => { b.hidden = !isOwner(); });
+  const tab = S.q ? 'search' : ['artists', 'charts', 'history', 'health', 'people'].includes(S.place) ? 'more' : S.place;
   if (!S.q && TAB_PLACES.includes(S.place) && S.place !== 'search') lastTab = S.place; // a More page's ‹ never lands on the empty Search tab
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === (S.place === 'health' ? 'charts' : S.place)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -2518,6 +2582,7 @@ function routeOf() {
     if (S.album) { const i = S.album.indexOf('|'); parts.push('album', S.album.slice(0, i), encodeURIComponent(S.album.slice(i + 1)), ...moodSeg(S.sc.album.mood)); }
     else parts.push('albums', S.aera ?? S.ayear);
   } else if (S.place === 'artists') { if (S.artist) parts.push('artist', S.artist.role, encodeURIComponent(S.artist.id), ...moodSeg(S.sc.artist.mood)); else parts.push('artists'); }
+  else if (S.place === 'people' && S.person) parts.push('people', S.person);
   else parts.push(S.place);
   return `#/${parts.filter((x) => x != null && x !== '').join('/')}`;
 }
@@ -2526,6 +2591,7 @@ function routeOf() {
 function applyRoute(hash) {
   const p = (hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
   if (!p.length) return false;
+  if (p[0] === 'people' || p[0] === 'health') p.unshift(S.lang ?? ''); // the owner pages' bare URLs: #/people, #/health
   const [lng, page, a, b, c] = p;
   const span = (x) => (/^\d{4}-\d{4}$/.test(x ?? '') ? { era: x, year: null } : /^\d{4}$/.test(x ?? '') ? { era: null, year: Number(x) } : null);
   const st = { place: 'home', home: null, from: null, artist: null, album: null, q: '' };
@@ -2550,8 +2616,9 @@ function applyRoute(hash) {
   else if (page === 'artist' && b) { st.place = 'artists'; st.artist = { id: decodeURIComponent(b), role: a === 'composed' ? 'composed' : 'sung' }; st.role = st.artist.role; S.sc.artist.mood = c ? unseg(c) : 'all'; }
   else if (page === 'search' && a) st.q = decodeURIComponent(a);
   else if (['charts', 'history', 'health'].includes(page)) st.place = page;
+  else if (page === 'people') { st.place = 'people'; st.person = /^[0-9a-f-]{36}$/i.test(a ?? '') ? a : null; }
   else return false;
-  S.lang = lng;
+  if (lng) S.lang = lng;
   Object.assign(S, st);
   $('q').value = S.q;
   return true;
@@ -2565,7 +2632,7 @@ if (reloaded?.route && reloaded.route === location.hash) {
   if (reloaded.id) { ymem.set(reloaded.id, reloaded.y ?? 0); xmem.set(reloaded.id, reloaded.x ?? {}); restoreNext = true; if ((reloaded.y ?? 0) > 200) S.focusNext = 'visible'; }
 } else applyRoute(location.hash);
 if (S.place === 'years') S.place = 'listen'; // the Years page joined the Mixer (user, 2026-12-08)
-if (!['home', 'listen', 'search', 'history', 'albums', 'artists', 'charts', 'health'].includes(S.place)) S.place = 'home';
+if (!['home', 'listen', 'search', 'history', 'albums', 'artists', 'charts', 'health', 'people'].includes(S.place)) S.place = 'home';
 const scopeKey = () => (S.q ? 'search' : S.place === 'listen' ? 'listen' : S.place === 'history' ? 'history' : S.place === 'albums' ? 'album' : S.place === 'charts' ? 'charts' : 'artist');
 const byViews = (a, b) => b.views - a.views;
 const byNewest = (a, b) => b.year - a.year || b.views - a.views;
@@ -4019,7 +4086,7 @@ function renderCharts(only = null, back = '') {
   }
   const mkey = `<div class="mkey" aria-hidden="true">${CHART_MOODS.map((m) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`).join('')}</div>`;
   html += selCard(null, `${titleBand({ t: 'Mood through the years', tag: 'h2', meta: myears.length ? `${myears[0].y}–${myears[myears.length - 1].y}` : '' })}${myears.length ? mkey : ''}`, chart, { cls: 'csec', attrs: ' aria-label="Mood through the years"' });
-  if (isOwner()) html += '<div class="chealth"><button class="linkbtn" data-place="health">Health</button></div>';
+  if (isOwner()) html += '<div class="chealth"><button class="linkbtn" data-place="health">Health</button><button class="linkbtn" data-place="people">People</button></div>';
   $('screen').innerHTML = html;
 }
 
@@ -4992,8 +5059,8 @@ function navBack(focus = 'memo') { S.focusNext = focus; restoreNext = true; rend
 function go(place) {
   if (place === 'search' && S.place !== 'search' && !S.q) searchReturn = { place: S.place, home: S.home, from: S.from, artist: S.artist, album: S.album };
   else if (place !== 'search') searchReturn = null;
-  const again = !S.q && S.place === place && !S.home && !S.from && !S.artist && !S.album;
-  closeMore(false); if (place === 'history') S.plang = 'all'; S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.customOpen = false; clearSearch(false);
+  const again = !S.q && S.place === place && !S.home && !S.from && !S.artist && !S.album && !S.person;
+  closeMore(false); if (place === 'history') S.plang = 'all'; S.place = place; S.home = null; S.from = null; S.artist = null; S.album = null; S.person = null; S.customOpen = false; clearSearch(false);
   if (again) { forgetY(scrollId()); for (const r of $('screen').querySelectorAll(H_ROWS)) r.scrollLeft = 0; nav('memo'); } else navBack(); // again: rows back to their start too (Home keeps them across its own redraws)
 }
 /** Leave search; drawn (`render`), the page under it comes back at its position. */
@@ -5860,6 +5927,7 @@ function goBack() {
     if (p) focusEl(p); else focusPage('initial');
     return;
   }
+  if (S.place === 'people' && S.person && !S.q) { S.person = null; navBack(); return; } // a person → People
   if (isPhone()) return; // no rail on phones
   if (S.place === 'home' && S.home && !S.q) { S.home = null; navBack(); return; } // a Home page → Home
   if (S.from && !S.q) { backHome(); return; } // a page opened from Home or Charts → back there
@@ -5969,6 +6037,198 @@ document.addEventListener('keydown', (e) => {
   else if (DIRS[k] && !e.shiftKey) { e.preventDefault(); navigate(DIRS[k]); }
   else if (back) { e.preventDefault(); goBack(); }
   else if (k === 'Enter' && t.matches?.('input[type=checkbox]')) { e.preventDefault(); t.click(); }
+});
+
+
+// =====================================================================================================================
+// People (sharing-phase-2-login.md §7.3; canvas "Muzic: People page", approved 2026-12-09): the owner's hidden page.
+// Who is invited, their devices, invite links. Everything comes from /api/admin/people; the server refuses it to listeners.
+// =====================================================================================================================
+const PEOPLE = { data: null, at: 0, busy: false };
+const PA_COLORS = [['#2B2F4A', '#B9C0FF'], ['#4A2A36', '#FFB3C8'], ['#253A4A', '#9FD3F5'], ['#2C3F2A', '#A8DD9A'], ['#3F3522', '#F5C26B'], ['#3A2A4A', '#D9B8FF']];
+/** A person's round initial, its colours fixed by their ID. */
+function personAvatar(p) {
+  let h = 0;
+  for (const c of p.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [bg, fg] = PA_COLORS[h % PA_COLORS.length];
+  return `<span class="pav" style="--pa-bg:${bg};--pa-fg:${fg}" aria-hidden="true">${esc([...p.name.trim()][0]?.toUpperCase() ?? '?')}</span>`;
+}
+const shortDate = (iso) => { const d = new Date(iso); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+/** "Now", "12 min ago", "3 h ago", "Yesterday", else the date. Last seen is written every 5 minutes, so under 5 is now. */
+function seenAgo(iso) {
+  const ms = Date.now() - Date.parse(iso), min = Math.floor(ms / 60_000);
+  if (min < 5) return 'Now';
+  if (min < 60) return `${min} min ago`;
+  const d = new Date(iso), today = new Date();
+  if (d.toDateString() === today.toDateString()) return `${Math.floor(min / 60)} h ago`;
+  const y = new Date(today); y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return shortDate(iso);
+}
+const nDevices = (n) => `${n} device${n === 1 ? '' : 's'}`;
+async function loadPeople() {
+  if (PEOPLE.busy) return;
+  PEOPLE.busy = true;
+  try {
+    const r = await fetch('/api/admin/people', { cache: 'no-store' });
+    if (r.status === 401) { signedOut(); return; }
+    if (r.status === 403) { ME = { ...ME, role: 'listener' }; if (S.place === 'people') go('home'); return; }
+    if (!r.ok) throw new Error(await r.text());
+    PEOPLE.data = await r.json();
+    PEOPLE.at = Date.now();
+  } catch (e) { console.warn('People failed to load:', e); return; } finally { PEOPLE.busy = false; }
+  if (S.place === 'people' && !S.q) renderBrowse(true);
+}
+/** A People write: POST JSON; reloads the list after. Returns the answer's body, or null (refused or offline; said in a toast). */
+async function peopleWrite(path, body = {}) {
+  let r = null;
+  try { r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); } catch { /* offline */ }
+  if (r?.status === 401) { signedOut(); return null; }
+  const j = r ? await r.json().catch(() => null) : null;
+  if (!r?.ok) { toast(r ? j?.error ?? 'Not saved' : "Can't reach Muzic"); return null; }
+  PEOPLE.at = 0;
+  loadPeople();
+  return j;
+}
+const ICON_PLUS = '<svg class="pplus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const ICON_LINK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const ICON_PEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const ICON_COPY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
+const ICON_SHARE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>';
+const ICON_CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+/** A device's picture from its label: a phone, a TV, else a laptop. */
+function deviceIcon(label) {
+  const l = label.toLowerCase();
+  if (/android|iphone|phone|pixel|galaxy|mobile/.test(l)) return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>';
+  if (/\btv\b|television/.test(l)) return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M1.5 19.5h21"/></svg>';
+}
+function renderPeople() {
+  if (!PEOPLE.data || Date.now() - PEOPLE.at > POLL_MS) loadPeople();
+  const all = PEOPLE.data?.people ?? [];
+  const p = S.person ? all.find((x) => x.id === S.person) : null;
+  if (S.person && PEOPLE.data && !p) S.person = null; // removed meanwhile: back to the list
+  if (p) { renderPerson(p); return; }
+  const rows = all.map((x) => {
+    const n = x.devices.length, inv = !n && x.invites.length ? x.invites[0] : null;
+    const seen = n ? x.devices.reduce((a, d) => (d.lastSeenAt > a ? d.lastSeenAt : a), '') : null;
+    const seenT = seen ? seenAgo(seen) : inv ? `Link expires ${shortDate(inv.expiresAt)}` : '—';
+    const tag = x.role === 'owner' ? '<span class="ptag">Owner</span>' : inv ? '<span class="ptag inv">Invited</span>' : '';
+    const sub = n ? `${nDevices(n)} · ${seenT === 'Now' || seenT === 'Yesterday' ? seenT.toLowerCase() : seenT}` : inv ? `link expires ${shortDate(inv.expiresAt)}` : 'No devices';
+    return `<button class="prow" data-person="${esc(x.id)}" aria-label="${esc(x.name)}">${personAvatar(x)}<span style="min-width:0"><span class="pn"><span>${esc(x.name)}</span>${tag}</span><span class="ps">${esc(sub)}</span></span><span class="pc">${n ? nDevices(n) : '—'}</span><span class="pc${seenT === 'Now' ? ' now' : ''}">${esc(seenT)}</span>${ICON_CHEV}</button>`;
+  }).join('');
+  const head = `${titleBand({ t: 'People' })}<button class="btn pend" data-pinvite>${ICON_PLUS}Invite</button>`; // hoistBack puts both on the title row
+  const body = `<div class="prow ph"><span></span><span>Name</span><span>Devices</span><span>Last seen</span><span></span></div>${rows}`;
+  $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">People</h1></div>${selCard(null, head, body, { attrs: ' aria-label="People"' })}`;
+}
+function renderPerson(p) {
+  const you = PEOPLE.data.you, owner = p.role === 'owner', last = owner && p.devices.length <= 1;
+  const rows = p.devices.map((d) => `<div class="prow drow" data-device="${esc(d.id)}"><span class="dic">${deviceIcon(d.label)}</span><span style="min-width:0"><button class="dlb" data-drename="${esc(d.id)}" aria-label="Rename ${esc(d.label)}"><span>${esc(d.label)}</span>${ICON_PEN}</button><span class="ps">added ${esc(shortDate(d.createdAt))} · ${esc(seenAgo(d.lastSeenAt).replace(/^(Now|Yesterday)$/, (m) => m.toLowerCase()))}</span></span><span class="pc">${esc(shortDate(d.createdAt))}</span><span class="pc${seenAgo(d.lastSeenAt) === 'Now' ? ' now' : ''}">${esc(seenAgo(d.lastSeenAt))}</span>${last ? '<span></span>' : `<button class="prm" data-dremove="${esc(d.id)}"${d.id === you.deviceId ? ' data-self' : ''}>Remove</button>`}</div>`).join('');
+  const newLink = `<button class="btn ghost pend" data-pnew="${esc(p.id)}">${ICON_LINK}New link</button>`;
+  const head = `${titleBand({ t: p.name, icon: personAvatar(p) })}${isPhone() ? `<div>${newLink.replace(' pend', '')}</div>` : newLink}`;
+  const body = `${p.devices.length ? `<div class="prow drow ph"><span></span><span>Device</span><span>Added</span><span>Last seen</span><span></span></div>` : ''}${rows}${owner ? '' : `<div class="pfoot"><button class="pdanger" data-premove="${esc(p.id)}">Remove ${esc(p.name)}</button></div>`}`;
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="people" aria-label="Back to People">${ICON_L(16)}People</button></div>${selCard(null, head, body, { attrs: ` aria-label="${esc(p.name)}"` })}`;
+}
+
+// ---- The dialog: invite (name → link), a new link, and the Remove-person confirm ----
+let pdlgFrom = null;
+function openPDlg(html, focusSel) {
+  pdlgFrom = document.activeElement;
+  $('pDlg').innerHTML = `<div class="grab" aria-hidden="true"></div>${html}`;
+  $('pDlg').hidden = false; $('pScrim').hidden = false;
+  document.documentElement.classList.add('lock');
+  ($('pDlg').querySelector(focusSel ?? 'input, button'))?.focus();
+}
+/** Closing forgets the link: it is shown once (§7.3). */
+function closePDlg() {
+  if ($('pDlg').hidden) return;
+  $('pDlg').hidden = true; $('pScrim').hidden = true; $('pDlg').replaceChildren();
+  if ($('moreSheet').hidden) document.documentElement.classList.remove('lock');
+  pdlgFrom?.focus?.({ preventScroll: true }); pdlgFrom = null;
+}
+function inviteNameStep() {
+  openPDlg(`<h2 id="pDlgH">Invite</h2><label>Name<input class="fld" id="pName" maxlength="40" autocomplete="off" spellcheck="false"></label>
+    <div class="pacts"><button class="btn ghost" data-pclose>Cancel</button><button class="btn" data-pcreate disabled>Create link</button></div>`, '#pName');
+}
+function linkStep(name, link, expiresAt) {
+  const share = isPhone() && !!navigator.share;
+  openPDlg(`<div class="phd"><h2 id="pDlgH">${esc(name)}</h2><span>expires ${esc(shortDate(expiresAt))}</span></div>
+    <input class="fld link" id="pLink" readonly value="${esc(link)}" aria-label="Link">
+    <div class="pacts">${share ? `<button class="btn ghost" data-pcopy>${ICON_COPY}Copy</button><button class="btn" data-pshare>${ICON_SHARE}Share</button>`
+      : `<button class="btn ghost" data-pclose>Done</button><button class="btn" data-pcopy>${ICON_COPY}${isPhone() ? 'Copy' : 'Copy link'}</button>`}</div>`, '[data-pcopy]');
+}
+async function copyLink(btn) {
+  const f = $('pLink'), text = f.value;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch { /* http or no permission: select and copy */ }
+  if (!ok) { f.focus(); f.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } }
+  const label = btn.lastChild;
+  if (ok && label?.nodeType === 3) { const was = label.textContent; label.textContent = 'Copied'; setTimeout(() => { label.textContent = was; }, 2000); }
+}
+document.addEventListener('input', (e) => { if (e.target.id === 'pName') $('pDlg').querySelector('[data-pcreate]').disabled = !e.target.value.trim(); });
+document.addEventListener('keydown', (e) => {
+  if ($('pDlg').hidden) {
+    const inp = e.target.closest?.('.dren');
+    if (inp && e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+    else if (inp && e.key === 'Escape') { e.preventDefault(); inp.dataset.cancel = '1'; inp.blur(); }
+    return;
+  }
+  if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); closePDlg(); return; }
+  if (e.key === 'Enter' && e.target.id === 'pName') { e.preventDefault(); $('pDlg').querySelector('[data-pcreate]:not(:disabled)')?.click(); return; }
+  if (e.key === 'Tab') { // focus stays in the dialog
+    const b = [...$('pDlg').querySelectorAll('input, button:not(:disabled)')], i = b.indexOf(document.activeElement);
+    e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length]?.focus();
+  }
+  e.stopImmediatePropagation(); // the page's own keys wait while the dialog is open
+}, true);
+document.addEventListener('focusout', (e) => { // a device label edited in place: saved on Enter or leaving, kept on Escape
+  const inp = e.target.closest?.('.dren');
+  if (!inp) return;
+  const v = inp.value.trim(), was = inp.dataset.was;
+  if (inp.dataset.cancel || !v || v === was) { renderBrowse(true); return; }
+  peopleWrite(`/api/admin/devices/${inp.dataset.id}/rename`, { label: v });
+});
+$('pScrim').addEventListener('click', () => closePDlg());
+document.addEventListener('click', async (e) => {
+  const t = e.target;
+  if (!t.closest) return;
+  const pr = t.closest('[data-person]');
+  if (pr) { S.person = pr.dataset.person; nav(); return; }
+  if (t.closest('[data-pinvite]')) { inviteNameStep(); return; }
+  if (t.closest('[data-pclose]')) { closePDlg(); return; }
+  const cr = t.closest('[data-pcreate]');
+  if (cr) {
+    const name = $('pName').value.trim();
+    if (!name) return;
+    cr.disabled = true;
+    const j = await peopleWrite('/api/admin/invites', { name });
+    if (j) linkStep(j.person.name, j.link, j.expiresAt); else cr.disabled = false;
+    return;
+  }
+  const nl = t.closest('[data-pnew]');
+  if (nl) { const j = await peopleWrite('/api/admin/invites', { personId: nl.dataset.pnew }); if (j) linkStep(j.person.name, j.link, j.expiresAt); return; }
+  const cp = t.closest('[data-pcopy]');
+  if (cp) { copyLink(cp); return; }
+  if (t.closest('[data-pshare]')) { try { await navigator.share({ url: $('pLink').value }); } catch { /* cancelled */ } return; }
+  const rn = t.closest('[data-drename]');
+  if (rn) {
+    const d = PEOPLE.data?.people.flatMap((x) => x.devices).find((x) => x.id === rn.dataset.drename);
+    if (!d) return;
+    rn.outerHTML = `<input class="dren" data-id="${esc(d.id)}" data-was="${esc(d.label)}" maxlength="40" value="${esc(d.label)}" aria-label="Device name">`;
+    const inp = $('screen').querySelector('.dren'); inp.focus(); inp.select();
+    return;
+  }
+  const rm = t.closest('[data-dremove]');
+  if (rm) { rm.disabled = true; if (!await peopleWrite(`/api/admin/devices/${rm.dataset.dremove}/remove`)) rm.disabled = false; return; }
+  const rp = t.closest('[data-premove]');
+  if (rp) {
+    const p = PEOPLE.data?.people.find((x) => x.id === rp.dataset.premove);
+    if (!p) return;
+    openPDlg(`<h2 id="pDlgH">Remove ${esc(p.name)}?</h2><div class="pacts"><button class="btn ghost" data-pclose>Cancel</button><button class="pdanger solid" data-pconfirm="${esc(p.id)}">Remove</button></div>`, '[data-pclose]');
+    return;
+  }
+  const ok = t.closest('[data-pconfirm]');
+  if (ok) { ok.disabled = true; const j = await peopleWrite(`/api/admin/people/${ok.dataset.pconfirm}/remove`); closePDlg(); if (j) { S.person = null; navBack(); } }
 });
 
 // ---- Signing in (sharing-phase-2-login.md §7.1–7.2) ----

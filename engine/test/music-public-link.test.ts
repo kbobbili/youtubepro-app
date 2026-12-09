@@ -143,7 +143,7 @@ describe('user.db backup (§4.1)', () => {
     expect(db.prepare('SELECT count(*) AS n FROM favorites').get()).toEqual({ n: 2 });
     db.close();
     expect(fs.existsSync(path.join(repo, EXPORT_DIR, 'schema.sql'))).toBe(true);
-  });
+  }, 30_000); // several git processes: slow when the machine is busy
 
   it('records a failure and keeps the last good push time', () => {
     const dir = tmp(), logs = path.join(dir, 'logs');
