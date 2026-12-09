@@ -1366,6 +1366,7 @@
   body.phone .prow .pav { width: 44px; height: 44px; font-size: 16px; }
   body.phone .tband .pav { width: 48px; height: 48px; font-size: 19px; }
   body.phone .drow { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  body.phone .drow .ps { white-space: normal; } /* added and last seen with times: two lines rather than cut off */
   body.phone .dic { width: 44px; height: 44px; }
   body.phone .prm { height: 40px; }
   body.phone .pfoot { justify-content: flex-start; padding: 14px 12px; }
@@ -6055,16 +6056,24 @@ function personAvatar(p) {
 }
 const shortDate = (iso) => { const d = new Date(iso); return `${MON[d.getMonth()]} ${d.getDate()}`; };
 /** "Now", "12 min ago", "3 h ago", "Yesterday", else the date. Last seen is written every 5 minutes, so under 5 is now. */
+/** "11:40 PM" today, "Yesterday, 11:40 PM", else "Dec 9, 11:40 PM" (owner, 2026-12-09: People shows the time too). */
+function dateTime(iso) {
+  const d = new Date(iso), today = new Date(), y = new Date(today); y.setDate(y.getDate() - 1);
+  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === today.toDateString()) return t;
+  if (d.toDateString() === y.toDateString()) return `Yesterday, ${t}`;
+  return `${shortDate(iso)}, ${t}`;
+}
 function seenAgo(iso) {
-  const ms = Date.now() - Date.parse(iso), min = Math.floor(ms / 60_000);
+  const min = Math.floor((Date.now() - Date.parse(iso)) / 60_000);
   if (min < 5) return 'Now';
   if (min < 60) return `${min} min ago`;
-  const d = new Date(iso), today = new Date();
-  if (d.toDateString() === today.toDateString()) return `${Math.floor(min / 60)} h ago`;
-  const y = new Date(today); y.setDate(y.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return 'Yesterday';
-  return shortDate(iso);
+  return dateTime(iso);
 }
+/** Mid-sentence (the phone's second line): "now", "yesterday, 11:40 PM". */
+const lower1 = (s) => s.replace(/^(Now|Yesterday)/, (m) => m.toLowerCase());
+/** Keeps a phrase on one line, so a narrow row wraps only between phrases. */
+const nbsp = (s) => s.replace(/ /g, '\u00a0');
 const nDevices = (n) => `${n} device${n === 1 ? '' : 's'}`;
 async function loadPeople() {
   if (PEOPLE.busy) return;
@@ -6114,7 +6123,7 @@ function renderPeople() {
     const seen = n ? x.devices.reduce((a, d) => (d.lastSeenAt > a ? d.lastSeenAt : a), '') : null;
     const seenT = seen ? seenAgo(seen) : inv ? `Link expires ${shortDate(inv.expiresAt)}` : '—';
     const tag = x.role === 'owner' ? '<span class="ptag">Owner</span>' : inv ? '<span class="ptag inv">Invited</span>' : '';
-    const sub = n ? `${nDevices(n)} · ${seenT === 'Now' || seenT === 'Yesterday' ? seenT.toLowerCase() : seenT}` : inv ? `link expires ${shortDate(inv.expiresAt)}` : 'No devices';
+    const sub = n ? `${nDevices(n)} · ${lower1(seenT)}` : inv ? `link expires ${shortDate(inv.expiresAt)}` : 'No devices';
     return `<button class="prow" data-person="${esc(x.id)}" aria-label="${esc(x.name)}">${personAvatar(x)}<span style="min-width:0"><span class="pn"><span>${esc(x.name)}</span>${tag}</span><span class="ps">${esc(sub)}</span></span><span class="pc">${n ? nDevices(n) : '—'}</span><span class="pc${seenT === 'Now' ? ' now' : ''}">${esc(seenT)}</span>${ICON_CHEV}</button>`;
   }).join('');
   const head = `${titleBand({ t: 'People' })}<button class="btn pend" data-pinvite>${ICON_PLUS}Invite</button>`; // hoistBack puts both on the title row
@@ -6123,7 +6132,7 @@ function renderPeople() {
 }
 function renderPerson(p) {
   const you = PEOPLE.data.you, owner = p.role === 'owner', last = owner && p.devices.length <= 1;
-  const rows = p.devices.map((d) => `<div class="prow drow" data-device="${esc(d.id)}"><span class="dic">${deviceIcon(d.label)}</span><span style="min-width:0"><button class="dlb" data-drename="${esc(d.id)}" aria-label="Rename ${esc(d.label)}"><span>${esc(d.label)}</span>${ICON_PEN}</button><span class="ps">added ${esc(shortDate(d.createdAt))} · ${esc(seenAgo(d.lastSeenAt).replace(/^(Now|Yesterday)$/, (m) => m.toLowerCase()))}</span></span><span class="pc">${esc(shortDate(d.createdAt))}</span><span class="pc${seenAgo(d.lastSeenAt) === 'Now' ? ' now' : ''}">${esc(seenAgo(d.lastSeenAt))}</span>${last ? '<span></span>' : `<button class="prm" data-dremove="${esc(d.id)}"${d.id === you.deviceId ? ' data-self' : ''}>Remove</button>`}</div>`).join('');
+  const rows = p.devices.map((d) => `<div class="prow drow" data-device="${esc(d.id)}"><span class="dic">${deviceIcon(d.label)}</span><span style="min-width:0"><button class="dlb" data-drename="${esc(d.id)}" aria-label="Rename ${esc(d.label)}"><span>${esc(d.label)}</span>${ICON_PEN}</button><span class="ps">${esc(nbsp(`added ${lower1(dateTime(d.createdAt))}`))} · ${esc(nbsp(lower1(seenAgo(d.lastSeenAt))))}</span></span><span class="pc">${esc(dateTime(d.createdAt))}</span><span class="pc${seenAgo(d.lastSeenAt) === 'Now' ? ' now' : ''}">${esc(seenAgo(d.lastSeenAt))}</span>${last ? '<span></span>' : `<button class="prm" data-dremove="${esc(d.id)}"${d.id === you.deviceId ? ' data-self' : ''}>Remove</button>`}</div>`).join('');
   const newLink = `<button class="btn ghost pend" data-pnew="${esc(p.id)}">${ICON_LINK}New link</button>`;
   const head = `${titleBand({ t: p.name, icon: personAvatar(p) })}${isPhone() ? `<div>${newLink.replace(' pend', '')}</div>` : newLink}`;
   const body = `${p.devices.length ? `<div class="prow drow ph"><span></span><span>Device</span><span>Added</span><span>Last seen</span><span></span></div>` : ''}${rows}${owner ? '' : `<div class="pfoot"><button class="pdanger" data-premove="${esc(p.id)}">Remove ${esc(p.name)}</button></div>`}`;
