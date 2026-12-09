@@ -190,6 +190,9 @@ fallback or is checked in the TV WebView first.
 
 ## 6. Phase 2: people and login
 
+**Build plan:** `sharing-phase-2-login.md` (tables, endpoints, screens, slices, tests). Where it is more specific
+than this section, it wins.
+
 ### 6.1 Who is who
 
 The owner creates every person, so the owner always knows who each one is: they type the name when inviting.
