@@ -23,6 +23,8 @@ import { recoverBySearch, searchTargets, type SearchRecoveryReport } from './sea
 import { collectViews, newViewsReport, trackedVideoIds } from './views.ts';
 import { refreshTags, tagCandidates, type TagRefreshReport } from './tags-saavn.ts';
 import { localDay } from './user-store.ts';
+import { backupToGit, buildFromExport, readBackupStatus, readExportAt, readExportDir } from './user-backup.ts';
+import { dailyLog, readStarts, recordStart, startsWithin7Days } from './server-log.ts';
 
 /**
  * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
@@ -78,6 +80,12 @@ const USAGE = `Usage:
   pnpm music dashboard [--port 4173]
       Local read-only catalog browser at http://localhost:4173: playlists and every ranked song per year, thumbnails,
       an embedded player, and what-if cuts (songs per year). Updates live as the backfill curates years.
+  pnpm music backup
+      Exports data/user.db as text (no sign-in secrets) into the private backup repo (MUSIC_BACKUP_REPO, default
+      ../muzic-backup), commits and pushes. The dashboard does this once a day by itself.
+  pnpm music backup-restore [--from <commit>|--dir <folder>]
+      Rebuilds data/user.db from the backup repo (its latest commit, or --from) or from an export folder. Stop the
+      dashboard first; the current file is kept in data/backups.
   pnpm music catalog
       Builds data/music-catalog.json from each year's latest complete snapshot (mood playlists + This Year).
   pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5+claude-opus-5-5,claude-sonnet-5-5 [--limit N]
@@ -90,6 +98,11 @@ const dataDir = path.join(root, 'data');
 const fmt = (n: number) => n.toLocaleString('en-US');
 const day10 = (iso: string | null | undefined) => iso?.slice(0, 10) ?? '-';
 const exitFor: Record<MusicRunStatus, number> = { ok: 0, budget_limited: 0, quota_exhausted: 0, degraded: 3, needs_user: 4, failed: 2 };
+
+/** The private backup repo's local clone (sharing-and-profiles.md §4.1). */
+function backupRepo(): string {
+  return process.env.MUSIC_BACKUP_REPO || path.join(root, '..', 'muzic-backup');
+}
 
 function runId(step: string, now: string): string {
   return `music-${step}-${now.slice(0, 19).replace(/[:T]/g, '')}-${randomUUID().slice(0, 8)}`;
@@ -160,7 +173,7 @@ async function main(argv: string[]): Promise<number> {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       from: { type: 'string' }, to: { type: 'string' }, redo: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
-      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' },
+      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, dir: { type: 'string' },
     },
   });
   loadEnv(root);
@@ -352,19 +365,60 @@ async function main(argv: string[]): Promise<number> {
       // Favorites writes from the phone arrive with the Tailscale origin (dashboard-home.md §6.3): set it in .env.
       const tailscaleOrigin = process.env.MUSIC_DASHBOARD_ORIGIN || undefined;
       if (!tailscaleOrigin) console.log('No MUSIC_DASHBOARD_ORIGIN in .env: favorites can be changed from this computer only');
+      // Always-on service (sharing-and-profiles.md §4): a log file per day, the start history for Health, a daily backup.
+      const logDir = path.join(dataDir, 'logs'), toFile = dailyLog(logDir, 'dashboard');
+      // Run as a service (start-music-dashboard.ps1 sets MUSIC_DASHBOARD_QUIET): the file only, so the redirected console
+      // output cannot grow without end.
+      const quiet = process.env.MUSIC_DASHBOARD_QUIET === '1';
+      const log = (l: string) => { if (!quiet) console.log(l); toFile(l); };
+      process.on('uncaughtException', (err) => { log(`dashboard: crashed (${err.stack ?? err.message})`); process.exit(1); });
+      const startedAt = new Date().toISOString(), startsFile = path.join(logDir, 'dashboard-starts.txt');
+      recordStart(startsFile, startedAt);
+      log(`dashboard: starting (pid ${process.pid})`);
+      const userDbFile = path.join(dataDir, 'user.db');
       const server = serveDashboard({
-        dbFile, userDbFile: path.join(dataDir, 'user.db'), backupDir: path.join(dataDir, 'backups'), cfg: () => loadMusicConfig(root),
-        dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log: (l) => console.log(l),
+        dbFile, userDbFile, backupDir: path.join(dataDir, 'backups'), cfg: () => loadMusicConfig(root),
+        dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log,
+        server: () => ({ startedAt, startsLast7Days: startsWithin7Days(readStarts(startsFile), new Date().toISOString()), backup: readBackupStatus(logDir) }),
       });
+      // Once per local day, checked hourly (and 5 minutes after start). A push takes a few seconds and blocks the
+      // server meanwhile: acceptable once a day.
+      const backupDue = () => {
+        const last = readBackupStatus(logDir)?.lastPushedAt;
+        if (last && localDay(new Date(last)) === localDay()) return;
+        backupToGit({ userDbFile, repoDir: backupRepo(), logDir, now: new Date().toISOString(), log });
+      };
+      const first = setTimeout(backupDue, 5 * 60_000), hourly = setInterval(backupDue, 60 * 60_000);
+      first.unref(); hourly.unref();
       return await new Promise<number>((resolve) => {
         server.on('error', (err) => {
           console.log(`Error: ${err.message}`);
           resolve(2);
         });
-        process.on('SIGINT', () => server.close(() => resolve(0)));
+        process.on('SIGINT', () => { log('dashboard: stopping'); server.close(() => resolve(0)); });
       });
     }
 
+    case 'backup': {
+      const s = backupToGit({ userDbFile: path.join(dataDir, 'user.db'), repoDir: backupRepo(), logDir: path.join(dataDir, 'logs'), now: new Date().toISOString(), log: (l) => console.log(l) });
+      return s.error ? 2 : 0;
+    }
+    case 'backup-restore': {
+      const userDbFile = path.join(dataDir, 'user.db');
+      const files = values.dir ? readExportDir(values.dir) : readExportAt(backupRepo(), values.from ?? 'HEAD');
+      const tmp = `${userDbFile}.restore-${Date.now()}`;
+      buildFromExport(files, tmp);
+      if (fs.existsSync(userDbFile)) {
+        const keep = path.join(dataDir, 'backups', `user-before-restore-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
+        fs.mkdirSync(path.dirname(keep), { recursive: true });
+        fs.copyFileSync(userDbFile, keep);
+        for (const ext of ['-wal', '-shm']) fs.rmSync(userDbFile + ext, { force: true });
+        console.log(`kept the current file as ${keep}`);
+      }
+      fs.renameSync(tmp, userDbFile);
+      console.log(`restored ${userDbFile} from ${values.dir ?? `${backupRepo()} @ ${values.from ?? 'HEAD'}`}`);
+      return 0;
+    }
     case 'catalog': {
       const cfg = loadMusicConfig(root);
       const store = new Store(dbFile);

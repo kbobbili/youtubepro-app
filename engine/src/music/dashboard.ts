@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import { quotaDay, unitsUsedOn } from '../quota.ts';
 import { Store } from '../store.ts';
 import { musicChannels, SAAVN_TAGS, songsForYear, sportsReserveAt, tagLists, type MusicConfig } from './config.ts';
@@ -839,16 +841,91 @@ export function openUserStore(file: string, backupDir: string, log: (line: strin
   }
 }
 
+// ---- Fit for a public link (sharing-and-profiles.md §5) ------------------------------------------------------------
+
+/**
+ * Sent with every answer (§5.3). Scripts and styles stay inline (one-file page), so the policy's value is in naming the
+ * only outside hosts: the YouTube player, its thumbnails and Google Fonts. The referrer policy is the browser default,
+ * stated: the YouTube embed refuses to play without the page's origin as referrer.
+ */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'content-security-policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https://i.ytimg.com",
+    "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+    "connect-src 'self'",
+    "media-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+
+/** Answers smaller than this go uncompressed: not worth the CPU. */
+const COMPRESS_MIN_BYTES = 1024;
+
+/** The encoding to answer with, from the request's Accept-Encoding: Brotli, then gzip, else none. */
+export function pickEncoding(accept: string | undefined): 'br' | 'gzip' | null {
+  const offered = new Map((accept ?? '').split(',').map((part) => {
+    const [name, ...params] = part.trim().toLowerCase().split(';');
+    const q = params.map((x) => /^\s*q=([\d.]+)/.exec(x)?.[1]).find(Boolean);
+    return [name!.trim(), q === undefined ? 1 : Number(q)] as const;
+  }));
+  const ok = (n: string) => (offered.get(n) ?? offered.get('*') ?? 0) > 0;
+  return ok('br') ? 'br' : ok('gzip') ? 'gzip' : null;
+}
+
+/** The body as sent: compressed when it is big enough and the client accepts it. Brotli at quality 5: the 7 MB
+ *  catalog compresses in well under a second, about as small as gzip at its best. */
+export function encodeBody(body: string | Buffer, accept: string | undefined): { body: Buffer; encoding: 'br' | 'gzip' | null } {
+  const raw = typeof body === 'string' ? Buffer.from(body) : body;
+  const enc = raw.length < COMPRESS_MIN_BYTES ? null : pickEncoding(accept);
+  if (enc === 'br') return { body: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }), encoding: 'br' };
+  if (enc === 'gzip') return { body: zlib.gzipSync(raw, { level: 6 }), encoding: 'gzip' };
+  return { body: raw, encoding: null };
+}
+
+/**
+ * The catalog's version (§5.1): a hash of everything /api/data sends except its clock and the listener's own data.
+ * The page sends it back as `?have=`; while it matches, the answer carries only the listener's data and the clock, a few
+ * KB instead of the whole catalog. It changes when the catalog does (a weekly run, a mood correction, a new day's
+ * windows, Health's quota line).
+ */
+export function catalogTag(data: DashboardData): string {
+  return createHash('sha256').update(JSON.stringify({ ...data, generatedAt: '' })).digest('base64url').slice(0, 22);
+}
+
+/** What Health shows about the server itself (§4): up since, and how often it started in the last 7 days. */
+export interface DashServer {
+  startedAt: string;
+  startsLast7Days: number;
+  backup: BackupStatus | null;
+}
+/** The off-laptop backup's last result (§4.1), as `user-backup.ts` records it. */
+export interface BackupStatus {
+  lastAttemptAt: string | null;
+  lastPushedAt: string | null;
+  error: string | null;
+}
+
 export function serveDashboard(o: {
   dbFile: string; userDbFile: string; backupDir: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number;
   tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void;
+  /** Health's server line (§4); read on every /api/data. */
+  server?: () => DashServer;
 }): http.Server {
   const overview = filmOverviews(o.tmdb, o.log);
   const user = openUserStore(o.userDbFile, o.backupDir, o.log);
   const origins = allowedOrigins(o.port, [o.tailscaleOrigin]);
   const send = (res: http.ServerResponse, status: number, body: unknown) => {
-    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(body));
+    const out = encodeBody(JSON.stringify(body), res.req?.headers['accept-encoding']);
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...(out.encoding ? { 'content-encoding': out.encoding } : {}) });
+    res.end(out.body);
   };
   /** A write that failed before or while being stored: 413 for an oversized body, else 500; logged either way. */
   const writeFailed = (res: http.ServerResponse, what: string) => (err: Error) => {
@@ -875,10 +952,12 @@ export function serveDashboard(o: {
   } : undefined;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     try {
       if (url.pathname === '/') {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-        res.end(fs.readFileSync(PAGE, 'utf8'));
+        const out = encodeBody(fs.readFileSync(PAGE), req.headers['accept-encoding']);
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...(out.encoding ? { 'content-encoding': out.encoding } : {}) });
+        res.end(out.body);
       } else if (installAsset(url.pathname)) {
         const a = installAsset(url.pathname)!;
         res.writeHead(200, { 'content-type': a.type, 'cache-control': a.cache });
@@ -886,7 +965,11 @@ export function serveDashboard(o: {
       } else if (url.pathname === '/api/data') {
         const store = new Store(o.dbFile);
         try {
-          const data = dashboardData(store, o.cfg(), new Date().toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits, corrections });
+          // Built against the start of the hour, so the catalog (views per day ticks every second) keeps one version an
+          // hour and polls between can skip it (sharing-and-profiles.md §5.1); the clock it reports is the real one.
+          const real = Date.now();
+          const data = dashboardData(store, o.cfg(), new Date(real - (real % 3_600_000)).toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits, corrections });
+          data.generatedAt = new Date(real).toISOString();
           for (const L of data.languages) for (const y of L.years) for (const s of y.songs) claudeMoods.set(`${L.language}|${s.songKey}`, s.claudeMood);
           let users: Record<string, DashUser> = {};
           if (user) {
@@ -896,7 +979,10 @@ export function serveDashboard(o: {
               o.log(`dashboard: user data failed (${(err as Error).message})`);
             }
           }
-          send(res, 200, { ...data, user: users });
+          // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1).
+          const etag = catalogTag(data), server = o.server?.() ?? null;
+          if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, user: users });
+          else send(res, 200, { ...data, etag, server, user: users });
         } finally {
           store.close();
         }

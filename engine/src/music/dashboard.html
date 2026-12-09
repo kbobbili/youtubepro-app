@@ -1547,12 +1547,23 @@ const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="current
 async function load() {
   const seq = loadGate.begin(), listenToken = LISTEN.beginLoad();
   try {
-    const r = await fetch('/api/data', { cache: 'no-store' });
+    // The catalog comes only when ours is out of date (sharing-and-profiles.md §5.1): `have` names our copy, and a
+    // matching answer carries just the clock, Health's server line and the listener's data.
+    const have = S.data?.etag;
+    const r = await fetch(have ? `/api/data?have=${encodeURIComponent(have)}` : '/api/data', { cache: 'no-store' });
     if (!r.ok) throw new Error(await r.text());
-    const d = await r.json();
+    let d = await r.json();
     if (!loadGate.current(seq)) return;
-    derive(d);
-    S.data = d;
+    if (d.same) {
+      if (!S.data || S.data.etag !== d.etag) throw new Error('catalog changed under the poll'); // the next load asks in full
+      const cur = S.data;
+      cur.generatedAt = d.generatedAt; cur.server = d.server; cur.user = d.user;
+      for (const L of cur.languages) L.user = d.user?.[L.language] ?? { favorites: [], dailyMix: null };
+      d = cur;
+    } else {
+      derive(d);
+      S.data = d;
+    }
     LISTEN.applyLoad(d.user, d.languages.map((L) => L.language), listenToken); // also sends what is waiting
     syncFavs();
     load.okAt = Date.now();
@@ -3088,8 +3099,17 @@ const LISTEN_STORE = {
   get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), remove: (k) => localStorage.removeItem(k),
   keys: () => { const out = []; for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); return out.filter(Boolean); },
 };
+/** A random UUID. `crypto.randomUUID` exists only on HTTPS and localhost; `getRandomValues` works everywhere (a TV
+ *  WebView or a plain-HTTP address; sharing-and-profiles.md §5.2). */
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80; // version 4, RFC 4122 variant
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 const LISTEN = makeListener({
-  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t), store: LISTEN_STORE, tabId: crypto.randomUUID(),
+  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t), store: LISTEN_STORE, tabId: uuid(),
   changed(kind, l) {
     if (!S.data) return;
     if (kind === 'favorites') { syncFavs(); afterFav(); return; }
@@ -3098,7 +3118,7 @@ const LISTEN = makeListener({
   },
 });
 /** The play counter (listener-data.md §6): the player's events in, plays out to the outbox. */
-const COUNTER = makePlayCounter({ now: () => Date.now(), uuid: () => crypto.randomUUID(), record: (p) => LISTEN.recordPlay(p), log: (t) => console.info(t) });
+const COUNTER = makePlayCounter({ now: () => Date.now(), uuid, record: (p) => LISTEN.recordPlay(p), log: (t) => console.info(t) });
 const FAV = new Map();  // language → Map(song key → { tmdbId, songKey, videoId, addedAt }): what the hearts show
 const FAVC = '#FF9DB8'; // Favorites' own colour (boards)
 const HEART_PATH = 'M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z';
@@ -4066,6 +4086,18 @@ function renderHealth() {
         [...c.overrules.map((o) => `${esc(moodName(o.from))} → ${esc(moodName(o.to))}: ${o.count}`), ...(c.unmatched ? [`not shown now ${c.unmatched}`] : [])].join(' · ') || '—'); }).join('')}
       ${latest.length ? `<h4>Latest</h4>${latest.map((x) => kv(`${esc(shortDay(x.at))} · ${cap(x.l.language)}`,
         `${esc(x.song ?? 'Song not shown now')}${x.film ? ` <span class="sec">· ${esc(x.film)}</span>` : ''} · ${x.from ? `${esc(moodName(x.from))} → ` : ''}${esc(moodName(x.to))}`)).join('')}` : ''}`)]);
+  }
+
+  // The always-on server (sharing-and-profiles.md §4): amber after more than 3 starts in a week (crashes), or when the
+  // off-laptop backup has not pushed for more than 2 days.
+  const sv = d.server;
+  if (sv) {
+    const bk = sv.backup, bAge = ageDays(bk?.lastPushedAt, now);
+    const sAmber = sv.startsLast7Days > 3 || bAge > 2;
+    cards.push([sAmber, card('Server', sAmber, `<div class="big">Up since ${esc(fmtStart(sv.startedAt))}</div>
+      ${kv('Starts · last 7 days', sv.startsLast7Days.toLocaleString('en'))}
+      ${kv('Backup pushed', bk?.lastPushedAt ? esc(fmtStart(bk.lastPushedAt)) : 'Never')}
+      ${bk?.error ? kv('Last backup error', esc(bk.error)) : ''}`)]);
   }
 
   const amber = cards.filter(([a]) => a).length;

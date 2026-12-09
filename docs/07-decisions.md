@@ -192,6 +192,22 @@ approved proportion, where the phone needed per-element sizes and tap floors (AD
 measurement inside the content into a scroll offset divides by the content's zoom (`wrapZoom()`): Home row arrows and
 Recent's paging do. New code of that kind must too.
 
+## ADR-032 — Music dashboard: shared over Tailscale Funnel, one profile per person, owner-only admin
+**Decision (user, 2026-12-09; Phases 0–1 built 2026-12-09: always-on task, daily backup, smaller polls, headers):** Muzic is shared with family and close friends through a Tailscale Funnel
+link (public HTTPS; only the owner's laptop runs Tailscale), served from the owner's always-on laptop as a start-up
+service; no cloud hosting or domain. People sign in with one-time invite links the owner creates (no passwords); each
+device keeps a year-long, renewed session. Favorites, Recent, plays and the Daily Mix become per person; mood
+corrections stay one owner-written set. TVs pair with a 6-digit code and have no profile picker. Health, mood
+corrections, people and invites are owner-only, enforced on the server. An owner admin view of each person's usage,
+History and favorites follows later; its data is collected from the day profiles go live. Plays stay 90 days; `user.db` is
+exported daily as text (no session or invite secrets) to a private git repo; invites last 7 days; the laptop is
+renamed in Tailscale before Funnel goes on.
+**Why:** requiring everyone to join the owner's tailnet made sharing hard; a public link makes a login mandatory,
+because the private network was the only lock.
+**Consequences:** login ships before Funnel is turned on. The server keeps its 127.0.0.1 bind and never treats a
+loopback address as the owner (Funnel traffic arrives from loopback). The page must not assume a secure context. The
+catalog poll is compressed and cached (`ETag`/`304`) before going public. Plan: `11-music/sharing-and-profiles.md`.
+
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 
