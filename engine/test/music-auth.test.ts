@@ -260,3 +260,126 @@ describe('redeem limiter (§9)', () => {
     expect(l.failedSignInsToday()).toBe(0);
   });
 });
+
+describe('owner rules (slice 4)', () => {
+  /** Every key anywhere in a JSON value. */
+  const keysDeep = (v: unknown, out = new Set<string>()): Set<string> => {
+    if (Array.isArray(v)) for (const x of v) keysDeep(x, out);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.add(k); keysDeep(x, out); }
+    return out;
+  };
+
+  it('a listener gets no Health data at any depth, a different catalog version, and a small poll; the owner is unchanged', async () => {
+    const s = await startServer();
+    try {
+      const listener = seedSession(s.userDbFile, 'listener');
+      const owner = await (await fetch(`${s.base}/api/data`, { headers: { cookie: s.cookie } })).json() as Record<string, unknown> & { etag: string; languages: Record<string, unknown>[] };
+      expect(owner).toHaveProperty('health');
+      expect(owner).toHaveProperty('quota');
+      expect(owner).toHaveProperty('problems');
+      expect(owner.languages[0]).toHaveProperty('health');
+      const res = await fetch(`${s.base}/api/data`, { headers: { cookie: listener } });
+      const view = await res.json() as Record<string, unknown> & { etag: string };
+      const keys = keysDeep(view);
+      for (const k of ['health', 'quota', 'problems', 'server', 'funnel', 'exclusions', 'tracklists', 'mirror', 'weekly', 'corrections', 'overrules']) expect([k, keys.has(k)]).toEqual([k, false]);
+      expect(view.languages).toBeTruthy();
+      expect(view.etag).not.toBe(owner.etag);
+      const poll = await fetch(`${s.base}/api/data?have=${view.etag}`, { headers: { cookie: listener } });
+      const small = await poll.json() as Record<string, unknown>;
+      expect(small.same).toBe(true);
+      expect(keysDeep(small).has('server')).toBe(false);
+      // the owner's version never answers a listener's poll, and the other way round
+      expect(((await (await fetch(`${s.base}/api/data?have=${owner.etag}`, { headers: { cookie: listener } })).json()) as { same?: boolean }).same).toBeUndefined();
+      expect(((await (await fetch(`${s.base}/api/data?have=${owner.etag}`, { headers: { cookie: s.cookie } })).json()) as { same?: boolean }).same).toBe(true);
+    } finally { await s.close(); }
+  });
+
+  it('a listener gets 403 on mood corrections and every admin route; the owner does not', async () => {
+    const s = await startServer();
+    try {
+      const listener = seedSession(s.userDbFile, 'listener');
+      const call = (cookie: string, method: string, route: string, body?: unknown) =>
+        fetch(`${s.base}${route}`, { method, headers: { 'content-type': 'application/json', origin: s.origin, cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const mood = { language: 'hindi', tmdbId: 7, songKey: '7|s', videoId: 'abcdefghijk', mood: 'party' };
+      expect((await call(listener, 'POST', '/api/mood', mood)).status).toBe(403);
+      expect((await call(listener, 'DELETE', '/api/mood', mood)).status).toBe(403);
+      const uuid = '00000000-0000-4000-8000-000000000001';
+      for (const [method, route, body] of [['GET', '/api/admin/people'], ['POST', '/api/admin/invites', { name: 'X' }], ['POST', `/api/admin/devices/${uuid}/remove`, {}],
+        ['POST', `/api/admin/people/${uuid}/remove`, {}], ['POST', `/api/admin/invites/${uuid}/revoke`, {}]] as [string, string, unknown?][]) {
+        expect([route, (await call(listener, method, route, body)).status]).toEqual([route, 403]);
+      }
+      expect((await call(s.cookie, 'POST', '/api/mood', mood)).status).toBe(200);
+      expect((await call(s.cookie, 'GET', '/api/admin/people')).status).toBe(200);
+      // listener data routes still work for a listener
+      expect((await call(listener, 'POST', '/api/favorites', { language: 'hindi', tmdbId: 7, songKey: '7|s', videoId: 'abcdefghijk' })).status).toBe(200);
+    } finally { await s.close(); }
+  });
+
+  it('People over HTTP: invite → redeem → listed; rename; remove device (401 at once); remove person; owner protected', async () => {
+    const s = await startServer();
+    try {
+      const call = (method: string, route: string, body?: unknown, o: { origin?: string } = {}) =>
+        fetch(`${s.base}${route}`, { method, headers: { 'content-type': 'application/json', origin: o.origin ?? s.origin, cookie: s.cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const created = await (await call('POST', '/api/admin/invites', { name: '  Amma ', role: 'owner' })).json() as { inviteId: string; link: string; expiresAt: string; person: { id: string; name: string } };
+      expect(created.person.name).toBe('Amma');
+      expect(created.link).toMatch(new RegExp(`^http://localhost:\\d+/i/[A-Za-z0-9_-]{43}$`));
+      const token = created.link.split('/i/')[1]!;
+      let list = await (await call('GET', '/api/admin/people')).json() as { you: { personId: string; deviceId: string }; people: { id: string; name: string; role: string; devices: { id: string; label: string }[]; invites: { id: string }[] }[] };
+      expect(list.people.map((p) => [p.name, p.role, p.devices.length, p.invites.length])).toEqual([['Owner', 'owner', 1, 0], ['Amma', 'listener', 0, 1]]);
+      expect(JSON.stringify(list)).not.toMatch(/token|hash/i);
+      expect(list.people[0]!.devices[0]!.id).toBe(list.you.deviceId);
+
+      const r = await fetch(`${s.base}/api/auth/redeem`, { method: 'POST', headers: { 'content-type': 'application/json', origin: s.origin }, body: JSON.stringify({ token }) });
+      const amma = `mz_session=${/mz_session=([^;]+)/.exec(r.headers.get('set-cookie')!)![1]}`;
+      expect((await fetch(`${s.base}/api/me`, { headers: { cookie: amma } })).status).toBe(200);
+      list = await (await call('GET', '/api/admin/people')).json() as typeof list;
+      const ammaP = list.people.find((p) => p.name === 'Amma')!;
+      expect(ammaP.devices).toHaveLength(1);
+      expect(ammaP.invites).toHaveLength(0);
+
+      expect(await (await call('POST', `/api/admin/devices/${ammaP.devices[0]!.id}/rename`, { label: "Amma's phone" })).json()).toEqual({ label: "Amma's phone" });
+      expect(await (await call('POST', `/api/admin/people/${ammaP.id}/rename`, { name: 'Amma K' })).json()).toEqual({ name: 'Amma K' });
+      expect((await call('POST', `/api/admin/people/${ammaP.id}/rename`, { name: '' })).status).toBe(400);
+      expect((await call('POST', `/api/admin/devices/${ammaP.devices[0]!.id}/remove`, {}, { origin: 'https://evil.example' })).status).toBe(403);
+
+      // removing her device signs her out at once (the 60 s cache is cleared)
+      expect((await call('POST', `/api/admin/devices/${ammaP.devices[0]!.id}/remove`, {})).status).toBe(200);
+      expect((await fetch(`${s.base}/api/me`, { headers: { cookie: amma } })).status).toBe(401);
+
+      // another link for her, then remove her: the open link is revoked
+      const second = await (await call('POST', '/api/admin/invites', { personId: ammaP.id })).json() as { link: string; inviteId: string };
+      expect((await call('POST', `/api/admin/people/${ammaP.id}/remove`, {})).status).toBe(200);
+      const late = await fetch(`${s.base}/api/auth/redeem`, { method: 'POST', headers: { 'content-type': 'application/json', origin: s.origin }, body: JSON.stringify({ token: second.link.split('/i/')[1] }) });
+      expect(late.status).toBe(410);
+
+      // owner safety: not removable; the last device not removable; no second owner via any route
+      const owner = list.people.find((p) => p.role === 'owner')!;
+      expect((await call('POST', `/api/admin/people/${owner.id}/remove`, {})).status).toBe(409);
+      expect((await call('POST', `/api/admin/devices/${owner.devices[0]!.id}/remove`, {})).status).toBe(409);
+      expect((await fetch(`${s.base}/api/me`, { headers: { cookie: s.cookie } })).status).toBe(200);
+      list = await (await call('GET', '/api/admin/people')).json() as typeof list;
+      expect(list.people.filter((p) => p.role === 'owner')).toHaveLength(1);
+      expect(list.people.map((p) => p.name)).toEqual(['Owner']);
+
+      // unknown or malformed IDs
+      expect((await call('POST', '/api/admin/devices/not-a-uuid/remove', {})).status).toBe(404);
+      expect((await call('POST', '/api/admin/devices/00000000-0000-4000-8000-000000000009/remove', {})).status).toBe(404);
+      expect((await call('POST', '/api/admin/invites', { personId: '00000000-0000-4000-8000-000000000009' })).status).toBe(404);
+      expect(s.logs.some((l) => l.startsWith('invite created: Amma'))).toBe(true);
+      expect(s.logs.some((l) => l.startsWith('device removed: '))).toBe(true);
+      expect(s.logs.some((l) => l.startsWith('person removed: Amma K'))).toBe(true);
+    } finally { await s.close(); }
+  });
+
+  it('CLI recovery works after every owner device is gone', () => {
+    const u = new UserStore(':memory:', { backupDir: null });
+    const o = u.people.inviteOwner('Owner');
+    const a = u.people.redeem(o.token, 'Laptop');
+    if (!a.ok) throw new Error('redeem failed');
+    u.db.prepare('UPDATE devices SET removed_at = ?').run(new Date().toISOString()); // e.g. after a restore
+    const again = u.people.inviteOwner('Owner');
+    const b = u.people.redeem(again.token, 'Laptop');
+    expect(b.ok && b.person.id).toBe(o.person.id);
+    u.close();
+  });
+});

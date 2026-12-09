@@ -17,6 +17,7 @@ import { freshCycle, latestCycle, newHits, trending, viewHistory, weekGains, wee
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
 import { clientAddress, isPublicRoute, INVITE_PATH, readSessionCookie, RedeemLimiter, sessionCookie, Sessions, type Session } from './auth.ts';
 import { deviceLabel, TOKEN_RE } from './people.ts';
+import { adminRequest, isOwnerOnly, listenerView } from './admin.ts';
 import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
 /**
@@ -932,7 +933,6 @@ export function serveDashboard(o: {
   const limiter = new RedeemLimiter(clock, (d) => localDay(d));
   /** Invite links name this host: the tailnet (later Funnel) origin when set, else this laptop (§4). */
   const linkOrigin = o.tailscaleOrigin ? new URL(o.tailscaleOrigin).origin : `http://localhost:${o.port}`;
-  void linkOrigin;
   const housekeep = () => {
     if (!user) return;
     try {
@@ -987,6 +987,8 @@ export function serveDashboard(o: {
         if (!r) { send(res, 401, { error: 'signed out' }); return; }
         if (r.renewed && token) res.setHeader('set-cookie', sessionCookie(token)); // a fresh year in the browser too (§4)
         me = r.session;
+        // Owner-only routes answer the owner alone (§5.3); loopback is never trusted as owner (Funnel arrives from it).
+        if (isOwnerOnly(url.pathname) && me.person.role !== 'owner') { send(res, 403, { error: 'owner only' }); return; }
       }
       if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
         // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
@@ -1018,11 +1020,18 @@ export function serveDashboard(o: {
               o.log(`dashboard: user data failed (${(err as Error).message})`);
             }
           }
-          // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1).
-          const etag = catalogTag(data), base = o.server?.() ?? null;
-          const server = base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null;
-          if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, user: users });
-          else send(res, 200, { ...data, etag, server, user: users });
+          // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1). A listener gets no Health
+          // data (phase 2 §6.1), and the version is of what each role is sent, so the two never match each other.
+          if (me!.person.role === 'owner') {
+            const etag = catalogTag(data), base = o.server?.() ?? null;
+            const server = base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null;
+            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, user: users });
+            else send(res, 200, { ...data, etag, server, user: users });
+          } else {
+            const view = listenerView(data), etag = catalogTag(view as DashboardData);
+            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, user: users });
+            else send(res, 200, { ...view, etag, user: users });
+          }
         } finally {
           store.close();
         }
@@ -1053,6 +1062,21 @@ export function serveDashboard(o: {
       } else if (url.pathname === '/api/me') {
         const m = me!;
         send(res, 200, { person: { id: m.person.id, name: m.person.name, role: m.person.role }, device: { id: m.device.id, label: m.device.label } });
+      } else if (url.pathname.startsWith('/api/admin/')) {
+        // People (§5.3): the owner only (checked above); writes keep the JSON + Origin checks.
+        const run = (body: Record<string, unknown>) => {
+          const a = adminRequest({ method: req.method ?? 'GET', pathname: url.pathname, body, me: me!, people: user!.people, linkOrigin, log: o.log });
+          if (a.changed) sessions!.clear();
+          send(res, a.status, a.body);
+        };
+        if (req.method === 'GET') { run({}); return; }
+        void readBody(req).then((body) => {
+          if (req.headers.origin === undefined || !origins.has(req.headers.origin)) { refuse(res, req, 'admin', { ok: false, status: 403, error: 'origin not allowed' }); return; }
+          if (!/^application\/json(\s*;|$)/i.test(req.headers['content-type'] ?? '')) { send(res, 415, { error: 'JSON only' }); return; }
+          let b: unknown;
+          try { b = body.trim() ? JSON.parse(body) : {}; } catch { send(res, 400, { error: 'bad JSON' }); return; }
+          run(b && typeof b === 'object' && !Array.isArray(b) ? b as Record<string, unknown> : {});
+        }).catch(writeFailed(res, 'admin'));
       } else if (url.pathname === '/api/favorites') {
         if (req.method === 'GET') {
           const lang = url.searchParams.get('lang') ?? undefined;
