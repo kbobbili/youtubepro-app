@@ -1332,6 +1332,16 @@
   body.phone .row.g-hist .hph { display: block; }
   body.phone .ghead.hgh { font-size: 14px; color: var(--sec); border: 0; margin: 0; }
   body.phone .hgh :is(.hgm, .hgdate) { display: none; }
+  /* Signed out (sharing-phase-2-login.md §7.1): badge, name and one line, on Home's glow; nothing else of the app. */
+  body.signed-out > :not(#gate) { display: none !important; }
+  #gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: radial-gradient(75% 60% at 15% -10%, color-mix(in srgb, #FF7A59 22%, transparent), transparent 72%), radial-gradient(50% 50% at 95% 0%, color-mix(in srgb, #FF7A59 8%, transparent), transparent 70%), var(--bg); }
+  #gate[hidden] { display: none; }
+  #gate .gbox { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  #gate .pname { font-size: 40px; }
+  #gate p { margin: 6px 0 0; color: var(--sec); font-size: 16px; min-height: 1.4em; }
+  #gate .gspin { width: 22px; height: 22px; margin-top: 6px; border-radius: 50%; border: 2.5px solid var(--line2); border-top-color: var(--accent); animation: gspin .8s linear infinite; }
+  #gate .gspin[hidden] { display: none; }
+  @keyframes gspin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -1409,6 +1419,7 @@
     <button data-tab="more" aria-haspopup="dialog" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
   </nav>
 </div>
+<div id="gate" hidden><div class="gbox"><svg class="mark" width="88" height="88" viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="mk3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27D"/><stop offset=".55" stop-color="#FA6E4E"/><stop offset="1" stop-color="#B8245E"/></linearGradient></defs><circle cx="80" cy="80" r="80" fill="url(#mk3)"/><g transform="translate(80 81) scale(.78) translate(-80 -81)"><g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"/><path d="M60 128h40M80 106v22"/></g><path d="M70 54v32l26-16z" fill="#17120F" stroke="#17120F" stroke-width="6" stroke-linejoin="round"/></g></svg><span class="pname">Mu<span class="z">z</span>ic</span><p id="gateLine"></p><div class="gspin" id="gateSpin" hidden></div></div></div>
 <div id="moreScrim" hidden></div>
 <div id="moreSheet" role="dialog" aria-modal="true" aria-label="More" hidden>
   <div class="grab" aria-hidden="true"></div>
@@ -1504,6 +1515,10 @@ const SS_PAGE = 'mc.page';
 const PAGE_KEYS = ['place', 'from', 'home', 'listen', 'role', 'artist', 'ayear', 'aera', 'album', 'plang', 'hday', 'q'];
 const reloaded = (() => { try { return JSON.parse(sessionStorage.getItem(SS_PAGE) || 'null'); } catch { return null; } })();
 localStorage.removeItem('mc.place'); // the old "last tab while a queue is kept" rule
+/** Who is signed in (sharing-phase-2-login.md §5.2), from /api/me: { id, name, role }. Owner-only things (Health, People,
+ *  mood corrections) show for the owner alone; the server refuses them to listeners whatever the page shows (§6.2). */
+let ME = null;
+const isOwner = () => ME?.role === 'owner';
 const S = {
   data: null, lang: localStorage.getItem(LS.lang), place: 'home',
   from: null, // a page opened from Home (or one of its lists): { home, y }; Back and its "←" link return there
@@ -1549,8 +1564,15 @@ async function load() {
   try {
     // The catalog comes only when ours is out of date (sharing-and-profiles.md §5.1): `have` names our copy, and a
     // matching answer carries just the clock, Health's server line and the listener's data.
+    if (!ME) {
+      const m = await fetch('/api/me', { cache: 'no-store' });
+      if (m.status === 401) { signedOut(); return; }
+      if (!m.ok) throw new Error(await m.text());
+      ME = (await m.json()).person;
+    }
     const have = S.data?.etag;
     const r = await fetch(have ? `/api/data?have=${encodeURIComponent(have)}` : '/api/data', { cache: 'no-store' });
+    if (r.status === 401) { signedOut(); return; }
     if (!r.ok) throw new Error(await r.text());
     let d = await r.json();
     if (!loadGate.current(seq)) return;
@@ -1592,6 +1614,7 @@ const POLL_MS = 60_000;
 /** The page is shown again: time away does not count as failing; refresh once the network is back (a phone waking
  *  from lock reconnects after a moment), unless the data is still fresh. */
 function loadOnReturn() {
+  if (signedOut.on) return;
   load.failSince = 0;
   clearTimeout(load.retry);
   LISTEN.resume(); // listener writes that waited (listener-data.md §5.4)
@@ -2291,6 +2314,7 @@ function restoreY() {
 ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((ev) => addEventListener(ev, () => { holdY = null; }, { capture: true, passive: true }));
 function renderBrowse(refresh = false) {
   if (!S.data) return;
+  if (S.place === 'health' && !isOwner()) S.place = 'home'; // owner-only pages (§6.2)
   // Focus survives re-renders and the 60 s poll: remember what had it, redraw, then put it back (dashboard-remote.md §4.3).
   const a = document.activeElement;
   const keepRail = !!a && $('rail').contains(a), keep = a && (keepRail || $('screen').contains(a)) ? fkey(a) : null;
@@ -2448,7 +2472,7 @@ function hl(text) {
 }
 /** A song's mood: dot and name, as on Years and Search. Hidden on phones. A button that opens the mood menu (A.1); a
  *  mouse target like the heart (the remote and phones use ⋯ → Mood). */
-const moodCell = (s) => (s.songKey
+const moodCell = (s) => (s.songKey && isOwner()
   ? `<button class="pl moodb${moodNotSaved(s) ? ' ns' : ''}" data-moodbtn data-mk="${esc(moodK(s))}" tabindex="-1" aria-haspopup="menu" aria-label="Mood: ${esc(moodName(s.mood))}"${moodBusy(s) ? ' disabled' : ''}><span class="dot" style="background:${moodColor(s.mood)}"></span><span class="mt">${esc(moodNotSaved(s) ? 'Not saved' : moodName(s.mood))}</span></button>`
   : `<span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>`);
 function listenRow(s, i, n, md) {
@@ -3089,6 +3113,7 @@ function renderAlbum() {
 async function listenSend(path, method, body, keepalive = false) {
   try {
     const r = await fetch(path, { method, keepalive, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 401) signedOut();
     let j = null;
     try { j = await r.json(); } catch { /* an error page */ }
     return { status: r.status, body: j };
@@ -3994,7 +4019,7 @@ function renderCharts(only = null, back = '') {
   }
   const mkey = `<div class="mkey" aria-hidden="true">${CHART_MOODS.map((m) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`).join('')}</div>`;
   html += selCard(null, `${titleBand({ t: 'Mood through the years', tag: 'h2', meta: myears.length ? `${myears[0].y}–${myears[myears.length - 1].y}` : '' })}${myears.length ? mkey : ''}`, chart, { cls: 'csec', attrs: ' aria-label="Mood through the years"' });
-  html += '<div class="chealth"><button class="linkbtn" data-place="health">Health</button></div>';
+  if (isOwner()) html += '<div class="chealth"><button class="linkbtn" data-place="health">Health</button></div>';
   $('screen').innerHTML = html;
 }
 
@@ -4088,16 +4113,18 @@ function renderHealth() {
         `${esc(x.song ?? 'Song not shown now')}${x.film ? ` <span class="sec">· ${esc(x.film)}</span>` : ''} · ${x.from ? `${esc(moodName(x.from))} → ` : ''}${esc(moodName(x.to))}`)).join('')}` : ''}`)]);
   }
 
-  // The always-on server (sharing-and-profiles.md §4): amber after more than 3 starts in a week (crashes), or when the
-  // off-laptop backup has not pushed for more than 2 days.
+  // The always-on server (sharing-and-profiles.md §4): amber after more than 3 starts in a week (crashes), when the
+  // off-laptop backup has not pushed for more than 2 days, or above 100 failed sign-ins today (sharing-phase-2-login.md §9).
   const sv = d.server;
   if (sv) {
     const bk = sv.backup, bAge = ageDays(bk?.lastPushedAt, now);
-    const sAmber = sv.startsLast7Days > 3 || bAge > 2;
+    const failed = sv.failedSignInsToday ?? 0;
+    const sAmber = sv.startsLast7Days > 3 || bAge > 2 || failed > 100;
     cards.push([sAmber, card('Server', sAmber, `<div class="big">Up since ${esc(fmtStart(sv.startedAt))}</div>
       ${kv('Starts · last 7 days', sv.startsLast7Days.toLocaleString('en'))}
       ${kv('Backup pushed', bk?.lastPushedAt ? esc(fmtStart(bk.lastPushedAt)) : 'Never')}
-      ${bk?.error ? kv('Last backup error', esc(bk.error)) : ''}`)]);
+      ${bk?.error ? kv('Last backup error', esc(bk.error)) : ''}
+      ${kv('Failed sign-ins today', failed.toLocaleString('en'))}`)]);
   }
 
   const amber = cards.filter(([a]) => a).length;
@@ -4140,7 +4167,7 @@ function openMenu(btn, s) {
   menuSong = s;
   const items = [ // Favorites, then album, singers, music director, year (dashboard-albums.md §3, dashboard-home.md §6)
     ...(s.songKey ? [['data-favtoggle', 'Favorites', isFav(s) ? 'Remove from favorites' : 'Add to favorites']] : []),
-    ...(s.songKey ? [['data-moodmenu', 'Mood', moodName(s.mood)]] : []),
+    ...(s.songKey && isOwner() ? [['data-moodmenu', 'Mood', moodName(s.mood)]] : []),
     [`data-album="${esc(albumKey(s))}" data-alang="${esc(s.lang)}"`, 'Album', s.film],
     ...s.singerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="sung"`, 'Singer', s.singers[k]]),
     ...s.composerIds.map((id, k) => [`data-artist="${esc(id)}" data-role="composed"`, 'Music', s.composers[k]]),
@@ -4181,7 +4208,7 @@ function moodMenuHtml(s) {
 }
 /** The mood menu, at `btn`: from a row's mood, Now playing's mood, or in place of the ⋯ menu (its Mood entry). */
 function openMoodMenu(btn, s) {
-  if (!s?.songKey || !btn) return;
+  if (!s?.songKey || !btn || !isOwner()) return;
   menuSong = s;
   if (menuFrom && menuFrom !== btn) menuFrom.removeAttribute('aria-expanded');
   menuFrom = btn;
@@ -4801,7 +4828,7 @@ function renderSide() {
     const credit = (k, v, wide) => (v ? `<div${wide ? ' class="wide"' : ''}><span class="sk">${k}</span><div class="sv">${v}</div></div>` : '');
     const n = a ? a.songs.length : 0;
     $('sSub').textContent = [s.film, s.year].filter(Boolean).join(' · ');
-    $('sFacts').innerHTML = `<div class="schips">${s.songKey ? `<button class="schip moodb${moodNotSaved(s) ? ' ns' : ''}" data-moodnow data-mk="${esc(moodK(s))}" aria-haspopup="menu" aria-label="Mood: ${esc(moodName(s.mood))}"${moodBusy(s) ? ' disabled' : ''}><span class="dot" style="background:${moodColor(s.mood)}"></span><span class="mt">${esc(moodNotSaved(s) ? 'Not saved' : moodName(s.mood))}</span></button>` : `<span class="schip"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>`}
+    $('sFacts').innerHTML = `<div class="schips">${s.songKey && isOwner() ? `<button class="schip moodb${moodNotSaved(s) ? ' ns' : ''}" data-moodnow data-mk="${esc(moodK(s))}" aria-haspopup="menu" aria-label="Mood: ${esc(moodName(s.mood))}"${moodBusy(s) ? ' disabled' : ''}><span class="dot" style="background:${moodColor(s.mood)}"></span><span class="mt">${esc(moodNotSaved(s) ? 'Not saved' : moodName(s.mood))}</span></button>` : `<span class="schip"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>`}
         <span class="schip">${compact(s.views)} views</span>${pos >= 0 ? `<span class="schip">#${pos + 1} of ${s.year}</span>` : ''}</div>
       <div class="scredits">${credit('Singers', links(s.singers, s.singerIds, 'sung'))}${credit('Music', links(s.composers, s.composerIds, 'composed'))}${credit('Lyrics', esc((s.lyricists ?? []).join(', ')), true)}</div>
       <div class="sfilm"><span class="sk">Film</span><div class="fname">${esc(s.film)}</div>
@@ -5944,11 +5971,45 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'Enter' && t.matches?.('input[type=checkbox]')) { e.preventDefault(); t.click(); }
 });
 
-load();
-// Updates the screens only; the queue and playback are left alone. No polling while the page is hidden.
-setInterval(() => { if (!document.hidden && Date.now() - (load.okAt ?? 0) >= POLL_MS - 1000) load(); }, POLL_MS);
-document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(load.retry); else loadOnReturn(); });
-window.addEventListener('online', () => { if (!document.hidden) { clearTimeout(load.retry); load(); } });
+// ---- Signing in (sharing-phase-2-login.md §7.1–7.2) ----
+/** The signed-out screen: whenever the server answers 401 (first visit, device removed, a year unused). Playback stops;
+ *  the queue stays saved on this device. No form, no button: nothing can be done without a link. */
+function signedOut(line = 'Ask for an invite link.') {
+  $('gateLine').textContent = line;
+  $('gateSpin').hidden = true;
+  $('gate').hidden = false;
+  if (signedOut.on) return;
+  signedOut.on = true;
+  clearTimeout(load.retry);
+  try { if (Q.items.length) saveQueue(); P.yt?.pauseVideo?.(); } catch { /* no player yet */ }
+  document.body.classList.add('signed-out');
+}
+/** An invite link (`/i/<token>`): the page posts the token (a link-preview robot fetching the page never runs this),
+ *  then reloads at / signed in, so the token leaves the address bar and history. */
+async function redeemLink(token) {
+  document.body.classList.add('signed-out');
+  $('gate').hidden = false; $('gateLine').textContent = ''; $('gateSpin').hidden = false;
+  let r = null;
+  try { r = await fetch('/api/auth/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) }); } catch { /* offline */ }
+  if (r?.ok) {
+    try { sessionStorage.setItem('mz.hello', (await r.json()).person.name); } catch { /* the toast is a nicety */ }
+    location.replace('/');
+    return;
+  }
+  if (!r) { $('gateSpin').hidden = true; $('gateLine').textContent = "Can't reach Muzic. Trying again…"; setTimeout(() => redeemLink(token), 5000); return; }
+  history.replaceState(null, '', '/');
+  signedOut('This link has expired. Ask for a new one.');
+}
+const INVITE = /^\/i\/([A-Za-z0-9_-]{43})$/.exec(location.pathname);
+if (INVITE) redeemLink(INVITE[1]);
+else {
+  try { const hi = sessionStorage.getItem('mz.hello'); if (hi) { sessionStorage.removeItem('mz.hello'); toast(`Signed in as ${hi}`); } } catch { /* storage off */ }
+  load();
+}
+// Updates the screens only; the queue and playback are left alone. No polling while the page is hidden or signed out.
+setInterval(() => { if (!INVITE && !signedOut.on && !document.hidden && Date.now() - (load.okAt ?? 0) >= POLL_MS - 1000) load(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(load.retry); else if (!INVITE) loadOnReturn(); });
+window.addEventListener('online', () => { if (!INVITE && !signedOut.on && !document.hidden) { clearTimeout(load.retry); load(); } });
 
 </script>
 </body>
