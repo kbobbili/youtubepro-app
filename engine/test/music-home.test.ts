@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { seedSession } from './music-auth-helpers.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
 import { allowedOrigins, checkFavoriteWrite, dashboardData, homeRanges, mixPools, newAlbums, serveDashboard, userData, type DashLanguage, type NewAlbumSong } from '../src/music/dashboard.ts';
@@ -237,19 +238,20 @@ describe('dashboard server: favorites over HTTP', () => {
     const dir = tmpDir(), dbFile = path.join(dir, 'mediacenter.db');
     Store.migrateFile(dbFile, path.join(dir, 'backups'), NOW);
     const port = 42000 + Math.floor(Math.random() * 2000);
+    const cookie = seedSession(path.join(dir, 'user.db'));
     const server = serveDashboard({ dbFile, userDbFile: path.join(dir, 'user.db'), backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, tailscaleOrigin: 'https://box.tail123.ts.net', log: () => {} });
     await new Promise((r) => server.once('listening', r));
     try {
       const base = `http://127.0.0.1:${port}`;
-      const data = await (await fetch(`${base}/api/data`)).json() as { user: Record<string, { favorites: unknown[] }> };
+      const data = await (await fetch(`${base}/api/data`, { headers: { cookie } })).json() as { user: Record<string, { favorites: unknown[] }> };
       expect(data.user.hindi!.favorites).toEqual([]);
-      const write = (origin: string, method = 'POST') => fetch(`${base}/api/favorites`, { method, headers: { 'content-type': 'application/json', origin }, body: JSON.stringify({ language: 'hindi', tmdbId: 7, songKey: '7|song', videoId: 'abcdefghijk' }) });
+      const write = (origin: string, method = 'POST') => fetch(`${base}/api/favorites`, { method, headers: { 'content-type': 'application/json', origin, cookie }, body: JSON.stringify({ language: 'hindi', tmdbId: 7, songKey: '7|song', videoId: 'abcdefghijk' }) });
       expect((await write('https://evil.example')).status).toBe(403);
       expect((await write('https://box.tail123.ts.net')).status).toBe(200);
-      const list = await (await fetch(`${base}/api/favorites?lang=hindi`)).json() as { favorites: { songKey: string }[] };
+      const list = await (await fetch(`${base}/api/favorites?lang=hindi`, { headers: { cookie } })).json() as { favorites: { songKey: string }[] };
       expect(list.favorites.map((f) => f.songKey)).toEqual(['7|song']);
       expect((await write(`http://localhost:${port}`, 'DELETE')).status).toBe(200);
-      expect((await (await fetch(`${base}/api/favorites`)).json() as { favorites: unknown[] }).favorites).toEqual([]);
+      expect((await (await fetch(`${base}/api/favorites`, { headers: { cookie } })).json() as { favorites: unknown[] }).favorites).toEqual([]);
     } finally {
       await new Promise((r) => server.close(r));
     }

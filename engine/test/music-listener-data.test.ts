@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { seedSession } from './music-auth-helpers.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
 import { allowedOrigins, checkPlaysWrite, checkRecentWrite, serveDashboard } from '../src/music/dashboard.ts';
@@ -175,12 +176,13 @@ describe('dashboard server: Recent and plays over HTTP', () => {
     Store.migrateFile(dbFile, path.join(dir, 'backups'), NOW);
     const port = 44000 + Math.floor(Math.random() * 2000);
     const logs: string[] = [];
+    const cookie = userDbFile ? '' : seedSession(path.join(dir, 'user.db'));
     const server = serveDashboard({ dbFile, userDbFile: userDbFile ?? path.join(dir, 'user.db'), backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: (l) => logs.push(l) });
     await new Promise((r) => server.once('listening', r));
     const base = `http://127.0.0.1:${port}`;
     const post = (route: string, body: unknown, origin = `http://localhost:${port}`) =>
-      fetch(`${base}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: typeof body === 'string' ? body : JSON.stringify(body) });
-    return { server, base, post, logs, close: () => new Promise((r) => server.close(r)) };
+      fetch(`${base}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', origin, cookie }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+    return { server, base, post, logs, cookie, close: () => new Promise((r) => server.close(r)) };
   };
 
   it('a Recent start and a batch of plays show in /api/data; a play repeat raises heardS only', async () => {
@@ -193,7 +195,7 @@ describe('dashboard server: Recent and plays over HTTP', () => {
       const w = await s.post('/api/plays', { language: 'hindi', plays: [p, { ...p, playId: 'bad' }] });
       expect(await w.json()).toEqual({ stored: [{ playId: p.playId, heardS: 30 }], rejected: [{ playId: 'bad', reason: 'bad playId' }] });
       await s.post('/api/plays', { language: 'hindi', plays: [{ ...p, heardS: 180 }] });
-      const data = await (await fetch(`${s.base}/api/data`)).json() as { user: Record<string, { recent: { label: string; recipe: unknown }[]; plays: { heardS: number }[] }> };
+      const data = await (await fetch(`${s.base}/api/data`, { headers: { cookie: s.cookie } })).json() as { user: Record<string, { recent: { label: string; recipe: unknown }[]; plays: { heardS: number }[] }> };
       expect(data.user.hindi!.recent).toMatchObject([{ label: '2020', recipe: recipe() }]);
       expect(data.user.hindi!.plays.map((x) => x.heardS)).toEqual([180]);
       expect(data.user.telugu!.plays).toEqual([]);
@@ -220,12 +222,13 @@ describe('dashboard server: Recent and plays over HTTP', () => {
     } finally { await s.close(); }
   });
 
-  it('with user.db unavailable the page loads and listener writes answer 503', async () => {
+  it('with user.db unavailable the page loads and every API answers 503 (nobody can sign in)', async () => {
     const dir = tmpDir(), notAFile = path.join(dir, 'user.db');
     fs.mkdirSync(notAFile); // a folder where the store should be
     const s = await start(notAFile);
     try {
-      expect((await fetch(`${s.base}/api/data`)).status).toBe(200);
+      expect((await fetch(`${s.base}/`)).status).toBe(200);
+      expect((await fetch(`${s.base}/api/data`)).status).toBe(503);
       expect((await s.post('/api/recent', { language: 'hindi', recipe: recipe(), label: '2020', color: '#112233' })).status).toBe(503);
       const p = { playId: uuid(), tmdbId: 7, songKey: '7|song', videoId: 'abcdefghijk', playedAt: new Date().toISOString(), heardS: 30 };
       expect((await s.post('/api/plays', { language: 'hindi', plays: [p] })).status).toBe(503);

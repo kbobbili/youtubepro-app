@@ -15,6 +15,7 @@ import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, weekGains, weekly, type NewHits, type Reading, type Trending, type WeekGains } from './views.ts';
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
+import { isPublicRoute, INVITE_PATH, readSessionCookie, sessionCookie, Sessions, type Session } from './auth.ts';
 import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
 /**
@@ -819,9 +820,9 @@ function readBody(req: http.IncomingMessage, cap = MAX_BODY): Promise<string> {
 }
 
 /** Open user.db for the server. A store that will not open leaves favorites empty; the page still loads. */
-export function openUserStore(file: string, backupDir: string, log: (line: string) => void): UserStore | null {
+export function openUserStore(file: string, backupDir: string, log: (line: string) => void, now?: () => Date): UserStore | null {
   try {
-    const user = new UserStore(file, { backupDir, log });
+    const user = new UserStore(file, { backupDir, log, now });
     try {
       const b = user.backup();
       if (b) log(`dashboard: backed up user.db to ${b}`);
@@ -836,7 +837,7 @@ export function openUserStore(file: string, backupDir: string, log: (line: strin
     }
     return user;
   } catch (err) {
-    log(`dashboard: user.db unavailable (${(err as Error).message}); favorites, mood corrections, the Daily Mix, Recent and plays are off`);
+    log(`dashboard: user.db unavailable (${(err as Error).message}); nobody can sign in until it opens`);
     return null;
   }
 }
@@ -918,9 +919,13 @@ export function serveDashboard(o: {
   tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void;
   /** Health's server line (§4); read on every /api/data. */
   server?: () => DashServer;
+  /** The clock for sessions, invites and renewals (tests run a year in a second). */
+  now?: () => Date;
 }): http.Server {
   const overview = filmOverviews(o.tmdb, o.log);
-  const user = openUserStore(o.userDbFile, o.backupDir, o.log);
+  const clock = o.now ?? (() => new Date());
+  const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
+  const sessions = user ? new Sessions(user.people, clock) : null;
   const origins = allowedOrigins(o.port, [o.tailscaleOrigin]);
   const send = (res: http.ServerResponse, status: number, body: unknown) => {
     const out = encodeBody(JSON.stringify(body), res.req?.headers['accept-encoding']);
@@ -954,9 +959,25 @@ export function serveDashboard(o: {
     const url = new URL(req.url ?? '/', 'http://localhost');
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     try {
-      if (url.pathname === '/') {
+      // Every /api/ route but redeem needs a session (sharing-phase-2-login.md §2.3); the page and install files do not.
+      let me: Session | null = null;
+      if (url.pathname.startsWith('/api/') && !isPublicRoute(req.method ?? 'GET', url.pathname, (p) => installAsset(p) !== null)) {
+        if (!user || !sessions) { send(res, 503, { error: 'sign-in is unavailable' }); return; }
+        const token = readSessionCookie(req.headers.cookie);
+        const r = sessions.resolve(token);
+        if (!r) { send(res, 401, { error: 'signed out' }); return; }
+        if (r.renewed && token) res.setHeader('set-cookie', sessionCookie(token)); // a fresh year in the browser too (§4)
+        me = r.session;
+      }
+      void me;
+      if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
+        // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
         const out = encodeBody(fs.readFileSync(PAGE), req.headers['accept-encoding']);
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...(out.encoding ? { 'content-encoding': out.encoding } : {}) });
+        res.writeHead(200, {
+          'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding',
+          ...(url.pathname !== '/' ? { 'x-robots-tag': 'noindex' } : {}),
+          ...(out.encoding ? { 'content-encoding': out.encoding } : {}),
+        });
         res.end(out.body);
       } else if (installAsset(url.pathname)) {
         const a = installAsset(url.pathname)!;

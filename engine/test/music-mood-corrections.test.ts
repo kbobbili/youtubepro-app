@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { seedSession } from './music-auth-helpers.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
 import { allowedOrigins, checkMoodWrite, correctionsHealth, dashboardData, serveDashboard, type DashboardData } from '../src/music/dashboard.ts';
@@ -252,6 +253,7 @@ describe('mood writes over HTTP (A.6)', () => {
     const s = new Store(dbFile);
     saveRanking(s, { language: 'telugu', year: 2015, complete: true, issues: [], createdAt: NOW, songs: [ranked(1, 2015, { key: '501|ganga theme', tmdbId: 501, mood: 'romantic', videoId: 'abcdefghijk' })] });
     s.close();
+    const cookie = seedSession(userDbFile);
     const start = async () => {
       const port = 42000 + Math.floor(Math.random() * 2000);
       const server = serveDashboard({ dbFile, userDbFile, backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: () => {} });
@@ -259,11 +261,11 @@ describe('mood writes over HTTP (A.6)', () => {
       return { server, base: `http://127.0.0.1:${port}`, origin: `http://localhost:${port}` };
     };
     const moodOf = async (base: string) => {
-      const d = await (await fetch(`${base}/api/data`)).json() as DashboardData;
+      const d = await (await fetch(`${base}/api/data`, { headers: { cookie } })).json() as DashboardData;
       return d.languages.find((l) => l.language === 'telugu')!.years.find((y) => y.year === 2015)!.songs[0]!;
     };
     const write = (a: { base: string; origin: string }, method: string, mood?: string) =>
-      fetch(`${a.base}/api/mood`, { method, headers: { 'content-type': 'application/json', origin: a.origin }, body: body({ tmdbId: 501, mood }) });
+      fetch(`${a.base}/api/mood`, { method, headers: { 'content-type': 'application/json', origin: a.origin, cookie }, body: body({ tmdbId: 501, mood }) });
 
     let a = await start();
     try {
