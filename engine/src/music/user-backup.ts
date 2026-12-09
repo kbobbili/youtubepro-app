@@ -7,13 +7,19 @@ import type { BackupStatus } from './dashboard.ts';
 /**
  * Off-laptop backup of `data/user.db` (docs/11-music/sharing-and-profiles.md §4.1): a text export, one `.sql` file per
  * table plus `schema.sql`, committed to a private git repo and pushed. Text rather than the database file, so git keeps
- * only each day's changes and any day can be compared or restored. Sign-in secrets never leave the laptop: the tables
- * and columns in SECRETS are skipped, so a restore signs everyone out once.
+ * only each day's changes and any day can be compared or restored. Sign-in secrets never leave the laptop: the rows of
+ * SECRET_TABLES and the columns in SECRET_COLUMNS are left out, so a restore signs everyone out once.
  */
 
-/** Tables never exported, and columns blanked in the tables that are (Phase 2 adds them; listed now so they never leak). */
+/**
+ * Tables whose rows are never exported (their schemas are: a restore must have every table, sharing-phase-2-login.md §3),
+ * and columns replaced in the tables that are. A device's session hash becomes `signed-out:<device_id>`: unique (the
+ * column is UNIQUE), the same every day (no git churn), and never a SHA-256 hex hash, so no session can match it.
+ */
 export const SECRET_TABLES: ReadonlySet<string> = new Set(['invites', 'pair_codes']);
-export const SECRET_COLUMNS: Readonly<Record<string, readonly string[]>> = { devices: ['token_hash'] };
+export const SECRET_COLUMNS: Readonly<Record<string, Readonly<Record<string, (row: Record<string, unknown>) => string>>>> = {
+  devices: { token_hash: (row) => `signed-out:${String(row.device_id)}` },
+};
 
 const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
@@ -36,17 +42,17 @@ export function exportUserDb(dbFile: string, outDir: string): string[] {
     db.exec('BEGIN');
     const objects = db.prepare("SELECT type, name, tbl_name AS tbl, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type DESC, name").all() as { type: string; name: string; tbl: string; sql: string }[];
     const tables = objects.filter((x) => x.type === 'table' && !SECRET_TABLES.has(x.name));
-    const schema = objects.filter((x) => !SECRET_TABLES.has(x.tbl)).map((x) => `${x.sql};`).join('\n\n');
+    const schema = objects.map((x) => `${x.sql};`).join('\n\n');
     fs.mkdirSync(outDir, { recursive: true });
     const written = ['schema.sql'];
     fs.writeFileSync(path.join(outDir, 'schema.sql'), `${schema}\n`);
     for (const t of tables) {
       const cols = (db.prepare(`PRAGMA table_info(${quoteIdent(t.name)})`).all() as { name: string }[]).map((c) => c.name);
-      const blank = new Set(SECRET_COLUMNS[t.name] ?? []);
+      const replace = SECRET_COLUMNS[t.name] ?? {};
       const order = cols.map((_, i) => i + 1).join(', ');
       const rows = db.prepare(`SELECT ${cols.map(quoteIdent).join(', ')} FROM ${quoteIdent(t.name)} ORDER BY ${order}`).all() as Record<string, unknown>[];
       const head = `INSERT INTO ${quoteIdent(t.name)} (${cols.map(quoteIdent).join(', ')}) VALUES`;
-      const lines = rows.map((r) => `${head} (${cols.map((c) => (blank.has(c) ? "''" : sqlLiteral(r[c]))).join(', ')});`);
+      const lines = rows.map((r) => `${head} (${cols.map((c) => sqlLiteral(replace[c] ? replace[c](r) : r[c])).join(', ')});`);
       const file = `${t.name}.sql`;
       fs.writeFileSync(path.join(outDir, file), lines.length ? `${lines.join('\n')}\n` : '');
       written.push(file);
@@ -61,17 +67,23 @@ export function exportUserDb(dbFile: string, outDir: string): string[] {
 
 /**
  * Builds a new database file from an export (`files`: name → text, as read from a folder or a git commit). The target
- * must not exist: the caller swaps it in, after backing up the current file.
+ * must not exist: the caller swaps it in, after backing up the current file. Every device not already removed is marked
+ * removed at `now` in the same step (sessions never leave the laptop, so none can connect): People shows them signed out.
  */
-export function buildFromExport(files: Map<string, string>, target: string): void {
+export function buildFromExport(files: Map<string, string>, target: string, now: string = new Date().toISOString()): void {
   if (fs.existsSync(target)) throw new Error(`${target} already exists`);
   const schema = files.get('schema.sql');
   if (!schema) throw new Error('the export has no schema.sql');
   const db = new DatabaseSync(target);
   try {
     db.exec('BEGIN');
+    db.exec('PRAGMA defer_foreign_keys = ON'); // files load in name order (devices before people): check at commit
     db.exec(schema);
     for (const [name, text] of [...files].sort(([a], [b]) => a.localeCompare(b))) if (name !== 'schema.sql' && name.endsWith('.sql') && text.trim()) db.exec(text);
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'devices'").get()) {
+      const cols = (db.prepare('PRAGMA table_info(devices)').all() as { name: string }[]).map((c) => c.name);
+      if (cols.includes('removed_at')) db.prepare('UPDATE devices SET removed_at = ? WHERE removed_at IS NULL').run(now);
+    }
     db.exec('COMMIT');
   } catch (err) {
     db.close();

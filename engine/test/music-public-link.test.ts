@@ -66,12 +66,12 @@ describe('user.db backup (§4.1)', () => {
     db.exec(`
       CREATE TABLE favorites (language TEXT NOT NULL, song_key TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (language, song_key));
       CREATE INDEX favorites_added ON favorites (added_at);
-      CREATE TABLE devices (device_id TEXT PRIMARY KEY, label TEXT, token_hash TEXT NOT NULL);
+      CREATE TABLE devices (device_id TEXT PRIMARY KEY, label TEXT, token_hash TEXT NOT NULL UNIQUE, removed_at TEXT);
       CREATE TABLE invites (token_hash TEXT PRIMARY KEY, person TEXT);
       CREATE TABLE meta (schema_version INTEGER NOT NULL);
       INSERT INTO meta VALUES (3);
       INSERT INTO favorites VALUES ('telugu', 'b|song', '2026-12-02'), ('hindi', 'a|it''s', '2026-12-01');
-      INSERT INTO devices VALUES ('d1', 'Pixel · Chrome', 'secret-hash');
+      INSERT INTO devices VALUES ('d1', 'Pixel · Chrome', 'secret-hash', NULL), ('d2', 'Laptop', 'secret-hash-2', NULL);
       INSERT INTO invites VALUES ('invite-hash', 'Ravi');
     `);
     db.close();
@@ -93,7 +93,7 @@ describe('user.db backup (§4.1)', () => {
     const all = fs.readdirSync(out).map((f) => fs.readFileSync(path.join(out, f), 'utf8')).join('\n');
     expect(all).not.toContain('secret-hash');
     expect(all).not.toContain('invite-hash');
-    expect(all).not.toContain('CREATE TABLE invites');
+    expect(all).toContain('CREATE TABLE invites'); // every schema, so a restore has every table (phase 2 §3)
     // sorted by every column: hindi before telugu, whatever the insert order
     expect(fs.readFileSync(path.join(out, 'favorites.sql'), 'utf8').indexOf('hindi')).toBeLessThan(fs.readFileSync(path.join(out, 'favorites.sql'), 'utf8').indexOf('telugu'));
     // an unchanged database gives unchanged files
@@ -105,7 +105,10 @@ describe('user.db backup (§4.1)', () => {
     buildFromExport(readExportDir(out), back);
     const db = new DatabaseSync(back, { readOnly: true });
     expect(db.prepare('SELECT language, song_key FROM favorites ORDER BY 1').all()).toEqual([{ language: 'hindi', song_key: "a|it's" }, { language: 'telugu', song_key: 'b|song' }]);
-    expect(db.prepare('SELECT label, token_hash FROM devices').all()).toEqual([{ label: 'Pixel · Chrome', token_hash: '' }]);
+    expect(db.prepare('SELECT label, token_hash, removed_at IS NOT NULL AS removed FROM devices ORDER BY 1').all()).toEqual([
+      { label: 'Laptop', token_hash: 'signed-out:d2', removed: 1 }, { label: 'Pixel · Chrome', token_hash: 'signed-out:d1', removed: 1 },
+    ]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM invites').get()).toEqual({ n: 0 });
     expect(db.prepare('SELECT schema_version FROM meta').get()).toEqual({ schema_version: 3 });
     expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'favorites_added'").get()).toBeTruthy();
     db.close();

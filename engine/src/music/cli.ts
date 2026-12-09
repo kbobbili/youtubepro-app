@@ -481,6 +481,7 @@ async function main(argv: string[]): Promise<number> {
       }
       fs.renameSync(tmp, userDbFile);
       console.log(`restored ${userDbFile} from ${values.dir ?? `${backupRepo()} @ ${values.from ?? 'HEAD'}`}`);
+      console.log('Every device is signed out (sessions are never backed up). Sign back in with: pnpm music invite --owner "<your name>"');
       return 0;
     }
     case 'catalog': {

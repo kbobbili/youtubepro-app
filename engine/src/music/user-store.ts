@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { People } from './people.ts';
 
 /**
  * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
@@ -110,6 +111,49 @@ export const USER_MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX plays_played ON plays (language, played_at);
   `,
+  // v4 (sharing-phase-2-login.md §3): people, their devices (sessions) and invites; pair codes for Phase 5.
+  `
+  CREATE TABLE people (
+    person_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('owner', 'listener')),
+    created_at TEXT NOT NULL,
+    removed_at TEXT
+  );
+  CREATE UNIQUE INDEX people_one_owner ON people (role) WHERE role = 'owner' AND removed_at IS NULL;
+  CREATE TABLE devices (
+    device_id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people (person_id),
+    token_hash TEXT NOT NULL UNIQUE,
+    label TEXT NOT NULL,
+    created_via TEXT NOT NULL CHECK (created_via IN ('invite', 'pair')),
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    renewed_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    removed_at TEXT
+  );
+  CREATE INDEX devices_person ON devices (person_id);
+  CREATE TABLE invites (
+    invite_id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    person_id TEXT NOT NULL REFERENCES people (person_id),
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    used_device TEXT REFERENCES devices (device_id),
+    revoked_at TEXT
+  );
+  CREATE INDEX invites_person ON invites (person_id);
+  CREATE TABLE pair_codes (
+    code_hash TEXT PRIMARY KEY,
+    pending_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    approved_by TEXT REFERENCES devices (device_id),
+    device_id TEXT REFERENCES devices (device_id)
+  );
+  `,
 ];
 
 const BACKUPS_KEPT = 14;
@@ -166,6 +210,8 @@ export function playsCutoff(now: string): string {
 
 export class UserStore {
   readonly db: DatabaseSync;
+  /** People, devices and invites (sharing-phase-2-login.md §3), on the same database and clock. */
+  readonly people: People;
   private lastBackupDay: string | null = null;
 
   /**
@@ -179,6 +225,7 @@ export class UserStore {
     try {
       this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
       this.migrate();
+      this.people = new People(this.db, () => (this.o.now ? this.o.now() : new Date()));
     } catch (err) {
       this.db.close();
       throw err;

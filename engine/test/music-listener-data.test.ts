@@ -35,7 +35,7 @@ describe('user store v3: migration', () => {
     db.prepare('INSERT INTO daily_mixes VALUES (?,?,?,?,?,?,?)').run('hindi', '2026-12-07', 0, 1, '1|a', 'va', 'favorite');
     db.close();
     const u = new UserStore(file, { backupDir: backups, now: () => new Date(NOW) });
-    expect(USER_MIGRATIONS.length).toBe(3);
+    expect(USER_MIGRATIONS.length).toBeGreaterThanOrEqual(3);
     expect(u.favorites().map((f) => f.songKey)).toEqual(['1|a']);
     expect(u.corrections().map((c) => c.mood)).toEqual(['party']);
     expect(u.dailyMix('hindi', '2026-12-07')).toHaveLength(1);
