@@ -283,7 +283,7 @@ too: playback stops, the queue is kept on the device), and after a year unused.
 │          ( Muzic badge )     │
 │             Muzic            │
 │                              │
-│   Ask for an invite link.    │   ← the one line (allowed: §6.6 of the parent plan)
+│   Ask for an invite link.    │   ← the one line (approved by the owner, 2026-12-09)
 │                              │
 └──────────────────────────────┘
 ```
@@ -449,8 +449,8 @@ Each slice: code, tests, `pnpm typecheck`, `pnpm test`, then commit.
 | -------- | -------------------------- |
 | Where People lives | A hidden owner page like Health: a link at the bottom of Charts, plus the rail and More for now; after Phases 2–6, Health and People are reachable by URL only (§7.3) |
 | Sign out | **None** (§7.4) |
-| People layout (§7.3) | Not yet answered: show the owner before slice 6 |
-| Signed-out line (§7.1) | Not yet answered: "Ask for an invite link." until the owner says otherwise |
+| People layout (§7.3) | Canvas for review: "Muzic: People page", https://claude.ai/artifact/6vs9JBwHuHGAycoJULKX9h (laptop and phone: list, a person, invite). Awaiting the owner's review before slice 6 |
+| Signed-out line (§7.1) | "Ask for an invite link." (approved) |
 
 ## 16. Review log
 
