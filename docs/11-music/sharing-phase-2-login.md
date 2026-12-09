@@ -449,7 +449,7 @@ Each slice: code, tests, `pnpm typecheck`, `pnpm test`, then commit.
 | -------- | -------------------------- |
 | Where People lives | A hidden owner page like Health: a link at the bottom of Charts, plus the rail and More for now; after Phases 2–6, Health and People are reachable by URL only (§7.3) |
 | Sign out | **None** (§7.4) |
-| People layout (§7.3) | Canvas for review: "Muzic: People page", https://claude.ai/artifact/6vs9JBwHuHGAycoJULKX9h (laptop and phone: list, a person, invite). Awaiting the owner's review before slice 6 |
+| People layout (§7.3) | Canvas for review: "Muzic: People page", https://claude.ai/artifact/6vs9JBwHuHGAycoJULKX9h (laptop and phone: list, a person, invite). **Approved 2026-12-09**, with the box in the app's neutral grey (`--neutral`, as History and Health), title in body text colour |
 | Signed-out line (§7.1) | "Ask for an invite link." (approved) |
 
 ## 16. Review log
