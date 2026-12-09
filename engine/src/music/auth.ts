@@ -8,15 +8,18 @@ import { hashToken, SESSION_DAYS, TOKEN_RE, type Device, type People, type Perso
  */
 
 export const COOKIE = 'mz_session';
+/** The dev server's cookie (`pnpm music dev`): browsers share cookies across ports on one host, so a dev sign-in on
+ *  localhost:4174 must not replace the production session of localhost:4173. */
+export const DEV_COOKIE = 'mz_dev_session';
 export const COOKIE_MAX_AGE_S = SESSION_DAYS * 86_400;
 /** How long a looked-up session is trusted before `user.db` is read again (§4). Removals clear it at once. */
 export const SESSION_CACHE_MS = 60_000;
 
 /** The session token from a Cookie header, or null. Only a well-formed token is returned. */
-export function readSessionCookie(header: string | undefined): string | null {
+export function readSessionCookie(header: string | undefined, name = COOKIE): string | null {
   for (const part of (header ?? '').split(';')) {
     const i = part.indexOf('=');
-    if (i < 0 || part.slice(0, i).trim() !== COOKIE) continue;
+    if (i < 0 || part.slice(0, i).trim() !== name) continue;
     const v = part.slice(i + 1).trim();
     return TOKEN_RE.test(v) ? v : null;
   }
@@ -24,8 +27,8 @@ export function readSessionCookie(header: string | undefined): string | null {
 }
 
 /** The Set-Cookie value for a session (§4): HttpOnly, Secure, SameSite=Lax, a year. */
-export function sessionCookie(token: string): string {
-  return `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${COOKIE_MAX_AGE_S}`;
+export function sessionCookie(token: string, name = COOKIE): string {
+  return `${name}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${COOKIE_MAX_AGE_S}`;
 }
 
 export interface Session { person: Person; device: Device }

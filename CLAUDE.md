@@ -38,6 +38,7 @@ Music (ADR-019 to ADR-025):
 - Weekly, never part of the hourly sports chain; sports has priority on the shared quota.
 - Own module, catalog, config and lock (ADR-021): never add music collections to `config/collections.yaml`.
 - Never change the playlist ownership marker `[sportscenter install=…]`.
+- The Muzic dashboard: production is the service on 4173 (`pnpm music prod` restarts it and interrupts listeners); develop with `pnpm music dev` (4174, own `user.db` copy). Never start a second server on 4173.
 
 Both:
 - Treat exact retry timings, vendor choices, and rights mappings as hypotheses/configuration until validated.

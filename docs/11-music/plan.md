@@ -402,7 +402,8 @@ pnpm music backfill --lang hindi --from 2005 --to 2025 [--redo]   # newest year 
 pnpm music recent   --lang hindi                   # re-curate window years; This Year scoring and T suggestions
 pnpm music catalog                                 # build data/music-catalog.json
 pnpm music credits  --lang hindi [--redo]          # per-track singers / music director / lyricist + album label (JioSaavn, no quota)
-pnpm music dashboard [--port 4173]                 # local read-only catalog browser (Listen, Search, Years, Artists, Charts; internal Health; full-window player)
+pnpm music prod     [--no-follow]                  # restart the production Muzic service on 4173 (sharing-and-profiles.md §4)
+pnpm music dev      [--fresh] [--invite owner]     # dev Muzic on 4174: own user.db copy and cookie, restarts on code changes
 pnpm music publish  [--apply]                      # dry run by default
 pnpm music views    [--lang hindi]                 # weekly view check of tracked songs → music_view_history (≈100 units; chart-playlists.md)
 pnpm music weekly   [--lang hindi]                 # views → films + track lists → mirror → recent → catalog (roll-over) → tags → publish --apply (deferred)

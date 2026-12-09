@@ -382,7 +382,7 @@ Into the existing daily log: `signin: <person name> on <device label> (device <i
 
 The deploy changes every device to signed out at once, the owner's included. Order:
 
-1. Deploy (restart the service with `pnpm music dashboard`).
+1. Deploy (restart the service with `pnpm music prod`).
 2. On the laptop: `pnpm music invite --owner "<name>"`; open the printed link in the laptop browser → signed in.
 3. People ▸ owner ▸ New link → open on the owner's phone (send to yourself) → signed in.
 4. Same for any other owner device (the TV joins in Phase 5).
@@ -395,7 +395,7 @@ is newer than this dashboard (v3)`), so reverting the code alone leaves Muzic do
 2. `git revert` the Phase 2 commits.
 3. Put back the copy the store made just before migrating (`data/backups/`, taken by `backupBeforeMigration`).
    **Everything written after the deploy is lost:** hearts, Recent and plays from that point on.
-4. Start with `pnpm music dashboard`.
+4. Start with `pnpm music prod`.
 
 The test for this: open a v3 database with the v4 store (the pre-migration copy appears), then open that copy with
 the v3 migrations list and check it works. Rolling back after Phase 3 is the same, with more loss, which is one more

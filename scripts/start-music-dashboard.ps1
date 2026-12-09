@@ -6,7 +6,8 @@
 #
 #   ./scripts/start-music-dashboard.ps1            start if not running
 #   ./scripts/start-music-dashboard.ps1 -Restart   stop the running server, then start it from this shell
-#   (day to day, use `pnpm music dashboard`: it restarts the service through Task Scheduler and shows its log)
+#   (day to day, use `pnpm music prod`: it restarts the service through Task Scheduler and shows its log;
+#   for development use `pnpm music dev`, a separate server on 4174)
 #
 # The server logs to data/logs/dashboard-YYYY-MM-DD.log (14 days kept); this script's own lines and anything Node prints
 # before the server's log is open (a crash at start-up) go to data/logs/dashboard-service.log.

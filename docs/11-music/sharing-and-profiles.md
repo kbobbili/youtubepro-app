@@ -82,13 +82,21 @@ restart loop: the watchdog trigger does that job with less machinery.
   delay, so networking settles) and every 5 minutes as a watchdog; runs as the signed-in user, no admin; hidden
   through `conhost --headless` (no console flash every 5 minutes). Never stops on battery, no time limit, one instance.
 - `scripts/start-music-dashboard.ps1` exits at once if port 4173 is listening, so the watchdog never starts a second
-  copy; otherwise it starts `cli.ts dashboard` hidden, detached. A crashed server is back within 5 minutes.
-  After changing server code run `pnpm music dashboard` (below); `dashboard.html`
-  is read on every request and needs only a page reload.
-- **Local development (user, 2026-12-09):** `pnpm music dashboard` no longer starts a second server on 4173. It stops
-  the running one, has Task Scheduler start the service again (so the service is never a child of the terminal), and
-  shows the service's log; Ctrl+C stops showing it, the service keeps running. `--no-follow` restarts only.
-  `pnpm music dashboard-serve` is the server itself, which the service runs.
+  copy; otherwise it starts `cli.ts dashboard-serve` hidden, detached. A crashed server is back within 5 minutes.
+  To put new server code live run `pnpm music prod` (below); `dashboard.html` is read on every request and needs
+  only a page reload.
+- **Production and development are separate (user, 2026-12-09):**
+  - `pnpm music prod` (was `pnpm music dashboard`, which now only points here) restarts the production service on 4173:
+    it stops the running server, has Task Scheduler start the service again (so the service is never a child of the
+    terminal), and shows the service's log; Ctrl+C stops showing it, the service keeps running. `--no-follow`
+    restarts only. A restart interrupts everyone listening, and once login is on it is a deliberate deploy.
+  - `pnpm music dev` runs a dev server on 4174 in the terminal, restarted by `tsx watch` when server code changes. It
+    has its own `data/dev/user.db` (a copy of production's, made on the first run or with `--fresh`, every device
+    signed out), no git backup, no log files, no start history, and its own cookie `mz_dev_session` (browsers share
+    cookies across ports on one host, so a dev sign-in must not replace the production session). `--invite owner`
+    prints a dev sign-in link. It refuses 4173.
+  - `pnpm music dashboard-serve` is the production server itself, which the service runs; it refuses a port already in
+    use, so nobody starts a second server on 4173.
 - Requires the laptop to be **signed in** (like the redirector): it starts about 2 minutes after sign-in, keeps
   running while the screen is locked, pauses while the laptop sleeps, and stops at sign-out. After a Windows Update reboot, the server comes back
   at the next sign-in.

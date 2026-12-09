@@ -1,7 +1,9 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { parseArgs } from 'node:util';
 import { loadCollections, loadEnv, repoRoot, youtubeApiKey } from '../config.ts';
 import { liveTransport } from '../http.ts';
@@ -19,6 +21,7 @@ import { curateYear, writeCatalog } from './curate.ts';
 import { anthropicClaude, ClaudeNeedsUser, tagYear, type TagReport } from './tag.ts';
 import { backfill, liveSteps, recent, weekly, type PipelineReport } from './pipeline.ts';
 import { homeRanges, serveDashboard } from './dashboard.ts';
+import { DEV_COOKIE } from './auth.ts';
 import { refreshCredits } from './credits.ts';
 import { recoverBySearch, searchTargets, type SearchRecoveryReport } from './search-recovery.ts';
 import { collectViews, newViewsReport, trackedVideoIds } from './views.ts';
@@ -78,12 +81,20 @@ const USAGE = `Usage:
   pnpm music tag-candidates --lang hindi|telugu
       Review table of JioSaavn editorial lists that search proposes per tag (ID, title, songs, our matches, top
       matches), for approving list IDs (docs/11-music/jiosaavn-tags-lists.md). Reads JioSaavn only; writes nothing.
-  pnpm music dashboard [--no-follow]
-      Muzic at http://localhost:4173. Restarts the always-on service (scheduled task "Media Center music dashboard",
-      docs/11-music/sharing-and-profiles.md §4) so it runs the current code, then shows its log here; Ctrl+C stops
-      showing the log, the service keeps running. --no-follow: restart only. Off Windows: runs in this terminal.
+  pnpm music prod [--no-follow]
+      Production Muzic at http://localhost:4173. Restarts the always-on service (scheduled task "Media Center music
+      dashboard", docs/11-music/sharing-and-profiles.md §4) so it runs the current code, then shows its log here;
+      Ctrl+C stops showing the log, the service keeps running. --no-follow: restart only. Off Windows: runs in this
+      terminal. Restarting interrupts everyone listening; while building, use dev.
+  pnpm music dev [--port 4174] [--fresh] [--invite owner|"<name>"]
+      A dev server at http://localhost:4174, in this terminal: restarts itself when server code changes (dashboard.html
+      needs only a reload). Its own user.db (data/dev/user.db, a copy of data/user.db made on the first run; --fresh
+      copies again), every copied device signed out; no git backup, no log files, no start history; its own cookie, so it
+      never signs a browser out of production. --invite owner: a sign-in link for the dev owner; --invite "<name>": a
+      dev listener. Never on 4173.
   pnpm music dashboard-serve [--port 4173]
-      The server itself, in this terminal (what the service runs; not needed by hand).
+      The production server itself, in this terminal (what the service runs; not needed by hand). Refuses a port that
+      is already in use.
   pnpm music backup
       Exports data/user.db as text (no sign-in secrets) into the private backup repo (MUSIC_BACKUP_REPO, default
       ../muzic-backup), commits and pushes. The dashboard does this once a day by itself.
@@ -143,6 +154,42 @@ async function followLog(dir: string, name: string, fromMs: number): Promise<num
 }
 
 /** The private backup repo's local clone (sharing-and-profiles.md §4.1). */
+const DEV_PORT = 4174;
+const devDir = path.join(dataDir, 'dev');
+const devStartedAt = new Date().toISOString();
+
+/** True when something already listens on the port on this machine. */
+function portInUse(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const s = net.connect({ port, host: '127.0.0.1' });
+    s.once('connect', () => { s.destroy(); resolve(true); });
+    s.once('error', () => resolve(false));
+    s.setTimeout(1000, () => { s.destroy(); resolve(false); });
+  });
+}
+
+/** The dev server's user.db: a copy of production's made once (or again with fresh), then signed out everywhere, so
+ *  no production session or open invite works on the dev server. Returns the file and whether it was copied now. */
+function prepareDevUserDb(fresh: boolean): { file: string; copied: boolean } {
+  const file = path.join(devDir, 'user.db'), prod = path.join(dataDir, 'user.db');
+  if (fs.existsSync(file) && !fresh) return { file, copied: false };
+  fs.mkdirSync(devDir, { recursive: true });
+  for (const ext of ['', '-wal', '-shm']) fs.rmSync(file + ext, { force: true });
+  if (fs.existsSync(prod)) {
+    const src = new DatabaseSync(prod, { readOnly: true });
+    try { src.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); } finally { src.close(); }
+  }
+  const user = new UserStore(file, { backupDir: null }); // migrates the copy like a deploy would
+  try {
+    const now = new Date().toISOString();
+    user.db.prepare('UPDATE devices SET removed_at = ? WHERE removed_at IS NULL').run(now);
+    user.db.prepare('UPDATE invites SET revoked_at = ? WHERE used_at IS NULL AND revoked_at IS NULL').run(now);
+  } finally {
+    user.close();
+  }
+  return { file, copied: true };
+}
+
 function backupRepo(): string {
   return process.env.MUSIC_BACKUP_REPO || path.join(root, '..', 'muzic-backup');
 }
@@ -216,7 +263,7 @@ async function main(argv: string[]): Promise<number> {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       from: { type: 'string' }, to: { type: 'string' }, redo: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
-      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, dir: { type: 'string' }, 'no-follow': { type: 'boolean' },
+      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, fresh: { type: 'boolean' }, invite: { type: 'string' }, dir: { type: 'string' }, 'no-follow': { type: 'boolean' },
       owner: { type: 'string' }, name: { type: 'string' },
     },
   });
@@ -399,9 +446,12 @@ async function main(argv: string[]): Promise<number> {
       }
     }
 
-    case 'dashboard': {
-      // Local development and the service share port 4173, so `dashboard` restarts the service instead of starting a
-      // second server (user, 2026-12-09); dashboard.html changes need only a reload.
+    case 'dashboard':
+      console.log('Renamed (user, 2026-12-09): pnpm music prod restarts the production service; pnpm music dev runs a dev server.');
+      return 2;
+    case 'prod': {
+      // Production runs as the always-on service on 4173, so `prod` restarts the service instead of starting a second
+      // server (user, 2026-12-09). Development uses `dev` (port 4174, its own user.db).
       if (process.platform === 'win32') {
         const port = values.port === undefined ? 4173 : Number(values.port);
         if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a TCP port');
@@ -429,6 +479,8 @@ async function main(argv: string[]): Promise<number> {
     case 'dashboard-serve': {
       const port = values.port === undefined ? 4173 : Number(values.port);
       if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a TCP port');
+      // Before the start is recorded or user.db opened: never a second server on a port in use (4173 is the service's).
+      if (await portInUse(port)) { console.log(`Port ${port} is already in use${port === 4173 ? ' (the production service): pnpm music prod restarts it' : ''}.`); return 2; }
       loadMusicConfig(root); // fail fast on a bad config
       const token = process.env.TMDB_API_READ_TOKEN;
       if (!token) console.log('No TMDB_API_READ_TOKEN in .env: film synopses are left out of the Now playing column');
@@ -470,6 +522,45 @@ async function main(argv: string[]): Promise<number> {
       });
     }
 
+    case 'dev': {
+      const port = values.port === undefined ? DEV_PORT : Number(values.port);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a TCP port');
+      if (port === 4173) { console.log('4173 is production. The dev server runs on 4174 (or another --port).'); return 2; }
+      if (await portInUse(port)) { console.log(`Port ${port} is already in use: is a dev server already running?`); return 2; }
+      const { file, copied } = prepareDevUserDb(Boolean(values.fresh));
+      if (copied) console.log(`Dev user.db: a fresh copy of data/user.db at ${path.relative(root, file)} (every device signed out).`);
+      if (values.invite !== undefined) {
+        const user = new UserStore(file, { backupDir: path.join(devDir, 'backups') });
+        try {
+          const made = values.invite === 'owner' ? user.people.inviteOwner('Dev owner') : { ...user.people.inviteNew(values.invite), created: true };
+          console.log(`Dev sign-in link for ${made.person.name} (${made.person.role}, one use): http://localhost:${port}/i/${made.token}`);
+        } finally {
+          user.close();
+        }
+      }
+      // tsx watch restarts dev-serve when any server module changes; the page file is read per request.
+      const tsxCli = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+      const child = spawn(process.execPath, [tsxCli, 'watch', '--clear-screen=false', path.join(root, 'engine', 'src', 'music', 'cli.ts'), 'dev-serve', '--port', String(port)], { stdio: 'inherit', cwd: root });
+      process.on('SIGINT', () => { /* Ctrl+C reaches the child too; wait for it */ });
+      return await new Promise<number>((resolve) => child.on('exit', (code) => resolve(code ?? 0)));
+    }
+    case 'dev-serve': { // what `dev` runs under tsx watch
+      const port = values.port === undefined ? DEV_PORT : Number(values.port);
+      if (!Number.isInteger(port) || port === 4173) throw new Error('dev-serve never runs on 4173');
+      const token = process.env.TMDB_API_READ_TOKEN;
+      const server = serveDashboard({
+        dbFile, userDbFile: path.join(devDir, 'user.db'), backupDir: path.join(devDir, 'backups'), cfg: () => loadMusicConfig(root),
+        dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port,
+        tmdb: token ? liveTransport(10_000, { authorization: `Bearer ${token}` }) : null,
+        log: (l) => console.log(`${new Date().toTimeString().slice(0, 8)} ${l}`), cookieName: DEV_COOKIE,
+        server: () => ({ startedAt: devStartedAt, startsLast7Days: 0, backup: null }),
+      });
+      return await new Promise<number>((resolve) => {
+        server.on('error', (err) => { console.log(`Error: ${err.message}`); resolve(2); });
+        process.on('SIGINT', () => server.close(() => resolve(0)));
+      });
+    }
+
     case 'backup': {
       const s = backupToGit({ userDbFile: path.join(dataDir, 'user.db'), repoDir: backupRepo(), logDir: path.join(dataDir, 'logs'), now: new Date().toISOString(), log: (l) => console.log(l) });
       return s.error ? 2 : 0;
@@ -489,6 +580,7 @@ async function main(argv: string[]): Promise<number> {
       fs.renameSync(tmp, userDbFile);
       console.log(`restored ${userDbFile} from ${values.dir ?? `${backupRepo()} @ ${values.from ?? 'HEAD'}`}`);
       console.log('Every device is signed out (sessions are never backed up). Sign back in with: pnpm music invite --owner "<your name>"');
+      console.log('Restart the service: pnpm music prod');
       return 0;
     }
     case 'invite': {

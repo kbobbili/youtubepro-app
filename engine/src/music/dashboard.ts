@@ -15,13 +15,13 @@ import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, weekGains, weekly, type NewHits, type Reading, type Trending, type WeekGains } from './views.ts';
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
-import { clientAddress, isPublicRoute, INVITE_PATH, readSessionCookie, RedeemLimiter, sessionCookie, Sessions, type Session } from './auth.ts';
+import { clientAddress, COOKIE, isPublicRoute, INVITE_PATH, readSessionCookie, RedeemLimiter, sessionCookie, Sessions, type Session } from './auth.ts';
 import { deviceLabel, TOKEN_RE } from './people.ts';
 import { adminRequest, isOwnerOnly, listenerView } from './admin.ts';
 import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
 /**
- * Local catalog browser (`pnpm music dashboard`). Serves one page and a JSON endpoint built from the live database on
+ * Muzic's server (`pnpm music prod` restarts the service; `pnpm music dev` runs a dev copy). Serves one page and a JSON endpoint built from the live database on
  * every request, so playlists appear as the backfill curates years. Never writes the engine database and never takes a
  * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/user.db`
  * (favorites, the stored Daily Mix, mood corrections, Recent and plays; dashboard-home.md §6.3, listener-data.md). Listens on 127.0.0.1 only.
@@ -925,7 +925,10 @@ export function serveDashboard(o: {
   server?: () => DashServer;
   /** The clock for sessions, invites and renewals (tests run a year in a second). */
   now?: () => Date;
+  /** The session cookie's name: `mz_session`, or `mz_dev_session` for the dev server (auth.ts DEV_COOKIE). */
+  cookieName?: string;
 }): http.Server {
+  const cookie = o.cookieName ?? COOKIE;
   const overview = filmOverviews(o.tmdb, o.log);
   const clock = o.now ?? (() => new Date());
   const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
@@ -982,10 +985,10 @@ export function serveDashboard(o: {
       let me: Session | null = null;
       if (url.pathname.startsWith('/api/') && !isPublicRoute(req.method ?? 'GET', url.pathname, (p) => installAsset(p) !== null)) {
         if (!user || !sessions) { send(res, 503, { error: 'sign-in is unavailable' }); return; }
-        const token = readSessionCookie(req.headers.cookie);
+        const token = readSessionCookie(req.headers.cookie, cookie);
         const r = sessions.resolve(token);
         if (!r) { send(res, 401, { error: 'signed out' }); return; }
-        if (r.renewed && token) res.setHeader('set-cookie', sessionCookie(token)); // a fresh year in the browser too (§4)
+        if (r.renewed && token) res.setHeader('set-cookie', sessionCookie(token, cookie)); // a fresh year in the browser too (§4)
         me = r.session;
         // Owner-only routes answer the owner alone (§5.3); loopback is never trusted as owner (Funnel arrives from it).
         if (isOwnerOnly(url.pathname) && me.person.role !== 'owner') { send(res, 403, { error: 'owner only' }); return; }
@@ -1046,7 +1049,7 @@ export function serveDashboard(o: {
           let token = '';
           try { const b = JSON.parse(body) as { token?: unknown }; token = typeof b?.token === 'string' ? b.token : ''; } catch { /* a bad body is a failed try */ }
           // A browser already signed in changes person: its old device is removed first (§7.2).
-          const current = sessions.resolve(readSessionCookie(req.headers.cookie));
+          const current = sessions.resolve(readSessionCookie(req.headers.cookie, cookie));
           const r = TOKEN_RE.test(token) ? user.people.redeem(token, deviceLabel(req.headers['user-agent']), current?.session.device.id ?? null) : { ok: false as const, reason: 'unknown' as const, inviteId: null };
           if (!r.ok) {
             limiter.fail(addr);
@@ -1056,7 +1059,7 @@ export function serveDashboard(o: {
           }
           sessions.clear();
           o.log(`signin: ${r.person.name} on ${r.device.label} (device ${r.device.id}, invite ${r.inviteId})${r.replaced ? `; replaced device ${r.replaced}` : ''}`);
-          res.setHeader('set-cookie', sessionCookie(r.sessionToken));
+          res.setHeader('set-cookie', sessionCookie(r.sessionToken, cookie));
           send(res, 200, { person: { name: r.person.name, role: r.person.role } });
         }).catch(writeFailed(res, 'redeem'));
       } else if (url.pathname === '/api/me') {
