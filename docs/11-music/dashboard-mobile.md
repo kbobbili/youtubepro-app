@@ -129,8 +129,10 @@ the page. On phones:
   mood-tinted selection card, both 12 px from the screen edge; the top bar is 60 px with a 26 px icon and a 21 px
   title (since 2026-12-07: 68 px, 37 px round badge, 30 px name; `dashboard-install.md` §3.2); body text is Figtree; the search hint is "Songs, films, artists".
 - Action row: title and count on the left, Shuffle as a 48 px icon button, Play N as the accent button.
-- Sticky slim bar once the action row scrolls out of view (IntersectionObserver), with the mood dot, title, count,
-  Shuffle and Play N.
+- Sticky slim bar once the action row scrolls out of view, with the mood dot, title, count,
+  Shuffle and Play N. Since 2026-12-09: Albums (no Play row) shows it, title only, once the year chips scroll away;
+  Charts shows the bar of the box on screen (its title, chips and Play, which play that box's list), changing as you
+  scroll; while searching, the ‹ and the search field stay pinned at the top instead and no slim bar shows.
 
 ### 3.4 Pages not drawn on the canvas
 - **Years map:** the compact grid on `MobileYearsMap` (year column + four mood columns, era rows tinted). Superseded
@@ -171,7 +173,7 @@ the page. On phones:
   - On a song change it scrolls to the playing song, unless the user scrolled the queue in the last ~10 s.
 - **Touch on the video:**
   - A tap shows the controls without pausing; a tap while they are shown hides them. Play and pause only through the
-    Pause button (on desktop a click on the video still toggles playback, as today).
+    Pause button (on desktop a click on the video closes the player back to the mini bar; 2026-12-08, user).
   - A pointer that moves more than ~10 px is a swipe, not a tap: a completed swipe never also fires a tap, a seek or a
     control.
   - **Swipe down** on the video closes the player to the mini bar (same as Back / Esc). In portrait this is now a drag

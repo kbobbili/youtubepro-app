@@ -83,8 +83,11 @@ The app opens on **Home**, or on the page its URL names (ADR-028, 2026-12-08).
   except on its buttons and the progress line.
 - Video preview (laptop only; 2026-12-05, user): while the player is closed, the video keeps playing in a 320 × 180 box
   floating above the bar's right end. On hover it shows expand and ✕ on top, previous / play-pause / next in the
-  middle and the progress line (seekable) at the bottom; only expand opens the player, and a click on the video plays or
-  pauses (2026-12-06, user). The Now playing column's video has the same controls, without ✕. Before a song starts
+  middle and the progress line (seekable) at the bottom; expand opens the player, and so does a click anywhere on the
+  video away from the controls (2026-12-08, user; it played or paused before). The mouse wheel over the video sets
+  the volume, up louder and down quieter, 5 per notch, and the speaker's slider slides out while it moves (2026-12-08,
+  user). In the open player a click on the video closes it back down (2026-12-08, user); play/pause stays on its button
+  and Space. The Now playing column's video has the same controls, without ✕. Before a song starts
   (loading, or cued after a reload) its thumbnail covers YouTube's own big play button. ✕ or the bar's toggle
   hides it, and the choice is remembered (`mc.pip`). It is the one YouTube player box, shrunk in place by CSS: never
   moved in the page, which would reload the video. The bar keeps its thumbnail with the preview showing.

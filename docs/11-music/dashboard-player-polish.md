@@ -62,7 +62,7 @@ polish: volume, motion, follow, light theme":
 **Cause:** closing the player adds `idle` to `#player`, and `#player.idle { cursor: none }` belongs to the full player.
 The docked video and the floating preview inherit it.
 **Fix:** while `#player` is docked (`.off`), the cursor is the hand everywhere over it, idle or not: a click on the video
-plays or pauses, and its buttons act. The full player keeps hiding the cursor when idle.
+opens the player (2026-12-08), and its buttons act. The full player keeps hiding the cursor when idle.
 
 ### 4.2 Volume (chunk 1)
 

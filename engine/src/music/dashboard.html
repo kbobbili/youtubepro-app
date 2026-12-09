@@ -502,17 +502,20 @@
   body.has-mini.pip:not(.phone):not(.side) #player.off > :not(#pVideo, #pipBar) { display: none; }
   body.has-mini.pip:not(.phone):not(.side) #player.off #pVideo { transition: none; }
   /* Preview and column controls, shown on hover: expand and ✕ on top, transport in the middle, progress at the bottom.
-     Only expand opens the player; a click on the video itself plays or pauses (2026-12-06, user). */
+     A click on the video itself, away from the controls, opens the player too (2026-12-08, user). */
   body.has-mini.pip:not(.phone):not(.side) #player.off #pipBar,
   body.side.has-mini #player.off #pipBar { display: flex; flex-direction: column; justify-content: space-between; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0) 40%, rgba(0,0,0,0) 60%, rgba(0,0,0,.6)); opacity: 0; transition: opacity .15s; pointer-events: none; }
   body.has-mini.pip:not(.phone):not(.side) #player.off:hover #pipBar,
-  body.side.has-mini #player.off:hover #pipBar { opacity: 1; }
+  body.side.has-mini #player.off:hover #pipBar,
+  body.has-mini.pip:not(.phone):not(.side) #player.off.vshow #pipBar,
+  body.side.has-mini #player.off.vshow #pipBar { opacity: 1; }
   #pipBar .pipTop { display: flex; align-items: center; gap: 8px; padding: 8px; }
   /* Speaker top left (column) or beside expand (preview); its slider slides out on hover. */
   #pipBar .pvol { display: flex; align-items: center; height: 36px; border-radius: 999px; background: rgba(0,0,0,.45); margin-right: auto; pointer-events: auto; }
   #pipBar .pvol .circ { background: none; }
   #pipBar .pvol .vrange { width: 0; opacity: 0; transition: width .15s, opacity .15s, margin .15s; }
-  #pipBar .pvol:is(:hover, :focus-within) .vrange { width: 84px; opacity: 1; margin-right: 14px; }
+  #pipBar .pvol:is(:hover, :focus-within) .vrange, #player.vshow #pipBar .pvol .vrange { width: 84px; opacity: 1; margin-right: 14px; }
+  /* The wheel over the preview or column video sets the volume; .vshow keeps the slider out while it moves (2026-12-08, user). */
   body.has-mini.pip:not(.phone):not(.side) #pipOpen { order: -1; }
   #pipBar .pipMid { display: flex; justify-content: center; align-items: center; gap: 16px; }
   #pipBar button, #pipBar .prog { pointer-events: auto; }
@@ -797,6 +800,8 @@
   body.phone .sline { display: flex; align-items: center; gap: 4px; }
   body.phone:not([data-place=search]) .sline { display: none; }
   body.phone .sline .search { flex: 1; min-width: 0; }
+  /* While searching, the ‹ and the field stay at the top as the page scrolls (it is the page's title bar; no slim bar here). */
+  body.phone[data-place=search] .sline { position: sticky; top: 0; z-index: 20; margin: 0 calc(-1 * var(--pad)); padding: calc(env(safe-area-inset-top, 0px) + 8px) var(--pad) 8px; background: var(--bg); }
   body.phone #qBack { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 0; min-height: 0; margin-right: 6px; padding: 0; border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); } /* the round ‹ of the box titles */
   body.phone #qBack[hidden] { display: none; }
   body.phone #qBack::after { content: ""; position: absolute; inset: -4px; }
@@ -5186,9 +5191,9 @@ document.querySelectorAll('.vrange').forEach((r) => {
   r.addEventListener('input', () => { const v = Number(r.value); setVol(v, v === 0); });
   r.addEventListener('change', () => r.blur()); // keys go back to the page or the player
 });
-// A tap on the video: on phones it shows or hides the controls and never pauses; with a mouse it plays or pauses.
+// A tap on the video: on phones it shows or hides the controls and never pauses; with a mouse it opens or closes the player.
 $('pShield').addEventListener('click', () => {
-  if (!P.open) { if (M.on) openPlayer(); else toggle(); return; } // phone, on its way down: a tap brings it back; else the video preview or column: only its expand button opens the player
+  if (!P.open) { openPlayer(); return; } // phone on its way down, the video preview or the column: a click anywhere but its controls opens the player (2026-12-08, user)
   if (Date.now() - swipedAt < 500) return; // a completed swipe is not also a tap
   if (P.list) { closeList(true); return; }
   if (isPhone()) {
@@ -5196,8 +5201,20 @@ $('pShield').addEventListener('click', () => {
     else { clearTimeout(P.idleT); $('player').classList.add('idle'); }
     return;
   }
-  toggle(); activity();
+  closePlayer(); // with a mouse, a click on the open player's video brings it back down (2026-12-08, user)
 });
+// The wheel over the video preview or column: up louder, down quieter, 5 per mouse notch; the slider shows while it moves.
+let wheelAcc = 0, wheelT = 0;
+$('player').addEventListener('wheel', (e) => {
+  if (P.open || isPhone() || !Q.items.length) return;
+  e.preventDefault(); // the page behind never scrolls
+  wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  const steps = Math.trunc(wheelAcc / 100);
+  if (steps) { wheelAcc -= steps * 100; volBy(-steps * 5); }
+  $('player').classList.add('vshow');
+  clearTimeout(wheelT);
+  wheelT = setTimeout(() => { $('player').classList.remove('vshow'); wheelAcc = 0; }, 1200);
+}, { passive: false });
 // Scrubber: drag previews the position, release seeks (a plain click or tap seeks too).
 let scrub = null;
 function scrubAt(e) {
@@ -5509,19 +5526,42 @@ function syncLayers() {
   else if (!searching) dropLayer('search');
 }
 
-// ---- Sticky slim bar: once the action row scrolls away, its title, Shuffle and Play N stay at the top ----
-let actObs = null;
+// ---- Sticky slim bar: once a box's action row scrolls away, its title, Shuffle and Play N stay at the top ----
+// Albums (no Play row) shows it once the year chips go; Charts follows the box on screen, each with its own Play.
+// Searching has none: the search line itself stays at the top.
+let actScroll = null, actOn = null;
 function watchActRow() {
-  actObs?.disconnect(); actObs = null;
-  const rows = $('screen').querySelectorAll('.actrow'), a = rows[0];
-  if (!isPhone() || rows.length !== 1 || !a.querySelector('.acts')) { $('sticky').hidden = true; return; }
-  // The box's name, then what its chips select (dashboard-list-box.md: the Play row has no title of its own).
-  const head = a.closest('.schead'), t = head?.querySelector('.tband :is(h1, h2)')?.textContent ?? '';
-  const meta = [...(head?.querySelectorAll('.nrow [aria-pressed=true]') ?? [])].map((c) => [...c.childNodes].find((n) => n.nodeType === 3)?.textContent ?? '').filter((x) => x && x !== t).join(' · '); // Years: the year chip repeats the title
-  const ob = $('fback').firstElementChild;
-  $('sticky').innerHTML = `${ob ? ob.outerHTML : ''}<span class="dot" style="background:${esc(V.color)}"></span><div class="at"><b>${esc(t)}</b><small>${esc(meta)}</small></div>${a.querySelector('.acts').outerHTML.replace(' data-entry', '')}`;
-  actObs = new IntersectionObserver(([en]) => { $('sticky').hidden = en.isIntersecting || en.boundingClientRect.top > 0; });
-  actObs.observe(a);
+  if (actScroll) { removeEventListener('scroll', actScroll); removeEventListener('resize', actScroll); actScroll = null; }
+  actOn = null;
+  const bar = $('sticky');
+  bar.hidden = true; bar.removeAttribute('data-sec');
+  if (!isPhone() || S.q) return;
+  const sc = $('screen'), rows = sc.querySelectorAll('.actrow');
+  let items = [];
+  if (S.place === 'charts') items = [...sc.querySelectorAll('.selcard')].map((card) => ({ card, a: card.querySelector('.schead')?.lastElementChild })).filter((x) => x.a);
+  else if (rows.length === 1 && rows[0].querySelector('.acts')) items = [{ card: rows[0].closest('.selcard') ?? sc, a: rows[0] }];
+  else if (!rows.length && S.place === 'albums' && !S.album) { const a = sc.querySelector('.selcard .schead .narrow'); if (a) items = [{ card: a.closest('.selcard'), a }]; }
+  if (!items.length) return;
+  const show = (it) => {
+    // The box's name, then what its chips select (dashboard-list-box.md: the Play row has no title of its own).
+    const head = it.a.closest('.schead'), t = head?.querySelector('.tband :is(h1, h2)')?.textContent ?? '', parts = t.split(' · ');
+    const meta = [...(head?.querySelectorAll('.nrow [aria-pressed=true]') ?? [])].map((c) => [...c.childNodes].find((n) => n.nodeType === 3)?.textContent ?? '').filter((x) => x && !parts.includes(x)).join(' · '); // the year chip repeats the title
+    const ob = $('fback').firstElementChild, acts = head?.querySelector('.actrow .acts'), sec = it.card.dataset?.sec;
+    const color = S.place !== 'charts' ? V.color : (sec && SECS[sec]?.color) || getComputedStyle(it.card).getPropertyValue('--c').trim() || ACCENT;
+    bar.innerHTML = `${ob ? ob.outerHTML : ''}<span class="dot" style="background:${esc(color)}"></span><div class="at"><b>${esc(t)}</b>${meta ? `<small>${esc(meta)}</small>` : ''}</div>${acts ? acts.outerHTML.replace(' data-entry', '') : ''}`;
+    if (sec) bar.dataset.sec = sec; else bar.removeAttribute('data-sec'); // its Play and Shuffle play that box's list (viewOf)
+  };
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const h = bar.hidden ? 60 : bar.offsetHeight;
+    const it = items.findLast((x) => x.a.getBoundingClientRect().bottom < 0 && x.card.getBoundingClientRect().bottom > h) ?? null;
+    if (it !== actOn) { actOn = it; if (it) show(it); }
+    bar.hidden = !it;
+  };
+  actScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+  addEventListener('scroll', actScroll, { passive: true }); addEventListener('resize', actScroll);
+  update();
 }
 
 // ---- Layout: one phone layout below 600 px wide, or a phone turned sideways (dashboard-mobile.md §3.1) ----
