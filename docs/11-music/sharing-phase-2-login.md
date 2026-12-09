@@ -1,7 +1,8 @@
 # Muzic Phase 2: people and login
 
-Build plan, 2026-12-09; revised the same day after the owner's answers and a Codex review (§16). Status: **planned,
-not started.** Parent plan: `sharing-and-profiles.md` (§6 is this phase,
+Build plan, 2026-12-09; revised the same day after the owner's answers and a Codex review (§16). Status: **built
+2026-12-09 (slices 1–7, §12.1); not switched on.** The live service still runs the Phase 1 code until the owner starts
+§11 at the laptop. Parent plan: `sharing-and-profiles.md` (§6 is this phase,
 §5.3's Phase 2 bullets are in scope). Decision: ADR-032 in `docs/07-decisions.md`.
 
 ## 1. Outcome
@@ -414,6 +415,32 @@ Each slice: code, tests, `pnpm typecheck`, `pnpm test`, then commit.
 | 6 | **Page, People** (after the owner approves §7.3) | Invite → Copy/Share → redeem on another browser profile → appears in People with its device; rename; remove device; remove person |
 | 7 | **Docs and rollback check:** the rollback test (§11); mark progress in `sharing-and-profiles.md` and ADR-032; this file's status | The daily backup in `muzic-backup` has `people.sql`, `devices.sql` with `signed-out:` hashes, schemas for all four tables, no invite or pair-code rows |
 | Later | **After Phases 2–6:** remove the Health and People links and menu items; both reachable by URL only (§7.3) | No menu, rail, More or Charts entry names Health or People |
+
+### 12.1 Progress (2026-12-09)
+
+All seven slices are built, each with its tests, `pnpm typecheck` and `pnpm test` green (42 files, 631 tests after
+slice 7). Checked in a browser against a test server on another port (real catalog, a scratch copy of `user.db`), at
+laptop (1440×900) and phone (390×844) sizes: signed-out screen, invite from the CLI → redeem → Home, a replayed link,
+a listener (no Health, no mood controls, `#/…/health` goes Home), a device removed mid-use (signed out on the next
+load), and the People loop (invite → Copy / Share sheet → redeem in another browser profile → listed with its device →
+rename → remove device → remove person). The migration ran on a copy of the real `user.db` (hearts and plays kept,
+the v3 copy made); the export of that copy has `people.sql`, `devices.sql` with `signed-out:` hashes only, schemas for
+all four tables and no invite or pair-code rows. The rollback test (§11) runs the real pre-Phase-2 store from git: it
+refuses the v4 file and opens the pre-migration copy with the data as it stood.
+
+Where the build differs from the plan, or a check waits:
+
+- **`tailscale serve` check moved to switch-on** (slice 3): the serve config points at the live service, which keeps
+  the old code until §11. The `Secure` cookie was checked on `http://localhost` in Chromium (stored and sent).
+- **No `user.db`:** the page still loads but every `/api/` answer is `503` (nobody can sign in); the log says so.
+- **A rate-limited redeem** (`429`) shows the expired-link line; the invite is not used up and works again after the
+  pause.
+- **`pnpm music invite`** prints the link on the public origin (when `MUSIC_DASHBOARD_ORIGIN` is set) and the
+  `http://localhost:4173` one for the laptop.
+- **No `Referrer-Policy` override on `/i/<token>`:** the existing `strict-origin-when-cross-origin` already strips the
+  path, and the page moves to `/` right after redeeming.
+- **People:** New link on a person opens the dialog at the link step; Remove person confirms in the same dialog.
+  `#/people` and `#/health` work without a language in the URL.
 
 ## 13. Tests (in addition to the per-slice ones)
 

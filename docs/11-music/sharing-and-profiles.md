@@ -1,6 +1,7 @@
 # Muzic: sharing, profiles and an always-on server
 
-Plan, 2026-12-09. Status: **Phases 0 and 1 built 2026-12-09; Phases 2–6 not built.** Decision record: ADR-032 in `docs/07-decisions.md`.
+Plan, 2026-12-09. Status: **Phases 0 and 1 built 2026-12-09; Phase 2 built 2026-12-09, not switched on
+(`sharing-phase-2-login.md` §11–§12.1); Phases 3–6 not built.** Decision record: ADR-032 in `docs/07-decisions.md`.
 Related: `dashboard-home.md` §6 (favorites, the write checks), `listener-data.md` (Recent, plays, History),
 `dashboard-install.md` (installing as an app), `charts-health.md` (Health).
 

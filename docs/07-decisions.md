@@ -193,7 +193,7 @@ measurement inside the content into a scroll offset divides by the content's zoo
 Recent's paging do. New code of that kind must too.
 
 ## ADR-032 — Music dashboard: shared over Tailscale Funnel, one profile per person, owner-only admin
-**Decision (user, 2026-12-09; Phases 0–1 built 2026-12-09: always-on task, daily backup, smaller polls, headers):** Muzic is shared with family and close friends through a Tailscale Funnel
+**Decision (user, 2026-12-09; Phases 0–1 built 2026-12-09: always-on task, daily backup, smaller polls, headers; Phase 2, people and invite-link login, built 2026-12-09 and waiting for the owner to switch it on, `11-music/sharing-phase-2-login.md` §11):** Muzic is shared with family and close friends through a Tailscale Funnel
 link (public HTTPS; only the owner's laptop runs Tailscale), served from the owner's always-on laptop as a start-up
 service; no cloud hosting or domain. People sign in with one-time invite links the owner creates (no passwords); each
 device keeps a year-long, renewed session. Favorites, Recent, plays and the Daily Mix become per person; mood
