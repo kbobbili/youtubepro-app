@@ -77,8 +77,10 @@ New hits and All time hits opened from Home and again from Charts, so half of Ch
 - **Tiles:** **Top 25** ("Songs this week", coral) and **Top 10** ("Albums this week", the Albums gold), the Made for
   you / New hits size, one picture each: the Top 25's #1 song; the #1 album's most viewed song other than that one,
   so the two never show the same frame.
-- **Two doors, one list:** a tap opens Charts on that box, on This week, scrolled to it. Charts keeps every box; Home
-  holds no copy of the chart. Remote ▶ on the Top 25 tile plays it, as on the other list tiles.
+- **Two doors, one list:** a tap opens a page with only that box (its chips, Play and rows as on Charts), on This
+  week; ‹ in the box title returns to Home (user, 2026-12-08: the tile's page, not the whole Charts page to scroll).
+  Routes `#/<language>/top-25` and `#/<language>/top-10`; an album opened from Top 10 returns to it. No link across to
+  Charts: the Charts tab is the other door. Remote ▶ on the Top 25 tile plays it, as on the other list tiles.
 
 ## 4. Open
 

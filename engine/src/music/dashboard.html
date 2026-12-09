@@ -27,6 +27,16 @@
     --neutral: #8A8F9C;
   }
 
+  /* ==== WEB SIZES: edit here (ADR-031) ================================================================
+     Laptops and desktops with a mouse (not phones, not the TV): the page content (search bar, language switch, tiles,
+     boxes, lists, chips) draws at --web-k of its designed size; 0.9 is 10% smaller, 1 is the original. Its widest
+     extent stays 1240 on screen, so the space it frees fits more tiles and rows. Not on the knob: the rail, the mini
+     bar, the side player, the full player, the ⋯ menu and toasts (they sit outside the page content). ==== */
+  @media (hover: hover) and (pointer: fine) {
+    body:not(.phone) { --web-k: 0.9; }
+    body:not(.phone) .wrap { zoom: var(--web-k); max-width: calc(1240px / var(--web-k)); }
+  }
+
   /* ==== PHONE SIZES: edit here (dashboard-phone-compact.md §3) ==========================================================
      Every phone size lives in this block (body.phone only: laptops, desktops and the TV keep their own). Edit a line,
      save, reload the page: no rebuild, no restart.
@@ -1495,7 +1505,7 @@ const S = {
   home: null, favMood: 'all', // Home's own pages: { kind: 'list', key } | { kind: 'fav' } | { kind: 'mix' }; the Favorites mood
   listen: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
-  plang: 'all', // History and Favorites: 'all' or one language (the language chips); every visit starts on 'all'
+  plang: 'all', // History: 'all' or one language (the language chips); every visit starts on 'all'
   hday: null, // History: the chosen local day ("YYYY-MM-DD"), or null for all 7 days; never saved (a day goes stale)
   q: '', customOpen: false,
   focusNext: 'initial', // after the next render: 'initial' (the page's current choice), 'memo' (its last focus) or a focus key
@@ -2272,7 +2282,7 @@ function renderBrowse(refresh = false) {
   renderRail();
   $('q').placeholder = 'Songs, albums, artists';
   document.body.dataset.place = S.q ? 'search' : S.place;
-  document.body.classList.toggle('personal', !S.q && (S.place === 'history' || (S.place === 'home' && S.home?.kind === 'fav')));
+  document.body.classList.toggle('personal', !S.q && S.place === 'history');
   const homeRoot = !S.q && S.place === 'home' && !S.home;
   document.body.classList.toggle('home-root', homeRoot);
   document.body.style.setProperty('--wash', '#FF7A59'); // a mood list's setView recolours it
@@ -2457,6 +2467,7 @@ function routeOf() {
   else if (S.place === 'home') {
     if (h?.kind === 'fav') parts.push('favorites');
     else if (h?.kind === 'mix') parts.push('daily-mix');
+    else if (h?.kind === 'chart') parts.push(h.key === 'albums' ? 'top-10' : 'top-25');
     else if (h?.kind === 'era') parts.push('eras', h.mood === 'all' ? 'any' : seg(h.mood), h.era);
     else if (h?.kind === 'list') { const [k, sub] = h.key.split(':'); parts.push(HOME_ROW[k] ?? k, sub === 'all' ? 'any' : seg(sub)); }
   } else if (S.place === 'listen') { // the years as their chip writes them: a year, an era, last12 or all (Years joined the Mixer)
@@ -2481,6 +2492,7 @@ function applyRoute(hash) {
   if (!page) { /* the language's Home */ }
   else if (page === 'favorites') st.home = { kind: 'fav' };
   else if (page === 'daily-mix') st.home = { kind: 'mix' };
+  else if (page === 'top-25' || page === 'top-10') st.home = { kind: 'chart', key: page === 'top-10' ? 'albums' : 'week' };
   else if (page === 'eras' && span(b)?.era) st.home = { kind: 'era', mood: a === 'any' ? 'all' : unseg(a), era: b };
   else if (['new-hits', 'moods', 'all-time'].includes(page)) {
     const sub = !a || a === 'any' ? 'all' : unseg(a), tag = TAGS.includes(sub);
@@ -2630,7 +2642,8 @@ try { localStorage.removeItem('mc.recent'); } catch { /* storage off */ }
 const recentOf = (lang) => LISTEN.recent(lang);
 const remember = (recipe, label, color, shuffle) => LISTEN.startRecent(recipe, label, color, shuffle);
 function fromRecipe(r) {
-  // History and Favorites span languages: `lang` is 'all' or one language (the language chips).
+  // History spans languages: `lang` is 'all' or one language (the language chips). Favorites is one language; an
+  // older queue's 'all' still plays every language's.
   if (r.kind === 'history') { const sel = histSel(r), v = historyData(r.lang ?? 'all', sel); return { songs: v.queue, label: histLabel(sel, r.lang), color: histColor(sel) }; }
   if (r.kind === 'fav') { const d = favData(plangsOf(r.lang ?? 'all'), r.mood ?? 'all', r.lang); return { songs: d.songs, label: d.title, color: d.color }; }
   const L = S.data.languages.find((l) => l.language === r.lang);
@@ -2936,8 +2949,8 @@ const nPlays = (n) => `${n.toLocaleString('en')} play${n === 1 ? '' : 's'}`;
 const histSel = (r) => ({ day: r.day ?? null, mood: r.mood ?? 'all', fav: !!r.fav, repeats: !!r.repeats });
 const langPart = (k) => (k && k !== 'all' ? cap(k) : '');
 const histLabel = (sel, k) => title('History', langPart(k), sel.day ? histDayTitle(sel.day) : '', sel.mood === 'all' ? '' : moodName(sel.mood), sel.fav ? 'Favorites' : '', sel.repeats ? 'Played 2+ times' : '');
-/** The personal pages (History, Favorites) span every language, narrowed by the language chips; catalog pages keep the
- *  global switch (decision 2026-12-07, docs/07-decisions.md). */
+/** History spans every language, narrowed by the language chips; every other page, Favorites included, follows the
+ *  global switch (ADR-026, amended 2026-12-08). */
 function personalLang() {
   if (S.plang !== 'all' && !S.data.languages.some((l) => l.language === S.plang)) S.plang = 'all';
   return S.plang;
@@ -2945,7 +2958,7 @@ function personalLang() {
 const plangsOf = (k) => S.data.languages.filter((l) => k === 'all' || l.language === k);
 /** Moods of several languages, in the first one's order, then any the others add. */
 const moodsOf = (Ls) => [...new Set(Ls.flatMap(moodKeys))];
-/** The language chips under a personal page's title: All, then each language in its own script, with counts. */
+/** The language chips under History's title: All, then each language in its own script, with counts. */
 function langChips(counts) {
   const ls = S.data.languages;
   if (ls.length < 2) return '';
@@ -3282,6 +3295,8 @@ const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69
  *  moving focus along it, and the buttons never take a focus stop. Shown only while the row overflows. */
 const HSCROLL = `<span class="hscroll" hidden><button class="hsb" data-hscroll="-1" tabindex="-1" aria-label="Scroll left">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'}</button><button class="hsb" data-hscroll="1" tabindex="-1" aria-label="Scroll right">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button></span>`;
 const hScroller = (sec) => sec.querySelector('.hrow, .harts, .rpages');
+/** The page content's scale (WEB SIZES): screen measurements inside it divide by this to become its own CSS pixels. */
+const wrapZoom = () => parseFloat(getComputedStyle($('main').querySelector('.wrap')).zoom) || 1;
 let homeRO = null;
 function syncHScroll(sec) {
   const r = hScroller(sec), box = sec.querySelector('.hscroll');
@@ -3297,7 +3312,7 @@ function syncHScroll(sec) {
 function pageHRow(sec, dir) {
   const r = hScroller(sec), first = r?.firstElementChild;
   if (!r || !first) return;
-  const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(r).columnGap || '0');
+  const step = first.getBoundingClientRect().width / wrapZoom() + parseFloat(getComputedStyle(r).columnGap || '0');
   r.scrollBy({ left: dir * Math.max(step, Math.floor((r.clientWidth + 1) / step) * step), behavior: 'smooth' });
 }
 function watchHomeRows() {
@@ -3398,6 +3413,7 @@ function renderHomePage() {
   if (h.kind === 'fav') { renderFavorites(back); return; }
   if (h.kind === 'mix') { renderMix(L, back); return; }
   if (h.kind === 'era') { renderEraPage(L, back, h); return; }
+  if (h.kind === 'chart') { renderCharts(h.key === 'albums' ? 'albums' : 'week', back); return; }
   const d = homeData(L, h.key), fav = !!h.fav, md = h.key.endsWith(':all'); // Any mood: neutral card (pink with ♥), a Mood column
   if (!d) { S.home = null; renderHome(); return; }
   const songs = favOnly(d.songs, fav);
@@ -3448,22 +3464,21 @@ const addedDay = (iso) => {
 /** Favorites (board FavoritesB): one box, ♥ Favorites → mood chips with counts → Play; newest hearted first, with an
  *  Added column. Tint: Favorites pink with Any mood, else the mood's colour. */
 function renderFavorites(back) {
-  const k = personalLang(), Ls = plangsOf(k), moods = moodsOf(Ls), L = Ls[0];
+  const L = lang(), moods = moodKeys(L); // the global switch's language (ADR-026, amended 2026-12-08)
   if (S.favMood !== 'all' && !moods.includes(S.favMood)) S.favMood = 'all';
-  const mood = S.favMood, d = favData(Ls, mood, k), songs = d.songs;
-  setView({ list: songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: k, mood } });
+  const mood = S.favMood, d = favData([L], mood), songs = d.songs;
+  setView({ list: songs, label: d.title, color: d.color, recipe: { kind: 'fav', lang: L.language, mood } });
   const count = (m) => (m === 'all' ? d.all.length : d.all.filter((s) => favMood(s) === m).length);
-  const head = `${titleBand({ t: title('Favorites', langPart(k)), color: FAVC, icon: ICON_HEART_FILL(28, FAVC) })}
+  const head = `${titleBand({ t: 'Favorites', color: FAVC, icon: ICON_HEART_FILL(28, FAVC) })}
     ${narrowBar(L, { moods: { sel: mood, attr: 'data-favmood', count, keys: moods } })}
     ${playRow(songs.length)}`;
-  const langN = Object.fromEntries(S.data.languages.map((x) => [x.language, favSongs(x).length]));
-  $('screen').innerHTML = `${back}${langChips(langN)}${selCard(d.color, head, `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, { peek: peekAt('lift', 'favorites') })}`;
+  $('screen').innerHTML = `${back}${selCard(d.color, head, `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, { peek: peekAt('lift', 'favorites') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">No favorites</div>`; return; }
   mountRows($('rows'), songs.map((s, i) => `<div class="row g-favs" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
     <span class="n num">${i + 1}</span>${thumb(s.videoId)}
     <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
     <div class="cr">${esc(credit(s))}</div><span class="added">${esc(addedDay(s.addedAt))}</span><span class="vw">${compact(s.views)}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`), `favs|${k}|${mood}|${songs.length}`);
+    ${favBtn(s)}${moreBtn(i)}</div>`), `favs|${L.language}|${mood}|${songs.length}`);
 }
 /** The Daily Mix (board HomeDailyMix): date and count, Play, Shuffle, the actual split, a source label on each row. */
 function renderMix(L, back) {
@@ -3490,6 +3505,7 @@ function fromLabel(f) {
   if (!h) return 'Home';
   if (h.kind === 'mix') return 'Daily Mix';
   if (h.kind === 'fav') return 'Favorites';
+  if (h.kind === 'chart') return h.key === 'albums' ? 'Top 10 Albums' : 'Top 25 Songs';
   if (h.kind === 'era') return mixerData(lang(), h.mood, h.era)?.title ?? 'Home';
   return homeData(lang(), h.key)?.title ?? 'Home';
 }
@@ -3500,21 +3516,19 @@ function backHome() {
   navBack();
 }
 /** Open a Home tile: a list, Favorites (on a mood) or the Daily Mix. */
-/** Home's charts row: open Charts on that box, This week, scrolled to it. */
+/** Home's Trending now row: that box alone on its own page, on This week (user, 2026-12-08: not the whole Charts page). */
 function openChartBox(sec) {
   clearSearch(false);
-  Object.assign(S, { place: 'charts', home: null });
-  if (sec === 'week') S.sc.charts.top = 'all'; else S.sc.charts.alb = 'week';
+  Object.assign(S, { place: 'home', home: { kind: 'chart', key: sec === 'albums' ? 'albums' : 'week' } });
+  if (sec === 'albums') S.sc.charts.alb = 'week'; else S.sc.charts.top = 'all';
   saveScope();
   nav();
-  const host = $('screen').querySelector(`[data-sec="${sec}"]`);
-  if (host) scrollTo({ top: Math.max(0, host.getBoundingClientRect().top + scrollY - 16), behavior: 'instant' });
 }
 function openHome(key) {
   clearSearch(false);
   S.place = 'home';
   if (key === 'mix') S.home = { kind: 'mix' };
-  else if (key.startsWith('fav:')) { S.home = { kind: 'fav' }; S.favMood = key.slice(4); S.plang = 'all'; }
+  else if (key.startsWith('fav:')) { S.home = { kind: 'fav' }; S.favMood = key.slice(4); }
   else S.home = { kind: 'list', key };
   nav();
 }
@@ -3874,11 +3888,13 @@ function chartSection(sec, d, o) {
     { cls: 'csec', attrs: ` data-sec="${sec}" aria-label="${esc(o.name)}"`, peek: o.peek && peekAt(o.peekAt ?? '', o.peek) });
 }
 
-function renderCharts() {
+/** The Charts page, or with `only` ('week' | 'albums') just that box: a Home tile's own page (charts-weekly.md §5),
+ *  `back` leading it, never the rest of Charts. */
+function renderCharts(only = null, back = '') {
   const L = lang(), sc = S.sc.charts;
   setView({});
   const rc = (chart, extra = {}) => ({ kind: 'chart', lang: S.lang, chart, ...extra });
-  let html = `<div class="pghead">${moreBack()}<h1 class="vh">Charts</h1></div>`;
+  let html = only ? back : `<div class="pghead">${moreBack()}<h1 class="vh">Charts</h1></div>`;
 
   // Each song chart has its own ♥ (sc.wfav, mfav, yfav), counting what it would play once pressed.
   const nFav = (r) => chartData(L, { ...r, fav: true })?.songs.length ?? 0, anyCat = favCount(L.catSongs) > 0;
@@ -3893,7 +3909,7 @@ function renderCharts() {
   const topR = (fav) => (sc.top === 'jumps' ? rc('trending', fav) : rc('week', { ...(sc.top === 'q' ? { span: 'q' } : {}), ...fav }));
   const wr = topR(favR(sc.wfav)), wd = chartData(L, wr);
   const qspan = W.cycles.length ? `${esc(shortDay(W.from ?? W.since ?? W.cycles[0]))} – ${esc(shortDay(W.cycles[0]))}` : '';
-  html += chartSection('week', wd, {
+  if (!only || only === 'week') html += chartSection('week', wd, {
     name: 'Top 25 Songs', peek: 'trending', recipe: wr, extra: sc.top === 'q' ? qspan : span,
     head: sc.top === 'jumps' || wd.basis === 'week' ? 'This week' : wd.basis === 'q' ? 'Last 3 months' : 'Per day',
     filters: chipRow('Top 25', `${heart('w', sc.wfav, topR({}), anyCat)}${topChips}`),
@@ -3904,10 +3920,11 @@ function renderCharts() {
   const ac = albumChart(L, sc.alb);
   const albChips = chipRow('Top 10', `${chip('data-calb', 'week', sc.alb !== 'q', 'This week')}${chip('data-calb', 'q', sc.alb === 'q', 'Last 3 months')}`);
   const aspan = ac.basis === 'q' ? qspan : span;
-  html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${aspan ? `<div class="actrow prow" data-band><span class="pmeta">${aspan}</span></div>` : ''}`,
+  if (!only || only === 'albums') html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${aspan ? `<div class="actrow prow" data-band><span class="pmeta">${aspan}</span></div>` : ''}`,
     ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${{ week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>',
     { cls: 'csec', attrs: ' data-sec="albums" aria-label="Top 10 Albums"', peek: peek('albums') });
 
+  if (only) { $('screen').innerHTML = html; return; }
   // Milestones: this week's crossings and the next to cross, or the Recent 1B club.
   const club = [...L.byVid.values()].filter((s) => s.views >= 1e9).length;
   if (sc.mile === 'club' && !club) sc.mile = 'week';
@@ -4928,8 +4945,8 @@ function openQueuePage() {
   closeMenu(); closeMore(false);
   if (P.open) closePlayer(); // the phone player's list chip: down to the mini bar, the song plays on
   let chart = r.kind === 'chart' ? CHART_ALIAS[r.chart] ?? r.chart : null;
-  if (r.kind === 'history' || r.kind === 'fav') S.plang = r.lang ?? 'all'; // personal pages: the language chip, never the global switch
-  else if (r.lang && r.lang !== S.lang) S.lang = r.lang;
+  if (r.kind === 'history') S.plang = r.lang ?? 'all'; // History: the language chip, never the global switch
+  else if (r.lang && r.lang !== 'all' && r.lang !== S.lang) S.lang = r.lang;
   clearSearch(false);
   Object.assign(S, { from: null, home: null, artist: null, album: null, customOpen: false });
   const fav = !!r.fav;
@@ -5029,7 +5046,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-goqueue]')) { openQueuePage(); return; }
   if (t.closest('[data-moreback]')) { go(lastTab); return; } // a More page's back arrow → the tab page it came from
   const pl = t.closest('[data-plang]');
-  if (pl) { S.plang = pl.dataset.plang; renderBrowse(); return; } // History, Favorites: the language chips
+  if (pl) { S.plang = pl.dataset.plang; renderBrowse(); return; } // History: the language chips
   const hw = t.closest('[data-hday],[data-hrep]');
   if (hw) { // History: a day in the strip (again, or All 7 days: back to the week), Played 2+ times
     const ds = hw.dataset;
@@ -5585,7 +5602,7 @@ function focusEl(el, scroll = true) {
   else host.scrollIntoView({ block: 'nearest' });
   // Recent's pages snap whole: bring the focused card's page into view, not just the card.
   const page = el.closest('.rpages > .rgrid');
-  if (page) { const r = page.parentElement; r.scrollTo({ left: r.scrollLeft + page.getBoundingClientRect().left - r.getBoundingClientRect().left - 4, behavior: 'smooth' }); }
+  if (page) { const r = page.parentElement; r.scrollTo({ left: r.scrollLeft + (page.getBoundingClientRect().left - r.getBoundingClientRect().left) / wrapZoom() - 4, behavior: 'smooth' }); }
 }
 
 /** The nearest focusable in a direction. Vertical moves go to the nearest line first (so a wide row never jumps

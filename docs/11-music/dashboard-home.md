@@ -28,7 +28,7 @@ better than lists do.
 
 - **Section order:** Made for you (+ Recent) → Trending now → New hits → New albums → Moods → Eras → Artists → All-time hits
   (New albums added 2026-12-06, `home-new-albums.md`; Made for you moved to the top 2026-12-06, user; Trending now,
-  Top 25 and Top 10 tiles that open the Charts boxes, added 2026-12-08 after Recent, `charts-weekly.md` §5).
+  Top 25 and Top 10 tiles that each open a page with only that chart box, added 2026-12-08 after Recent, `charts-weekly.md` §5).
 - **The Mixer is not on Home.** Today's Listen page becomes the Mixer, reached from the menu.
 - **One Daily Mix,** made from new hits, favorites and all-time hits. The ratio and the randomness are still to be
   decided (§5).
@@ -161,10 +161,10 @@ label: New hit, Favorite or All-time hit. Rows have hearts like every other list
 
 ### 6.2 Favorites page
 
-**Every language (ADR-026, built 2026-12-07):** the page spans all languages. It opens on **All** and has language
-chips with counts under the back link (All · हिंदी · తెలుగు); a chip narrows the list, the moods and Play, and puts the
-language in the title ("Favorites · Telugu"). The global switch is hidden here. Songs stay newest hearted first across
-languages. A queue started on All is not added to Recent. Home's Favorites tile still shows the current language.
+**One language (ADR-026, amended 2026-12-08):** the page shows the global switch's language, like Home, and the
+switch stays visible and works here. No language chips and no All: the user does not want favorites across languages.
+(Built 2026-12-07 with All + language chips; removed 2026-12-08.) Home's Favorites tile, the page, its Play and Go to
+list all use the same language.
 
 The page is reached from Home's Favorites tiles (the always-present tile opens All, §4). It has a mood switch with counts (Party 12 · Romantic 27 · Soulful 9),
 a header in the mood's colour, Play and Shuffle, and the newest-hearted songs first with an Added column. A song shows

@@ -128,14 +128,16 @@ from Go to list lands the playing song at row 5. The design below is kept for re
 
 Asked by the user (2026-12-07): after navigating away it is unclear which list is playing.
 
-- **Where:** a "Go to list ›" pill at the end of the right column's Up next line (`Up next · <list>`), option A on
-  `PolishGoToList`. The bar's list name ("New hits · Romantic · 10 of 42") does the same, for windows without the
-  column; narrow windows already hide that name. Phones: unchanged.
+- **Where:** the right column shows the list chip under the song's title, as on the phone (dot, list name, ›, in the
+  queue's colour; `dashboard-phone-compact.md` §4.1); a tap is Go to list. Below it, "Up next" with the position
+  ("4 / 26") at the right. **2026-12-08 (user):** this replaces the "Go to list ›" pill and the `Up next · <list>`
+  line, and the bar's list name before the volume is removed (windows without the column reach the list from the
+  full player's queue chip). Phones: unchanged.
 - **What:** opens the page the queue was started from, as it was set (language, mood, years, artist, album, search,
   chart section, Home list), and scrolls so the playing song is row 5 (songs 1–4: the list's top). Rows not yet
   mounted are mounted first. The list does not keep following later songs.
 - **When it shows:** only when the queue has a page (`Q.recipe`; a song played on its own has none: no button, the bar's
-  name is plain) and only away from that page (on it, the column shows the film, as before).
+  name is plain) and only away from that page (on it, the column shows the film, as before; no chip, no Up next line). A queue with no page shows the chip as a plain label.
 - **Data:** the queue keeps its recipe, saved with the queue in `mc.queue`, so it survives a reload.
 
 ## 5. Verification (each chunk)
