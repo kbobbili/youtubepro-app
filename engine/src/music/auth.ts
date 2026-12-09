@@ -87,3 +87,57 @@ export function clientAddress(req: Pick<http.IncomingMessage, 'headers'>): strin
   const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
   return first ? first.slice(0, 64) : null;
 }
+
+/** §9: failed redemptions per client per minute before a penalty, and the penalty's length. */
+export const REDEEM_FAILS_PER_MINUTE = 10;
+export const REDEEM_PENALTY_MS = 15 * 60_000;
+
+/**
+ * Per-client penalty on failed redemptions (§9, revised after Codex review §16.4). No global lockout: a flood of bad
+ * tokens from strangers never stops a valid invite from another client. A client with no known address (no forwarded
+ * header) is never penalised. Failed attempts are also counted per local day for Health.
+ */
+export class RedeemLimiter {
+  private fails = new Map<string, number[]>();
+  private penalised = new Map<string, number>();
+  private day = '';
+  private failedToday = 0;
+  constructor(private readonly clock: () => Date = () => new Date(), private readonly dayOf: (d: Date) => string = (d) => d.toISOString().slice(0, 10)) {}
+
+  /** True when this client is serving a penalty (answer 429 without checking the token). */
+  blocked(address: string | null): boolean {
+    if (!address) return false;
+    const until = this.penalised.get(address);
+    if (until === undefined) return false;
+    if (this.clock().getTime() < until) return true;
+    this.penalised.delete(address);
+    return false;
+  }
+
+  /** A failed redemption: counted for the day, and per client; the 10th in a minute starts the penalty. */
+  fail(address: string | null): void {
+    const now = this.clock();
+    this.rollDay(now);
+    this.failedToday++;
+    if (!address) return;
+    const t = now.getTime();
+    const recent = (this.fails.get(address) ?? []).filter((x) => t - x < 60_000);
+    recent.push(t);
+    if (recent.length >= REDEEM_FAILS_PER_MINUTE) {
+      this.penalised.set(address, t + REDEEM_PENALTY_MS);
+      this.fails.delete(address);
+    } else this.fails.set(address, recent);
+    if (this.fails.size > 10_000) this.fails.clear(); // a spray of addresses cannot grow memory without end
+  }
+
+  /** Failed sign-ins on the server's current day (Health). */
+  failedSignInsToday(): number {
+    this.rollDay(this.clock());
+    return this.failedToday;
+  }
+
+  private rollDay(now: Date): void {
+    const d = this.dayOf(now);
+    if (d !== this.day) { this.day = d; this.failedToday = 0; }
+  }
+}

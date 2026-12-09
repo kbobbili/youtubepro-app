@@ -23,7 +23,7 @@ import { refreshCredits } from './credits.ts';
 import { recoverBySearch, searchTargets, type SearchRecoveryReport } from './search-recovery.ts';
 import { collectViews, newViewsReport, trackedVideoIds } from './views.ts';
 import { refreshTags, tagCandidates, type TagRefreshReport } from './tags-saavn.ts';
-import { localDay } from './user-store.ts';
+import { localDay, UserStore } from './user-store.ts';
 import { backupToGit, buildFromExport, readBackupStatus, readExportAt, readExportDir } from './user-backup.ts';
 import { dailyLog, readStarts, recordStart, startsWithin7Days } from './server-log.ts';
 
@@ -90,6 +90,12 @@ const USAGE = `Usage:
   pnpm music backup-restore [--from <commit>|--dir <folder>]
       Rebuilds data/user.db from the backup repo (its latest commit, or --from) or from an export folder. Stop the
       dashboard first; the current file is kept in data/backups.
+  pnpm music invite --owner "<name>" | --name "<name>"
+      A one-time sign-in link (7 days) printed here (docs/11-music/sharing-phase-2-login.md §8). --owner: the first run
+      creates the owner; later runs make a new link for the existing owner (recovery), never a second owner.
+      --name: a new listener (People ▸ Invite does the same).
+  pnpm music people
+      People, roles, signed-in devices with last seen, and open invites.
   pnpm music catalog
       Builds data/music-catalog.json from each year's latest complete snapshot (mood playlists + This Year).
   pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5+claude-opus-5-5,claude-sonnet-5-5 [--limit N]
@@ -211,6 +217,7 @@ async function main(argv: string[]): Promise<number> {
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       from: { type: 'string' }, to: { type: 'string' }, redo: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
       models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, dir: { type: 'string' }, 'no-follow': { type: 'boolean' },
+      owner: { type: 'string' }, name: { type: 'string' },
     },
   });
   loadEnv(root);
@@ -483,6 +490,39 @@ async function main(argv: string[]): Promise<number> {
       console.log(`restored ${userDbFile} from ${values.dir ?? `${backupRepo()} @ ${values.from ?? 'HEAD'}`}`);
       console.log('Every device is signed out (sessions are never backed up). Sign back in with: pnpm music invite --owner "<your name>"');
       return 0;
+    }
+    case 'invite': {
+      if ((values.owner === undefined) === (values.name === undefined)) { console.log('Give exactly one of --owner "<name>" or --name "<name>".'); return 2; }
+      const user = new UserStore(path.join(dataDir, 'user.db'), { backupDir: path.join(dataDir, 'backups') });
+      try {
+        const made = values.owner !== undefined ? user.people.inviteOwner(values.owner) : { ...user.people.inviteNew(values.name!), created: true };
+        const origin = process.env.MUSIC_DASHBOARD_ORIGIN ? new URL(process.env.MUSIC_DASHBOARD_ORIGIN).origin : null;
+        console.log(made.created ? `New ${made.person.role}: ${made.person.name}` : `A new link for the owner, ${made.person.name} (no second owner is ever made)`);
+        console.log(`Link (one use, expires ${made.invite.expiresAt.slice(0, 10)}):`);
+        if (origin) console.log(`  ${origin}/i/${made.token}`);
+        console.log(`  On this laptop: http://localhost:4173/i/${made.token}`);
+        return 0;
+      } catch (err) {
+        console.log(`Error: ${(err as Error).message}`);
+        return 2;
+      } finally {
+        user.close();
+      }
+    }
+    case 'people': {
+      const user = new UserStore(path.join(dataDir, 'user.db'), { backupDir: path.join(dataDir, 'backups') });
+      try {
+        const list = user.people.list();
+        if (!list.length) console.log('Nobody yet: pnpm music invite --owner "<your name>"');
+        for (const p of list) {
+          console.log(`${p.name}${p.role === 'owner' ? ' (owner)' : ''}: ${p.devices.length} device${p.devices.length === 1 ? '' : 's'}`);
+          for (const d of p.devices) console.log(`  ${d.label.padEnd(24)} added ${day10(d.createdAt)}  last seen ${d.lastSeenAt.slice(0, 16).replace('T', ' ')}  (${d.id})`);
+          for (const i of p.invites) console.log(`  open invite, expires ${day10(i.expiresAt)}  (${i.id})`);
+        }
+        return 0;
+      } finally {
+        user.close();
+      }
     }
     case 'catalog': {
       const cfg = loadMusicConfig(root);

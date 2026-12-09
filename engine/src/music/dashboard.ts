@@ -15,7 +15,8 @@ import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, weekGains, weekly, type NewHits, type Reading, type Trending, type WeekGains } from './views.ts';
 import { makeDailyMix, type MixSong } from './daily-mix.ts';
-import { isPublicRoute, INVITE_PATH, readSessionCookie, sessionCookie, Sessions, type Session } from './auth.ts';
+import { clientAddress, isPublicRoute, INVITE_PATH, readSessionCookie, RedeemLimiter, sessionCookie, Sessions, type Session } from './auth.ts';
+import { deviceLabel, TOKEN_RE } from './people.ts';
 import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
 /**
@@ -906,6 +907,8 @@ export interface DashServer {
   startedAt: string;
   startsLast7Days: number;
   backup: BackupStatus | null;
+  /** Failed invite redemptions on the server's day (sharing-phase-2-login.md §9); amber on Health above 100. */
+  failedSignInsToday?: number;
 }
 /** The off-laptop backup's last result (§4.1), as `user-backup.ts` records it. */
 export interface BackupStatus {
@@ -926,6 +929,22 @@ export function serveDashboard(o: {
   const clock = o.now ?? (() => new Date());
   const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
   const sessions = user ? new Sessions(user.people, clock) : null;
+  const limiter = new RedeemLimiter(clock, (d) => localDay(d));
+  /** Invite links name this host: the tailnet (later Funnel) origin when set, else this laptop (§4). */
+  const linkOrigin = o.tailscaleOrigin ? new URL(o.tailscaleOrigin).origin : `http://localhost:${o.port}`;
+  void linkOrigin;
+  const housekeep = () => {
+    if (!user) return;
+    try {
+      const h = user.people.housekeeping();
+      if (h.invites || h.pairCodes) o.log(`dashboard: housekeeping removed ${h.invites} old invites, ${h.pairCodes} pair codes`);
+    } catch (err) {
+      o.log(`dashboard: housekeeping failed (${(err as Error).message})`);
+    }
+  };
+  housekeep();
+  const daily = setInterval(housekeep, 86_400_000);
+  daily.unref();
   const origins = allowedOrigins(o.port, [o.tailscaleOrigin]);
   const send = (res: http.ServerResponse, status: number, body: unknown) => {
     const out = encodeBody(JSON.stringify(body), res.req?.headers['accept-encoding']);
@@ -969,7 +988,6 @@ export function serveDashboard(o: {
         if (r.renewed && token) res.setHeader('set-cookie', sessionCookie(token)); // a fresh year in the browser too (§4)
         me = r.session;
       }
-      void me;
       if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
         // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
         const out = encodeBody(fs.readFileSync(PAGE), req.headers['accept-encoding']);
@@ -1001,12 +1019,40 @@ export function serveDashboard(o: {
             }
           }
           // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1).
-          const etag = catalogTag(data), server = o.server?.() ?? null;
+          const etag = catalogTag(data), base = o.server?.() ?? null;
+          const server = base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null;
           if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, user: users });
           else send(res, 200, { ...data, etag, server, user: users });
         } finally {
           store.close();
         }
+      } else if (url.pathname === '/api/auth/redeem') {
+        // Sign in with an invite (§2.2, §5.1). The page's script posts here; a GET of /i/<token> never consumes it.
+        void readBody(req).then((body) => {
+          if (req.headers.origin === undefined || !origins.has(req.headers.origin)) { refuse(res, req, 'redeem', { ok: false, status: 403, error: 'origin not allowed' }); return; }
+          if (!/^application\/json(\s*;|$)/i.test(req.headers['content-type'] ?? '')) { send(res, 415, { error: 'JSON only' }); return; }
+          if (!user || !sessions) { send(res, 503, { error: 'sign-in is unavailable' }); return; }
+          const addr = clientAddress(req);
+          if (limiter.blocked(addr)) { o.log('rate limited: redeem'); send(res, 429, { error: 'too many tries' }); return; }
+          let token = '';
+          try { const b = JSON.parse(body) as { token?: unknown }; token = typeof b?.token === 'string' ? b.token : ''; } catch { /* a bad body is a failed try */ }
+          // A browser already signed in changes person: its old device is removed first (§7.2).
+          const current = sessions.resolve(readSessionCookie(req.headers.cookie));
+          const r = TOKEN_RE.test(token) ? user.people.redeem(token, deviceLabel(req.headers['user-agent']), current?.session.device.id ?? null) : { ok: false as const, reason: 'unknown' as const, inviteId: null };
+          if (!r.ok) {
+            limiter.fail(addr);
+            o.log(`signin failed: ${r.reason}${r.inviteId ? ` (invite ${r.inviteId})` : ''}`);
+            send(res, 410, { error: 'expired' }); // one answer for every reason: it reveals nothing
+            return;
+          }
+          sessions.clear();
+          o.log(`signin: ${r.person.name} on ${r.device.label} (device ${r.device.id}, invite ${r.inviteId})${r.replaced ? `; replaced device ${r.replaced}` : ''}`);
+          res.setHeader('set-cookie', sessionCookie(r.sessionToken));
+          send(res, 200, { person: { name: r.person.name, role: r.person.role } });
+        }).catch(writeFailed(res, 'redeem'));
+      } else if (url.pathname === '/api/me') {
+        const m = me!;
+        send(res, 200, { person: { id: m.person.id, name: m.person.name, role: m.person.role }, device: { id: m.device.id, label: m.device.label } });
       } else if (url.pathname === '/api/favorites') {
         if (req.method === 'GET') {
           const lang = url.searchParams.get('lang') ?? undefined;
@@ -1069,7 +1115,7 @@ export function serveDashboard(o: {
       res.writeHead(500, { 'content-type': 'text/plain' }).end((err as Error).message);
     }
   });
-  server.on('close', () => user?.close());
+  server.on('close', () => { clearInterval(daily); user?.close(); });
   server.listen(o.port, '127.0.0.1', () => o.log(`Music dashboard: http://localhost:${o.port}${o.tailscaleOrigin ? `; writes also from ${o.tailscaleOrigin}` : ''}`));
   return server;
 }

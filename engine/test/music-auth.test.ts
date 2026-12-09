@@ -138,3 +138,125 @@ describe('every API route needs a session (slice 2)', () => {
     } finally { await s.close(); }
   });
 });
+
+/** A new invite written straight into user.db, as the CLI does while the service runs. */
+function invite(userDbFile: string, name = 'Ravi', now?: () => Date): { token: string; inviteId: string; personId: string } {
+  const u = new UserStore(userDbFile, { backupDir: null, now });
+  try {
+    const r = u.people.inviteNew(name);
+    return { token: r.token, inviteId: r.invite.id, personId: r.person.id };
+  } finally { u.close(); }
+}
+
+describe('redeem and me (slice 3)', () => {
+  const redeem = (s: { base: string; origin: string }, token: string, headers: Record<string, string> = {}) =>
+    fetch(`${s.base}/api/auth/redeem`, { method: 'POST', headers: { 'content-type': 'application/json', origin: s.origin, 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36', ...headers }, body: JSON.stringify({ token }) });
+  const cookieOf = (r: Response) => /mz_session=([A-Za-z0-9_-]{43})/.exec(r.headers.get('set-cookie') ?? '')?.[1];
+
+  it('a link signs in once with a Secure HttpOnly cookie; /api/me names the person; a replay is 410', async () => {
+    const s = await startServer();
+    try {
+      const inv = invite(s.userDbFile);
+      // Preview robots: fetching the link (any number of times) never uses it up.
+      for (let i = 0; i < 3; i++) expect((await fetch(`${s.base}/i/${inv.token}`)).status).toBe(200);
+      const r = await redeem(s, inv.token);
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ person: { name: 'Ravi', role: 'listener' } });
+      const set = r.headers.get('set-cookie')!;
+      expect(set).toMatch(/HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=31536000/);
+      const token = cookieOf(r)!;
+      const me = await (await fetch(`${s.base}/api/me`, { headers: { cookie: `mz_session=${token}` } })).json() as { person: { name: string; role: string }; device: { label: string } };
+      expect(me).toMatchObject({ person: { name: 'Ravi', role: 'listener' }, device: { label: 'Android · Chrome' } });
+      const again = await redeem(s, inv.token);
+      expect(again.status).toBe(410);
+      expect(await again.json()).toEqual({ error: 'expired' });
+      expect(again.headers.get('set-cookie')).toBeNull();
+      expect(s.logs.some((l) => l.startsWith('signin: Ravi on Android · Chrome (device ') && l.includes(`invite ${inv.inviteId}`))).toBe(true);
+      expect(s.logs.some((l) => l === `signin failed: used (invite ${inv.inviteId})`)).toBe(true);
+      // Secrets never in a log line.
+      expect(s.logs.join('\n')).not.toContain(inv.token);
+      expect(s.logs.join('\n')).not.toContain(token);
+      expect(s.logs.join('\n')).not.toContain(hashToken(token));
+    } finally { await s.close(); }
+  });
+
+  it('redeem keeps the write checks: a foreign Origin is 403, a non-JSON body 415, a bad token 410', async () => {
+    const s = await startServer();
+    try {
+      const inv = invite(s.userDbFile);
+      expect((await redeem(s, inv.token, { origin: 'https://evil.example' })).status).toBe(403);
+      expect((await redeem(s, inv.token, { 'content-type': 'text/plain' })).status).toBe(415);
+      expect((await redeem(s, 'nonsense')).status).toBe(410);
+      expect((await redeem(s, inv.token)).status).toBe(200); // still unused after the refusals
+    } finally { await s.close(); }
+  });
+
+  it('a browser already signed in that opens another link becomes that person; its old device is removed', async () => {
+    const s = await startServer();
+    try {
+      const a = invite(s.userDbFile, 'Ravi'), b = invite(s.userDbFile, 'Meera');
+      const first = cookieOf(await redeem(s, a.token))!;
+      const second = await redeem(s, b.token, { cookie: `mz_session=${first}` });
+      expect(await second.json()).toEqual({ person: { name: 'Meera', role: 'listener' } });
+      expect((await fetch(`${s.base}/api/me`, { headers: { cookie: `mz_session=${first}` } })).status).toBe(401);
+      expect((await fetch(`${s.base}/api/me`, { headers: { cookie: `mz_session=${cookieOf(second)}` } })).status).toBe(200);
+    } finally { await s.close(); }
+  });
+
+  it('session lifetime over HTTP: renewed (cookie sent again) after a day of use; 401 after a year unused', async () => {
+    const clock = { t: Date.now() };
+    const s = await startServer({ now: () => new Date(clock.t) });
+    try {
+      const inv = invite(s.userDbFile, 'Ravi', () => new Date(clock.t));
+      const token = cookieOf(await redeem(s, inv.token))!;
+      const get = () => fetch(`${s.base}/api/me`, { headers: { cookie: `mz_session=${token}` } });
+      const same = await get();
+      expect(same.status).toBe(200);
+      expect(same.headers.get('set-cookie')).toBeNull(); // not renewed within a day
+      clock.t += 86_400_000 + 1000;
+      const renewed = await get();
+      expect(renewed.status).toBe(200);
+      expect(cookieOf(renewed)).toBe(token); // the same token, a fresh Max-Age
+      clock.t += 366 * 86_400_000;
+      expect((await get()).status).toBe(401); // the browser would still send it; the server refuses
+    } finally { await s.close(); }
+  });
+
+  it('rate limit: the 11th failure in a minute from one address is 429; another address still signs in; no address, no penalty', async () => {
+    const s = await startServer();
+    try {
+      const flood = { 'x-forwarded-for': '203.0.113.7' };
+      for (let i = 0; i < 10; i++) expect((await redeem(s, newToken(), flood)).status).toBe(410);
+      const inv = invite(s.userDbFile);
+      expect((await redeem(s, inv.token, flood)).status).toBe(429); // its own client is penalised, even with a valid token
+      expect(s.logs).toContain('rate limited: redeem');
+      expect((await redeem(s, inv.token, { 'x-forwarded-for': '198.51.100.2' })).status).toBe(200);
+      for (let i = 0; i < 15; i++) expect((await redeem(s, newToken())).status).toBe(410); // no forwarded address
+      const other = invite(s.userDbFile, 'Meera');
+      expect((await redeem(s, other.token)).status).toBe(200);
+      const data = await (await fetch(`${s.base}/api/data`, { headers: { cookie: s.cookie } })).json() as { server: unknown };
+      expect(data.server).toBeNull(); // no server line configured in tests; the count rides on it when there is one
+    } finally { await s.close(); }
+  });
+});
+
+describe('redeem limiter (§9)', () => {
+  it('counts failed sign-ins per day for Health, penalises one address for 15 minutes, and forgets old failures', async () => {
+    const { RedeemLimiter } = await import('../src/music/auth.ts');
+    const clock = { t: Date.parse('2026-12-10T09:00:00Z') };
+    const l = new RedeemLimiter(() => new Date(clock.t));
+    for (let i = 0; i < 9; i++) l.fail('a');
+    clock.t += 61_000; // the nine fall out of the minute
+    l.fail('a');
+    expect(l.blocked('a')).toBe(false);
+    for (let i = 0; i < 9; i++) l.fail('a');
+    expect(l.blocked('a')).toBe(true);
+    expect(l.blocked('b')).toBe(false);
+    expect(l.blocked(null)).toBe(false);
+    clock.t += 15 * 60_000;
+    expect(l.blocked('a')).toBe(false);
+    expect(l.failedSignInsToday()).toBe(19);
+    clock.t += 86_400_000;
+    expect(l.failedSignInsToday()).toBe(0);
+  });
+});
