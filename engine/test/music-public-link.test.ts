@@ -13,7 +13,7 @@ import { dailyLog, pruneLogs, recordStart, startsWithin7Days } from '../src/musi
 
 const tmps: string[] = [];
 const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mz-')); tmps.push(d); return d; };
-afterEach(() => { for (const d of tmps.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
+afterEach(() => { for (const d of tmps.splice(0)) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
 
 describe('compression (§5.1)', () => {
   it('prefers Brotli, then gzip, and honours q=0', () => {
