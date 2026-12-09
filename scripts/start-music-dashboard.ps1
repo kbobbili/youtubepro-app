@@ -5,7 +5,8 @@
 # server is back within 5 minutes. Same pattern as the sastatv-redirector proxy, which has been reliable on this laptop.
 #
 #   ./scripts/start-music-dashboard.ps1            start if not running
-#   ./scripts/start-music-dashboard.ps1 -Restart   stop the running server, then start (after a code change)
+#   ./scripts/start-music-dashboard.ps1 -Restart   stop the running server, then start it from this shell
+#   (day to day, use `pnpm music dashboard`: it restarts the service through Task Scheduler and shows its log)
 #
 # The server logs to data/logs/dashboard-YYYY-MM-DD.log (14 days kept); this script's own lines and anything Node prints
 # before the server's log is open (a crash at start-up) go to data/logs/dashboard-service.log.
@@ -46,7 +47,7 @@ $cli = Join-Path $root 'engine\src\music\cli.ts'
 $out = Join-Path $logDir 'dashboard-service.out.log'
 
 $env:MUSIC_DASHBOARD_QUIET = '1' # the server logs to its daily file only (the child inherits this)
-Start-Process -FilePath $node -ArgumentList @("`"$tsx`"", "`"$cli`"", 'dashboard', '--port', $Port) `
+Start-Process -FilePath $node -ArgumentList @("`"$tsx`"", "`"$cli`"", 'dashboard-serve', '--port', $Port) `
   -WorkingDirectory $root -WindowStyle Hidden `
   -RedirectStandardOutput $out -RedirectStandardError "$out.err"
 

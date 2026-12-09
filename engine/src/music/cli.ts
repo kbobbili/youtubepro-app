@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,9 +78,12 @@ const USAGE = `Usage:
   pnpm music tag-candidates --lang hindi|telugu
       Review table of JioSaavn editorial lists that search proposes per tag (ID, title, songs, our matches, top
       matches), for approving list IDs (docs/11-music/jiosaavn-tags-lists.md). Reads JioSaavn only; writes nothing.
-  pnpm music dashboard [--port 4173]
-      Local read-only catalog browser at http://localhost:4173: playlists and every ranked song per year, thumbnails,
-      an embedded player, and what-if cuts (songs per year). Updates live as the backfill curates years.
+  pnpm music dashboard [--no-follow]
+      Muzic at http://localhost:4173. Restarts the always-on service (scheduled task "Media Center music dashboard",
+      docs/11-music/sharing-and-profiles.md §4) so it runs the current code, then shows its log here; Ctrl+C stops
+      showing the log, the service keeps running. --no-follow: restart only. Off Windows: runs in this terminal.
+  pnpm music dashboard-serve [--port 4173]
+      The server itself, in this terminal (what the service runs; not needed by hand).
   pnpm music backup
       Exports data/user.db as text (no sign-in secrets) into the private backup repo (MUSIC_BACKUP_REPO, default
       ../muzic-backup), commits and pushes. The dashboard does this once a day by itself.
@@ -98,6 +102,39 @@ const dataDir = path.join(root, 'data');
 const fmt = (n: number) => n.toLocaleString('en-US');
 const day10 = (iso: string | null | undefined) => iso?.slice(0, 10) ?? '-';
 const exitFor: Record<MusicRunStatus, number> = { ok: 0, budget_limited: 0, quota_exhausted: 0, degraded: 3, needs_user: 4, failed: 2 };
+
+/**
+ * Prints the dashboard's daily log as it grows (the service's output), from lines written at or after `fromMs`, and
+ * follows it across midnight to the next day's file. Ends with 0 on Ctrl+C.
+ */
+async function followLog(dir: string, name: string, fromMs: number): Promise<number> {
+  let file = '', pos = 0, partial = '';
+  const tick = () => {
+    const today = path.join(dir, `${name}-${localDay()}.log`);
+    if (today !== file) { file = today; pos = 0; partial = ''; }
+    let size = 0;
+    try { size = fs.statSync(file).size; } catch { return; }
+    if (size < pos) pos = 0;
+    if (size === pos) return;
+    const fd = fs.openSync(file, 'r');
+    const buf = Buffer.alloc(size - pos);
+    fs.readSync(fd, buf, 0, buf.length, pos);
+    fs.closeSync(fd);
+    pos = size;
+    const lines = (partial + buf.toString('utf8')).split('\n');
+    partial = lines.pop() ?? '';
+    for (const l of lines) {
+      const at = Date.parse(l.slice(0, 24));
+      if (!Number.isNaN(at) && at < fromMs) continue;
+      console.log(l);
+    }
+  };
+  return await new Promise<number>((resolve) => {
+    const timer = setInterval(tick, 500);
+    tick();
+    process.on('SIGINT', () => { clearInterval(timer); console.log('\nStopped showing the log; the service keeps running.'); resolve(0); });
+  });
+}
 
 /** The private backup repo's local clone (sharing-and-profiles.md §4.1). */
 function backupRepo(): string {
@@ -173,7 +210,7 @@ async function main(argv: string[]): Promise<number> {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       from: { type: 'string' }, to: { type: 'string' }, redo: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
-      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, dir: { type: 'string' },
+      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, dir: { type: 'string' }, 'no-follow': { type: 'boolean' },
     },
   });
   loadEnv(root);
@@ -356,6 +393,33 @@ async function main(argv: string[]): Promise<number> {
     }
 
     case 'dashboard': {
+      // Local development and the service share port 4173, so `dashboard` restarts the service instead of starting a
+      // second server (user, 2026-12-09); dashboard.html changes need only a reload.
+      if (process.platform === 'win32') {
+        const port = values.port === undefined ? 4173 : Number(values.port);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a TCP port');
+        if (port !== 4173) { console.log('The service runs on 4173 only; --port is for dashboard-serve.'); return 2; }
+        const startedAt = Date.now();
+        // Stop the running server, then let Task Scheduler start it: the service is always launched by Windows, never
+        // as a child of this terminal (a child would inherit and hold its handles open).
+        const ps = (cmd: string) => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: 60_000 });
+        const task = 'Media Center music dashboard';
+        if (ps(`Get-ScheduledTask -TaskName '${task}' -ErrorAction Stop | Out-Null`).status !== 0) {
+          console.log(`No scheduled task "${task}": run scripts/register-music-dashboard-task.ps1 once.`);
+          return 2;
+        }
+        const listening = `Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue`;
+        ps(`$p = ${listening} | Select-Object -ExpandProperty OwningProcess -Unique; foreach ($i in $p) { Stop-Process -Id $i -Force -ErrorAction SilentlyContinue }; for ($n = 0; $n -lt 40 -and (${listening}); $n++) { Start-Sleep -Milliseconds 250 }`);
+        const run = ps(`Start-ScheduledTask -TaskName '${task}'; for ($n = 0; $n -lt 120 -and -not (${listening}); $n++) { Start-Sleep -Milliseconds 250 }; if (${listening}) { 'up' } else { 'down' }`);
+        if (!run.stdout.includes('up')) { console.log(`The service did not come up within 30 s: see data/logs/dashboard-service.log.`); return 2; }
+        console.log(`Restarted the service: http://localhost:${port}`);
+        if (values['no-follow']) return 0;
+        console.log('Showing the log (Ctrl+C stops showing it; the service keeps running).');
+        return await followLog(path.join(dataDir, 'logs'), 'dashboard', startedAt - 2000);
+      }
+    }
+    // falls through off Windows: the server in this terminal
+    case 'dashboard-serve': {
       const port = values.port === undefined ? 4173 : Number(values.port);
       if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a TCP port');
       loadMusicConfig(root); // fail fast on a bad config

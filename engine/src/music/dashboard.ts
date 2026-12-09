@@ -1049,6 +1049,6 @@ export function serveDashboard(o: {
     }
   });
   server.on('close', () => user?.close());
-  server.listen(o.port, '127.0.0.1', () => o.log(`Music dashboard: http://localhost:${o.port}  (Ctrl+C to stop)${o.tailscaleOrigin ? `; writes also from ${o.tailscaleOrigin}` : ''}`));
+  server.listen(o.port, '127.0.0.1', () => o.log(`Music dashboard: http://localhost:${o.port}${o.tailscaleOrigin ? `; writes also from ${o.tailscaleOrigin}` : ''}`));
   return server;
 }

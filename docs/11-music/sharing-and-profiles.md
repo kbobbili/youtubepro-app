@@ -82,9 +82,14 @@ restart loop: the watchdog trigger does that job with less machinery.
   through `conhost --headless` (no console flash every 5 minutes). Never stops on battery, no time limit, one instance.
 - `scripts/start-music-dashboard.ps1` exits at once if port 4173 is listening, so the watchdog never starts a second
   copy; otherwise it starts `cli.ts dashboard` hidden, detached. A crashed server is back within 5 minutes.
-  `-Restart` stops the running server and starts it again: **use it after changing server code** (`dashboard.html`
-  is read on every request and needs no restart).
-- Requires the laptop to be **signed in** (like the redirector). After a Windows Update reboot, the server comes back
+  After changing server code run `pnpm music dashboard` (below); `dashboard.html`
+  is read on every request and needs only a page reload.
+- **Local development (user, 2026-12-09):** `pnpm music dashboard` no longer starts a second server on 4173. It stops
+  the running one, has Task Scheduler start the service again (so the service is never a child of the terminal), and
+  shows the service's log; Ctrl+C stops showing it, the service keeps running. `--no-follow` restarts only.
+  `pnpm music dashboard-serve` is the server itself, which the service runs.
+- Requires the laptop to be **signed in** (like the redirector): it starts about 2 minutes after sign-in, keeps
+  running while the screen is locked, pauses while the laptop sleeps, and stops at sign-out. After a Windows Update reboot, the server comes back
   at the next sign-in.
 - Logs: the server writes `data/logs/dashboard-YYYY-MM-DD.log` (14 days kept): starts, stops, crashes with their
   stack, refused writes, backups. The start script writes `data/logs/dashboard-service.log`; Node's own console output
