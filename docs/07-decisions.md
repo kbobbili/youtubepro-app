@@ -201,7 +201,9 @@ corrections stay one owner-written set. TVs pair with a 6-digit code and have no
 corrections, people and invites are owner-only, enforced on the server. An owner admin view of each person's usage,
 History and favorites follows later; its data is collected from the day profiles go live. Plays stay 90 days; `user.db` is
 exported daily as text (no session or invite secrets) to a private git repo; invites last 7 days; the laptop is
-renamed in Tailscale before Funnel goes on.
+renamed in Tailscale before Funnel goes on. No sign-out: a device leaves when the owner removes it or after a year
+unused, enforced by the server. People is a hidden owner page like Health; once Phases 2–6 are built, both leave the
+app's menus and are reached by URL only (owner, 2026-12-09).
 **Why:** requiring everyone to join the owner's tailnet made sharing hard; a public link makes a login mandatory,
 because the private network was the only lock.
 **Consequences:** login ships before Funnel is turned on. The server keeps its 127.0.0.1 bind and never treats a

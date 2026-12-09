@@ -1,6 +1,7 @@
 # Muzic Phase 2: people and login
 
-Build plan, 2026-12-09. Status: **planned, not started.** Parent plan: `sharing-and-profiles.md` (§6 is this phase,
+Build plan, 2026-12-09; revised the same day after the owner's answers and a Codex review (§16). Status: **planned,
+not started.** Parent plan: `sharing-and-profiles.md` (§6 is this phase,
 §5.3's Phase 2 bullets are in scope). Decision: ADR-032 in `docs/07-decisions.md`.
 
 ## 1. Outcome
@@ -12,9 +13,11 @@ Health, mood corrections and people management answer only the owner, on the ser
 **In scope**
 
 - People, devices, invites (and the pairing-code table, unused until Phase 5).
-- Invite links, sessions, sign-out, removing devices and people.
+- Invite links, sessions (server-enforced expiry), removing devices and people. **No sign-out** (owner, 2026-12-09):
+  a device stays signed in until the owner removes it or it goes a year unused.
 - The owner role, enforced on every route; listener views of `/api/data` without Health data.
-- The signed-out and invite screens; the People screen (owner only).
+- The signed-out and invite screens; the People screen (owner only, hidden like Health).
+- A backup that restores cleanly with the new tables (fixes to `user-backup.ts`).
 - `pnpm music invite` and `pnpm music people` on the laptop.
 - Rate limits on the sign-in endpoints; sign-in events in the log.
 
@@ -36,7 +39,7 @@ anyway.
 ### 2.1 The pieces
 
 ```text
-person ──< device ──── session cookie (on that device's browser)
+person ──< device ──── session cookie (on that device's browser; expiry kept on the server)
    │
    └──< invite (one-time link → creates one device)
 ```
@@ -106,11 +109,13 @@ CREATE UNIQUE INDEX people_one_owner ON people (role) WHERE role = 'owner' AND r
 CREATE TABLE devices (
   device_id     TEXT PRIMARY KEY,               -- random UUID
   person_id     TEXT NOT NULL REFERENCES people (person_id),
-  token_hash    TEXT NOT NULL UNIQUE,           -- SHA-256 (hex) of the session token
+  token_hash    TEXT NOT NULL UNIQUE,           -- SHA-256 (hex) of the session token; 'signed-out:<device_id>' after a restore
   label         TEXT NOT NULL,                  -- "Android · Chrome", from the User-Agent; owner can rename
   created_via   TEXT NOT NULL CHECK (created_via IN ('invite', 'pair')),
   created_at    TEXT NOT NULL,
-  last_seen_at  TEXT NOT NULL,                  -- updated at most every 5 minutes
+  last_seen_at  TEXT NOT NULL,                  -- activity: updated at most every 5 minutes
+  renewed_at    TEXT NOT NULL,                  -- when the session was last extended (at most once a day)
+  expires_at    TEXT NOT NULL,                  -- renewed_at + 365 days; enforced by the server
   removed_at    TEXT
 );
 CREATE INDEX devices_person ON devices (person_id);
@@ -147,9 +152,21 @@ CREATE TABLE pair_codes (
 - Housekeeping at start and daily: delete invites expired or used more than 30 days ago; delete pair codes past
   expiry. Devices and people are never deleted in this phase (Phase 6 decides deletion of a person's data).
 
-**Backup:** `user-backup.ts` already skips `invites` and `pair_codes` and blanks `devices.token_hash`. Keep the names
-above exactly, and extend the backup test to the real v4 tables. A restore keeps people and device labels but signs
-every device out.
+**Backup (fixed in slice 1; Codex review §16.1):** today's exporter would break a v4 restore in two ways. It writes
+`''` for every device's token hash, which the `UNIQUE` constraint rejects as soon as there are two devices; and it
+leaves out the *schemas* of `invites` and `pair_codes` while keeping `schema_version = 4`, so a restored database
+starts without those tables and the migration never recreates them. The fix:
+
+- `schema.sql` keeps **every** table and index, the secret tables included; only their **rows** are left out.
+- `devices.token_hash` is exported as `'signed-out:' || device_id`: unique, stable from day to day (no git churn),
+  and never equal to a SHA-256 hex hash, so no session can match it.
+- `pnpm music backup-restore` then marks every device not already removed as removed (`removed_at` = the restore
+  time) in the same step, so People shows them as signed out rather than as live devices that can never connect.
+- People and device labels survive a restore; every device is signed out; the owner signs back in with
+  `pnpm music invite --owner` (§8).
+- **Required test:** a v4 database with an owner, a listener, three devices and open invites → export → restore →
+  open with the store (as service start does) → all four tables present, devices removed → `invite --owner` →
+  redeem → signed in.
 
 ## 4. Tokens and the session cookie
 
@@ -162,8 +179,13 @@ every device out.
 - Lookup is by hash, so no secret is ever compared or stored in the clear; a copy of `user.db` cannot sign anyone in.
 - Tokens never appear in logs. A log line names the invite or device by its ID.
 - **Cookie:** `mz_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000`.
-  - Renewed (sent again with a fresh `Max-Age`) when the device was last seen more than a day ago, so an active device
-    never expires and an unused one lapses after a year.
+- **Expiry is the server's, not the browser's** (Codex review §16.3). Each device row has `expires_at`; a request
+  whose device is past it gets `401`, whatever the browser still holds, so a copied cookie cannot be replayed after
+  a year.
+- **Renewal is tracked apart from activity.** On a signed-in request, if `renewed_at` is more than a day old, the
+  server sets `renewed_at = now`, `expires_at = now + 365 days` and sends the cookie again with a fresh `Max-Age`.
+  `last_seen_at` (activity, every 5 minutes) plays no part. So a device used at least once a year never expires, and
+  one left unused lapses a year after its last renewal.
   - `Secure` works on `https://…ts.net` and on `http://localhost` (Chrome, Edge and Firefox treat localhost as
     secure). **Check both in slice 3**; the laptop uses `http://localhost:4173`.
   - `SameSite=Lax` plus the Origin allowlist on writes means another site cannot post as a signed-in person.
@@ -186,10 +208,12 @@ every device out.
 
 ### 5.2 Signed in (any person)
 
+There is no sign-out endpoint (owner, 2026-12-09): a device leaves only when the owner removes it (§5.3) or its
+session expires.
+
 | Route | Does | Answers |
 | ----- | ---- | ------- |
 | `GET /api/me` | Who am I | `{ person: { id, name, role }, device: { id, label } }` |
-| `POST /api/auth/signout` | Ends this device's session | `204`, cookie cleared, device `removed_at` set |
 | `GET /api/data` | As today; listeners get the listener view (§6) | As today |
 | `/api/favorites`, `/api/recent`, `/api/plays` | As today (shared until Phase 3) | As today |
 | `GET /api/film` | TMDB synopsis | As today |
@@ -238,7 +262,7 @@ For listeners the server removes, before sending:
 
 - The **Health** link at the bottom of Charts; the `#…/health` route falls back to Home.
 - The mood choices in a song's **⋯** menu (`moodMenuHtml`); the song's corrected mood still shows.
-- **People** (rail on the web, More on the phone).
+- **People**: its Charts link, rail item and More item.
 
 Hiding is for tidiness; §6.1 and §5.3 are the protection.
 
@@ -250,8 +274,8 @@ below follow the house rules: no explainer text, no page titles, say each fact o
 
 ### 7.1 Signed out (proposal)
 
-Shown whenever `/api/data` or `/api/me` answers `401`: on first visit, after sign-out, and after removal (mid-use too:
-playback stops, the queue is kept on the device for when they sign back in).
+Shown whenever `/api/data` or `/api/me` answers `401`: on first visit, after the owner removes the device (mid-use
+too: playback stops, the queue is kept on the device), and after a year unused.
 
 ```text
 ┌──────────────────────────────┐
@@ -272,13 +296,16 @@ playback stops, the queue is kept on the device for when they sign back in).
 - While redeeming: the badge and name with a small spinner, no text.
 - Success: straight into Home, signed in. A toast "Signed in as Ravi" (toasts already exist) confirms who they are.
 - Failure (`410`): the signed-out screen with the line "This link has expired. Ask for a new one."
-- A browser already signed in opening a new invite: it signs in as the invite's person (the old device session on
-  that browser is signed out first). Rare; this keeps one rule.
+- A browser already signed in opening a new invite: it signs in as the invite's person (the old device on that browser
+  is marked removed first). With no sign-out, this is how a shared browser changes person: the owner sends a link.
 
 ### 7.3 People (owner only, proposal)
 
-**Where:** a **People** place, owner only: in the rail under History (web) and in the More sheet after History
-(phone). Route `#/people`. It is not inside Health, because Phase 6 grows it into the admin view.
+**Where (owner, 2026-12-09):** People is a hidden owner page, like Health. Route `#/people`. For now it is reached
+three ways: a **People** link at the bottom of Charts beside Health, an item in the rail under History (web), and an
+item in the More sheet after History (phone). **Once Phases 2–6 are built, Health and People both leave the app's
+menus and links entirely and are reached only by their URLs** (`#/health`, `#/people`); listed in §12 as the last
+step. It is not inside Health, because Phase 6 grows it into the admin view.
 
 ```text
 ┌ People ───────────────────────────────────── [ + Invite ] ┐
@@ -305,12 +332,14 @@ playback stops, the queue is kept on the device for when they sign back in).
   Remove person (with a confirm). The owner's page has no Remove person and no Remove on the last device.
 - Phase 6 adds usage, History and favorites to this page.
 
-### 7.4 Sign out
+### 7.4 No sign-out (owner, 2026-12-09)
 
-- Web: at the bottom of the rail, under the language switch area: "Sign out" for the signed-in person, with their
-  name shown once there.
-- Phone: the last item in the More sheet ("Sign out · <your name>").
-- Confirm dialog: "Sign out of Muzic on this device?" Sign-out clears this device's saved queue and plays outbox.
+The app has **no Sign out** button. Signing out would leave a person stuck at the signed-out screen until the owner
+sent a new link, which is the same as the owner removing the device, with more flows to build and test. Instead:
+
+- To take a device off Muzic, the owner removes it in People (immediate, §4).
+- To change who a shared browser is signed in as, the owner sends that person a link (§7.2).
+- A device unused for a year expires by itself.
 
 ## 8. CLI (laptop only)
 
@@ -323,23 +352,29 @@ playback stops, the queue is kept on the device for when they sign back in).
 The CLI writes `user.db` directly while the service runs (SQLite handles the concurrent write); the server's session
 cache does not matter for new invites.
 
-## 9. Rate limits
+## 9. Rate limits (revised after Codex review §16.4)
 
-Invite tokens are 256-bit, so guessing is hopeless; the limits are for noise and for Phase 5's 6-digit codes.
+Invite tokens are 256-bit, so guessing one is hopeless, and checking a token is one hash and one indexed lookup. So
+there is **no global lockout**: a flood of bad tokens from strangers must never stop a valid invite from working.
 
-- **Redeem:** a failed redemption counts against the client address and against a global counter. 10 failures a minute
-  from one address, or 30 a minute in total → `429` on redeem for 15 minutes (for that address, or for everyone).
-  Successful redemptions do not count.
-- **Client address:** through Funnel every request arrives from 127.0.0.1. Use the forwarding header Funnel sets
-  (to verify in Phase 4; until then `X-Forwarded-For` if present, else the socket address), only for rate limiting,
-  **never for trust**.
-- Every `429` and every failed redemption is logged with the invite ID when known (never the token).
-- Pairing (Phase 5) gets its own, stricter global limit.
+- **A valid token always signs in**, checked before any penalty, unless its own client is penalised (below).
+- **Per-client penalty:** 10 failed redemptions in a minute from one client address → that address gets `429` on
+  redeem for 15 minutes. Nobody else is affected.
+- **Client address:** through Funnel every request arrives from 127.0.0.1, so the address must come from the header
+  Funnel forwards (verify in Phase 4; until then `X-Forwarded-For` if present). **If no forwarded address is
+  available, the per-client penalty is off** rather than becoming a lockout for everyone. The address is used only
+  for this, **never for trust**.
+- **Load protection, not lockout:** request bodies stay capped (existing), redeem bodies are tiny, and failed attempts
+  are counted per day. Health's Server card shows "Failed sign-ins today"; amber above 100, so the owner sees an
+  attack without anyone being locked out.
+- Every `429` and failed redemption is logged with the invite ID when known (never the token).
+- **Phase 5 note:** a 6-digit pairing code *can* be guessed, so pairing needs its own design there (attempts counted
+  per pending code, and each code dies after 5 wrong tries), not this one.
 
 ## 10. Logging
 
 Into the existing daily log: `signin: <person name> on <device label> (device <id>, invite <id>)`, `signin failed:
-<reason>`, `signout`, `invite created / revoked`, `device removed / renamed`, `person removed / renamed`,
+<reason>`, `invite created / revoked`, `device removed / renamed`, `person removed / renamed`,
 `rate limited: redeem`. No tokens, no cookies.
 
 ## 11. Switching on without locking anyone out
@@ -352,8 +387,18 @@ The deploy changes every device to signed out at once, the owner's included. Ord
 4. Same for any other owner device (the TV joins in Phase 5).
 5. Nobody else is invited until Phase 3 (per-person data) lands.
 
-**Rollback:** `git revert` the Phase 2 commits and restart. The v4 tables stay (migrations are append-only); the older
-code ignores them.
+**Rollback (revised after Codex review §16.2):** older code refuses a `user.db` newer than it knows (`user.db schema v4
+is newer than this dashboard (v3)`), so reverting the code alone leaves Muzic down. The procedure:
+
+1. Stop the service (`Stop-ScheduledTask` and stop the process; the watchdog would restart it in 5 minutes).
+2. `git revert` the Phase 2 commits.
+3. Put back the copy the store made just before migrating (`data/backups/`, taken by `backupBeforeMigration`).
+   **Everything written after the deploy is lost:** hearts, Recent and plays from that point on.
+4. Start with `pnpm music dashboard`.
+
+The test for this: open a v3 database with the v4 store (the pre-migration copy appears), then open that copy with
+the v3 migrations list and check it works. Rolling back after Phase 3 is the same, with more loss, which is one more
+reason to keep the gap between deploy and confidence short.
 
 ## 12. Build slices
 
@@ -361,25 +406,29 @@ Each slice: code, tests, `pnpm typecheck`, `pnpm test`, then commit.
 
 | # | Slice | Done when |
 | - | ----- | --------- |
-| 1 | **Store:** migration v4, `people`/`devices`/`invites` functions (create, redeem, lookup by token hash, remove, rename, list, housekeeping), the one-owner rule | Unit tests for every rule in §3, including the migration on a copy of the real `user.db` |
+| 1 | **Store and backup:** migration v4, `people`/`devices`/`invites` functions (create, redeem, lookup by token hash, renew, expire, remove, rename, list, housekeeping), the one-owner rule; `user-backup.ts` fixes (§3) | Unit tests for every rule in §3, the migration on a copy of the real `user.db`, and the full export → restore → start → owner recovery test with three devices |
 | 2 | **Auth core:** token generation and hashing, cookie read/write, session cache with invalidation, `resolveSession(req)`, the request pipeline (§2.3), the public route list | Every `/api/*` route answers `401` without a cookie; with one, as before |
-| 3 | **Redeem + me + signout:** endpoints (§5.1–5.2), rate limiter, logging, CLI `invite` and `people` | Invite from CLI → redeem in the browser at `localhost` and over `tailscale serve` → signed in; the `Secure` cookie is set in both; replayed link → `410` |
+| 3 | **Redeem + me:** endpoints (§5.1–5.2), renewal and server-side expiry, rate limiter, logging, CLI `invite` and `people` | Invite from CLI → redeem in the browser at `localhost` and over `tailscale serve` → signed in; the `Secure` cookie is set in both; replayed link → `410`; expired session → `401` |
 | 4 | **Owner rules:** listener view of `/api/data` with per-role etag, `/api/mood` owner-only, admin endpoints (§5.3) | Listener session: no Health keys anywhere, `403` on mood and admin; owner unchanged; listener poll still 17 KB |
-| 5 | **Page, signed-out flow:** boot on `401`, signed-out screen, `/i/<token>` redemption with URL cleanup, sign-out, toasts, hide Health/mood/People for listeners | Browser pass at phone and laptop sizes: first visit, invite, expired link, sign-out, removal mid-use |
+| 5 | **Page, signed-out flow:** boot on `401`, signed-out screen, `/i/<token>` redemption with URL cleanup, toasts, hide Health/mood/People for listeners | Browser pass at phone and laptop sizes: first visit, invite, expired link, removal mid-use |
 | 6 | **Page, People** (after the owner approves §7.3) | Invite → Copy/Share → redeem on another browser profile → appears in People with its device; rename; remove device; remove person |
-| 7 | **Docs and backup:** backup test on real v4 tables; mark progress in `sharing-and-profiles.md` and ADR-032; this file's status | Backup export has `people.sql` and `devices.sql` with blank token hashes, no `invites.sql` or `pair_codes.sql` |
+| 7 | **Docs and rollback check:** the rollback test (§11); mark progress in `sharing-and-profiles.md` and ADR-032; this file's status | The daily backup in `muzic-backup` has `people.sql`, `devices.sql` with `signed-out:` hashes, schemas for all four tables, no invite or pair-code rows |
+| Later | **After Phases 2–6:** remove the Health and People links and menu items; both reachable by URL only (§7.3) | No menu, rail, More or Charts entry names Health or People |
 
 ## 13. Tests (in addition to the per-slice ones)
 
 - **Isolation of secrets:** no response body, log line or backup file contains a token or token hash.
 - **Replay:** a used invite cannot sign in a second browser; a removed device's cookie gets `401` immediately (not
   after the 60 s cache).
+- **Session lifetime** (with a test clock): continuous use for 400 days → still signed in, renewed about daily;
+  unused for 366 days → `401`; a cookie replayed after `expires_at` → `401` even though the browser would still send it;
+  activity alone (`last_seen_at`) never extends `expires_at`.
 - **Owner safety:** no second owner via API or CLI; the owner's last device cannot be removed via API; CLI recovery
   works after all owner devices are removed.
 - **Preview robots:** `GET /i/<token>` alone never consumes the invite.
 - **CSRF:** a POST with a valid cookie but a foreign Origin is refused (existing check still applies).
 - **Rate limit:** the 11th failed redeem in a minute from one address gets `429`; a valid token from another address
-  still works unless the global limit tripped.
+  still works during any flood; with no forwarded address, no penalty applies at all.
 
 ## 14. Risks
 
@@ -390,10 +439,31 @@ Each slice: code, tests, `pnpm typecheck`, `pnpm test`, then commit.
 | Forwarded link signs in the wrong person | One use, 7 days, People shows every device, one-tap remove |
 | `Secure` cookie refused on `http://localhost` by some browser | Checked in slice 3; if needed, drop `Secure` only for requests whose Host is `localhost`/`127.0.0.1` |
 | Shared favorites/History between Phase 2 and 3 | Invite only the owner until Phase 3 |
+| Rollback loses data | Only the pre-migration copy can run on old code (§11); writes since the deploy are lost |
+| No sign-out on a shared browser | The owner removes the device, or sends the other person a link (§7.4) |
 | TV WebView cookie handling | Phase 5 checks it; nothing in Phase 2 depends on the TV |
 
-## 15. Questions for the owner (before slices 5–6)
+## 15. Owner answers and open question
 
-1. **People screen (§7.3):** approve the layout and its place (rail under History / More after History)?
-2. **Sign-out placement (§7.4):** rail bottom on the web and last item in More on the phone?
-3. **Signed-out line (§7.1):** "Ask for an invite link." or other wording?
+| Question | Answer (owner, 2026-12-09) |
+| -------- | -------------------------- |
+| Where People lives | A hidden owner page like Health: a link at the bottom of Charts, plus the rail and More for now; after Phases 2–6, Health and People are reachable by URL only (§7.3) |
+| Sign out | **None** (§7.4) |
+| People layout (§7.3) | Not yet answered: show the owner before slice 6 |
+| Signed-out line (§7.1) | Not yet answered: "Ask for an invite link." until the owner says otherwise |
+
+## 16. Review log
+
+**Codex review, 2026-12-09.** All four findings were checked against the code and accepted:
+
+1. **Backup restore would fail (high).** Blank token hashes violate `UNIQUE` with two or more devices, and the secret
+   tables' schemas were dropped while `schema_version` stayed 4. Fixed in §3: all schemas exported, a unique
+   `signed-out:<device_id>` placeholder, restore marks devices removed, and a required export → restore → start →
+   owner recovery test.
+2. **Rollback cannot start (high).** `UserStore.migrate` refuses a newer schema. Fixed in §11: rollback means
+   restoring the pre-migration copy, with the loss of later writes stated and tested.
+3. **Renewal never fires; expiry not enforced (high).** Renewal keyed on `last_seen_at` (updated every 5 minutes)
+   never ran, and only the browser enforced the year. Fixed in §3–§4: `renewed_at` and `expires_at` on the device,
+   server-side `401` after expiry, lifetime tests.
+4. **Global lockout lets anyone block sign-in (medium).** Fixed in §9: per-client penalties only, no global lockout,
+   failed sign-ins counted on Health instead.

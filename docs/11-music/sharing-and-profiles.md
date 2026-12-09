@@ -235,7 +235,8 @@ screen.
 - Each request: cookie → device → person; a removed device or person gets `401` and the sign-in screen.
 - `last_seen` updates at most once every 5 minutes per device, so the poll does not write every minute.
 - Writes keep the Origin check. With `SameSite=Lax` plus the Origin check, another site cannot post as the person.
-- Signing out on a device (More ▸ Sign out) ends that device's session only.
+- **No sign-out** (owner, 2026-12-09): a device leaves when the owner removes it or after a year unused; expiry is
+  enforced by the server (`sharing-phase-2-login.md` §4).
 
 ### 6.5 Owner only
 
