@@ -338,7 +338,9 @@ describe('People row: This week and Last played (§5.1)', () => {
     const list = PAGE.slice(i, j);
     expect(list).toContain('<span>This week</span><span>Last played</span><span>Last seen</span>');
     expect(list).not.toMatch(/<span>Devices<\/span>/);
-    expect(list.replace(/\/\/[^\n]*/g, '').replace(/peopleWeek|playedAt/g, '')).not.toMatch(/\bplays?\b/i); // code only, not comments
+    // Counts say songs (code only, not comments); "Play <song>" on the Last played button is an action, not a count.
+    const code = list.replace(/\/\/[^\n]*/g, '').replace(/peopleWeek|playedAt|data-pplay|aria-label="Play /g, '');
+    expect(code).not.toMatch(/\bplays?\b/i);
     expect(list).toContain('nSongs(wk.total)');
   });
 

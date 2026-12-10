@@ -1349,11 +1349,22 @@
   .ppl-row .ppl-now { color: var(--text); }
   .ppl-row .ppl-sub, .ppl-row .ppl-seen { display: none; }
   /* The People list (sharing-phase-6-admin-view.md §5.1): This week as seven bars and a count, Last played as song over film. */
-  .ppl-list { grid-template-columns: 44px minmax(0, 1fr) 180px minmax(0, 1.3fr) 150px 24px; }
+  .ppl-list { grid-template-columns: 44px 200px 180px minmax(0, 1fr) 150px 24px; }
   .ppl-wk { display: flex; align-items: baseline; gap: 10px; } /* the count sits on the bars' bottom line (the bars have no text, so their baseline is their bottom edge) */
   .ppl-bars { display: flex; align-items: flex-end; gap: 3px; height: 24px; flex: none; }
   .ppl-bars > i { width: 6px; border-radius: 2px; background: var(--neutral); min-height: 2px; }
   .ppl-bars > i.ppl-b0 { background: var(--line2); }
+  /* A person row is a box, not a button: the name's button stretches over the row (::after) and opens the person; the
+     Last played song sits above it and plays (owner, 2026-12-09). */
+  .ppl-pr { position: relative; }
+  .ppl-pr:hover, .ppl-pr:focus-within { background: var(--sel); }
+  .ppl-open { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-width: 0; max-width: 100%; }
+  .ppl-open::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
+  .ppl-open:focus-visible { outline: none; }
+  .ppl-open:focus-visible::after { outline: 2px solid var(--text); outline-offset: -2px; }
+  .ppl-song { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; background: none; border: 0; padding: 4px; margin: -4px; border-radius: 8px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .ppl-song:hover .ppl-lt, .ppl-song:focus-visible .ppl-lt { text-decoration: underline; }
+  .ppl-th { width: 64px; height: 36px; border-radius: 6px; object-fit: cover; flex: none; background: var(--raised); }
   .ppl-last { display: flex; flex-direction: column; min-width: 0; }
   .ppl-last > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ppl-last > .ppl-lt { color: var(--text); }
@@ -6193,7 +6204,7 @@ document.addEventListener('keydown', (e) => {
 // People (sharing-phase-2-login.md §7.3; canvas "Muzic: People page", approved 2026-12-09): the owner's hidden page.
 // Who is invited, their devices, invite links. Everything comes from /api/admin/people; the server refuses it to listeners.
 // =====================================================================================================================
-const PEOPLE = { data: null, at: 0, busy: false };
+const PEOPLE = { data: null, at: 0, busy: false, songs: [] };
 const PA_COLORS = [['#2B2F4A', '#B9C0FF'], ['#4A2A36', '#FFB3C8'], ['#253A4A', '#9FD3F5'], ['#2C3F2A', '#A8DD9A'], ['#3F3522', '#F5C26B'], ['#3A2A4A', '#D9B8FF']];
 /** A person's round initial, its colours fixed by their ID. */
 function personAvatar(p) {
@@ -6287,6 +6298,7 @@ function renderPeople() {
   if (S.person && PEOPLE.data && !p) S.person = null; // removed meanwhile: back to the list
   if (p) { renderPerson(p); return; }
   const now = Date.now(), songOf = peopleSongOf();
+  PEOPLE.songs = []; // the Last played songs on screen, by data-pplay
   const rows = all.map((x) => {
     const n = x.devices.length, inv = !n && x.invites.length ? x.invites[0] : null;
     const seen = n ? x.devices.reduce((a, d) => (d.lastSeenAt > a ? d.lastSeenAt : a), '') : null;
@@ -6296,10 +6308,11 @@ function renderPeople() {
     // This week and Last played (§5.1): "—" for someone only invited; counts say songs (nSongs), never plays, on screen.
     const wk = inv ? null : peopleWeek(x.activity, now, songOf);
     const week = wk ? `<span class="ppl-wk" aria-label="${esc(nSongs(wk.total))} this week"><span class="ppl-bars" aria-hidden="true">${weekBars(wk.days)}</span><span>${esc(nSongs(wk.total))}</span></span>` : '—';
-    const last = wk?.last ? `<span class="ppl-last"><span class="ppl-lt">${esc(wk.last.song)}</span><span class="ppl-ls">${esc(wk.last.film)} · ${esc(String(wk.last.year))}</span></span>` : '—';
+    const li = wk?.last ? PEOPLE.songs.push(wk.last) - 1 : -1;
+    const last = wk?.last ? `<button class="ppl-song" data-pplay="${li}" aria-label="Play ${esc(wk.last.song)}"><img class="ppl-th" src="${esc(thumbUrl(wk.last.videoId))}" alt="" loading="lazy"><span class="ppl-last"><span class="ppl-lt">${esc(wk.last.song)}</span><span class="ppl-ls">${esc(wk.last.film)} · ${esc(String(wk.last.year))}</span></span></button>` : '—';
     const sub = wk ? `${nSongs(wk.total)} this week${wk.last ? ` · ${wk.last.song}` : ''}` : inv ? `link expires ${shortDate(inv.expiresAt)}` : '';
     const seenS = seen ? seenShort(seen) : '';
-    return `<button class="ppl-row ppl-list" data-person="${esc(x.id)}" aria-label="${esc(x.name)}${wk ? `, ${esc(nSongs(wk.total))} this week` : ''}">${personAvatar(x)}<span style="min-width:0"><span class="ppl-name"><span>${esc(x.name)}${owner ? '<span class="ppl-own-ph"> · Owner</span>' : ''}</span>${tag}</span><span class="ppl-sub">${esc(sub)}</span></span><span class="ppl-col">${week}</span><span class="ppl-col">${last}</span><span class="ppl-col${seenT === 'Now' ? ' ppl-now' : ''}">${esc(seenT)}</span><span class="ppl-seen${seenS === 'Now' ? ' ppl-now' : ''}">${esc(seenS)}</span>${ICON_CHEV}</button>`;
+    return `<div class="ppl-row ppl-list ppl-pr">${personAvatar(x)}<button class="ppl-open" data-person="${esc(x.id)}" aria-label="${esc(x.name)}${wk ? `, ${esc(nSongs(wk.total))} this week` : ''}"><span class="ppl-name"><span>${esc(x.name)}${owner ? '<span class="ppl-own-ph"> · Owner</span>' : ''}</span>${tag}</span><span class="ppl-sub">${esc(sub)}</span></button><span class="ppl-col">${week}</span><span class="ppl-col">${last}</span><span class="ppl-col${seenT === 'Now' ? ' ppl-now' : ''}">${esc(seenT)}</span><span class="ppl-seen${seenS === 'Now' ? ' ppl-now' : ''}">${esc(seenS)}</span>${ICON_CHEV}</div>`;
   }).join('');
   const head = `${titleBand({ t: 'People' })}<button class="btn ppl-end" data-pinvite>${ICON_PLUS}Invite</button>`; // hoistBack puts both on the title row
   const body = `<div class="ppl-row ppl-list ppl-head"><span></span><span>Name</span><span>This week</span><span>Last played</span><span>Last seen</span><span></span></div>${rows}`;
@@ -6376,6 +6389,8 @@ $('pScrim').addEventListener('click', () => closePDlg());
 document.addEventListener('click', async (e) => {
   const t = e.target;
   if (!t.closest) return;
+  const pp = t.closest('[data-pplay]');
+  if (pp) { const s = PEOPLE.songs[Number(pp.dataset.pplay)]; if (s) startQueue([s], 0, { label: s.song }); return; }
   const pr = t.closest('[data-person]');
   if (pr) { S.person = pr.dataset.person; nav(); return; }
   if (t.closest('[data-pinvite]')) { inviteNameStep(); return; }
