@@ -232,6 +232,8 @@ Artists bubbles read `--ph-bub-r` (largest radius, 110 → 96) and `--ph-bub-gap
   drawn 40, tapped 44.
 - **Round controls** (language switch, mini bar heart and transport, player heart) get the same square 44 px tap box as
   the chips: browsers do not hit-test the corners of a circle, so the corner probes of §6 missed them.
+- **Language switch** buttons are drawn at the Play row's height (`--ph-btn`, 48 → 38; tapped at 44), so the pill
+  (44 at compact) fits the 52 px top bar. At 44 px drawn, its top edge touched the top of the screen (2026-12-09).
 
 **Fixed, not on the knob** (the chunk 2 sweep): page `h1` (screen readers only), title band and Play row meta (14),
 Home section meta (14), album tile title and count (16 / 12), artist circle count (12), Eras tile stickers (72 × 40),

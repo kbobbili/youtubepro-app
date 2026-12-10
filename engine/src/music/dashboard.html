@@ -796,6 +796,7 @@
   .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
   .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
   .plangs button[aria-pressed=true] { background: var(--text); color: #111216; }
+  body.phone .plangs button { min-height: var(--ph-btn); } /* drawn like Play (tapped at 44): the pill fits the 52 px bar */
   /* Search: only on the Search tab and while searching (user, 2026-12-08); 16 px text so iPhone Safari does not zoom on focus. */
   body.phone .sline { display: flex; align-items: center; gap: 4px; }
   body.phone:not([data-place=search]) .sline { display: none; }
