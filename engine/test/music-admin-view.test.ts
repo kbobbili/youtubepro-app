@@ -334,7 +334,7 @@ describe('People row: This week and Last played (§5.1)', () => {
   });
 
   it('the People list says songs, never plays, and drops the Devices column', () => {
-    const i = PAGE.indexOf('function renderPeople()'), j = PAGE.indexOf('function renderPerson(', i);
+    const i = PAGE.indexOf('function renderPeople()'), j = PAGE.indexOf("// ---- A person's page", i);
     const list = PAGE.slice(i, j);
     expect(list).toContain('<span>This week</span><span>Last played</span><span>Last seen</span>');
     expect(list).not.toMatch(/<span>Devices<\/span>/);

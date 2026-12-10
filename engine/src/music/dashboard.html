@@ -1399,6 +1399,90 @@
   body.phone .ppl-rm { height: 40px; }
   body.phone .ppl-foot { justify-content: flex-start; padding: 14px 12px; }
   body.phone .ppl-danger { height: 44px; font-size: 15px; }
+  /* A person's page (sharing-phase-6-admin-view.md §5.2–5.5; canvas "Muzic: Admin view"): pill tabs under the name, the
+     range chips or week steps on their right; Listening tiles and charts, History by week, Favorites, Devices. */
+  .ppl-tabrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .ppl-tabs { display: flex; gap: 4px; }
+  .ppl-tab { height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: none; color: var(--sec); font: 600 15px var(--body); cursor: pointer; }
+  .ppl-tab:hover { color: var(--text); }
+  .ppl-tab[aria-pressed=true] { background: var(--line2); color: var(--text); }
+  .ppl-tright { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .ppl-wnav { width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .ppl-wnav:disabled { opacity: .4; cursor: default; }
+  .ppl-wlbl { color: var(--sec); font-size: 14px; white-space: nowrap; }
+  .ppl-wlbl > b { color: var(--text); font-weight: 600; }
+  .ppl-ibtn { width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 999px; }
+  .ppl-ibtn > svg { width: 20px; height: 20px; flex: none; }
+  .ppl-pbody { padding: 4px 6px 8px; }
+  .ppl-lis { display: flex; flex-direction: column; gap: 22px; }
+  .ppl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .ppl-stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .ppl-sl { font-size: 13px; color: var(--dim); }
+  .ppl-sv { font: 600 26px/1.2 var(--head); margin-top: 2px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ppl-sv.ppl-svs { font-size: 20px; line-height: 31px; }
+  .ppl-two { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .ppl-fig { margin: 0; min-width: 0; }
+  .ppl-cap { font-size: 13px; color: var(--dim); padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .ppl-chart { height: 170px; margin-top: 12px; border-bottom: 1px solid var(--line2); display: flex; align-items: flex-end; gap: 2px; }
+  .ppl-chart.ppl-wks { gap: 6px; }
+  .ppl-chart > i { flex: 1; min-width: 0; border-radius: 4px 4px 0 0; background: var(--neutral); }
+  .ppl-chart > i:hover { filter: brightness(1.3); }
+  .ppl-chart > i.ppl-b0 { background: none; }
+  .ppl-axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-top: 6px; }
+  .ppl-mood { padding: 10px 0 6px; }
+  .ppl-mh { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); }
+  .ppl-mh > span + span { color: var(--sec); }
+  .ppl-track { display: block; height: 10px; border-radius: 999px; background: var(--raised); margin-top: 6px; overflow: hidden; }
+  .ppl-track > i { display: block; height: 100%; border-radius: 999px; background: var(--neutral); }
+  .ppl-tsr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 52px; gap: 12px; align-items: center; }
+  .ppl-tsr > span:last-child, .ppl-tar > span:last-child { text-align: right; }
+  .ppl-tsrow, .ppl-tarow { padding: 7px 0; font-size: 14px; color: var(--text); }
+  .ppl-rank { color: var(--dim); font: 600 14px var(--head); }
+  .ppl-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .ppl-tar { display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) 40px; gap: 12px; align-items: center; }
+  .ppl-tarow { padding: 9px 0; }
+  .ppl-tarow .ppl-track { height: 8px; margin: 0; }
+  .ppl-an { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ppl-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+  .ppl-day { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; color: var(--sec); font: 500 13px var(--body); padding: 8px 0; border-radius: 12px; cursor: pointer; }
+  .ppl-day:hover:not(:disabled), .ppl-day[aria-pressed=true] { background: var(--sel); color: var(--text); }
+  .ppl-day:disabled { cursor: default; opacity: .55; }
+  .ppl-dbar { height: 56px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .ppl-dbar > i { width: 26px; border-radius: 4px 4px 0 0; background: var(--neutral); }
+  .ppl-dn { color: var(--text); font-weight: 600; }
+  .ppl-dh { font: 600 15px var(--head); padding: 16px 0 6px; display: flex; justify-content: space-between; color: var(--text); border-bottom: 1px solid var(--line); }
+  .ppl-dh > span + span { font: 500 13px var(--body); color: var(--dim); }
+  .ppl-hr { display: grid; grid-template-columns: 70px minmax(0, 1fr) 200px 60px; gap: 14px; align-items: center; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--line); color: var(--text); }
+  .ppl-hat, .ppl-heard { color: var(--dim); }
+  .ppl-heard { text-align: right; }
+  .ppl-dev { display: flex; align-items: center; gap: 8px; color: var(--sec); min-width: 0; }
+  .ppl-dev > svg { flex: none; width: 18px; height: 18px; }
+  .ppl-dev > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ppl-hph { display: none; }
+  .ppl-fr { display: grid; grid-template-columns: minmax(0, 1fr) 40px 70px; gap: 14px; align-items: center; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--line); color: var(--text); }
+  .ppl-flang { color: var(--sec); text-align: center; font: 600 16px 'Noto Sans Devanagari', 'Noto Sans Telugu', sans-serif; }
+  .ppl-fdate { color: var(--dim); text-align: right; }
+  body.phone .ppl-tabrow { margin-top: 10px; gap: 10px; }
+  body.phone .ppl-tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  body.phone .ppl-tab { height: 36px; padding: 0 14px; font-size: 14px; flex: none; }
+  body.phone .ppl-tright { margin-left: 0; width: 100%; }
+  body.phone .ppl-wlbl { flex: 1; text-align: center; }
+  body.phone .ppl-pbody { padding: 2px 0 6px; }
+  body.phone .ppl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  body.phone .ppl-sv { font-size: 22px; }
+  body.phone .ppl-sv.ppl-svs { font-size: 16px; line-height: 26px; }
+  body.phone .ppl-two { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  body.phone .ppl-chart { height: 120px; gap: 1px; }
+  body.phone .ppl-chart.ppl-wks { gap: 4px; }
+  body.phone .ppl-mid { display: none; }
+  body.phone .ppl-strip { gap: 2px; }
+  body.phone .ppl-dbar > i { width: 18px; }
+  body.phone .ppl-hr { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  body.phone .ppl-hr > .ppl-hat, body.phone .ppl-hr > .ppl-dev, body.phone .ppl-hr > .ppl-heard { display: none; }
+  body.phone .ppl-hph { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; color: var(--dim); max-width: 120px; min-width: 0; }
+  body.phone .ppl-hph .ppl-dev { font-size: 12px; gap: 4px; max-width: 100%; }
+  body.phone .ppl-hph .ppl-dev > svg { width: 14px; height: 14px; }
+  body.phone .ppl-fr { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; }
   #pScrim { position: fixed; inset: 0; z-index: 70; background: rgba(6, 7, 10, .66); }
   #pDlg { position: fixed; z-index: 71; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 32px)); box-sizing: border-box; background: #17191F; border: 1px solid var(--line2); border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
   #pDlg[hidden], #pScrim[hidden] { display: none; }
@@ -1602,7 +1686,9 @@ const LS = { lang: 'mc.lang', scope: 'mc.scope', pip: 'mc.pip', vol: 'mc.vol' };
  *  or a copied link opens it; the bare address opens Home. Session storage keeps what the link leaves out (the scroll,
  *  the "‹ Home" return) for a reload of the same tab. See ROUTES below. */
 const SS_PAGE = 'mc.page';
-const PAGE_KEYS = ['place', 'from', 'home', 'listen', 'role', 'artist', 'ayear', 'aera', 'album', 'plang', 'hday', 'q', 'person'];
+const PAGE_KEYS = ['place', 'from', 'home', 'listen', 'role', 'artist', 'ayear', 'aera', 'album', 'plang', 'hday', 'q', 'person', 'ptab', 'pweek', 'pday'];
+/** A person's tabs (sharing-phase-6-admin-view.md §5.2), in the URL after the person's id; the first is the default. */
+const PTABS = ['listening', 'history', 'favorites', 'devices'];
 const reloaded = (() => { try { return JSON.parse(sessionStorage.getItem(SS_PAGE) || 'null'); } catch { return null; } })();
 localStorage.removeItem('mc.place'); // the old "last tab while a queue is kept" rule
 /** Who is signed in (sharing-phase-2-login.md §5.2), from /api/me: { id, name, role }. Owner-only things (Health, People,
@@ -1616,6 +1702,7 @@ const S = {
   listen: null, role: 'sung', artist: null, // artist: { id, role } when an artist page is open
   ayear: null, aera: null, album: null, // Albums: the chosen film year or era; album: "<year>|<film>" when an album page is open
   person: null, // People: the person whose page is open (their ID), or null for the list
+  ptab: 'listening', pweek: 0, pday: 'auto', // a person's tab (PTABS); their History week back (0 = this week) and day ('auto': today on the newest week, null: the whole week)
   plang: 'all', // History: 'all' or one language (the language chips); every visit starts on 'all'
   hday: null, // History: the chosen local day ("YYYY-MM-DD"), or null for all 7 days; never saved (a day goes stale)
   q: '', customOpen: false,
@@ -2321,10 +2408,12 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const dayKeyOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 /** The window's days, oldest first: { key, start, end } in ms, each from local midnight to the next local midnight
  *  (23 or 25 hours across a daylight-saving change). The last is today. */
-function historyDays(now) {
+function historyDays(now) { return localDays(now, HISTORY_DAYS); }
+/** The last `n` local calendar days, oldest first, the last one today (the admin view's 7, 30 and 90 days too). */
+function localDays(now, n) {
   const d = new Date(now), y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
-  return Array.from({ length: HISTORY_DAYS }, (_, i) => {
-    const start = new Date(y, m, day - (HISTORY_DAYS - 1) + i).getTime(), end = new Date(y, m, day - (HISTORY_DAYS - 2) + i).getTime();
+  return Array.from({ length: n }, (_, i) => {
+    const start = new Date(y, m, day - (n - 1) + i).getTime(), end = new Date(y, m, day - (n - 2) + i).getTime();
     return { key: dayKeyOf(start), start, end };
   });
 }
@@ -2406,6 +2495,98 @@ function peopleWeek(activity, now, songOf) {
   for (const p of activity?.last ?? []) { last = songOf(p); if (last) break; }
   return { days: counts, total: counts.reduce((a, b) => a + b, 0), last };
 }
+/**
+ * A person's page (sharing-phase-6-admin-view.md §5.3–5.5), from GET /api/admin/people/<id>/activity: the server sends
+ * raw rows, the page counts. Every count follows History's rules: a play is matched to today's catalog (`songOf`, by
+ * song key, then video) and one whose song is gone is left out; days are local calendar days. Every language together.
+ */
+const ADMIN_DAYS = 90; // plays are kept 90 days: the longest range, and as far back as the History tab goes
+/** The plays matched to the catalog, newest first: { play, song, t }. Run once per answer, not per draw. */
+function adminMatch(plays, songOf) {
+  const out = [];
+  for (const p of plays ?? []) { const song = songOf(p); if (song) out.push({ play: p, song, t: Date.parse(p.playedAt) }); }
+  return out.sort((a, b) => b.t - a.t);
+}
+/** One song across languages: its language, then its key (else its video). */
+const adminSongId = (s) => `${s.lang ?? ''}|${s.songKey || s.videoId}`;
+/** Favorites still in the catalog, newest heart first: { fav, song }. The Favorites tile and tab both count these. */
+function adminFavorites(favorites, songOf) {
+  const out = [];
+  for (const f of favorites ?? []) { const song = songOf(f); if (song) out.push({ fav: f, song }); }
+  return out.sort((a, b) => (a.fav.addedAt < b.fav.addedAt ? 1 : a.fav.addedAt > b.fav.addedAt ? -1 : 0));
+}
+/** Whole percentages that add up to 100 (largest remainder), biggest first: [{ key, value, pct }]. */
+function sharePct(values) {
+  const total = Object.values(values).reduce((a, b) => a + b, 0);
+  const rows = Object.entries(values).filter(([, v]) => v > 0).map(([key, value]) => ({ key, value, raw: total ? (value * 100) / total : 0 }));
+  rows.forEach((r) => { r.pct = Math.floor(r.raw); });
+  let left = total ? 100 - rows.reduce((a, r) => a + r.pct, 0) : 0;
+  for (const r of [...rows].sort((a, b) => (b.raw - b.pct) - (a.raw - a.pct))) { if (left <= 0) break; r.pct++; left--; }
+  return rows.sort((a, b) => b.value - a.value).map(({ key, value, pct }) => ({ key, value, pct }));
+}
+/**
+ * The Listening tab over the last `range` local days (7, 30 or 90) from the matched plays.
+ * - `bars`: one per day for 7 and 30 days; one per week for 90 (13 bars, counted back from today, the oldest partial).
+ *   Each { first, last (day keys), start, n }.
+ * - `moods`: share of time heard (heardS), as the owner's History weighs moods: [{ key: mood, value: s, pct }].
+ * - `topSongs` / `topArtists`: five each by times played, ties to the most recently played. An artist is a song's
+ *   singers plus its album's music directors (`o.artistsOf(song)` → [{ id, name }]), each artist once per play.
+ * - `mostlyOn`: the device id with the most plays in the range (plays from before profiles have none and never win),
+ *   ties to the most recent; null when none.
+ */
+function adminListening(matched, now, range, o) {
+  const days = localDays(now, range), from = days[0].start, to = days[days.length - 1].end;
+  const at = new Map(days.map((d, i) => [d.key, i])), perDay = days.map(() => 0);
+  const rows = matched.filter((r) => r.t >= from && r.t < to);
+  const moodS = {}, songs = new Map(), artists = new Map(), devices = new Map();
+  let heardS = 0;
+  for (const r of rows) { // newest first: the first time a key is seen is its most recent play
+    perDay[at.get(dayKeyOf(r.t))]++;
+    heardS += r.play.heardS;
+    moodS[r.song.mood] = (moodS[r.song.mood] ?? 0) + r.play.heardS;
+    const sk = adminSongId(r.song);
+    (songs.get(sk) ?? songs.set(sk, { song: r.song, times: 0, t: r.t }).get(sk)).times++;
+    const once = new Set();
+    for (const a of o.artistsOf(r.song)) {
+      if (once.has(a.id)) continue;
+      once.add(a.id);
+      (artists.get(a.id) ?? artists.set(a.id, { id: a.id, name: a.name, times: 0, t: r.t }).get(a.id)).times++;
+    }
+    if (r.play.deviceId) (devices.get(r.play.deviceId) ?? devices.set(r.play.deviceId, { id: r.play.deviceId, times: 0, t: r.t }).get(r.play.deviceId)).times++;
+  }
+  const top = (m) => [...m.values()].sort((a, b) => b.times - a.times || b.t - a.t);
+  let bars;
+  if (range <= 30) bars = days.map((d, i) => ({ first: d.key, last: d.key, start: d.start, n: perDay[i] }));
+  else {
+    bars = [];
+    for (let e = days.length; e > 0; e -= 7) {
+      const s = Math.max(0, e - 7);
+      bars.unshift({ first: days[s].key, last: days[e - 1].key, start: days[s].start, n: perDay.slice(s, e).reduce((a, b) => a + b, 0) });
+    }
+  }
+  return { songs: rows.length, heardS, bars, moods: sharePct(moodS), topSongs: top(songs).slice(0, 5), topArtists: top(artists).slice(0, 5), mostlyOn: top(devices)[0]?.id ?? null };
+}
+/**
+ * The History tab: week `week` back (0 = the seven local days ending today), as far as 90 days (13 weeks, the oldest
+ * partial). `day` (a day key of that week) narrows the list to one day; null shows the week.
+ * → { week, days: [{ key, start, n }], total, sel, groups: [{ day, start, rows }] newest first, older, newer }.
+ */
+function adminWeek(matched, now, week, day) {
+  const all = localDays(now, ADMIN_DAYS), weeks = Math.ceil(ADMIN_DAYS / 7);
+  const w = Math.min(Math.max(0, week | 0), weeks - 1), e = all.length - 7 * w, s = Math.max(0, e - 7);
+  const days = all.slice(s, e).map((d) => ({ key: d.key, start: d.start, n: 0 }));
+  const from = all[s].start, to = all[e - 1].end, at = new Map(days.map((d, i) => [d.key, i]));
+  const rows = matched.filter((r) => r.t >= from && r.t < to).map((r) => ({ ...r, day: dayKeyOf(r.t) }));
+  for (const r of rows) days[at.get(r.day)].n++;
+  const sel = day && at.has(day) ? day : null, groups = [];
+  for (const r of sel ? rows.filter((x) => x.day === sel) : rows) {
+    const g = groups[groups.length - 1];
+    if (g?.day === r.day) g.rows.push(r); else groups.push({ day: r.day, start: days[at.get(r.day)].start, rows: [r] });
+  }
+  return { week: w, days, total: rows.length, sel, groups, older: w < weeks - 1, newer: w > 0 };
+}
+/** Time heard as a clock: "4:22". */
+const heardClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /* history-core:end */
 
 function derive(d) {
@@ -2444,7 +2625,8 @@ function derive(d) {
       // the two most credited, "+N" for the others on two or more songs.
       const ranked = [...c.entries()].sort((x, y) => y[1] - x[1]), name = ([id]) => L.artists[id]?.name;
       const main = ranked.filter(([, n]) => n * 2 >= a.songs.length).slice(0, 2);
-      a.music = (main.length ? main : ranked.slice(0, 2)).map(name).filter(Boolean);
+      a.musicIds = (main.length ? main : ranked.slice(0, 2)).map(([id]) => id).filter((id) => L.artists[id]); // the admin view's Top artists join on ids (sharing-phase-6-admin-view.md §5.3.1)
+      a.music = a.musicIds.map((id) => name([id])).filter(Boolean);
       a.musicMore = main.length ? 0 : ranked.slice(2).filter(([, n]) => n >= 2).length;
       delete a.seen;
     }
@@ -2740,7 +2922,7 @@ function routeOf() {
     if (S.album) { const i = S.album.indexOf('|'); parts.push('album', S.album.slice(0, i), encodeURIComponent(S.album.slice(i + 1)), ...moodSeg(S.sc.album.mood)); }
     else parts.push('albums', S.aera ?? S.ayear);
   } else if (S.place === 'artists') { if (S.artist) parts.push('artist', S.artist.role, encodeURIComponent(S.artist.id), ...moodSeg(S.sc.artist.mood)); else parts.push('artists'); }
-  else if (S.place === 'people' && S.person) parts.push('people', S.person);
+  else if (S.place === 'people' && S.person) parts.push('people', S.person, ...(PTABS.includes(S.ptab) && S.ptab !== 'listening' ? [S.ptab] : [])); // a person's tab (phase 6 §5.2)
   else parts.push(S.place);
   return `#/${parts.filter((x) => x != null && x !== '').join('/')}`;
 }
@@ -2774,7 +2956,7 @@ function applyRoute(hash) {
   else if (page === 'artist' && b) { st.place = 'artists'; st.artist = { id: decodeURIComponent(b), role: a === 'composed' ? 'composed' : 'sung' }; st.role = st.artist.role; S.sc.artist.mood = c ? unseg(c) : 'all'; }
   else if (page === 'search' && a) st.q = decodeURIComponent(a);
   else if (['charts', 'history', 'health'].includes(page)) st.place = page;
-  else if (page === 'people') { st.place = 'people'; st.person = /^[0-9a-f-]{36}$/i.test(a ?? '') ? a : null; }
+  else if (page === 'people') { st.place = 'people'; st.person = /^[0-9a-f-]{36}$/i.test(a ?? '') ? a : null; st.ptab = PTABS.includes(b) ? b : 'listening'; }
   else return false;
   if (lng) S.lang = lng;
   Object.assign(S, st);
@@ -6318,13 +6500,129 @@ function renderPeople() {
   const body = `<div class="ppl-row ppl-list ppl-head"><span></span><span>Name</span><span>This week</span><span>Last played</span><span>Last seen</span><span></span></div>${rows}`;
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">People</h1></div>${selCard(null, head, body, { attrs: ' aria-label="People"' })}`;
 }
-function renderPerson(p) {
+// ---- A person's page (sharing-phase-6-admin-view.md §5.2–5.5): Listening · History · Favorites · Devices. Their
+// activity comes from GET /api/admin/people/<id>/activity when the page opens, kept per person for one poll interval;
+// the page counts (history-core). No spinner: the tabs draw at once and fill when the answer arrives. ----
+const PACT = new Map(); // person id → { data, at, busy, memo }
+const PRANGES = [7, 30, 90];
+PEOPLE.range = (() => { try { const r = Number(sessionStorage.getItem('mz.prange')); return PRANGES.includes(r) ? r : 30; } catch { return 30; } })();
+async function loadActivity(id) {
+  const e = PACT.get(id) ?? PACT.set(id, { data: null, at: 0, busy: false, memo: {} }).get(id);
+  if (e.busy) return;
+  e.busy = true;
+  try {
+    const r = await fetch(`/api/admin/people/${encodeURIComponent(id)}/activity`, { cache: 'no-store' });
+    if (r.status === 401) { signedOut(); return; }
+    if (r.status === 403) { ME = { ...ME, role: 'listener' }; if (S.place === 'people') go('home'); return; }
+    if (!r.ok) throw new Error(await r.text());
+    e.data = await r.json(); e.at = Date.now(); e.memo = {};
+  } catch (err) { console.warn('Activity failed to load:', err); return; } finally { e.busy = false; }
+  if (S.place === 'people' && S.person === id && !S.q) renderBrowse(true);
+}
+/** The person's numbers, counted once per answer, catalog and range (not per draw); empty until the answer arrives. */
+function personNumbers(id) {
+  const e = PACT.get(id);
+  if (!e?.data || Date.now() - e.at > POLL_MS) loadActivity(id);
+  const d = e?.data, memo = e?.memo ?? {};
+  if (memo.cat !== S.data) { memo.cat = S.data; memo.list = {}; delete memo.matched; delete memo.favs; }
+  const songOf = peopleSongOf();
+  memo.matched ??= d ? adminMatch(d.plays, songOf) : [];
+  memo.favs ??= d ? adminFavorites(d.favorites, songOf) : [];
+  const r = PEOPLE.range;
+  memo.list[r] ??= adminListening(memo.matched, Date.now(), r, { artistsOf: peopleArtistsOf() });
+  const devices = new Map((d?.devices ?? []).map((x) => [x.id, x]));
+  return { loaded: !!d, matched: memo.matched, favs: memo.favs, listening: memo.list[r], devices };
+}
+/** Top artists' rule (§5.3.1): a song's singers plus its album's music directors (half-the-songs rule), by id. */
+function peopleArtistsOf() {
+  const byLang = new Map((S.data?.languages ?? []).map((L) => [L.language, L]));
+  return (s) => {
+    const L = byLang.get(s.lang);
+    if (!L) return [];
+    const ids = new Set([...s.singerIds, ...(L.albums.get(albumKey(s))?.musicIds ?? [])]);
+    return [...ids].map((id) => ({ id, name: L.artists[id]?.name })).filter((a) => a.name);
+  };
+}
+const dayLabel = (t) => { const d = new Date(t); return `${MON[d.getMonth()]} ${d.getDate()}`; };
+/** "Dec 4 – 10", "Nov 28 – Dec 4", one day "Dec 4". */
+function spanLabel(a, b) {
+  const x = new Date(a), y = new Date(b);
+  if (dayKeyOf(a) === dayKeyOf(b)) return dayLabel(a);
+  return x.getMonth() === y.getMonth() ? `${dayLabel(a)} – ${y.getDate()}` : `${dayLabel(a)} – ${dayLabel(b)}`;
+}
+/** A song cell: thumbnail, then song over "film · year" (read-only rows, §5.3.1). */
+const pplSong = (s, sub = `${s.film} · ${s.year}`) => `<img class="ppl-th" src="${esc(thumbUrl(s.videoId))}" alt="" loading="lazy"><span class="ppl-last"><span class="ppl-lt">${esc(s.song)}</span><span class="ppl-ls">${esc(sub)}</span></span>`;
+function personListening(n) {
+  const v = n.listening, range = PEOPLE.range;
+  const dev = v.mostlyOn ? n.devices.get(v.mostlyOn)?.label ?? null : null;
+  const tile = (label, value, cls = '') => `<div class="ppl-stat"><div class="ppl-sl">${label}</div><div class="ppl-sv${cls}">${esc(value)}</div></div>`;
+  const tiles = `<div class="ppl-stats">${tile('Songs', v.songs.toLocaleString('en'))}${tile('Listening', listenedLabel(v.heardS))}${tile('Favorites', n.favs.length.toLocaleString('en'))}${tile('Mostly on', dev ?? '—', ' ppl-svs')}</div>`;
+  const top = Math.max(1, ...v.bars.map((b) => b.n));
+  const bars = v.bars.map((b) => {
+    const tip = `${b.first === b.last ? dayLabel(b.start) : spanLabel(b.start, dayOfKey(b.last).getTime())} · ${nSongs(b.n)}`;
+    return `<i class="${b.n ? '' : 'ppl-b0'}" style="height:${b.n ? Math.max(2, (b.n / top) * 100).toFixed(1) : 0}%" title="${esc(tip)}"></i>`;
+  }).join('');
+  const mid = v.bars[Math.floor((v.bars.length - 1) / 2)];
+  const chart = `<figure class="ppl-fig"><figcaption class="ppl-cap">Songs by day</figcaption>
+    <div class="ppl-chart${range > 30 ? ' ppl-wks' : ''}" role="img" aria-label="Songs by ${range > 30 ? 'week' : 'day'}, last ${range} days, ${esc(nSongs(v.songs))}">${bars}</div>
+    <div class="ppl-axis"><span>${esc(dayLabel(v.bars[0].start))}</span><span class="ppl-mid">${esc(dayLabel(mid.start))}</span><span>Today</span></div></figure>`;
+  const moods = `<div><div class="ppl-cap">Moods</div>${v.moods.map((m) => `<div class="ppl-mood"><div class="ppl-mh"><span>${esc(moodName(m.key))}</span><span>${m.pct}%</span></div><div class="ppl-track"><i style="width:${m.pct}%;background:${moodColor(m.key)}"></i></div></div>`).join('')}</div>`;
+  const songs = `<div><div class="ppl-cap ppl-tsr"><span></span><span>Top songs</span><span>Times</span></div>${v.topSongs.map((x, i) => `<div class="ppl-tsr ppl-tsrow"><span class="ppl-rank">${i + 1}</span><span class="ppl-cell">${pplSong(x.song)}</span><span class="ppl-times">${x.times}</span></div>`).join('')}</div>`;
+  const atop = Math.max(1, ...v.topArtists.map((a) => a.times));
+  const artists = `<div><div class="ppl-cap ppl-tar"><span>Top artists</span><span></span><span>Times</span></div>${v.topArtists.map((a) => `<div class="ppl-tar ppl-tarow"><span class="ppl-an">${esc(a.name)}</span><span class="ppl-track"><i style="width:${((a.times / atop) * 100).toFixed(1)}%"></i></span><span class="ppl-times">${a.times}</span></div>`).join('')}</div>`;
+  return `<div class="ppl-lis">${tiles}<div class="ppl-two">${chart}${moods}</div><div class="ppl-two">${songs}${artists}</div></div>`;
+}
+/** The History tab's week (§5.4): `w` from adminWeek. */
+function personHistory(n, w) {
+  const today = dayKeyOf(Date.now());
+  const top = Math.max(1, ...w.days.map((d) => d.n));
+  const strip = w.days.map((d) => {
+    const dt = new Date(d.start), name = d.key === today ? 'Today' : WDAY[dt.getDay()], on = w.sel === d.key;
+    return `<button class="ppl-day" data-pday="${d.key}" aria-pressed="${on}" aria-label="${esc(d.key === today ? 'Today' : dayDate(dt))}, ${esc(nSongs(d.n))}"${!d.n && !on ? ' disabled' : ''}><span>${name}</span><span class="ppl-dbar"><i style="height:${d.n ? Math.max(4, (d.n / top) * 100).toFixed(1) : 0}%"></i></span><span class="ppl-dn">${d.n}</span></button>`;
+  }).join('');
+  const yesterday = dayKeyOf(new Date(new Date().setHours(0, 0, 0, 0) - 1));
+  const list = w.groups.map((g) => {
+    const when = g.day === today ? 'Today' : g.day === yesterday ? `Yesterday · ${dayDate(new Date(g.start))}` : dayDate(new Date(g.start));
+    const rows = g.rows.map((r) => {
+      const d = r.play.deviceId ? n.devices.get(r.play.deviceId) : null, at = clockOf(r.t);
+      const dev = d ? `<span class="ppl-dev">${deviceIcon(d.label)}<span>${esc(d.label)}</span></span>` : '<span class="ppl-dev"></span>';
+      return `<div class="ppl-hr"><span class="ppl-hat">${esc(at)}</span><span class="ppl-cell">${pplSong(r.song, r.song.film)}</span>${dev}<span class="ppl-heard">${heardClock(r.play.heardS)}</span><span class="ppl-hph"><span>${esc(at)}</span>${dev}</span></div>`;
+    }).join('');
+    return `<div class="ppl-dh"><span>${esc(when)}</span><span>${esc(nSongs(g.rows.length))}</span></div>${rows}`;
+  }).join('');
+  return `<div class="ppl-strip" role="group" aria-label="Days" data-band>${strip}</div>${list}`;
+}
+function personFavorites(n) {
+  const langs = new Set(n.favs.map((f) => f.fav.language));
+  return n.favs.map(({ fav, song }) => `<div class="ppl-fr"><span class="ppl-cell">${pplSong(song)}</span><span class="ppl-flang">${langs.size > 1 ? esc(GLYPH[fav.language] ?? cap(fav.language)) : ''}</span><span class="ppl-fdate">${esc(shortDate(fav.addedAt))}</span></div>`).join('');
+}
+function personDevices(p) {
   const you = PEOPLE.data.you, owner = p.role === 'owner', last = owner && p.devices.length <= 1;
   const rows = p.devices.map((d) => `<div class="ppl-row ppl-drow" data-device="${esc(d.id)}"><span class="ppl-dic">${deviceIcon(d.label)}</span><span style="min-width:0"><button class="ppl-dlb" data-drename="${esc(d.id)}" aria-label="Rename ${esc(d.label)}"><span>${esc(d.label)}</span>${ICON_PEN}</button><span class="ppl-sub">${esc(nbsp(`added ${lower1(dateTime(d.createdAt))}`))} · ${esc(nbsp(lower1(seenAgo(d.lastSeenAt))))}</span></span><span class="ppl-col">${esc(dateTime(d.createdAt))}</span><span class="ppl-col${seenAgo(d.lastSeenAt) === 'Now' ? ' ppl-now' : ''}">${esc(seenAgo(d.lastSeenAt))}</span>${last ? '<span></span>' : `<button class="ppl-rm" data-dremove="${esc(d.id)}"${d.id === you.deviceId ? ' data-self' : ''}>Remove</button>`}</div>`).join('');
-  const newLink = `<button class="btn ghost ppl-end" data-pnew="${esc(p.id)}">${ICON_LINK}New link</button>`;
-  const head = `${titleBand({ t: p.name, icon: personAvatar(p) })}${isPhone() ? `<div>${newLink.replace(' ppl-end', '')}</div>` : newLink}`;
-  const body = `${p.devices.length ? `<div class="ppl-row ppl-drow ppl-head"><span></span><span>Device</span><span>Added</span><span>Last seen</span><span></span></div>` : ''}${rows}${owner ? '' : `<div class="ppl-foot"><button class="ppl-danger" data-premove="${esc(p.id)}">Remove ${esc(p.name)}</button></div>`}`;
-  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="people" aria-label="Back to People">${ICON_L(16)}People</button></div>${selCard(null, head, body, { attrs: ` aria-label="${esc(p.name)}"` })}`;
+  return `${p.devices.length ? `<div class="ppl-row ppl-drow ppl-head"><span></span><span>Device</span><span>Added</span><span>Last seen</span><span></span></div>` : ''}${rows}${owner ? '' : `<div class="ppl-foot"><button class="ppl-danger" data-premove="${esc(p.id)}">Remove ${esc(p.name)}</button></div>`}`;
+}
+function renderPerson(p) {
+  if (!PTABS.includes(S.ptab)) S.ptab = 'listening';
+  const tab = S.ptab, n = tab === 'devices' ? null : personNumbers(p.id);
+  // Header (§5.2): round ‹ (hoistBack makes it from the link), avatar, name, New link (a round icon button on phones).
+  const newLink = isPhone() ? `<button class="btn ghost ppl-end ppl-ibtn" data-pnew="${esc(p.id)}" aria-label="New link">${ICON_LINK}</button>` : `<button class="btn ghost ppl-end" data-pnew="${esc(p.id)}">${ICON_LINK}New link</button>`;
+  const tabs = PTABS.map((t) => `<button class="ppl-tab" data-ptab="${t}" aria-pressed="${t === tab}">${cap(t)}</button>`).join('');
+  let right = '', body = '';
+  if (tab === 'listening') {
+    right = PRANGES.map((r) => chip('data-prange', r, PEOPLE.range === r, `${r} days`)).join('');
+    body = personListening(n);
+  } else if (tab === 'history') {
+    const day = S.pday === 'auto' ? (S.pweek ? null : dayKeyOf(Date.now())) : S.pday;
+    const w = adminWeek(n.matched, Date.now(), S.pweek, day);
+    S.pweek = w.week;
+    const last = w.days[w.days.length - 1];
+    right = `<button class="ppl-wnav" data-pweek="1" aria-label="Earlier week"${w.older ? '' : ' disabled'}>${ICON_L(18)}</button><span class="ppl-wlbl"><b>${esc(spanLabel(w.days[0].start, last.start))}</b> · ${esc(nSongs(w.total))}</span><button class="ppl-wnav" data-pweek="-1" aria-label="Later week"${w.newer ? '' : ' disabled'}>${ICON_CHEV.replace('stroke="#7D8290"', 'stroke="currentColor"')}</button>`;
+    body = personHistory(n, w);
+  } else if (tab === 'favorites') body = personFavorites(n);
+  else body = personDevices(p);
+  const head = `${titleBand({ t: p.name, icon: personAvatar(p) })}${newLink}
+    <div class="ppl-tabrow"><div class="ppl-tabs" role="group" aria-label="${esc(p.name)}" data-band>${tabs}</div>${right ? `<div class="ppl-tright" role="group" aria-label="${tab === 'history' ? 'Week' : 'Range'}" data-band>${right}</div>` : ''}</div>`;
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="people" aria-label="Back to People">${ICON_L(16)}People</button></div>${selCard(null, head, `<div class="ppl-pbody ppl-t-${tab}">${body}</div>`, { attrs: ` aria-label="${esc(p.name)}"` })}`;
 }
 
 // ---- The dialog: invite (name → link), a new link, and the Remove-person confirm ----
@@ -6392,7 +6690,16 @@ document.addEventListener('click', async (e) => {
   const pp = t.closest('[data-pplay]');
   if (pp) { const s = PEOPLE.songs[Number(pp.dataset.pplay)]; if (s) startQueue([s], 0, { label: s.song }); return; }
   const pr = t.closest('[data-person]');
-  if (pr) { S.person = pr.dataset.person; nav(); return; }
+  if (pr) { S.person = pr.dataset.person; S.ptab = 'listening'; S.pweek = 0; S.pday = 'auto'; nav(); return; }
+  // A person's page (phase 6 §5.2–5.4): tabs, range chips, week steps and days redraw in place; Back goes to People.
+  const pt = t.closest('[data-ptab]');
+  if (pt) { S.ptab = pt.dataset.ptab; renderBrowse(true); return; }
+  const prg = t.closest('[data-prange]');
+  if (prg) { PEOPLE.range = Number(prg.dataset.prange); try { sessionStorage.setItem('mz.prange', String(PEOPLE.range)); } catch { /* storage off */ } renderBrowse(true); return; }
+  const pw = t.closest('[data-pweek]');
+  if (pw) { S.pweek = Math.max(0, S.pweek + Number(pw.dataset.pweek)); S.pday = null; renderBrowse(true); return; }
+  const pd = t.closest('[data-pday]');
+  if (pd) { S.pday = pd.getAttribute('aria-pressed') === 'true' ? null : pd.dataset.pday; renderBrowse(true); return; }
   if (t.closest('[data-pinvite]')) { inviteNameStep(); return; }
   if (t.closest('[data-pclose]')) { closePDlg(); return; }
   const cr = t.closest('[data-pcreate]');
