@@ -16,6 +16,8 @@ type Play = { playId: string; language: string; tmdbId: number; songKey: string;
 type Store = { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void; keys(): string[] };
 type Entry = Record<string, unknown> & { label: string; rkey: string; shuffle: boolean };
 type Layer = {
+  setPerson(id: string, owner: boolean): void;
+  halt(): void;
   beginLoad(): number;
   applyLoad(users: unknown, languages: string[], token: number): void;
   resume(): void;
@@ -28,7 +30,7 @@ type Layer = {
   beat(): void;
   closeTab(): void;
   reopenTab(): void;
-  pending(): { recent: [string, number][]; favorites: number; acked: number; retryMs: number; plays: number; playsRetryMs: number };
+  pending(): { recent: [string, number][]; favorites: number; acked: number; retryMs: number; plays: number; playsRetryMs: number; halted: boolean };
 };
 const core = (): { makeListener: (o: unknown) => Layer; recipeKeyOf: (r: unknown) => string } => {
   const html = fs.readFileSync(PAGE, 'utf8');
@@ -43,6 +45,8 @@ const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve()
 interface Srv {
   u: PersonData; online: boolean; failNext: number; status: number; held: (() => void)[]; hold: boolean;
   poison: Set<string>; posts: { path: string; n: number; bytes: number; keepalive: boolean }[];
+  /** The person the browser's cookie is for: a write must name them as `as` (phase 3 §5.1). */
+  cookie: string;
   tick(ms?: number): void; now(): number; data(): Record<string, unknown>; send: Send;
 }
 const ORIGIN = 'http://localhost:4173';
@@ -50,7 +54,7 @@ function server(): Srv {
   const u = personOf(new UserStore(':memory:'));
   let clock = Date.parse('2026-12-07T10:00:00Z');
   const s: Srv = {
-    u, online: true, failNext: 0, status: 200,
+    u, online: true, failNext: 0, status: 200, cookie: u.personId,
     held: [], hold: false, poison: new Set(), posts: [],
     tick(ms = 1000) { clock += ms; },
     now: () => clock,
@@ -67,6 +71,8 @@ function server(): Srv {
       if (!s.online) return { status: 0 };
       if (s.failNext > 0) { s.failNext--; return { status: 503 }; }
       if (s.status !== 200) return { status: s.status };
+      if (typeof body.as !== 'string') return { status: 409, body: { error: 'reload' } };
+      if (body.as !== s.cookie) return { status: 409, body: { error: 'person changed' } };
       clock += 1;
       const at = new Date(clock).toISOString();
       if (p === '/api/recent') {
@@ -96,11 +102,13 @@ function memStore(): Store & { m: Map<string, string> } {
   const m = new Map<string, string>();
   return { m, get: (k) => m.get(k) ?? null, set: (k, v) => { m.set(k, v); }, remove: (k) => { m.delete(k); }, keys: () => [...m.keys()] };
 }
-function page(srv: Srv, store?: Store, tabId = 'tab-a') {
+function page(srv: Srv, store?: Store, tabId = 'tab-a', person: string | null = srv.u.personId, owner = true) {
   const logs: string[] = [];
-  const L = makeListener({ send: srv.send, now: srv.now, changed: () => {}, log: (t: string) => logs.push(t), store, tabId });
+  let changes = 0;
+  const L = makeListener({ send: srv.send, now: srv.now, changed: () => {}, log: (t: string) => logs.push(t), store, tabId, personChanged: () => { changes++; } });
+  if (person) L.setPerson(person, owner);
   const refresh = () => { const t = L.beginLoad(); L.applyLoad(srv.data(), ['hindi', 'telugu'], t); };
-  return { L, logs, refresh };
+  return { L, logs, refresh, changes: () => changes };
 }
 const year = (y: number, o: Record<string, unknown> = {}) => ({ kind: 'year', lang: 'hindi', year: y, mood: 'all', ...o });
 const labels = (xs: Entry[]) => xs.map((x) => x.label);
@@ -438,7 +446,7 @@ describe('listener layer: the plays outbox', () => {
     a.L.recordPlay(play(1));
     a.L.closeTab();
     expect(srv.posts.at(-1)).toMatchObject({ keepalive: true, n: 1 });
-    expect(JSON.parse(store.m.get('mc.outbox.tab-a')!).closed).toBe(true);
+    expect(JSON.parse(store.m.get(`mc.plays.${srv.u.personId}.tab-a`)!).closed).toBe(true);
   });
 });
 
@@ -469,7 +477,7 @@ describe('listener layer: plays across tabs (no Web Locks)', () => {
     srv.tick(3 * 60_000);
     b.L.beat();
     expect(b.L.pending().plays).toBe(1);
-    expect(store.m.has('mc.outbox.tab-a')).toBe(false);
+    expect(store.m.has(`mc.plays.${srv.u.personId}.tab-a`)).toBe(false);
   });
 
   it('two tabs adopting the same orphan send a play twice and store it once', async () => {
@@ -478,10 +486,10 @@ describe('listener layer: plays across tabs (no Web Locks)', () => {
     const a = page(srv, store, 'tab-a');
     a.L.recordPlay(play(1));
     a.L.closeTab();
-    const orphan = store.m.get('mc.outbox.tab-a')!;
+    const orphan = store.m.get(`mc.plays.${srv.u.personId}.tab-a`)!;
     const b = page(srv, store, 'tab-b'), c = page(srv, store, 'tab-c');
     b.L.beat();
-    store.m.set('mc.outbox.tab-a', orphan); // c read it before b removed it
+    store.m.set(`mc.plays.${srv.u.personId}.tab-a`, orphan); // c read it before b removed it
     c.L.beat();
     srv.online = true;
     srv.posts.length = 0;

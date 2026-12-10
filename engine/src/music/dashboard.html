@@ -1570,7 +1570,7 @@ const pageTint = (mood, fav, page) => favTint(tint(mood), fav) ?? page;
 const TAGS = ['dance', 'workout', 'road_trip'];
 const TAG_NAME = { dance: 'Dance', workout: 'Workout', road_trip: 'Road trip' };
 const TAGC = { dance: '#B48CFF', workout: '#FF5470', road_trip: '#35CDB0' };
-const LS = { lang: 'mc.lang', queue: 'mc.queue', scope: 'mc.scope', pip: 'mc.pip', vol: 'mc.vol' };
+const LS = { lang: 'mc.lang', scope: 'mc.scope', pip: 'mc.pip', vol: 'mc.vol' }; // the device's; the saved queue is the person's (person-core)
 /** Opening the app (dashboard-home.md §9): the URL names the page (`#/hindi/eras/romantic/2015-2019`), so a reload
  *  or a copied link opens it; the bare address opens Home. Session storage keeps what the link leaves out (the scroll,
  *  the "‹ Home" return) for a reload of the same tab. See ROUTES below. */
@@ -1628,18 +1628,25 @@ async function load() {
   try {
     // The catalog comes only when ours is out of date (sharing-and-profiles.md §5.1): `have` names our copy, and a
     // matching answer carries just the clock, Health's server line and the listener's data.
+    // Who is signed in comes first (sharing-phase-3-per-person.md §6.2): nothing in storage is read, adopted or sent
+    // until it is known, and the saved queue and outbox are this person's.
     if (!ME) {
       const m = await fetch('/api/me', { cache: 'no-store' });
       if (m.status === 401) { signedOut(); return; }
       if (!m.ok) throw new Error(await m.text());
       ME = (await m.json()).person;
+      LISTEN.setPerson(ME.id, ME.role === 'owner');
+      if (ME.role === 'owner') moveLegacyQueue(localStorage, ME.id);
     }
+    if (personChanged.on) return;
     const have = S.data?.etag;
     const r = await fetch(have ? `/api/data?have=${encodeURIComponent(have)}` : '/api/data', { cache: 'no-store' });
     if (r.status === 401) { signedOut(); return; }
     if (!r.ok) throw new Error(await r.text());
     let d = await r.json();
     if (!loadGate.current(seq)) return;
+    // Every answer names whose data it is; another person's is never applied (the browser changed person, §6.2).
+    if (d.person !== ME.id) { personChanged(); return; }
     if (d.same) {
       if (!S.data || S.data.etag !== d.etag) throw new Error('catalog changed under the poll'); // the next load asks in full
       const cur = S.data;
@@ -1734,6 +1741,60 @@ function moveMood(d, lang, key, vid, mood, corrected) {
 }
 /* mood-core:end */
 
+/* person-core:begin (engine/test/music-person-page.test.ts runs this block on its own: no DOM, no globals) */
+/**
+ * A browser that changes person (sharing-phase-3-per-person.md §6): someone opens another person's invite link in it.
+ * Everything a person owns on the device names them, so a tab still open as the old person never mixes with the new.
+ */
+const LEGACY_QUEUE = 'mc.queue';
+/** The saved queue's key: one per person on this device. */
+const queueKeyOf = (personId) => `mc.queue.${personId}`;
+/**
+ * The owner's tab, on every start: a queue saved by a page from before Phase 3 (`mc.queue`, only the owner then) is
+ * imported only when the owner has no queue of their own yet (it carries no time, so it can never replace a newer one),
+ * and removed either way (an old tab still open keeps rewriting it). `store` is localStorage's getItem/setItem/removeItem.
+ */
+function moveLegacyQueue(store, ownerId) {
+  try {
+    const legacy = store.getItem(LEGACY_QUEUE);
+    if (legacy === null) return;
+    if (store.getItem(queueKeyOf(ownerId)) === null) store.setItem(queueKeyOf(ownerId), legacy);
+    store.removeItem(LEGACY_QUEUE);
+  } catch { /* storage blocked: nothing to move */ }
+}
+/** Reloads after a change of person are at most one a minute: one reload settles it unless the server keeps disagreeing. */
+const PERSON_RELOAD_MS = 60_000;
+/** What the person-change step does now: 'reload', or 'stuck' (a reload under a minute ago: show the load error instead). */
+const personReload = (lastReloadMs, nowMs) => (lastReloadMs && nowMs - lastReloadMs < PERSON_RELOAD_MS ? 'stuck' : 'reload');
+/* person-core:end */
+
+/** The reload guard's memory: when this tab last reloaded for a change of person. */
+const SS_PERSON_RELOAD = 'mz.personReload';
+/**
+ * The person-change step (§6.2): an /api/data answer named another person, or a write was refused with 409. Stop
+ * writing and polling, keep the outbox as it is (stamped with this person), save the queue under this person, pause,
+ * and reload: the reloaded page is the cookie's person and ignores this one's items. A second change within a minute
+ * shows the load error instead (a server bug must not loop the page); the next poll after that tries again.
+ */
+function personChanged() {
+  if (personChanged.on) return;
+  personChanged.on = true;
+  clearTimeout(load.retry);
+  LISTEN.halt();
+  try { if (Q.items.length) saveQueue(); P.yt?.pauseVideo?.(); } catch { /* no player yet */ }
+  let last = 0;
+  try { last = Number(sessionStorage.getItem(SS_PERSON_RELOAD)) || 0; } catch { /* storage off */ }
+  if (personReload(last, Date.now()) === 'stuck') {
+    console.warn('The signed-in person changed again within a minute; not reloading');
+    $('err').textContent = "Can't reach Muzic. Trying again…";
+    $('err').hidden = false;
+    personChanged.on = false; // writes stay stopped; the next poll checks again
+    return;
+  }
+  try { sessionStorage.setItem(SS_PERSON_RELOAD, String(Date.now())); } catch { /* storage off */ }
+  location.reload();
+}
+
 /* listener-core:begin (engine/test/music-listener-page.test.ts runs this block on its own: no DOM, no globals) */
 /**
  * The listener layer (listener-data.md §5): Favorites and Recent as one pattern. Per language it holds the server's
@@ -1747,19 +1808,27 @@ function moveMood(d, lang, key, vid, mood, corrected) {
  * - Recent starts are operations, each acknowledged only by its own POST, sent one at a time in start order. A
  *   temporary failure keeps the head and retries after the next refresh, backing off up to 10 minutes; 400 drops it.
  *
- * - Plays go through an outbox kept in storage, one key per tab (`mc.outbox.<tabId>`, written only by its tab), so a
- *   play survives a closed tab or a lost network (§5.3). Every tab reads every key for display; a key whose tab closed,
- *   or that has not been written for 3 minutes, is adopted by the next tab that sees it. Sent by language in batches of
- *   at most 40 plays and 24 KB, one batch in flight; an acknowledgment clears an entry only if it has not grown since.
+ * - Plays go through an outbox kept in storage, one key per person and tab (`mc.plays.<person>.<tabId>`, written only
+ *   by its tab; every entry also names its person), so a play survives a closed tab or a lost network (§5.3). A tab
+ *   reads only its own person's keys, for History and for adoption: a key of theirs whose tab closed, or that has not
+ *   been written for 3 minutes, is adopted by the next of their tabs that sees it. Sent by language in batches of at
+ *   most 40 plays and 24 KB, one batch in flight; an acknowledgment clears an entry only if it has not grown since.
+ *
+ * Per person (sharing-phase-3-per-person.md §6): nothing in storage is read, adopted or sent until `setPerson` names
+ * the signed-in person. Another person's keys are never adopted, sent, shown or deleted, except a key whose entries are
+ * all past 90 days (any tab removes it, as it does a legacy `mc.outbox.` key). Legacy keys (pages from before Phase 3,
+ * when only the owner was invited) are the owner's: an owner's tab adopts quiet ones and stamps their entries. Every
+ * write names the person (`as`); a 409 means the browser now belongs to someone else: the layer stops writing for good
+ * and calls `o.personChanged()`.
  *
  * `o.send(path, method, body, keepalive)` → Promise<{ status, body }> (status 0: the network failed); `o.now()` → ms;
  * `o.changed(kind, lang)` asks the page to redraw; `o.log(text)`; `o.store` { get, set, remove, keys } (localStorage);
- * `o.tabId`.
+ * `o.tabId`; `o.personChanged()`.
  */
 const RECENT_KEPT = 12;
 const NOT_RECENT = new Set(['mix', 'history']);
 const LISTEN_RETRY = { firstMs: 5000, maxMs: 10 * 60_000 };
-const OUTBOX = { prefix: 'mc.outbox.', max: 500, batchBytes: 24 * 1024, batchCount: 40, staleMs: 3 * 60_000, keptMs: 90 * 86_400_000, heardMaxS: 3600 };
+const OUTBOX = { prefix: 'mc.plays.', legacy: 'mc.outbox.', max: 500, batchBytes: 24 * 1024, batchCount: 40, staleMs: 3 * 60_000, keptMs: 90 * 86_400_000, heardMaxS: 3600 };
 const utf8Len = (s) => new TextEncoder().encode(s).length;
 /** A recipe's identity, as the server makes it: the recipe without label, colour and shuffle (and `rkey`, the card's own copy of this key), as JSON with sorted keys. */
 function recipeKeyOf(recipe) {
@@ -1776,10 +1845,20 @@ function makeListener(o) {
   const retry = { untilMs: 0, ms: 0 };
   let ackSeq = 0, opSeq = 0;
   let acked = [];               // acknowledgments a refresh in flight may not have seen: { seq, kind, lang, ... }
-  const box = new Map();        // this tab's outbox: play ID → play ({ playId, language, tmdbId, songKey, videoId, playedAt, heardS })
-  const boxKey = OUTBOX.prefix + (o.tabId ?? 'tab');
+  const box = new Map();        // this tab's outbox: play ID → play ({ playId, person, language, tmdbId, songKey, videoId, playedAt, heardS })
+  let me = null;                // the signed-in person: { id, owner }; null until setPerson
+  let boxKey = null;            // `mc.plays.<person>.<tab>`, once the person is known
+  let halted = false;           // a 409: this browser is someone else's now; never write again (§6.2)
   const boxRetry = { untilMs: 0, ms: 0 };
   let boxSending = false, boxDirty = false, boxClosed = false;
+  /** A write refused with 409 (person changed, or a reload is needed): stop for good and let the page reload. */
+  function personChanged(what) {
+    o.log(`${what} not saved: the signed-in person changed`);
+    if (halted) return;
+    halted = true;
+    persist();
+    o.personChanged?.();
+  }
   const of = (l) => snap.get(l) ?? snap.set(l, { favorites: new Map(), recent: [], plays: new Map() }).get(l);
   const fromServer = (r) => ({ recipe: r.recipe, label: r.label, color: r.color, shuffle: !!r.shuffle, playedAt: r.playedAt, rkey: recipeKeyOf(r.recipe) });
 
@@ -1798,12 +1877,13 @@ function makeListener(o) {
 
   async function pump(l) {
     const q = ops.get(l);
-    if (!q?.length || sending.has(l) || o.now() < retry.untilMs) return;
+    if (halted || !me || !q?.length || sending.has(l) || o.now() < retry.untilMs) return;
     const op = q[0];
     sending.add(l);
     let r;
-    try { r = await o.send('/api/recent', 'POST', { language: l, recipe: op.recipe, label: op.label, color: op.color, shuffle: op.shuffle }); } catch { r = { status: 0 }; }
+    try { r = await o.send('/api/recent', 'POST', { language: l, recipe: op.recipe, label: op.label, color: op.color, shuffle: op.shuffle, as: me?.id }); } catch { r = { status: 0 }; }
     sending.delete(l);
+    if (r.status === 409) { personChanged('Recent start'); return; } // kept: the reload decides whose it is
     if (r.status === 200 && Array.isArray(r.body?.recent)) {
       retry.ms = 0; retry.untilMs = 0;
       ack({ kind: 'recent', lang: l, list: r.body.recent });
@@ -1824,7 +1904,7 @@ function makeListener(o) {
   // ---- The plays outbox (§5.3) ----
   const readKey = (k) => { try { const v = JSON.parse(o.store?.get(k) ?? 'null'); return v && Array.isArray(v.entries) ? v : null; } catch { return null; } };
   function persist() {
-    if (!o.store) return;
+    if (!o.store || !boxKey) return;
     try {
       if (box.size) o.store.set(boxKey, JSON.stringify({ beat: o.now(), closed: boxClosed, entries: [...box.values()] }));
       else o.store.remove(boxKey);
@@ -1844,16 +1924,32 @@ function makeListener(o) {
     const oldest = [...box.values()].sort((a, b) => a.playedAt.localeCompare(b.playedAt)).slice(0, box.size - OUTBOX.max);
     for (const p of oldest) { box.delete(p.playId); o.log(`Play dropped: the outbox is full (${p.playedAt})`); }
   }
-  /** Take in the outboxes of tabs that closed or went quiet; their keys are removed. */
+  /** One of this person's outbox keys (another tab of theirs). */
+  const mine = (k) => !!me && k !== boxKey && k.startsWith(`${OUTBOX.prefix}${me.id}.`);
+  /**
+   * Take in the outboxes of this person's tabs that closed or went quiet (only entries stamped with this person), and,
+   * for the owner, quiet legacy keys (stamped as they come in); their keys are removed. Any other outbox key, another
+   * person's or a legacy one, is removed only once every entry in it is past 90 days (§6.3).
+   */
   function adopt() {
-    if (!o.store) return;
+    if (!o.store || !me) return;
     let took = false;
+    const cutoff = new Date(o.now() - OUTBOX.keptMs).toISOString();
     for (const k of o.store.keys()) {
-      if (!k.startsWith(OUTBOX.prefix) || k === boxKey) continue;
-      const v = readKey(k);
-      if (v && !v.closed && o.now() - (v.beat ?? 0) < OUTBOX.staleMs) continue; // its tab is alive
-      for (const p of v?.entries ?? []) took = keep(p) || took;
-      try { o.store.remove(k); } catch { /* best-effort */ }
+      if (k === boxKey) continue;
+      const legacy = k.startsWith(OUTBOX.legacy);
+      if (mine(k) || (legacy && me.owner)) {
+        const v = readKey(k);
+        if (v && !v.closed && o.now() - (v.beat ?? 0) < OUTBOX.staleMs) continue; // its tab is alive
+        for (const p of v?.entries ?? []) {
+          if (legacy) took = keep({ ...p, person: me.id }) || took;
+          else if (p.person === me.id) took = keep(p) || took;
+        }
+        try { o.store.remove(k); } catch { /* best-effort */ }
+      } else if (legacy || k.startsWith(OUTBOX.prefix)) {
+        const v = readKey(k);
+        if ((v?.entries ?? []).every((p) => !(p.playedAt >= cutoff))) try { o.store.remove(k); } catch { /* best-effort */ }
+      }
     }
     if (took) { trimBox(); persist(); }
   }
@@ -1862,7 +1958,7 @@ function makeListener(o) {
   function batches() {
     const out = [];
     const byLang = new Map();
-    for (const p of [...box.values()].sort((a, b) => a.playedAt.localeCompare(b.playedAt))) (byLang.get(p.language) ?? byLang.set(p.language, []).get(p.language)).push(p);
+    for (const p of [...box.values()].filter((x) => x.person === me?.id).sort((a, b) => a.playedAt.localeCompare(b.playedAt))) (byLang.get(p.language) ?? byLang.set(p.language, []).get(p.language)).push(p);
     for (const [language, list] of byLang) {
       let cur = [], bytes = utf8Len(JSON.stringify({ language, plays: [] }));
       const base = bytes;
@@ -1880,7 +1976,8 @@ function makeListener(o) {
    *  into single plays; a single play that still fails is dropped, so the same failing batch is never resent. */
   async function sendBatch(b, alone) {
     let r;
-    try { r = await o.send('/api/plays', 'POST', { language: b.language, plays: b.plays.map(wire) }); } catch { r = { status: 0 }; }
+    try { r = await o.send('/api/plays', 'POST', { language: b.language, plays: b.plays.map(wire), as: me.id }); } catch { r = { status: 0 }; }
+    if (r.status === 409) { personChanged('Plays'); return false; } // every entry stays, stamped with this person
     if (r.status === 200 && Array.isArray(r.body?.stored)) {
       const stored = new Map(r.body.stored.map((x) => [x.playId, x.heardS]));
       const rejected = new Set((r.body.rejected ?? []).map((x) => x.playId));
@@ -1911,7 +2008,7 @@ function makeListener(o) {
     return false; // network, 5xx, 503 (no user.db), 403 (origin not configured), 408, 429: keep everything
   }
   async function pumpPlays() {
-    if (boxSending || o.now() < boxRetry.untilMs) return;
+    if (halted || !me || boxSending || o.now() < boxRetry.untilMs) return;
     trimBox();
     if (!box.size) return;
     boxSending = true;
@@ -1920,6 +2017,7 @@ function makeListener(o) {
     for (const b of batches()) if (!(ok = await sendBatch(b, false))) break;
     boxSending = false;
     if (!ok) {
+      if (halted) return;
       boxRetry.ms = Math.min(boxRetry.ms ? boxRetry.ms * 2 : LISTEN_RETRY.firstMs, LISTEN_RETRY.maxMs);
       boxRetry.untilMs = o.now() + boxRetry.ms;
       o.log(`Plays not sent; retrying in ${Math.round(boxRetry.ms / 1000)} s`);
@@ -1930,6 +2028,15 @@ function makeListener(o) {
   }
 
   const api = {
+    /** The signed-in person (from /api/me), before anything in storage is touched; set once per page. */
+    setPerson(id, owner) {
+      if (me || !id) return;
+      me = { id, owner: !!owner };
+      boxKey = `${OUTBOX.prefix}${id}.${o.tabId ?? 'tab'}`;
+      for (const p of box.values()) p.person ??= id; // counted before the person was known
+    },
+    /** The person-change step (§6.2): stop writing for good; the outbox stays in storage under this person. */
+    halt() { halted = true; persist(); },
     /** A refresh begins: the counter it will compare against when it lands. */
     beginLoad: () => ackSeq,
     /** A refresh landed: `users` is /api/data's `user` block (language → { favorites, recent }). */
@@ -1965,7 +2072,9 @@ function makeListener(o) {
       favPending.set(k, p);
       o.changed('favorites', l);
       let r;
-      try { r = await o.send('/api/favorites', on ? 'POST' : 'DELETE', { language: l, tmdbId: fav.tmdbId, songKey: fav.songKey, videoId: fav.videoId }); } catch { r = { status: 0 }; }
+      if (halted) r = { status: 409 };
+      else try { r = await o.send('/api/favorites', on ? 'POST' : 'DELETE', { language: l, tmdbId: fav.tmdbId, songKey: fav.songKey, videoId: fav.videoId, as: me?.id }); } catch { r = { status: 0 }; }
+      if (r.status === 409) personChanged('Heart');
       const ok = r.status === 200;
       // The server's answer is the truth for this song even when a later click is still pending (its overlay wins).
       if (ok) ack(on ? { kind: 'fav', lang: l, on: true, fav: r.body?.favorite ? { tmdbId: r.body.favorite.tmdbId, songKey: r.body.favorite.songKey, videoId: r.body.favorite.videoId, addedAt: r.body.favorite.addedAt } : fav } : { kind: 'fav', lang: l, on: false, songKey: fav.songKey });
@@ -1998,7 +2107,7 @@ function makeListener(o) {
     // ---- Plays ----
     /** A play counted or grew (the play counter): into the outbox at once, then sent. */
     recordPlay(p) {
-      const play = { ...p, heardS: Math.min(OUTBOX.heardMaxS, Math.floor(p.heardS)) };
+      const play = { ...p, person: me?.id ?? null, heardS: Math.min(OUTBOX.heardMaxS, Math.floor(p.heardS)) };
       if (play.heardS < 1 || !keep(play)) return;
       trimBox();
       persist();
@@ -2006,12 +2115,13 @@ function makeListener(o) {
       o.changed('plays', play.language);
       void pumpPlays();
     },
-    /** A language's plays, newest first: the server's, with every tab's unsent ones (the larger copy of each wins). */
+    /** A language's plays, newest first: the server's, with this person's unsent ones from every tab of theirs (the
+     *  larger copy of each wins). Never another person's, nor legacy keys not yet adopted (§6.2). */
     plays(l) {
       const m = new Map(of(l).plays);
-      const add = (p) => { if (p.language !== l) return; const old = m.get(p.playId); if (!old || old.heardS < p.heardS) m.set(p.playId, p); };
+      const add = (p) => { if (p.language !== l || p.person !== me?.id) return; const old = m.get(p.playId); if (!old || old.heardS < p.heardS) m.set(p.playId, p); };
       for (const p of box.values()) add(p);
-      if (o.store) for (const k of o.store.keys()) if (k.startsWith(OUTBOX.prefix) && k !== boxKey) for (const p of readKey(k)?.entries ?? []) add(p);
+      if (o.store) for (const k of o.store.keys()) if (mine(k)) for (const p of readKey(k)?.entries ?? []) add(p);
       return [...m.values()].sort((a, b) => b.playedAt.localeCompare(a.playedAt));
     },
     /** Rewrite this tab's key (its heartbeat), and take in quiet tabs' outboxes. */
@@ -2022,12 +2132,13 @@ function makeListener(o) {
       boxClosed = true;
       trimBox();
       persist();
-      for (const b of batches().slice(0, 2)) void o.send('/api/plays', 'POST', { language: b.language, plays: b.plays.map(wire) }, true).catch(() => {});
+      if (halted || !me) return;
+      for (const b of batches().slice(0, 2)) void o.send('/api/plays', 'POST', { language: b.language, plays: b.plays.map(wire), as: me.id }, true).catch(() => {});
     },
     /** Back from the back-forward cache: the key is this tab's again. */
     reopenTab() { boxClosed = false; persist(); void pumpPlays(); },
     /** For tests and the console: what is waiting. */
-    pending: () => ({ recent: [...ops].map(([l, q]) => [l, q.length]), favorites: favPending.size, acked: acked.length, retryMs: retry.ms, plays: box.size, playsRetryMs: boxRetry.ms }),
+    pending: () => ({ recent: [...ops].map(([l, q]) => [l, q.length]), favorites: favPending.size, acked: acked.length, retryMs: retry.ms, plays: box.size, playsRetryMs: boxRetry.ms, halted }),
   };
   return api;
 }
@@ -3175,8 +3286,9 @@ function renderAlbum() {
 }
 
 // =====================================================================================================================
-// Favorites (dashboard-home.md §6): one list on the dashboard server, shared by every device. Hearts change at once;
-// a write that fails puts the heart back and says so. A pending write survives the 60 s poll.
+// Favorites (dashboard-home.md §6): one list per person on the dashboard server, shared by every device of theirs
+// (sharing-phase-3-per-person.md). Hearts change at once; a write that fails puts the heart back and says so. A pending
+// write survives the 60 s poll.
 // =====================================================================================================================
 /** The listener layer (listener-data.md §5): favorites and Recent, server snapshot plus this tab's unsaved changes. */
 async function listenSend(path, method, body, keepalive = false) {
@@ -3188,7 +3300,7 @@ async function listenSend(path, method, body, keepalive = false) {
     return { status: r.status, body: j };
   } catch { return { status: 0, body: null }; }
 }
-/** Storage for the plays outbox: one key per tab (listener-data.md §5.3). */
+/** Storage for the plays outbox: one key per person and tab (listener-data.md §5.3, sharing-phase-3-per-person.md §6.2). */
 const LISTEN_STORE = {
   get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), remove: (k) => localStorage.removeItem(k),
   keys: () => { const out = []; for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); return out.filter(Boolean); },
@@ -3203,7 +3315,7 @@ function uuid() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 const LISTEN = makeListener({
-  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t), store: LISTEN_STORE, tabId: uuid(),
+  send: listenSend, now: () => Date.now(), log: (t) => console.warn(t), store: LISTEN_STORE, tabId: uuid(), personChanged: () => personChanged(),
   changed(kind, l) {
     if (!S.data) return;
     if (kind === 'favorites') { syncFavs(); afterFav(); return; }
@@ -5011,14 +5123,15 @@ const setSub = () => { $('pSub').textContent = (P.list ? $('pSub').dataset.short
 
 // ---- Resume after reload: IDs, label, index, position, shuffle flag; restored paused ----
 function saveQueue() {
-  if (!Q.items.length) return;
+  if (!Q.items.length || !ME) return; // the person's queue (sharing-phase-3-per-person.md §6.2): never before they are known
   try {
-    localStorage.setItem(LS.queue, JSON.stringify({ ids: Q.items.map((s) => s.videoId), label: Q.label, color: Q.color, index: Q.index, position: P.savedPos, shuffle: Q.shuffle, grouped: Q.grouped, recipe: Q.recipe }));
+    localStorage.setItem(queueKeyOf(ME.id), JSON.stringify({ ids: Q.items.map((s) => s.videoId), label: Q.label, color: Q.color, index: Q.index, position: P.savedPos, shuffle: Q.shuffle, grouped: Q.grouped, recipe: Q.recipe, savedAt: new Date().toISOString() }));
   } catch { /* storage full or blocked: resume is best-effort */ }
 }
 function restoreQueue() {
+  if (!ME) return;
   let saved;
-  try { saved = JSON.parse(localStorage.getItem(LS.queue) || 'null'); } catch { saved = null; }
+  try { saved = JSON.parse(localStorage.getItem(queueKeyOf(ME.id)) || 'null'); } catch { saved = null; }
   if (!saved?.ids?.length) return;
   const curId = saved.ids[saved.index];
   const items = saved.ids.map((id) => vidIndex.get(id)).filter(Boolean); // IDs no longer in the data are dropped
