@@ -8,7 +8,7 @@ import { installAsset, serveDashboard } from '../src/music/dashboard.ts';
 import { hashToken, newToken } from '../src/music/people.ts';
 import { UserStore } from '../src/music/user-store.ts';
 import { Store } from '../src/store.ts';
-import { seedSession } from './music-auth-helpers.ts';
+import { seedPerson, seedSession } from './music-auth-helpers.ts';
 
 // docs/11-music/sharing-phase-2-login.md §2.3 and §4: the auth core (slice 2).
 
@@ -72,13 +72,14 @@ describe('session cache', () => {
 async function startServer(o: { now?: () => Date; seed?: boolean; cookieName?: string; pageAtStart?: boolean; pageFile?: string } = {}) {
   const dir = tmp(), dbFile = path.join(dir, 'mediacenter.db'), userDbFile = path.join(dir, 'user.db');
   Store.migrateFile(dbFile, path.join(dir, 'backups'), '2026-12-10T09:00:00.000Z');
-  const cookie = o.seed === false ? '' : seedSession(userDbFile);
+  const seeded = o.seed === false ? null : seedPerson(userDbFile);
+  const cookie = seeded?.cookie ?? '', personId = seeded?.personId ?? '';
   const port = 46000 + Math.floor(Math.random() * 2000);
   const logs: string[] = [];
   const server = serveDashboard({ dbFile, userDbFile, backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: (l) => logs.push(l), now: o.now, cookieName: o.cookieName, pageAtStart: o.pageAtStart, pageFile: o.pageFile });
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${port}`, origin = `http://localhost:${port}`;
-  return { dir, userDbFile, base, origin, cookie, logs, close: () => new Promise((r) => server.close(r)) };
+  return { dir, userDbFile, base, origin, cookie, personId, logs, close: () => new Promise((r) => server.close(r)) };
 }
 
 describe('every API route needs a session (slice 2)', () => {
@@ -115,7 +116,7 @@ describe('every API route needs a session (slice 2)', () => {
       expect((await get('/api/favorites')).status).toBe(200);
       expect((await get('/api/film?id=5')).status).toBe(200);
       expect((await get('/api/nothing')).status).toBe(404);
-      const fav = await fetch(`${s.base}/api/favorites`, { method: 'POST', headers: { 'content-type': 'application/json', origin: s.origin, cookie: s.cookie }, body: JSON.stringify(routes[2]![2]) });
+      const fav = await fetch(`${s.base}/api/favorites`, { method: 'POST', headers: { 'content-type': 'application/json', origin: s.origin, cookie: s.cookie }, body: JSON.stringify({ ...(routes[2]![2] as object), as: s.personId }) });
       expect(fav.status).toBe(200);
     } finally { await s.close(); }
   });
@@ -309,7 +310,7 @@ describe('owner rules (slice 4)', () => {
   it('a listener gets no Health data at any depth, a different catalog version, and a small poll; the owner is unchanged', async () => {
     const s = await startServer();
     try {
-      const listener = seedSession(s.userDbFile, 'listener');
+      const { cookie: listener, personId: listenerId } = seedPerson(s.userDbFile, 'listener');
       const owner = await (await fetch(`${s.base}/api/data`, { headers: { cookie: s.cookie } })).json() as Record<string, unknown> & { etag: string; languages: Record<string, unknown>[] };
       expect(owner).toHaveProperty('health');
       expect(owner).toHaveProperty('quota');
@@ -334,7 +335,7 @@ describe('owner rules (slice 4)', () => {
   it('a listener gets 403 on mood corrections and every admin route; the owner does not', async () => {
     const s = await startServer();
     try {
-      const listener = seedSession(s.userDbFile, 'listener');
+      const { cookie: listener, personId: listenerId } = seedPerson(s.userDbFile, 'listener');
       const call = (cookie: string, method: string, route: string, body?: unknown) =>
         fetch(`${s.base}${route}`, { method, headers: { 'content-type': 'application/json', origin: s.origin, cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
       const mood = { language: 'hindi', tmdbId: 7, songKey: '7|s', videoId: 'abcdefghijk', mood: 'party' };
@@ -348,7 +349,7 @@ describe('owner rules (slice 4)', () => {
       expect((await call(s.cookie, 'POST', '/api/mood', mood)).status).toBe(200);
       expect((await call(s.cookie, 'GET', '/api/admin/people')).status).toBe(200);
       // listener data routes still work for a listener
-      expect((await call(listener, 'POST', '/api/favorites', { language: 'hindi', tmdbId: 7, songKey: '7|s', videoId: 'abcdefghijk' })).status).toBe(200);
+      expect((await call(listener, 'POST', '/api/favorites', { language: 'hindi', tmdbId: 7, songKey: '7|s', videoId: 'abcdefghijk', as: listenerId })).status).toBe(200);
     } finally { await s.close(); }
   });
 

@@ -622,27 +622,30 @@ export function mixPools(L: DashLanguage, favorites: Omit<Favorite, 'language'>[
 }
 
 /**
- * Favorites (kept matched to today's songs) and today's Daily Mix for every language. The mix is made the first time
- * a day asks for it, from yesterday's stored mix and today's pools, and stored in one transaction; later requests, from
- * any device, read the stored copy, even after the weekly run changes the catalog that day.
+ * One person's favorites (everyone's kept matched to today's songs first), Recent, plays and today's Daily Mix for
+ * every language (sharing-phase-3-per-person.md §5). The mix is made the first time that person asks on a day, from
+ * their yesterday's mix and today's pools (their favorites), and stored in one transaction; later requests, from any of
+ * their devices, read the stored copy, even after the weekly run changes the catalog that day. Throws for an unknown or
+ * removed person.
  */
-export function userData(user: UserStore, data: DashboardData, today: string, random?: () => number): Record<string, DashUser> {
+export function userData(user: UserStore, personId: string, data: DashboardData, today: string, random?: () => number): Record<string, DashUser> {
   const out: Record<string, DashUser> = {};
   const playsSince = new Date(Date.parse(data.generatedAt) - PLAYS_SENT_DAYS * 86_400_000).toISOString();
+  const mine = user.of(personId);
   for (const L of data.languages) {
     const playable = L.years.flatMap((y) => y.songs.map((s) => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId })));
-    user.reconcile(L.language, playable);
-    const favorites = user.favorites(L.language).map(({ language: _l, ...f }) => f);
-    let mix = user.dailyMix(L.language, today);
+    user.reconcileAll(L.language, playable);
+    const favorites = mine.favorites(L.language).map(({ language: _l, ...f }) => f);
+    let mix = mine.dailyMix(L.language, today);
     if (!mix) {
-      const yesterday = new Set((user.dailyMix(L.language, addDays(today, -1)) ?? []).map((e) => e.songKey));
+      const yesterday = new Set((mine.dailyMix(L.language, addDays(today, -1)) ?? []).map((e) => e.songKey));
       const made = makeDailyMix({ ...mixPools(L, favorites), yesterday, random });
-      mix = made.length ? user.saveDailyMix(L.language, today, made).entries : null;
+      mix = made.length ? mine.saveDailyMix(L.language, today, made).entries : null;
     }
     out[L.language] = {
       favorites, dailyMix: mix ? { date: today, songs: mix.map(({ position: _p, ...e }) => e) } : null,
-      recent: user.recent(L.language).map(({ language: _l, ...r }) => r),
-      plays: user.plays(L.language, playsSince).map(({ language: _l, ...p }) => p),
+      recent: mine.recent(L.language).map(({ language: _l, ...r }) => r),
+      plays: mine.plays(L.language, playsSince).map(({ language: _l, ...p }) => p),
     };
   }
   return out;
@@ -664,13 +667,21 @@ export function allowedOrigins(port: number, extra: (string | undefined)[]): Set
 export type WriteRequest = { method: string; contentType: string | undefined; origin: string | undefined; body: string };
 export type WriteRefusal = { ok: false; status: number; error: string };
 
+/** Who a listener write must name (sharing-phase-3-per-person.md §5.1): the session's person. */
+export type WriteGate = { origins: Set<string>; languages: string[]; person?: string };
+
 /**
  * The checks every listener-data write shares (listener-data.md §4.3): an allowed method, an Origin on the allowlist,
  * a JSON content type, JSON that parses to an object, and a configured language. Returns the parsed body.
+ *
+ * With `person` (every listener route passes the session's), the body must carry `as`: the person the page loaded
+ * with (sharing-phase-3-per-person.md §5.1). A different one is `409 person changed`; none (a page from before Phase 3)
+ * is `409 reload`. `as` never chooses whose data is written: it only refuses a mismatch. 409 is temporary to every page,
+ * old ones included, so plays wait in the outbox and nothing is lost.
  */
 export function checkWriteRequest(
   req: WriteRequest,
-  o: { origins: Set<string>; languages: string[]; methods: readonly string[] },
+  o: WriteGate & { methods: readonly string[] },
 ): { ok: true; body: Record<string, unknown>; language: string } | WriteRefusal {
   if (!o.methods.includes(req.method)) return { ok: false, status: 405, error: 'method not allowed' };
   if (!req.origin || !o.origins.has(req.origin)) return { ok: false, status: 403, error: 'origin not allowed' };
@@ -678,6 +689,10 @@ export function checkWriteRequest(
   let b: unknown;
   try { b = JSON.parse(req.body); } catch { return { ok: false, status: 400, error: 'bad JSON' }; }
   const body = (b && typeof b === 'object' && !Array.isArray(b) ? b : {}) as Record<string, unknown>;
+  if (o.person !== undefined) {
+    if (typeof body.as !== 'string' || !body.as) return { ok: false, status: 409, error: 'reload' };
+    if (body.as !== o.person) return { ok: false, status: 409, error: 'person changed' };
+  }
   const language = typeof body.language === 'string' ? body.language : '';
   if (!o.languages.includes(language)) return { ok: false, status: 400, error: 'unknown language' };
   return { ok: true, body, language };
@@ -698,7 +713,7 @@ export type FavoriteWrite = { op: 'add' | 'remove'; language: string; tmdbId: nu
 /** Validate a favorites write. Returns the write, or an error status and message. */
 export function checkFavoriteWrite(
   req: WriteRequest,
-  o: { origins: Set<string>; languages: string[] },
+  o: WriteGate,
 ): { ok: true; write: FavoriteWrite } | WriteRefusal {
   const c = checkWriteRequest(req, { ...o, methods: ['POST', 'DELETE'] });
   if (!c.ok) return c;
@@ -719,7 +734,7 @@ export type RecentWrite = { language: string; recipe: Record<string, unknown>; l
  * the same language, with only flat values (string, number, boolean, null), at most 1 KB as JSON; a label of 1–200
  * characters and a `#RRGGBB` colour.
  */
-export function checkRecentWrite(req: WriteRequest, o: { origins: Set<string>; languages: string[] }): { ok: true; write: RecentWrite } | WriteRefusal {
+export function checkRecentWrite(req: WriteRequest, o: WriteGate): { ok: true; write: RecentWrite } | WriteRefusal {
   const c = checkWriteRequest(req, { ...o, methods: ['POST'] });
   if (!c.ok) return c;
   const bad = (error: string): WriteRefusal => ({ ok: false, status: 400, error });
@@ -752,7 +767,7 @@ export type PlaysWrite = { language: string; accepted: Play[]; rejected: { playI
  * `playedAt` more than 5 minutes ahead is clamped to `now`, one past the 90-day retention is rejected. A late play is
  * kept with its real time.
  */
-export function checkPlaysWrite(req: WriteRequest, o: { origins: Set<string>; languages: string[] }, now: string): { ok: true; write: PlaysWrite } | WriteRefusal {
+export function checkPlaysWrite(req: WriteRequest, o: WriteGate, now: string): { ok: true; write: PlaysWrite } | WriteRefusal {
   const c = checkWriteRequest(req, { ...o, methods: ['POST'] });
   if (!c.ok) return c;
   const list = c.body.plays;
@@ -969,6 +984,7 @@ export function serveDashboard(o: {
   /** A refused write. A refused Origin is a setting to fix (the Tailscale origin), so it is logged with the origin (§5.3). */
   const refuse = (res: http.ServerResponse, req: http.IncomingMessage, what: string, c: WriteRefusal) => {
     if (c.status === 403) o.log(`dashboard: ${what} write refused: origin ${req.headers.origin ?? '(none)'} is not allowed`);
+    if (c.status === 409) o.log(`dashboard: ${what} write refused: ${c.error} (phase 3 §5.1)`);
     send(res, c.status, { error: c.error });
   };
   const writeReq = (req: http.IncomingMessage, body: string): WriteRequest => ({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body });
@@ -1025,22 +1041,25 @@ export function serveDashboard(o: {
           let users: Record<string, DashUser> = {};
           if (user) {
             try {
-              users = userData(user, data, localDay());
+              users = userData(user, me!.person.id, data, localDay());
             } catch (err) {
               o.log(`dashboard: user data failed (${(err as Error).message})`);
             }
           }
+          // Whose data this is, in every answer (sharing-phase-3-per-person.md §6.2): the page compares it with the person it
+          // loaded as before applying anything.
+          const person = me!.person.id;
           // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1). A listener gets no Health
           // data (phase 2 §6.1), and the version is of what each role is sent, so the two never match each other.
           if (me!.person.role === 'owner') {
             const etag = catalogTag(data), base = o.server?.() ?? null;
             const server = base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null;
-            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, user: users });
-            else send(res, 200, { ...data, etag, server, user: users });
+            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, person, user: users });
+            else send(res, 200, { ...data, etag, server, person, user: users });
           } else {
             const view = listenerView(data), etag = catalogTag(view as DashboardData);
-            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, user: users });
-            else send(res, 200, { ...view, etag, user: users });
+            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, person, user: users });
+            else send(res, 200, { ...view, etag, person, user: users });
           }
         } finally {
           store.close();
@@ -1090,16 +1109,16 @@ export function serveDashboard(o: {
       } else if (url.pathname === '/api/favorites') {
         if (req.method === 'GET') {
           const lang = url.searchParams.get('lang') ?? undefined;
-          send(res, 200, { favorites: user ? user.favorites(lang) : [] });
+          send(res, 200, { favorites: user ? user.of(me!.person.id).favorites(lang) : [] });
           return;
         }
         void readBody(req).then((body) => {
-          const c = checkFavoriteWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages) });
+          const c = checkFavoriteWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages), person: me!.person.id });
           if (!c.ok) { refuse(res, req, 'favorites', c); return; }
           if (!user) { send(res, 503, { error: 'favorites are unavailable' }); return; }
-          const w = c.write;
-          if (w.op === 'add') send(res, 200, { favorite: user.addFavorite({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId }, new Date().toISOString()) });
-          else send(res, 200, { removed: user.removeFavorite(w) });
+          const w = c.write, mine = user.of(me!.person.id);
+          if (w.op === 'add') send(res, 200, { favorite: mine.addFavorite({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId }, new Date().toISOString()) });
+          else send(res, 200, { removed: mine.removeFavorite(w) });
         }).catch(writeFailed(res, 'favorites'));
       } else if (url.pathname === '/api/mood') {
         void readBody(req).then((body) => {
@@ -1119,20 +1138,23 @@ export function serveDashboard(o: {
         }).catch(writeFailed(res, 'mood'));
       } else if (url.pathname === '/api/recent') {
         void readBody(req).then((body) => {
-          const c = checkRecentWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages) });
+          const c = checkRecentWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages), person: me!.person.id });
           if (!c.ok) { refuse(res, req, 'Recent', c); return; }
           if (!user) { send(res, 503, { error: 'Recent is unavailable' }); return; }
-          const list = user.rememberRecent(c.write, new Date().toISOString());
+          const list = user.of(me!.person.id).rememberRecent(c.write, new Date().toISOString());
           send(res, 200, { recent: list.map(({ language: _l, ...r }) => r) });
         }).catch(writeFailed(res, 'Recent'));
       } else if (url.pathname === '/api/plays') {
         void readBody(req, MAX_PLAYS_BODY).then((body) => {
           const now = new Date().toISOString();
-          const c = checkPlaysWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages) }, now);
+          const c = checkPlaysWrite(writeReq(req, body), { origins, languages: Object.keys(o.cfg().languages), person: me!.person.id }, now);
           if (!c.ok) { refuse(res, req, 'plays', c); return; }
           if (!user) { send(res, 503, { error: 'plays are unavailable' }); return; }
-          for (const r of c.write.rejected) o.log(`dashboard: play ${r.playId ?? '(no id)'} refused (${r.reason})`);
-          send(res, 200, { stored: user.recordPlays(c.write.accepted, now), rejected: c.write.rejected });
+          // Stored as this person, from this device; a play ID another person's play holds is refused (phase 3 §4.3).
+          const r = user.of(me!.person.id).recordPlays(c.write.accepted, me!.device.id, now);
+          const rejected = [...c.write.rejected, ...r.rejected];
+          for (const x of rejected) o.log(`dashboard: play ${x.playId ?? '(no id)'} refused (${x.reason})`);
+          send(res, 200, { stored: r.stored, rejected });
         }).catch(writeFailed(res, 'plays'));
       } else if (url.pathname === '/api/film') {
         const id = Number(url.searchParams.get('id'));

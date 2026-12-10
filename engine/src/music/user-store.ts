@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -5,10 +6,12 @@ import { People } from './people.ts';
 
 /**
  * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
- * Daily Mix, the listener's mood corrections (mood-corrections-and-tag-moods.md A.4), Recent and the plays log
- * (listener-data.md §4). It is the one place the listener's data lives, the only data here that cannot be rebuilt, so it is kept
- * apart from the engine database (which the dashboard only reads) and backed up on its own. Its migrations are its own
- * (`meta.schema_version`), separate from the engine's `user_version`.
+ * Daily Mix, Recent and the plays log (listener-data.md §4), each per person since v5 (sharing-phase-3-per-person.md),
+ * plus the owner's mood corrections (one set for everyone, mood-corrections-and-tag-moods.md A.4) and people, devices
+ * and invites (sharing-phase-2-login.md §3). It is the only data here that cannot be rebuilt, so it is kept apart from
+ * the engine database (which the dashboard only reads) and backed up on its own. Its migrations are its own
+ * (`meta.schema_version`), separate from the engine's `user_version`. Listener data is reached only through
+ * `UserStore.of(personId)`. node:sqlite enforces the declared foreign keys.
  */
 
 export interface Favorite {
@@ -51,8 +54,93 @@ export interface PlayableSong {
   videoId: string;
 }
 
+/**
+ * A migration step: SQL run with `exec`, or a function for a step that needs logic (v5's owner step and row-count check,
+ * sharing-phase-3-per-person.md §3.3). Either runs inside the migration's transaction.
+ */
+export type UserMigration = string | ((db: DatabaseSync, now: Date) => void);
+
+/** The four listener tables v5 gives a person (sharing-phase-3-per-person.md §3). */
+const PERSON_TABLES = ['favorites', 'recent_queues', 'plays', 'daily_mixes'] as const;
+
+/**
+ * v5 (sharing-phase-3-per-person.md §3): `person_id` on favorites, Recent, plays and Daily Mix, `device_id` on plays.
+ * SQLite cannot change a primary key in place, so each table is rebuilt and today's rows become the owner's. Rows with
+ * no live owner (an old v3 backup restored) make one, named `Owner`: before Phase 2 the owner was the only user. An
+ * empty database makes nobody. Each table must keep its row count, or the migration throws (and rolls back).
+ */
+function migrateV5(db: DatabaseSync, now: Date): void {
+  const count = (t: string) => Number((db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n);
+  const before = Object.fromEntries(PERSON_TABLES.map((t) => [t, count(t)])) as Record<(typeof PERSON_TABLES)[number], number>;
+  let owner = (db.prepare("SELECT person_id FROM people WHERE role = 'owner' AND removed_at IS NULL").get() as { person_id: string } | undefined)?.person_id ?? null;
+  if (!owner && Object.values(before).some((n) => n > 0)) {
+    owner = randomUUID();
+    db.prepare("INSERT INTO people (person_id, name, role, created_at) VALUES (?, 'Owner', 'owner', ?)").run(owner, now.toISOString());
+  }
+  db.exec(`
+    CREATE TABLE favorites_v5 (
+      person_id TEXT NOT NULL REFERENCES people (person_id),
+      language TEXT NOT NULL,
+      tmdb_id INTEGER NOT NULL,
+      song_key TEXT NOT NULL,
+      video_id TEXT NOT NULL,
+      added_at TEXT NOT NULL,
+      PRIMARY KEY (person_id, language, tmdb_id, song_key)
+    );
+    CREATE TABLE recent_queues_v5 (
+      person_id TEXT NOT NULL REFERENCES people (person_id),
+      language TEXT NOT NULL,
+      recipe_key TEXT NOT NULL,
+      recipe TEXT NOT NULL,
+      label TEXT NOT NULL,
+      color TEXT NOT NULL,
+      shuffle INTEGER NOT NULL CHECK (shuffle IN (0, 1)),
+      played_at TEXT NOT NULL,
+      PRIMARY KEY (person_id, language, recipe_key)
+    );
+    CREATE TABLE plays_v5 (
+      play_id TEXT PRIMARY KEY,
+      person_id TEXT NOT NULL REFERENCES people (person_id),
+      device_id TEXT REFERENCES devices (device_id),
+      language TEXT NOT NULL,
+      tmdb_id INTEGER NOT NULL,
+      song_key TEXT NOT NULL,
+      video_id TEXT NOT NULL,
+      played_at TEXT NOT NULL,
+      heard_s INTEGER NOT NULL
+    );
+    CREATE TABLE daily_mixes_v5 (
+      person_id TEXT NOT NULL REFERENCES people (person_id),
+      language TEXT NOT NULL,
+      date TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      tmdb_id INTEGER NOT NULL,
+      song_key TEXT NOT NULL,
+      video_id TEXT NOT NULL,
+      source TEXT NOT NULL CHECK (source IN ('new', 'favorite', 'all_time')),
+      PRIMARY KEY (person_id, language, date, position)
+    );
+  `);
+  // With no owner there are no rows (checked above), so the copies insert nothing.
+  db.prepare('INSERT INTO favorites_v5 SELECT ?, language, tmdb_id, song_key, video_id, added_at FROM favorites').run(owner);
+  db.prepare('INSERT INTO recent_queues_v5 SELECT ?, language, recipe_key, recipe, label, color, shuffle, played_at FROM recent_queues').run(owner);
+  db.prepare('INSERT INTO plays_v5 SELECT play_id, ?, NULL, language, tmdb_id, song_key, video_id, played_at, heard_s FROM plays').run(owner);
+  db.prepare('INSERT INTO daily_mixes_v5 SELECT ?, language, date, position, tmdb_id, song_key, video_id, source FROM daily_mixes').run(owner);
+  for (const t of PERSON_TABLES) db.exec(`DROP TABLE ${t}; ALTER TABLE ${t}_v5 RENAME TO ${t};`);
+  db.exec(`
+    CREATE INDEX favorites_video ON favorites (person_id, language, video_id);
+    CREATE INDEX recent_queues_played ON recent_queues (person_id, language, played_at);
+    CREATE INDEX plays_played ON plays (person_id, language, played_at);
+    CREATE INDEX plays_trim ON plays (played_at);
+  `);
+  for (const t of PERSON_TABLES) {
+    const after = count(t);
+    if (after !== before[t]) throw new Error(`v5: ${t} had ${before[t]} rows, ${after} after the copy; not migrated`);
+  }
+}
+
 /** USER_MIGRATIONS[i] upgrades schema_version i → i+1. Append only; never edit a shipped entry. */
-export const USER_MIGRATIONS: readonly string[] = [
+export const USER_MIGRATIONS: readonly UserMigration[] = [
   `
   CREATE TABLE favorites (
     language TEXT NOT NULL,
@@ -154,6 +242,8 @@ export const USER_MIGRATIONS: readonly string[] = [
     device_id TEXT REFERENCES devices (device_id)
   );
   `,
+  // v5 (sharing-phase-3-per-person.md §3): listener data per person.
+  migrateV5,
 ];
 
 const BACKUPS_KEPT = 14;
@@ -248,7 +338,9 @@ export class UserStore {
     if (from > 0 && from < USER_MIGRATIONS.length) this.backupBeforeMigration(from);
     for (let v = from; v < USER_MIGRATIONS.length; v++) {
       this.tx(() => {
-        this.db.exec(USER_MIGRATIONS[v]!);
+        const m = USER_MIGRATIONS[v]!;
+        if (typeof m === 'string') this.db.exec(m);
+        else m(this.db, this.o.now ? this.o.now() : new Date());
         this.db.prepare('UPDATE meta SET schema_version = ?').run(v + 1);
       });
     }
@@ -316,65 +408,6 @@ export class UserStore {
     } catch (err) {
       this.o.log?.(`dashboard: user.db backup failed (${(err as Error).message})`);
     }
-  }
-
-  // ---- Favorites -----------------------------------------------------------------------------------------------
-
-  favorites(language?: string): Favorite[] {
-    const rows = (language
-      ? this.db.prepare('SELECT * FROM favorites WHERE language = ? ORDER BY added_at DESC, song_key').all(language)
-      : this.db.prepare('SELECT * FROM favorites ORDER BY added_at DESC, song_key').all()) as { language: string; tmdb_id: number; song_key: string; video_id: string; added_at: string }[];
-    return rows.map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, addedAt: r.added_at }));
-  }
-
-  /** Heart a song. Hearting it again keeps the first `added_at`. Returns the stored favorite. */
-  addFavorite(f: Omit<Favorite, 'addedAt'>, now: string): Favorite {
-    this.beforeWrite();
-    this.db.prepare('INSERT INTO favorites (language, tmdb_id, song_key, video_id, added_at) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING')
-      .run(f.language, f.tmdbId, f.songKey, f.videoId, now);
-    const r = this.db.prepare('SELECT added_at FROM favorites WHERE language = ? AND tmdb_id = ? AND song_key = ?').get(f.language, f.tmdbId, f.songKey) as { added_at: string };
-    return { ...f, addedAt: r.added_at };
-  }
-
-  /** Unheart a song. True when something was removed. */
-  removeFavorite(f: Pick<Favorite, 'language' | 'tmdbId' | 'songKey'>): boolean {
-    this.beforeWrite();
-    return Number(this.db.prepare('DELETE FROM favorites WHERE language = ? AND tmdb_id = ? AND song_key = ?').run(f.language, f.tmdbId, f.songKey).changes) > 0;
-  }
-
-  /**
-   * Keep favorites matched to the songs the dashboard plays now (§6.3): a favorite whose key still matches takes the
-   * song's current video (the fallback for later); one whose key no longer matches but whose video does moves to that
-   * song's key; two that end up as the same song become one with the earlier `added_at`. A favorite matching neither
-   * stays stored (hidden until its song returns). Writes only when something changed. Returns the moves made.
-   */
-  reconcile(language: string, songs: PlayableSong[]): number {
-    const byKey = new Map(songs.map((s) => [`${s.tmdbId}\u0000${s.songKey}`, s]));
-    const byVideo = new Map(songs.map((s) => [s.videoId, s]));
-    const favs = this.favorites(language);
-    const plan: { f: Favorite; to: PlayableSong }[] = [];
-    for (const f of favs) {
-      const same = byKey.get(`${f.tmdbId}\u0000${f.songKey}`);
-      if (same) { if (same.videoId !== f.videoId) plan.push({ f, to: same }); continue; }
-      const moved = byVideo.get(f.videoId);
-      if (moved) plan.push({ f, to: moved });
-    }
-    if (!plan.length) return 0;
-    this.beforeWrite();
-    this.tx(() => {
-      for (const { f, to } of plan) {
-        const target = this.db.prepare('SELECT added_at FROM favorites WHERE language = ? AND tmdb_id = ? AND song_key = ?').get(language, to.tmdbId, to.songKey) as { added_at: string } | undefined;
-        const isSelf = f.tmdbId === to.tmdbId && f.songKey === to.songKey;
-        if (target && !isSelf) {
-          this.db.prepare('UPDATE favorites SET added_at = MIN(added_at, ?), video_id = ? WHERE language = ? AND tmdb_id = ? AND song_key = ?').run(f.addedAt, to.videoId, language, to.tmdbId, to.songKey);
-          this.db.prepare('DELETE FROM favorites WHERE language = ? AND tmdb_id = ? AND song_key = ?').run(language, f.tmdbId, f.songKey);
-        } else {
-          this.db.prepare('UPDATE favorites SET tmdb_id = ?, song_key = ?, video_id = ? WHERE language = ? AND tmdb_id = ? AND song_key = ?')
-            .run(to.tmdbId, to.songKey, to.videoId, language, f.tmdbId, f.songKey);
-        }
-      }
-    });
-    return plan.length;
   }
 
   // ---- Mood corrections (mood-corrections-and-tag-moods.md A) ----------------------------------------------------
@@ -450,11 +483,108 @@ export class UserStore {
     return plan.length;
   }
 
-  // ---- Recent (listener-data.md §4.2) ----------------------------------------------------------------------------
+  // ---- Listener data, per person (sharing-phase-3-per-person.md §4) ---------------------------------------------
+
+  /**
+   * One person's favorites, Recent, plays and Daily Mix: the only way to reach listener data, so no read or write can
+   * forget whose it is. Throws for an unknown or removed person.
+   */
+  of(personId: string): PersonData {
+    const p = this.people.person(personId);
+    if (!p) throw new Error(`no such person (${personId})`);
+    if (p.removedAt) throw new Error(`person ${personId} was removed`);
+    return new PersonData(personId, this.db, { tx: (fn) => this.tx(fn), beforeWrite: () => this.beforeWrite() });
+  }
+
+  /**
+   * Keep **everyone's** favorites matched to the songs the dashboard plays now (§4.2, dashboard-home.md §6.3): a
+   * favorite whose key still matches takes the song's current video (the fallback for later); one whose key no longer
+   * matches but whose video does moves to that song's key; two of one person's that end up as the same song become one
+   * with the earlier `added_at` (never across people). A favorite matching neither stays stored (hidden until its song
+   * returns). Writes only when something changed. Returns the moves made.
+   */
+  reconcileAll(language: string, songs: PlayableSong[]): number {
+    const byKey = new Map(songs.map((s) => [`${s.tmdbId}\u0000${s.songKey}`, s]));
+    const byVideo = new Map(songs.map((s) => [s.videoId, s]));
+    const favs = this.db.prepare('SELECT person_id, tmdb_id, song_key, video_id, added_at FROM favorites WHERE language = ? ORDER BY person_id, added_at DESC, song_key').all(language) as
+      { person_id: string; tmdb_id: number; song_key: string; video_id: string; added_at: string }[];
+    const plan: { person: string; tmdbId: number; songKey: string; addedAt: string; to: PlayableSong }[] = [];
+    for (const f of favs) {
+      const same = byKey.get(`${f.tmdb_id}\u0000${f.song_key}`);
+      const row = { person: f.person_id, tmdbId: f.tmdb_id, songKey: f.song_key, addedAt: f.added_at };
+      if (same) { if (same.videoId !== f.video_id) plan.push({ ...row, to: same }); continue; }
+      const moved = byVideo.get(f.video_id);
+      if (moved) plan.push({ ...row, to: moved });
+    }
+    if (!plan.length) return 0;
+    this.beforeWrite();
+    this.tx(() => {
+      const target = this.db.prepare('SELECT added_at FROM favorites WHERE person_id = ? AND language = ? AND tmdb_id = ? AND song_key = ?');
+      const merge = this.db.prepare('UPDATE favorites SET added_at = MIN(added_at, ?), video_id = ? WHERE person_id = ? AND language = ? AND tmdb_id = ? AND song_key = ?');
+      const drop = this.db.prepare('DELETE FROM favorites WHERE person_id = ? AND language = ? AND tmdb_id = ? AND song_key = ?');
+      const move = this.db.prepare('UPDATE favorites SET tmdb_id = ?, song_key = ?, video_id = ? WHERE person_id = ? AND language = ? AND tmdb_id = ? AND song_key = ?');
+      for (const { person, tmdbId, songKey, addedAt, to } of plan) {
+        const isSelf = tmdbId === to.tmdbId && songKey === to.songKey;
+        if (!isSelf && target.get(person, language, to.tmdbId, to.songKey)) {
+          merge.run(addedAt, to.videoId, person, language, to.tmdbId, to.songKey);
+          drop.run(person, language, tmdbId, songKey);
+        } else {
+          move.run(to.tmdbId, to.songKey, to.videoId, person, language, tmdbId, songKey);
+        }
+      }
+    });
+    return plan.length;
+  }
+
+  /** The 90-day trim on its own, for everyone and every language: run when the server starts, so a quiet month still trims. */
+  trimPlays(now: string): number {
+    return Number(this.db.prepare('DELETE FROM plays WHERE played_at < ?').run(playsCutoff(now)).changes);
+  }
+}
+
+/** Why a play was not stored for the requester (§4.3): its ID belongs to another person's play. */
+export const PLAY_ID_IN_USE = 'id in use';
+
+/**
+ * One person's listener data (sharing-phase-3-per-person.md §4), made by `UserStore.of`. Every statement binds
+ * `person_id`. The 90-day plays trim and the 7-day mix trim run across everyone (they are by date).
+ */
+export class PersonData {
+  constructor(
+    readonly personId: string,
+    private readonly db: DatabaseSync,
+    private readonly s: { tx: <T>(fn: () => T) => T; beforeWrite: () => void },
+  ) {}
+
+  // ---- Favorites ---------------------------------------------------------------------------------------------------
+
+  favorites(language?: string): Favorite[] {
+    const rows = (language
+      ? this.db.prepare('SELECT * FROM favorites WHERE person_id = ? AND language = ? ORDER BY added_at DESC, song_key').all(this.personId, language)
+      : this.db.prepare('SELECT * FROM favorites WHERE person_id = ? ORDER BY added_at DESC, song_key').all(this.personId)) as { language: string; tmdb_id: number; song_key: string; video_id: string; added_at: string }[];
+    return rows.map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, addedAt: r.added_at }));
+  }
+
+  /** Heart a song. Hearting it again keeps the first `added_at`. Returns the stored favorite. */
+  addFavorite(f: Omit<Favorite, 'addedAt'>, now: string): Favorite {
+    this.s.beforeWrite();
+    this.db.prepare('INSERT INTO favorites (person_id, language, tmdb_id, song_key, video_id, added_at) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING')
+      .run(this.personId, f.language, f.tmdbId, f.songKey, f.videoId, now);
+    const r = this.db.prepare('SELECT added_at FROM favorites WHERE person_id = ? AND language = ? AND tmdb_id = ? AND song_key = ?').get(this.personId, f.language, f.tmdbId, f.songKey) as { added_at: string };
+    return { ...f, addedAt: r.added_at };
+  }
+
+  /** Unheart a song. True when something was removed. */
+  removeFavorite(f: Pick<Favorite, 'language' | 'tmdbId' | 'songKey'>): boolean {
+    this.s.beforeWrite();
+    return Number(this.db.prepare('DELETE FROM favorites WHERE person_id = ? AND language = ? AND tmdb_id = ? AND song_key = ?').run(this.personId, f.language, f.tmdbId, f.songKey).changes) > 0;
+  }
+
+  // ---- Recent (listener-data.md §4.2) ------------------------------------------------------------------------------
 
   /** A language's Recent, newest first, at most RECENT_KEPT. */
   recent(language: string): RecentQueue[] {
-    const rows = this.db.prepare('SELECT * FROM recent_queues WHERE language = ? ORDER BY played_at DESC, recipe_key LIMIT ?').all(language, RECENT_KEPT) as
+    const rows = this.db.prepare('SELECT * FROM recent_queues WHERE person_id = ? AND language = ? ORDER BY played_at DESC, recipe_key LIMIT ?').all(this.personId, language, RECENT_KEPT) as
       { language: string; recipe: string; label: string; color: string; shuffle: number; played_at: string }[];
     return rows.map((r) => ({ language: r.language, recipe: JSON.parse(r.recipe) as Record<string, unknown>, label: r.label, color: r.color, shuffle: r.shuffle === 1, playedAt: r.played_at }));
   }
@@ -464,85 +594,85 @@ export class UserStore {
    * RECENT_KEPT for that language; one transaction. `now` is the server's time. Returns the language's Recent.
    */
   rememberRecent(e: Omit<RecentQueue, 'playedAt'>, now: string): RecentQueue[] {
-    this.beforeWrite();
+    this.s.beforeWrite();
     const recipe = Object.fromEntries(Object.entries(e.recipe).filter(([k]) => k !== 'label' && k !== 'color' && k !== 'shuffle'));
-    this.tx(() => {
+    this.s.tx(() => {
       // A start in the same millisecond as the newest must still land on top.
-      const top = this.db.prepare('SELECT MAX(played_at) AS t FROM recent_queues WHERE language = ?').get(e.language) as { t: string | null };
+      const top = this.db.prepare('SELECT MAX(played_at) AS t FROM recent_queues WHERE person_id = ? AND language = ?').get(this.personId, e.language) as { t: string | null };
       const at = top.t && top.t >= now ? new Date(Date.parse(top.t) + 1).toISOString() : now;
       this.db.prepare(
-        `INSERT INTO recent_queues (language, recipe_key, recipe, label, color, shuffle, played_at) VALUES (?,?,?,?,?,?,?)
-         ON CONFLICT (language, recipe_key) DO UPDATE SET recipe = excluded.recipe, label = excluded.label, color = excluded.color, shuffle = excluded.shuffle, played_at = excluded.played_at`,
-      ).run(e.language, recipeKey(recipe), JSON.stringify(recipe), e.label, e.color, e.shuffle ? 1 : 0, at);
+        `INSERT INTO recent_queues (person_id, language, recipe_key, recipe, label, color, shuffle, played_at) VALUES (?,?,?,?,?,?,?,?)
+         ON CONFLICT (person_id, language, recipe_key) DO UPDATE SET recipe = excluded.recipe, label = excluded.label, color = excluded.color, shuffle = excluded.shuffle, played_at = excluded.played_at`,
+      ).run(this.personId, e.language, recipeKey(recipe), JSON.stringify(recipe), e.label, e.color, e.shuffle ? 1 : 0, at);
       this.db.prepare(
-        `DELETE FROM recent_queues WHERE language = ? AND recipe_key NOT IN
-         (SELECT recipe_key FROM recent_queues WHERE language = ? ORDER BY played_at DESC, recipe_key LIMIT ?)`,
-      ).run(e.language, e.language, RECENT_KEPT);
+        `DELETE FROM recent_queues WHERE person_id = ? AND language = ? AND recipe_key NOT IN
+         (SELECT recipe_key FROM recent_queues WHERE person_id = ? AND language = ? ORDER BY played_at DESC, recipe_key LIMIT ?)`,
+      ).run(this.personId, e.language, this.personId, e.language, RECENT_KEPT);
     });
     return this.recent(e.language);
   }
 
-  // ---- Plays (listener-data.md §4.2) -----------------------------------------------------------------------------
+  // ---- Plays (listener-data.md §4.2) -------------------------------------------------------------------------------
 
   /** A language's plays at or after `since` (ISO), newest first. */
   plays(language: string, since: string): Play[] {
-    const rows = this.db.prepare('SELECT * FROM plays WHERE language = ? AND played_at >= ? ORDER BY played_at DESC, play_id').all(language, since) as
+    const rows = this.db.prepare('SELECT * FROM plays WHERE person_id = ? AND language = ? AND played_at >= ? ORDER BY played_at DESC, play_id').all(this.personId, language, since) as
       { play_id: string; language: string; tmdb_id: number; song_key: string; video_id: string; played_at: string; heard_s: number }[];
     return rows.map((r) => ({ playId: r.play_id, language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, playedAt: r.played_at, heardS: r.heard_s }));
   }
 
   /**
-   * Store checked plays in one transaction: a new `playId` is inserted; a known one only raises `heard_s` (nothing else
-   * changes, so a repeat is harmless). Then each touched language's plays past PLAYS_KEPT_DAYS are trimmed. Returns the
-   * `heardS` the store now holds for each play.
+   * Store checked plays in one transaction, from `deviceId` (null: unknown): a new `playId` is inserted; a known one of
+   * this person's only raises `heard_s` (nothing else changes, the device included, so a repeat is harmless). A
+   * `playId` already used by another person's play changes nothing and comes back rejected (§4.3). Then each touched
+   * language's plays past PLAYS_KEPT_DAYS are trimmed, for everyone. `stored` holds the `heardS` the store now has for
+   * each of this person's plays.
    */
-  recordPlays(plays: Play[], now: string): { playId: string; heardS: number }[] {
-    if (!plays.length) return [];
-    this.beforeWrite();
-    return this.tx(() => {
+  recordPlays(plays: Play[], deviceId: string | null, now: string): { stored: { playId: string; heardS: number }[]; rejected: { playId: string; reason: string }[] } {
+    if (!plays.length) return { stored: [], rejected: [] };
+    this.s.beforeWrite();
+    return this.s.tx(() => {
       const ins = this.db.prepare(
-        `INSERT INTO plays (play_id, language, tmdb_id, song_key, video_id, played_at, heard_s) VALUES (?,?,?,?,?,?,?)
-         ON CONFLICT (play_id) DO UPDATE SET heard_s = MAX(heard_s, excluded.heard_s)`,
+        `INSERT INTO plays (play_id, person_id, device_id, language, tmdb_id, song_key, video_id, played_at, heard_s) VALUES (?,?,?,?,?,?,?,?,?)
+         ON CONFLICT (play_id) DO UPDATE SET heard_s = MAX(heard_s, excluded.heard_s) WHERE plays.person_id = excluded.person_id`,
       );
-      const get = this.db.prepare('SELECT heard_s FROM plays WHERE play_id = ?');
-      const out = plays.map((p) => {
-        ins.run(p.playId, p.language, p.tmdbId, p.songKey, p.videoId, p.playedAt, p.heardS);
-        return { playId: p.playId, heardS: (get.get(p.playId) as { heard_s: number }).heard_s };
-      });
+      const get = this.db.prepare('SELECT heard_s FROM plays WHERE play_id = ? AND person_id = ?');
+      const stored: { playId: string; heardS: number }[] = [], rejected: { playId: string; reason: string }[] = [];
+      for (const p of plays) {
+        ins.run(p.playId, this.personId, deviceId, p.language, p.tmdbId, p.songKey, p.videoId, p.playedAt, p.heardS);
+        const r = get.get(p.playId, this.personId) as { heard_s: number } | undefined;
+        if (r) stored.push({ playId: p.playId, heardS: r.heard_s });
+        else rejected.push({ playId: p.playId, reason: PLAY_ID_IN_USE });
+      }
       const cutoff = playsCutoff(now);
       const del = this.db.prepare('DELETE FROM plays WHERE language = ? AND played_at < ?');
       for (const language of new Set(plays.map((p) => p.language))) del.run(language, cutoff);
-      return out;
+      return { stored, rejected };
     });
   }
 
-  /** The 90-day trim on its own, for every language: run when the server starts, so a quiet month still trims. */
-  trimPlays(now: string): number {
-    return Number(this.db.prepare('DELETE FROM plays WHERE played_at < ?').run(playsCutoff(now)).changes);
-  }
-
-  // ---- Daily Mix -----------------------------------------------------------------------------------------------
+  // ---- Daily Mix ---------------------------------------------------------------------------------------------------
 
   dailyMix(language: string, date: string): MixEntry[] | null {
-    const rows = this.db.prepare('SELECT position, tmdb_id, song_key, video_id, source FROM daily_mixes WHERE language = ? AND date = ? ORDER BY position')
-      .all(language, date) as { position: number; tmdb_id: number; song_key: string; video_id: string; source: MixSource }[];
+    const rows = this.db.prepare('SELECT position, tmdb_id, song_key, video_id, source FROM daily_mixes WHERE person_id = ? AND language = ? AND date = ? ORDER BY position')
+      .all(this.personId, language, date) as { position: number; tmdb_id: number; song_key: string; video_id: string; source: MixSource }[];
     return rows.length ? rows.map((r) => ({ position: r.position, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, source: r.source })) : null;
   }
 
   /**
-   * Store a day's mix in one transaction. If a mix for that day is already stored (another device asked first), the
-   * primary key refuses this one and the stored mix is returned instead, so every device gets the same mix. Mixes older
-   * than 7 days are dropped. An empty mix is not stored (nothing to freeze; the next request tries again).
+   * Store this person's mix for a day in one transaction. If one is already stored (another of their devices asked
+   * first), the primary key refuses this one and the stored mix is returned instead, so every device of theirs gets the
+   * same mix. Mixes older than 7 days are dropped, for everyone. An empty mix is not stored (the next request tries again).
    */
   saveDailyMix(language: string, date: string, entries: MixEntry[]): { entries: MixEntry[]; stored: boolean } {
     if (!entries.length) return { entries, stored: false };
     const existing = this.dailyMix(language, date);
     if (existing) return { entries: existing, stored: false };
-    this.beforeWrite();
+    this.s.beforeWrite();
     try {
-      this.tx(() => {
-        const ins = this.db.prepare('INSERT INTO daily_mixes (language, date, position, tmdb_id, song_key, video_id, source) VALUES (?,?,?,?,?,?,?)');
-        for (const e of entries) ins.run(language, date, e.position, e.tmdbId, e.songKey, e.videoId, e.source);
+      this.s.tx(() => {
+        const ins = this.db.prepare('INSERT INTO daily_mixes (person_id, language, date, position, tmdb_id, song_key, video_id, source) VALUES (?,?,?,?,?,?,?,?)');
+        for (const e of entries) ins.run(this.personId, language, date, e.position, e.tmdbId, e.songKey, e.videoId, e.source);
         this.db.prepare('DELETE FROM daily_mixes WHERE date < ?').run(addDays(date, -(MIX_DAYS_KEPT - 1)));
       });
     } catch (err) {

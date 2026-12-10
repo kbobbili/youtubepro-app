@@ -31,7 +31,7 @@ describe('user store: v2 and the backup before a migration (A.4)', () => {
     const file = path.join(dir, 'user.db');
     const db = new DatabaseSync(file);
     db.exec('CREATE TABLE meta (schema_version INTEGER NOT NULL); INSERT INTO meta VALUES (1);');
-    db.exec(USER_MIGRATIONS[0]!);
+    db.exec(USER_MIGRATIONS[0] as string);
     db.prepare('INSERT INTO favorites VALUES (?,?,?,?,?)').run('hindi', 1, '1|a', 'va', NOW);
     db.close();
     return file;
@@ -42,14 +42,14 @@ describe('user store: v2 and the backup before a migration (A.4)', () => {
     const dir = tmpDir(), file = v1File(dir), backups = path.join(dir, 'backups');
     const u = new UserStore(file, { backupDir: backups, now: () => new Date('2026-12-06T09:30:00Z') });
     expect(version(file)).toBe(USER_MIGRATIONS.length);
-    expect(u.favorites().map((f) => f.songKey)).toEqual(['1|a']);
+    expect(u.of(u.people.owner()!.id).favorites().map((f) => f.songKey)).toEqual(['1|a']); // v5: rows with no owner make one
     expect(u.corrections()).toEqual([]);
     u.close();
     const copy = path.join(backups, 'user-v1-20261206T093000.db');
     expect(fs.existsSync(copy)).toBe(true);
     expect(version(copy)).toBe(1);
     const c = new UserStore(copy); // opening a copy without a backup dir migrates it; fine for a check
-    expect(c.favorites().map((f) => f.songKey)).toEqual(['1|a']);
+    expect(c.of(c.people.owner()!.id).favorites().map((f) => f.songKey)).toEqual(['1|a']);
     c.close();
     // Kept outside the 14 daily copies: the daily backup's pruning never matches it.
     const again = new UserStore(file, { backupDir: backups, today: () => '2026-12-06' });

@@ -53,15 +53,14 @@ describe('user store v4: migration', () => {
     const dir = tmp(), file = path.join(dir, 'user.db'), backups = path.join(dir, 'backups');
     const db = new DatabaseSync(file);
     db.exec('CREATE TABLE meta (schema_version INTEGER NOT NULL); INSERT INTO meta VALUES (3);');
-    for (const m of USER_MIGRATIONS.slice(0, 3)) db.exec(m);
+    for (const m of USER_MIGRATIONS.slice(0, 3)) db.exec(m as string);
     db.prepare('INSERT INTO favorites VALUES (?,?,?,?,?)').run('hindi', 1, '1|a', 'va', '2026-12-01T00:00:00Z');
     db.close();
     const u = new UserStore(file, { backupDir: backups, now: () => new Date(START) });
-    expect(USER_MIGRATIONS).toHaveLength(4);
-    expect(u.favorites().map((f) => f.songKey)).toEqual(['1|a']);
+    expect(u.of(u.people.owner()!.id).favorites().map((f) => f.songKey)).toEqual(['1|a']); // v5 made the owner
     const tables = (u.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     expect(tables).toEqual(expect.arrayContaining(['people', 'devices', 'invites', 'pair_codes']));
-    expect(u.people.list()).toEqual([]);
+    expect(u.people.list().map((x) => [x.name, x.role])).toEqual([['Owner', 'owner']]);
     u.close();
     expect(fs.readdirSync(backups)).toEqual(['user-v3-20261210T090000.db']);
   });

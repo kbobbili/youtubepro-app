@@ -3,7 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { checkPlaysWrite, MAX_PLAYS_BODY } from '../src/music/dashboard.ts';
-import { recipeKey, UserStore } from '../src/music/user-store.ts';
+import { recipeKey, UserStore, type PersonData } from '../src/music/user-store.ts';
+import { personOf } from './music-auth-helpers.ts';
 
 // The page's listener layer (listener-data.md §5), run on its own: the block between the listener-core markers in
 // dashboard.html, against a real UserStore standing in for the server.
@@ -40,13 +41,13 @@ const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve()
 
 /** The server: a UserStore behind the same routes, with a switch for the network and a hold for slow replies. */
 interface Srv {
-  u: UserStore; online: boolean; failNext: number; status: number; held: (() => void)[]; hold: boolean;
+  u: PersonData; online: boolean; failNext: number; status: number; held: (() => void)[]; hold: boolean;
   poison: Set<string>; posts: { path: string; n: number; bytes: number; keepalive: boolean }[];
   tick(ms?: number): void; now(): number; data(): Record<string, unknown>; send: Send;
 }
 const ORIGIN = 'http://localhost:4173';
 function server(): Srv {
-  const u = new UserStore(':memory:');
+  const u = personOf(new UserStore(':memory:'));
   let clock = Date.parse('2026-12-07T10:00:00Z');
   const s: Srv = {
     u, online: true, failNext: 0, status: 200,
@@ -77,7 +78,8 @@ function server(): Srv {
         if ((body.plays as Play[]).some((x) => s.poison.has(x.playId))) return { status: 400 };
         const c = checkPlaysWrite({ method: 'POST', contentType: 'application/json', origin: ORIGIN, body: text }, { origins: new Set([ORIGIN]), languages: ['hindi', 'telugu'] }, at);
         if (!c.ok) return { status: c.status };
-        return { status: 200, body: { stored: u.recordPlays(c.write.accepted, at), rejected: c.write.rejected } };
+        const r = u.recordPlays(c.write.accepted, null, at);
+        return { status: 200, body: { stored: r.stored, rejected: [...c.write.rejected, ...r.rejected] } };
       }
       if (p === '/api/favorites') {
         const f = { language: body.language as string, tmdbId: body.tmdbId as number, songKey: body.songKey as string, videoId: body.videoId as string };

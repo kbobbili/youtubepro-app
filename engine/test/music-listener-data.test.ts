@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { seedSession } from './music-auth-helpers.ts';
+import { personOf, seedPerson } from './music-auth-helpers.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
 import { allowedOrigins, checkPlaysWrite, checkRecentWrite, serveDashboard } from '../src/music/dashboard.ts';
@@ -29,19 +29,20 @@ describe('user store v3: migration', () => {
     const dir = tmpDir(), file = path.join(dir, 'user.db'), backups = path.join(dir, 'backups');
     const db = new DatabaseSync(file);
     db.exec('CREATE TABLE meta (schema_version INTEGER NOT NULL); INSERT INTO meta VALUES (2);');
-    db.exec(USER_MIGRATIONS[0]!);
-    db.exec(USER_MIGRATIONS[1]!);
+    db.exec(USER_MIGRATIONS[0] as string);
+    db.exec(USER_MIGRATIONS[1] as string);
     db.prepare('INSERT INTO favorites VALUES (?,?,?,?,?)').run('hindi', 1, '1|a', 'va', NOW);
     db.prepare('INSERT INTO mood_corrections VALUES (?,?,?,?,?,?)').run('hindi', 1, '1|a', 'va', 'party', NOW);
     db.prepare('INSERT INTO daily_mixes VALUES (?,?,?,?,?,?,?)').run('hindi', '2026-12-07', 0, 1, '1|a', 'va', 'favorite');
     db.close();
     const u = new UserStore(file, { backupDir: backups, now: () => new Date(NOW) });
+    const me = u.of(u.people.owner()!.id); // v5: the rows had no owner, so one was made
     expect(USER_MIGRATIONS.length).toBeGreaterThanOrEqual(3);
-    expect(u.favorites().map((f) => f.songKey)).toEqual(['1|a']);
+    expect(me.favorites().map((f) => f.songKey)).toEqual(['1|a']);
     expect(u.corrections().map((c) => c.mood)).toEqual(['party']);
-    expect(u.dailyMix('hindi', '2026-12-07')).toHaveLength(1);
-    expect(u.recent('hindi')).toEqual([]);
-    expect(u.plays('hindi', ago(90))).toEqual([]);
+    expect(me.dailyMix('hindi', '2026-12-07')).toHaveLength(1);
+    expect(me.recent('hindi')).toEqual([]);
+    expect(me.plays('hindi', ago(90))).toEqual([]);
     u.close();
     expect(fs.readdirSync(backups)).toEqual(['user-v2-20261207T200000.db']);
   });
@@ -49,65 +50,65 @@ describe('user store v3: migration', () => {
 
 describe('user store: Recent', () => {
   it('an upsert moves an existing list to the top and takes the new label, colour and shuffle', () => {
-    const u = new UserStore(':memory:');
-    u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2020 }), label: '2020', color: '#111111', shuffle: false }, ago(0.3));
-    u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2021 }), label: '2021', color: '#222222', shuffle: false }, ago(0.2));
-    const list = u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2020 }), label: '2020 again', color: '#333333', shuffle: true }, ago(0.1));
+    const u = new UserStore(':memory:'), me = personOf(u);
+    me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2020 }), label: '2020', color: '#111111', shuffle: false }, ago(0.3));
+    me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2021 }), label: '2021', color: '#222222', shuffle: false }, ago(0.2));
+    const list = me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2020 }), label: '2020 again', color: '#333333', shuffle: true }, ago(0.1));
     expect(list.map((r) => r.label)).toEqual(['2020 again', '2021']);
     expect(list[0]).toMatchObject({ color: '#333333', shuffle: true, playedAt: ago(0.1) });
   });
 
   it('identity is the recipe: label, colour and shuffle are left out of it, key order does not matter', () => {
     expect(recipeKey({ lang: 'hindi', kind: 'year', label: 'x', color: '#000000', shuffle: true })).toBe(recipeKey({ kind: 'year', lang: 'hindi' }));
-    const u = new UserStore(':memory:');
-    u.rememberRecent({ language: 'hindi', recipe: { kind: 'year', lang: 'hindi', year: 2020 }, label: 'A', color: '#111111', shuffle: false }, ago(0.2));
-    u.rememberRecent({ language: 'hindi', recipe: { year: 2020, lang: 'hindi', kind: 'year' }, label: 'B', color: '#111111', shuffle: true }, ago(0.1));
-    expect(u.recent('hindi').map((r) => r.label)).toEqual(['B']);
+    const u = new UserStore(':memory:'), me = personOf(u);
+    me.rememberRecent({ language: 'hindi', recipe: { kind: 'year', lang: 'hindi', year: 2020 }, label: 'A', color: '#111111', shuffle: false }, ago(0.2));
+    me.rememberRecent({ language: 'hindi', recipe: { year: 2020, lang: 'hindi', kind: 'year' }, label: 'B', color: '#111111', shuffle: true }, ago(0.1));
+    expect(me.recent('hindi').map((r) => r.label)).toEqual(['B']);
   });
 
   it('two recipes with the same label stay two entries; a 13th drops the oldest; languages are separate', () => {
-    const u = new UserStore(':memory:');
-    u.rememberRecent({ language: 'telugu', recipe: recipe({ lang: 'telugu' }), label: 'Telugu', color: '#111111', shuffle: false }, ago(1));
-    u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 1999 }), label: 'Same', color: '#111111', shuffle: false }, ago(0.9));
-    u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 1998 }), label: 'Same', color: '#111111', shuffle: false }, ago(0.8));
-    expect(u.recent('hindi')).toHaveLength(2);
-    for (let i = 0; i < RECENT_KEPT; i++) u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2000 + i }), label: `${2000 + i}`, color: '#111111', shuffle: false }, ago(0.5 - i / 100));
-    const list = u.recent('hindi');
+    const u = new UserStore(':memory:'), me = personOf(u);
+    me.rememberRecent({ language: 'telugu', recipe: recipe({ lang: 'telugu' }), label: 'Telugu', color: '#111111', shuffle: false }, ago(1));
+    me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 1999 }), label: 'Same', color: '#111111', shuffle: false }, ago(0.9));
+    me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 1998 }), label: 'Same', color: '#111111', shuffle: false }, ago(0.8));
+    expect(me.recent('hindi')).toHaveLength(2);
+    for (let i = 0; i < RECENT_KEPT; i++) me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2000 + i }), label: `${2000 + i}`, color: '#111111', shuffle: false }, ago(0.5 - i / 100));
+    const list = me.recent('hindi');
     expect(list).toHaveLength(RECENT_KEPT);
     expect(list[0]!.label).toBe('2011');
     expect(list.some((r) => r.label === 'Same')).toBe(false);
-    expect(u.recent('telugu').map((r) => r.label)).toEqual(['Telugu']);
+    expect(me.recent('telugu').map((r) => r.label)).toEqual(['Telugu']);
   });
 
   it('two starts in the same millisecond keep start order', () => {
-    const u = new UserStore(':memory:');
-    u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 1 }), label: 'A', color: '#111111', shuffle: false }, NOW);
-    const list = u.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2 }), label: 'B', color: '#111111', shuffle: false }, NOW);
+    const u = new UserStore(':memory:'), me = personOf(u);
+    me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 1 }), label: 'A', color: '#111111', shuffle: false }, NOW);
+    const list = me.rememberRecent({ language: 'hindi', recipe: recipe({ year: 2 }), label: 'B', color: '#111111', shuffle: false }, NOW);
     expect(list.map((r) => r.label)).toEqual(['B', 'A']);
   });
 });
 
 describe('user store: plays', () => {
   it('the same playId twice stores one row and keeps the larger heard_s', () => {
-    const u = new UserStore(':memory:');
+    const u = new UserStore(':memory:'), me = personOf(u);
     const p = play({ heardS: 30 });
-    expect(u.recordPlays([p], NOW)).toEqual([{ playId: p.playId, heardS: 30 }]);
-    expect(u.recordPlays([{ ...p, heardS: 180 }], NOW)).toEqual([{ playId: p.playId, heardS: 180 }]);
-    expect(u.recordPlays([{ ...p, heardS: 30, songKey: '7|other' }], NOW)).toEqual([{ playId: p.playId, heardS: 180 }]); // a late repeat
-    const rows = u.plays('hindi', ago(8));
+    expect(me.recordPlays([p], null, NOW).stored).toEqual([{ playId: p.playId, heardS: 30 }]);
+    expect(me.recordPlays([{ ...p, heardS: 180 }], null, NOW).stored).toEqual([{ playId: p.playId, heardS: 180 }]);
+    expect(me.recordPlays([{ ...p, heardS: 30, songKey: '7|other' }], null, NOW).stored).toEqual([{ playId: p.playId, heardS: 180 }]); // a late repeat
+    const rows = me.plays('hindi', ago(8));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ heardS: 180, songKey: '7|song' });
   });
 
   it('plays older than 90 days are trimmed on write and on start; newest first; languages separate', () => {
-    const u = new UserStore(':memory:');
-    u.recordPlays([play({ playedAt: ago(91, ago(-1)) }), play({ playedAt: ago(2) }), play({ playedAt: ago(1) }), play({ language: 'telugu', playedAt: ago(95) })], ago(-1));
+    const u = new UserStore(':memory:'), me = personOf(u);
+    me.recordPlays([play({ playedAt: ago(91, ago(-1)) }), play({ playedAt: ago(2) }), play({ playedAt: ago(1) }), play({ language: 'telugu', playedAt: ago(95) })], null, ago(-1));
     // Written "tomorrow": every touched language drops what is more than 90 days before that.
-    expect(u.plays('hindi', ago(100)).map((p) => p.playedAt)).toEqual([ago(1), ago(2)]);
-    expect(u.plays('telugu', ago(100))).toEqual([]);
-    u.db.prepare('INSERT INTO plays VALUES (?,?,?,?,?,?,?)').run(uuid(), 'telugu', 7, '7|song', 'abcdefghijk', ago(120), 60);
+    expect(me.plays('hindi', ago(100)).map((p) => p.playedAt)).toEqual([ago(1), ago(2)]);
+    expect(me.plays('telugu', ago(100))).toEqual([]);
+    u.db.prepare('INSERT INTO plays VALUES (?,?,?,?,?,?,?,?,?)').run(uuid(), me.personId, null, 'telugu', 7, '7|song', 'abcdefghijk', ago(120), 60);
     expect(u.trimPlays(NOW)).toBe(1);
-    expect(u.plays('hindi', ago(8))).toHaveLength(2);
+    expect(me.plays('hindi', ago(8))).toHaveLength(2);
   });
 });
 
@@ -176,13 +177,14 @@ describe('dashboard server: Recent and plays over HTTP', () => {
     Store.migrateFile(dbFile, path.join(dir, 'backups'), NOW);
     const port = 44000 + Math.floor(Math.random() * 2000);
     const logs: string[] = [];
-    const cookie = userDbFile ? '' : seedSession(path.join(dir, 'user.db'));
+    const seeded = userDbFile ? null : seedPerson(path.join(dir, 'user.db'));
+    const cookie = seeded?.cookie ?? '', personId = seeded?.personId ?? '';
     const server = serveDashboard({ dbFile, userDbFile: userDbFile ?? path.join(dir, 'user.db'), backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: (l) => logs.push(l) });
     await new Promise((r) => server.once('listening', r));
     const base = `http://127.0.0.1:${port}`;
     const post = (route: string, body: unknown, origin = `http://localhost:${port}`) =>
-      fetch(`${base}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', origin, cookie }, body: typeof body === 'string' ? body : JSON.stringify(body) });
-    return { server, base, post, logs, cookie, close: () => new Promise((r) => server.close(r)) };
+      fetch(`${base}${route}`, { method: 'POST', headers: { 'content-type': 'application/json', origin, cookie }, body: typeof body === 'string' ? body : JSON.stringify({ as: personId, ...(body as object) }) });
+    return { server, base, post, logs, cookie, personId, close: () => new Promise((r) => server.close(r)) };
   };
 
   it('a Recent start and a batch of plays show in /api/data; a play repeat raises heardS only', async () => {
@@ -206,7 +208,7 @@ describe('dashboard server: Recent and plays over HTTP', () => {
     const s = await start();
     try {
       const big = (count: number, keyLen: number) => ({
-        language: 'hindi',
+        language: 'hindi', as: s.personId,
         plays: Array.from({ length: count }, () => ({ playId: uuid(), tmdbId: 7, songKey: `7|${'k'.repeat(keyLen)}`, videoId: 'abcdefghijk', playedAt: new Date().toISOString(), heardS: 40 })),
       });
       const ok = JSON.stringify(big(40, 600));
