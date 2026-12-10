@@ -66,7 +66,7 @@ certificate logs, so scanners will find it within days.
 | 4 | Turn on Funnel; invite family | 0, 1, 2, 3 | ○ Not started; the laptop is already renamed in Tailscale (`kapps`, 2026-12-09) |
 | 5 | TV pairing code (with next week's TV WebView) | 2, 4 | ○ Not started (TV work, week of 2026-12-14) |
 | 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ◐ Slices 1–4 built 2026-12-09 and checked on the dev server (`sharing-phase-6-admin-view.md`); removed people (slice 5), docs (slice 6) and production deploy remain |
-| Later | Health and People leave the menus; reached by URL only | 2–6 | ○ Not started (`sharing-phase-2-login.md` §12) |
+| ~~Later~~ | ~~Health and People leave the menus~~ | | **Dropped** (owner, 2026-12-09): both stay in the rail (after a divider below History) and in More, for the owner only |
 
 Phases 0–3 are built and tested on localhost and over the `tailscale serve` link (production
 `https://<machine>.<tailnet>.ts.net`, dev on port 8443 of the same name). Nothing is public until Phase 4, and nobody

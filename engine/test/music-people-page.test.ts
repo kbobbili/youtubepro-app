@@ -14,8 +14,13 @@ describe('People page entries (§7.3)', () => {
     expect(PAGE).toMatch(/<button class="mitem" data-place="people" hidden>/);
     expect(PAGE).toContain("b.hidden = !isOwner();");
   });
-  it('the Charts foot shows People beside Health for the owner only', () => {
-    expect(PAGE).toMatch(/if \(isOwner\(\)\) html \+= '<div class="chealth">[^\n]*data-place="health"[^\n]*data-place="people"/);
+  it('Health sits beside People in the rail and More, hidden until the owner role shows them; Charts has no foot links', () => {
+    expect(PAGE).toMatch(/<button data-place="health" aria-label="Health" hidden>/);
+    expect(PAGE).toMatch(/<button class="mitem" data-place="health" hidden>/);
+    expect(PAGE).toContain(`document.querySelectorAll(':is([data-place="people"], [data-place="health"]):is(#rail button, #moreSheet button)').forEach((b) => { b.hidden = !isOwner(); });`);
+    expect(PAGE).not.toContain('class="chealth"');
+    expect(PAGE).toMatch(/<hr class="rdiv" id="rdiv" hidden>\s*<button data-place="health"/);
+    expect(PAGE).toContain("$('rdiv').hidden = !isOwner();");
   });
   it('a listener on #/people or #/health goes Home', () => {
     expect(PAGE).toContain("if ((S.place === 'health' || S.place === 'people') && !isOwner()) S.place = 'home';");
@@ -32,7 +37,7 @@ describe('People page classes stay its own', () => {
   const CSS = between('/* People (sharing-phase-2-login.md §7.3', '/* Signed out (sharing-phase-2-login.md');
   const JS = between('// People (sharing-phase-2-login.md §7.3; canvas', '// ---- Signing in (sharing-phase-2-login.md');
   // Shared app classes People builds on (body.phone, buttons, the title row, the sheet's grab bar) and two modifiers under ppl- parents.
-  const SHARED = new Set(['btn', 'ghost', 'tbrow', 'tband', 'chealth', 'linkbtn', 'plain', 'pghead', 'vh', 'grab', 'link', 'solid', 'phone']);
+  const SHARED = new Set(['btn', 'ghost', 'tbrow', 'tband', 'linkbtn', 'plain', 'pghead', 'vh', 'grab', 'link', 'solid', 'phone']);
   const foreign = (names: string[]) => [...new Set(names)].filter((n) => !n.startsWith('ppl-') && !SHARED.has(n));
 
   it('the People CSS selects only ppl- classes', () => {

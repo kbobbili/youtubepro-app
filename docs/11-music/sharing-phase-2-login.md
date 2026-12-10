@@ -414,7 +414,7 @@ Each slice: code, tests, `pnpm typecheck`, `pnpm test`, then commit.
 | 5 | **Page, signed-out flow:** boot on `401`, signed-out screen, `/i/<token>` redemption with URL cleanup, toasts, hide Health/mood/People for listeners | Browser pass at phone and laptop sizes: first visit, invite, expired link, removal mid-use |
 | 6 | **Page, People** (after the owner approves §7.3) | Invite → Copy/Share → redeem on another browser profile → appears in People with its device; rename; remove device; remove person |
 | 7 | **Docs and rollback check:** the rollback test (§11); mark progress in `sharing-and-profiles.md` and ADR-032; this file's status | The daily backup in `muzic-backup` has `people.sql`, `devices.sql` with `signed-out:` hashes, schemas for all four tables, no invite or pair-code rows |
-| Later | **After Phases 2–6:** remove the Health and People links and menu items; both reachable by URL only (§7.3) | No menu, rail, More or Charts entry names Health or People |
+| ~~Later~~ | **Dropped** (owner, 2026-12-09): Health and People stay in the rail (after a divider below History) and in More, owner only; the Charts foot links went instead | — |
 
 ### 12.1 Progress (2026-12-09)
 
@@ -474,7 +474,7 @@ Where the build differs from the plan, or a check waits:
 
 | Question | Answer (owner, 2026-12-09) |
 | -------- | -------------------------- |
-| Where People lives | A hidden owner page like Health: a link at the bottom of Charts, plus the rail and More for now; after Phases 2–6, Health and People are reachable by URL only (§7.3) |
+| Where People lives | The owner's page beside Health: rail (after a divider below History) and More, owner only; no Charts links (owner, 2026-12-09, replacing "URL only after Phases 2–6") |
 | Sign out | **None** (§7.4) |
 | People layout (§7.3) | Canvas for review: "Muzic: People page", https://claude.ai/artifact/6vs9JBwHuHGAycoJULKX9h (laptop and phone: list, a person, invite). **Approved 2026-12-09**, with the box in the app's neutral grey (`--neutral`, as History and Health), title in body text colour |
 | Signed-out line (§7.1) | "Ask for an invite link." (approved) |

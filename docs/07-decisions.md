@@ -206,8 +206,9 @@ renamed in Tailscale before Funnel goes on. Phase 3, per-person data, built 2026
 became the owner's, and listener data is reachable only through a per-person store view; every listener write names the
 page's person (`as`) and a mismatch is refused with 409; on the device, plays and the saved queue are kept under the
 person's name so a shared browser never mixes people. No sign-out: a device leaves when the owner removes it or after a year
-unused, enforced by the server. People is a hidden owner page like Health; once Phases 2–6 are built, both leave the
-app's menus and are reached by URL only (owner, 2026-12-09).
+unused, enforced by the server. Health and People are the owner's pages: in the web rail (below History, after a divider) and in More on phones, shown
+to the owner only and hidden for everyone else; Charts no longer links them (owner, 2026-12-09, replacing the earlier
+plan that both leave the menus for URL-only access).
 **Why:** requiring everyone to join the owner's tailnet made sharing hard; a public link makes a login mandatory,
 because the private network was the only lock.
 **Consequences:** login ships before Funnel is turned on. The server keeps its 127.0.0.1 bind and never treats a

@@ -146,6 +146,7 @@
   .places button > svg { flex: none; width: 22px; }
   .places button[aria-current=page] { background: var(--sel); color: var(--text); }
   .places button:hover { color: var(--text); }
+  .places .rdiv { border: 0; border-top: 1px solid var(--line2); margin: 6px 10px; } /* before the owner's Health and People (owner, 2026-12-09) */
   /* Footer level with the mini bar: same height (kept in sync from #mini) and the same top line. */
   #rfoot { flex: none; margin: 0 -10px; padding: 0 10px; height: var(--mini-h, 65px); border-top: 1px solid var(--line); background: var(--panel); display: flex; align-items: center; }
   body.rail-open #rfoot { margin: 0 -14px; padding: 0 14px; }
@@ -351,7 +352,6 @@
   .chip.dashed { border-style: dashed; background: transparent; color: var(--sec); }
   .chip.dashed[aria-pressed=true] { border-style: solid; }
   .esel { background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 0 10px; min-height: 36px; }
-  .chealth { text-align: center; padding: 8px 0 4px; }
   .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 15px; min-height: 44px; }
 
 
@@ -808,7 +808,7 @@
   body.phone #qBack::after { content: ""; position: absolute; inset: -4px; }
   body.phone .search input { font-size: 16px; }
   body.phone .search kbd { display: none; }
-  /* Tabs: Home, Mixer, Search, Albums, More (Artists, Charts, History in More; Health from the foot of Charts). */
+  /* Tabs: Home, Mixer, Search, Albums, More (Artists, Charts, History in More; Health and People too, for the owner only). */
   body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
   #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 12px var(--body); }
   body.phone #tabs button { height: max(44px, calc(var(--ph-tabs) - 8px)); font-size: 11px; } /* tab names: a short label, fixed at 11 */
@@ -1336,7 +1336,6 @@
   /* People (sharing-phase-2-login.md §7.3, canvas "Muzic: People page"): the neutral list box; rows of people, a
      person's devices, and one dialog for invites and confirms (a modal on wide screens, a bottom sheet on phones). */
   .tbrow > .ppl-end { margin-left: auto; flex: none; }
-  .chealth .linkbtn + .linkbtn { margin-left: 20px; }
   .ppl-plus { width: 16px; height: 16px; }
   .ppl-av { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 15px var(--head); flex: none; background: var(--pa-bg); color: var(--pa-fg); }
   .tband .ppl-av { width: 56px; height: 56px; font-size: 22px; }
@@ -1525,10 +1524,11 @@
       <button data-place="listen" aria-label="Mixer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lbl">Mixer</span></button>
       <button data-place="albums" aria-label="Albums"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span class="lbl">Albums</span></button>
       <button data-place="artists" aria-label="Artists"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span class="lbl">Artists</span></button>
-      <!-- Health is internal (charts-health.md §4), reached from the foot of Charts. -->
       <button data-place="charts" aria-label="Charts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span class="lbl">Charts</span></button>
       <button data-place="history" aria-label="History"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg><span class="lbl">History</span></button>
-      <!-- People: the owner's hidden page (sharing-phase-2-login.md §7.3); shown to the owner only. -->
+      <!-- Health and People: the owner's pages, shown to the owner only (owner, 2026-12-09); the server refuses their data to listeners. -->
+      <hr class="rdiv" id="rdiv" hidden>
+      <button data-place="health" aria-label="Health" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg><span class="lbl">Health</span></button>
       <button data-place="people" aria-label="People" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.8 4.5"/></svg><span class="lbl">People</span></button>
     </div>
     <div class="grow"></div>
@@ -1597,6 +1597,7 @@
   <button class="mitem" data-place="artists"><span class="mic" style="color:var(--romantic)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mtx"><b>Artists</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="charts"><span class="mic" style="color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span><span class="mtx"><b>Charts</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="history"><span class="mic" style="color:var(--soulful)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 3"/></svg></span><span class="mtx"><b>History</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="mitem" data-place="health" hidden><span class="mic" style="color:var(--neutral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg></span><span class="mtx"><b>Health</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <button class="mitem" data-place="people" hidden><span class="mic" style="color:var(--neutral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.8 4.5"/></svg></span><span class="mtx"><b>People</b></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7D8290" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
 <div id="pScrim" hidden></div>
@@ -2833,11 +2834,12 @@ function renderRail() {
     $('plangs').innerHTML = switchLangs.map((l) => `<button data-lang="${esc(l.language)}" aria-label="${esc(cap(l.language))}"><span class="gl-${esc(l.language)}" aria-hidden="true">${esc(GLYPH[l.language] ?? cap(l.language).slice(0, 2))}</span></button>`).join('');
   }
   document.querySelectorAll('#langs button, #plangs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
-  document.querySelectorAll('[data-place="people"]:is(#rail button, #moreSheet button)').forEach((b) => { b.hidden = !isOwner(); });
+  document.querySelectorAll(':is([data-place="people"], [data-place="health"]):is(#rail button, #moreSheet button)').forEach((b) => { b.hidden = !isOwner(); });
+  $('rdiv').hidden = !isOwner(); // the line between History and the owner's two pages
   const tab = S.q ? 'search' : ['artists', 'charts', 'history', 'health', 'people'].includes(S.place) ? 'more' : S.place;
   if (!S.q && TAB_PLACES.includes(S.place) && S.place !== 'search') lastTab = S.place; // a More page's ‹ never lands on the empty Search tab
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === (S.place === 'health' ? 'charts' : S.place)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 
 // ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll ----
@@ -4427,11 +4429,10 @@ function renderCharts(only = null, back = '') {
   }
   const mkey = `<div class="mkey" aria-hidden="true">${CHART_MOODS.map((m) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`).join('')}</div>`;
   html += selCard(null, `${titleBand({ t: 'Mood through the years', tag: 'h2', meta: myears.length ? `${myears[0].y}–${myears[myears.length - 1].y}` : '' })}${myears.length ? mkey : ''}`, chart, { cls: 'csec', attrs: ' aria-label="Mood through the years"' });
-  if (isOwner()) html += '<div class="chealth"><button class="linkbtn" data-place="health">Health</button><button class="linkbtn" data-place="people">People</button></div>';
   $('screen').innerHTML = html;
 }
 
-// ---- Health (charts-health.md §4): internal, desktop only. Is the pipeline working, and does anything need me? ----
+// ---- Health (charts-health.md §4): internal, the owner's (rail and More, owner only). Is the pipeline working, and does anything need me? ----
 // Thresholds are hypotheses (CLAUDE.md): change them here.
 const HEALTH = { weeklyMaxDays: 8, weeklyEveryDays: 7, mirrorMaxDays: 8, viewsMaxDays: 8, quotaShare: 0.9, problemDays: 7 };
 const STEP_LABEL = { 'recover-search': 'Search recovery', backfill: 'Backfill', films: 'Films', mirror: 'Label mirror', recent: 'Recent uploads', curate: 'Curate', weekly: 'Weekly', tag: 'Tag', channels: 'Channels', handles: 'Handles', compare: 'Compare', credits: 'Credits', tags: 'Tags' };
@@ -4562,7 +4563,7 @@ function renderHealth() {
       <h4>Artist credits</h4>${hbar('Singers', sg, 100, `${sg}%`)}${hbar('Music director', md, 100, `${md}%`)}</div></section>`;
   }).join('');
 
-  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="charts">${ICON_L(16)}Charts</button></div>
+  $('screen').innerHTML = `<div class="pghead">${moreBack()}</div>
     <div class="hhead"><h1 class="vh">Health</h1>${verdict}</div>
     <div class="cards">${cards.map(([, c]) => c).join('')}</div>
     ${problems}

@@ -45,7 +45,7 @@ outright.
 | An "Everyone" view (family totals by day, most played across the family) | Owner, 2026-12-09: not wanted |
 | A range longer than 90 days | Plays are kept 90 days (decided); 90 days is the longest range on Listening and the furthest History goes back |
 | Listening in SmartTube on the TV | Never recorded (`listener-data.md` §11); the TV WebView (Phase 5) plays through the dashboard, so it is recorded |
-| Health and People leaving the menus (URL only) | The "Later" step after Phases 2–6 (`sharing-phase-2-login.md` §12) |
+| Health and People leaving the menus (URL only) | Dropped (owner, 2026-12-09): both stay in the rail and More, owner only |
 | Editing someone's favorites or History | The admin view only reads |
 
 **Unchanged on purpose**
