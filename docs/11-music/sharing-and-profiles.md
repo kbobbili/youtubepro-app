@@ -65,7 +65,7 @@ certificate logs, so scanners will find it within days.
 | 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 | ◐ **Built** 2026-12-09 and checked on the dev server (`sharing-phase-3-per-person.md`); production deploy (its §10) and the owner's device check remain |
 | 4 | Turn on Funnel; invite family | 0, 1, 2, 3 | ○ Not started; the laptop is already renamed in Tailscale (`kapps`, 2026-12-09) |
 | 5 | TV pairing code (with next week's TV WebView) | 2, 4 | ○ Not started (TV work, week of 2026-12-14) |
-| 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ○ Not started (people, devices and invites are already on the People page) |
+| 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ◐ Slices 1–4 built 2026-12-09 and checked on the dev server (`sharing-phase-6-admin-view.md`); removed people (slice 5), docs (slice 6) and production deploy remain |
 | Later | Health and People leave the menus; reached by URL only | 2–6 | ○ Not started (`sharing-phase-2-login.md` §12) |
 
 Phases 0–3 are built and tested on localhost and over the `tailscale serve` link (production
@@ -338,6 +338,10 @@ TV is signed in as that person  → for a year, renewed on use; no picker
 
 ## 10. Phase 6: admin view (People), owner only
 
+**Build plan:** `sharing-phase-6-admin-view.md`. Where it is more specific than this section, it wins: ranges are
+7 / 30 / 90 days (plays are kept 90 days), counts say songs, every language shows together, and there is no
+Everyone view and no privacy line (owner, 2026-12-09).
+
 Built later; **the data it needs is collected from Phase 3 on**, so it will show history from the day profiles go
 live, not from the day this page is built.
 
@@ -347,8 +351,8 @@ live, not from the day this page is built.
 - **Everyone:** total plays by day, most played songs across the family.
 - Lives in More on the phone and in the rail on the web, beside Health; listeners never see it.
 
-**Privacy principle:** family and friends should know the owner can see their listening. One line on the invite
-screen says so ("Your listening is visible to the person who invited you"). Nothing is shared outside the laptop.
+**Privacy:** no line in the app says the owner can see people's listening (owner, 2026-12-09: family and close
+friends are told in person). Nothing is shared outside the laptop.
 
 ## 11. Testing
 

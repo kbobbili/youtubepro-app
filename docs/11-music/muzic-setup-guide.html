@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muzic setup guide</title>
+<meta name="claude:search" content="A reference guide to a home-hosted music web app with a production server and a development server on one laptop, both published through Tailscale Funnel. It explains the setup with a diagram, compares the two servers, and lists everyday commands, sign-in rules, automatic jobs and recovery steps. Reads like an operations runbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm runbook for one owner, scanned months from now
+   IDEA the app's own look (Muzic coral) on a clean operations card
+   PICTURE one large wiring diagram: who reaches what, through which door, to which data
+   COLOUR white / deep ink; coral #FF7A59 = prod, violet #8C93FF = dev
+   TYPE Figtree 800 titles + Figtree text, mono for commands
+   LAYOUT coral band with the one-line summary and the diagram; then sections down one 1100px column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12121a);--ink:light-dark(#15151f,#ecebf3);--mute:light-dark(#5b5b6b,#a3a2b5);--line:light-dark(#e3e2ea,#2b2b3a);--panel:light-dark(#f6f5f9,#1b1b26);--prod:#FF7A59;--dev:#8C93FF;--band:light-dark(#fff1ec,#221a1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--band)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 14px;font-weight:800}
+h3{font-size:17px;margin:18px 0 6px}
+.lede{font-size:18px;max-width:62ch;margin:0 0 22px}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:6px 0}
+nav a:hover{color:var(--prod)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+html{scroll-padding-top:64px}
+figure{margin:0}
+.dia{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+.dia svg{display:block;width:100%;min-width:760px;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+section{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card{background:var(--panel);border-radius:12px;padding:18px 20px;border-top:4px solid var(--c,var(--line))}
+.card h3{margin-top:0}
+.prod{--c:var(--prod)}.dev{--c:var(--dev)}
+.url{font:15px/1.4 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere;display:block;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+td:first-child{font-weight:600;white-space:nowrap}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;color:#15151f}
+.p{background:var(--prod)}.d{background:var(--dev)}
+ol.steps{padding-left:22px;margin:0}ol.steps li{margin:0 0 10px}
+code{font:14px "JetBrains Mono",ui-monospace,monospace;background:var(--panel);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.cmd{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.cmd pre{margin:0;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--panel);padding:8px 10px;border-radius:8px;overflow-x:auto}
+.cmd p{margin:0;font-size:15px}
+.warn{border-left:4px solid var(--prod);background:var(--band);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+ul{padding-left:20px}li{margin:4px 0}
+.mute{color:var(--mute);font-size:14px}
+@media(max-width:600px){.cmd{grid-template-columns:1fr}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Muzic setup guide</h1>
+<p class="lede">Two copies of Muzic run on your laptop. <b>Prod</b> is the real app you and your family use; <b>dev</b> is a practice copy for building. Tailscale Funnel gives both a public address, and nobody gets past the sign-in screen without an invite.</p>
+<figure class="dia scroll">
+<svg viewBox="0 0 1000 430" role="img" aria-label="Phones and laptops reach the laptop kapps through Tailscale Funnel. Port 443 leads to prod on 4173 with data/user.db; port 8443 leads to dev on 4174 with data/dev/user.db. Both read the catalog in mediacenter.db.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Figtree,system-ui,sans-serif" fill="currentColor">
+<g fill="none" stroke="currentColor" stroke-opacity=".35"><rect x="300" y="16" width="684" height="398" rx="16" stroke-dasharray="6 5"/></g>
+<text x="318" y="42" font-size="14" font-weight="600">Your laptop, “kapps” (always on)</text>
+<rect x="20" y="70" width="200" height="86" rx="12" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+<text x="120" y="104" font-size="15" font-weight="600" text-anchor="middle">Family &amp; friends</text>
+<text x="120" y="126" font-size="13" text-anchor="middle" fill-opacity=".7">any network, invite only</text>
+<rect x="20" y="192" width="200" height="86" rx="12" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+<text x="120" y="226" font-size="15" font-weight="600" text-anchor="middle">Your phone &amp; laptop</text>
+<text x="120" y="248" font-size="13" text-anchor="middle" fill-opacity=".7">signed in to both</text>
+<rect x="20" y="314" width="200" height="72" rx="12" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+<text x="120" y="346" font-size="15" font-weight="600" text-anchor="middle">You, testing</text>
+<text x="120" y="366" font-size="13" text-anchor="middle" fill-opacity=".7">dev link</text>
+<rect x="330" y="70" width="150" height="316" rx="12" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".3"/>
+<text x="405" y="98" font-size="14" font-weight="600" text-anchor="middle">Tailscale Funnel</text>
+<text x="405" y="116" font-size="12" text-anchor="middle" fill-opacity=".7">public HTTPS</text>
+<rect x="350" y="140" width="110" height="56" rx="10" fill="#FF7A59"/>
+<text x="405" y="174" font-size="16" font-weight="800" text-anchor="middle" fill="#15151f">:443</text>
+<rect x="350" y="300" width="110" height="56" rx="10" fill="#8C93FF"/>
+<text x="405" y="334" font-size="16" font-weight="800" text-anchor="middle" fill="#15151f">:8443</text>
+<g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+<path d="M220 113 C285 113 300 160 348 165"/><path d="M220 235 C290 235 300 180 348 172"/><path d="M220 350 C290 350 300 330 348 328"/>
+<path d="M460 168 L548 168"/><path d="M460 328 L548 328"/>
+<path d="M700 168 L768 168"/><path d="M700 328 L768 328"/>
+<path d="M625 196 C625 250 640 250 690 255" stroke-dasharray="4 4"/><path d="M625 300 C625 270 640 268 690 262" stroke-dasharray="4 4"/>
+</g>
+<text x="504" y="158" font-size="12" text-anchor="middle" fill-opacity=".75">proxy</text>
+<text x="504" y="318" font-size="12" text-anchor="middle" fill-opacity=".75">proxy</text>
+<rect x="550" y="134" width="150" height="66" rx="12" fill="none" stroke="#FF7A59" stroke-width="3"/>
+<text x="625" y="162" font-size="17" font-weight="800" text-anchor="middle">PROD</text>
+<text x="625" y="184" font-size="13" text-anchor="middle" fill-opacity=".75">port 4173 · service</text>
+<rect x="550" y="294" width="150" height="66" rx="12" fill="none" stroke="#8C93FF" stroke-width="3"/>
+<text x="625" y="322" font-size="17" font-weight="800" text-anchor="middle">DEV</text>
+<text x="625" y="344" font-size="13" text-anchor="middle" fill-opacity=".75">port 4174 · on demand</text>
+<rect x="770" y="140" width="196" height="56" rx="10" fill="#FF7A59" fill-opacity=".16" stroke="#FF7A59"/>
+<text x="868" y="164" font-size="14" font-weight="600" text-anchor="middle">data/user.db</text>
+<text x="868" y="184" font-size="12" text-anchor="middle" fill-opacity=".75">real people &amp; listening</text>
+<rect x="770" y="300" width="196" height="56" rx="10" fill="#8C93FF" fill-opacity=".16" stroke="#8C93FF"/>
+<text x="868" y="324" font-size="14" font-weight="600" text-anchor="middle">data/dev/user.db</text>
+<text x="868" y="344" font-size="12" text-anchor="middle" fill-opacity=".75">a copy, thrown away</text>
+<rect x="692" y="232" width="274" height="52" rx="10" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".35"/>
+<text x="829" y="254" font-size="14" font-weight="600" text-anchor="middle">mediacenter.db (the catalog)</text>
+<text x="829" y="273" font-size="12" text-anchor="middle" fill-opacity=".75">songs, written by the weekly run; both read it</text>
+</g>
+</svg>
+<figcaption>Two doors on one address. Each server has its own sign-in and its own copy of people and listening data; the song catalog is shared.</figcaption>
+</figure>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#urls">Addresses</a><a href="#compare">Prod vs dev</a><a href="#flow">Making a change</a><a href="#commands">Commands</a><a href="#people">People &amp; sign-in</a><a href="#auto">Runs by itself</a><a href="#funnel">Funnel</a><a href="#trouble">When things go wrong</a></nav>
+
+<section class="band" id="urls"><div class="wrap">
+<h2>Two addresses, one hostname</h2>
+<div class="two">
+<div class="card prod"><h3><span class="pill p">Prod</span> for you and family</h3><span class="url">https://kapps.tail1bc450.ts.net</span><p>Always up while the laptop is on and you're signed in to Windows. This is the link you share.</p></div>
+<div class="card dev"><h3><span class="pill d">Dev</span> for testing changes</h3><span class="url">https://kapps.tail1bc450.ts.net:8443</span><p>Answers only while <code>pnpm music dev</code> is running. Never share it with family.</p></div>
+</div>
+<p class="mute">Both work from anywhere, including mobile data with Tailscale off. Without a session, either one shows only “Ask for an invite link.”</p>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>Prod is the real app; dev is a sandbox</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Prod (4173)</th><th>Dev (4174)</th></tr></thead>
+<tbody>
+<tr><td>What it is</td><td>The real app</td><td>A sandbox for building</td></tr>
+<tr><td>Who uses it</td><td>You and your family</td><td>Claude while building; you when trying a change</td></tr>
+<tr><td>Data</td><td>Your real favorites, History, people</td><td>A copy of prod's; changes stay there and are replaced on <code>--fresh</code></td></tr>
+<tr><td>Running</td><td>Always, as a Windows scheduled task</td><td>Only while <code>pnpm music dev</code> runs</td></tr>
+<tr><td>Picks up code</td><td>Only on <code>pnpm music prod</code></td><td>By itself: server code on save, the page on reload</td></tr>
+<tr><td>Sign-in</td><td>Cookie <code>mz_session</code></td><td>Its own cookie <code>mz_dev_session</code>; prod sign-ins don't work here</td></tr>
+<tr><td>Backups</td><td>Daily to the private git repo, plus local copies</td><td>None</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="flow"><div class="wrap two">
+<div><h2>Making a change</h2>
+<ol class="steps">
+<li>Claude builds the change while dev is running. Dev reloads by itself, so nobody on prod is interrupted.</li>
+<li>You try it on the dev address, on your phone and laptop. Your real data is never touched.</li>
+<li>When it looks right, <code>pnpm music prod</code> restarts prod with the new code. Anyone listening is cut off for a few seconds, so pick a quiet moment.</li>
+<li>Check prod on your phone. If a change moved your data to a new format, a copy of the old file was saved first (see recovery below).</li>
+</ol></div>
+<div><h2>When prod picks up new code</h2>
+<p>Prod reads the code, the page included, once when it starts. <b>Any</b> start makes whatever is in the folder at that moment live:</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>What happens</th><th>New code live?</th></tr></thead>
+<tbody>
+<tr><td>You run <code>pnpm music prod</code></td><td>Yes</td></tr>
+<tr><td>Reboot, then Windows sign-in</td><td>Yes, the service starts</td></tr>
+<tr><td>Crash, then watchdog restart</td><td>Yes, within 5 minutes</td></tr>
+<tr><td>Laptop wakes from sleep</td><td>No, it carries on</td></tr>
+<tr><td>A code file is saved</td><td>No, only dev reloads</td></tr>
+</tbody></table></div>
+<div class="warn"><b>One code folder serves both.</b> Prod runs what's in the folder when it next starts, not what you last deployed. If a change is half-built and the laptop reboots or prod crashes, the half-built code goes live. Avoid rebooting mid-change, and check prod on your phone after any unplanned restart.</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div><h2>Who you are on each server</h2>
+<p>You are <b>Kalyan, the owner</b>, on both. Owner-only things (Health, People, mood corrections) are refused by the server to everyone else, whatever the page shows.</p>
+<p>Your laptop (Windows · Chrome) and phone (Android · Firefox) are signed in to both servers, each for a year of use. Each person, you included, has their own favorites, Recent, History and Daily Mix.</p>
+</div>
+</div></section>
+
+<section class="band" id="commands"><div class="wrap">
+<h2>Everyday commands</h2>
+<p class="mute">Run from the <code>media-center</code> folder.</p>
+<div class="cmd"><pre>pnpm music prod</pre><p>Restart prod with the current code and follow its log. Ctrl+C stops following; prod keeps running.</p></div>
+<div class="cmd"><pre>pnpm music dev</pre><p>Start dev in this terminal. Closing the terminal stops it.</p></div>
+<div class="cmd"><pre>pnpm music dev --fresh</pre><p>Start dev with a new copy of prod's data (every copied device is signed out).</p></div>
+<div class="cmd"><pre>pnpm music dev --invite owner
+pnpm music dev --invite "Test name"</pre><p>A dev sign-in link for you, or for a test listener.</p></div>
+<div class="cmd"><pre>pnpm music invite --name "Amma"</pre><p>A prod invite for a new family member (People ▸ Invite does the same).</p></div>
+<div class="cmd"><pre>pnpm music invite --owner "Kalyan"</pre><p>A new prod link for you, if every device of yours was signed out. Never makes a second owner.</p></div>
+<div class="cmd"><pre>pnpm music people</pre><p>Who has access, their signed-in devices and open invites.</p></div>
+<div class="cmd"><pre>pnpm music backup</pre><p>Push today's backup now (it also happens once a day by itself).</p></div>
+<div class="cmd"><pre>tailscale funnel status</pre><p>Should show both addresses as “Funnel on”.</p></div>
+</div></section>
+
+<section class="band" id="people"><div class="wrap two">
+<div><h2>People &amp; sign-in</h2>
+<ul>
+<li>No passwords. You create an invite link; it works <b>once</b> and expires after <b>7 days</b>.</li>
+<li>Opening it signs in that one browser for a year, renewed while it's used. Each phone or laptop needs its own link.</li>
+<li>There is no sign-out button. A device leaves when you remove it in People, or after a year unused.</li>
+<li>Opening someone else's link in a signed-in browser switches that browser to them; their open tabs reload as the new person.</li>
+<li>Removing a person signs out all their devices at once.</li>
+</ul></div>
+<div><h2>What each person sees</h2>
+<ul>
+<li>Their own hearts, Recent, History and Daily Mix.</li>
+<li>The same catalog for everyone: Charts, Mixer, Albums, Artists, Search.</li>
+<li>Your mood corrections, applied for everyone.</li>
+<li>No Health or People pages.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="auto"><div class="wrap">
+<h2>What runs by itself</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Job</th><th>When</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Prod service</td><td>At Windows sign-in</td><td>Starts prod; a watchdog restarts it within 5 minutes if it stops. Pauses while the laptop sleeps.</td></tr>
+<tr><td>Off-laptop backup</td><td>Once a day</td><td>Exports <code>user.db</code> as text (no sign-in secrets) to the private repo <code>../muzic-backup</code> and pushes it.</td></tr>
+<tr><td>Local copies</td><td>First write of each day</td><td>Keeps the last 14 daily copies in <code>data/backups</code>.</td></tr>
+<tr><td>Before an upgrade</td><td>When new code changes the data format</td><td>Saves <code>data/backups/user-v&lt;n&gt;-&lt;time&gt;.db</code> first.</td></tr>
+<tr><td>Weekly music run</td><td>Weekly</td><td>Refreshes songs, views and tags in the shared catalog; never part of the hourly sports runs.</td></tr>
+<tr><td>Tailscale Funnel</td><td>Always, after setup</td><td>Remembered across reboots; no daily command.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="funnel"><div class="wrap two">
+<div><h2>Funnel is one-time setup</h2>
+<p>It was turned on with these commands and stays on through restarts:</p>
+<pre class="cmd" style="display:block;border:0"><code>tailscale funnel --bg --yes 4173
+tailscale funnel --bg --yes --https=8443 4174</code></pre>
+<p>The link answers only when the laptop is awake and the server behind it is running.</p></div>
+<div><h2>One rule to keep</h2>
+<div class="warn">Browsers send your Muzic sign-in cookies to <b>every port</b> of <code>kapps.tail1bc450.ts.net</code>. Never run anything you don't trust on any port of that address.</div>
+<p class="mute">Funnel passes each visitor's real address to Muzic, so the limit on wrong invite attempts works per visitor.</p></div>
+</div></section>
+
+<section class="band" id="trouble"><div class="wrap">
+<h2>When things go wrong</h2>
+<div class="two">
+<div class="card"><h3>Close the public link now</h3><pre class="url">tailscale funnel --https=443 off
+tailscale funnel --https=8443 off</pre><p>Takes effect at once. Your tailnet devices keep working on the same addresses.</p></div>
+<div class="card"><h3>All your devices are signed out</h3><pre class="url">pnpm music invite --owner "Kalyan"</pre><p>Open the printed link on your phone; from there, People can make links for your other devices.</p></div>
+<div class="card"><h3>A prod update broke something</h3><p>Stop the task in Task Scheduler (“Media Center music dashboard”) and end its process, revert the code, copy the newest <code>data/backups/user-v&lt;n&gt;-…db</code> back to <code>data/user.db</code>, then <code>pnpm music prod</code>. Anything saved after the update is lost.</p></div>
+<div class="card"><h3>The laptop's data is lost</h3><pre class="url">pnpm music backup-restore</pre><p>Rebuilds <code>data/user.db</code> from the git backup. Everyone is signed out (sessions are never backed up); start with the owner link above.</p></div>
+</div>
+<p class="mute">Details live in the project: <code>docs/11-music/sharing-and-profiles.md</code> and its phase plans. Written 9 December 2026, after Phase 3 (per-person data) and Funnel went live.</p>
+</div></section>
+</body>
+</html>
