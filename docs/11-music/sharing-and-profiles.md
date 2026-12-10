@@ -83,8 +83,8 @@ restart loop: the watchdog trigger does that job with less machinery.
   through `conhost --headless` (no console flash every 5 minutes). Never stops on battery, no time limit, one instance.
 - `scripts/start-music-dashboard.ps1` exits at once if port 4173 is listening, so the watchdog never starts a second
   copy; otherwise it starts `cli.ts dashboard-serve` hidden, detached. A crashed server is back within 5 minutes.
-  To put new server code live run `pnpm music prod` (below); `dashboard.html` is read on every request and needs
-  only a page reload.
+  To put new code live run `pnpm music prod` (below): production serves `dashboard.html` as it was at its last
+  start, so page edits too go live only then (owner, 2026-12-09).
 - **Production and development are separate (user, 2026-12-09):**
   - `pnpm music prod` (was `pnpm music dashboard`, which now only points here) restarts the production service on 4173:
     it stops the running server, has Task Scheduler start the service again (so the service is never a child of the
@@ -94,7 +94,13 @@ restart loop: the watchdog trigger does that job with less machinery.
     has its own `data/dev/user.db` (a copy of production's, made on the first run or with `--fresh`, every device
     signed out), no git backup, no log files, no start history, and its own cookie `mz_dev_session` (browsers share
     cookies across ports on one host, so a dev sign-in must not replace the production session). `--invite owner`
-    prints a dev sign-in link. It refuses 4173.
+    prints a dev sign-in link. It refuses 4173. Page edits show on a reload; each restart reads `.env` afresh.
+  - **Dev on the phone (owner, 2026-12-09):** `tailscale serve --bg --https=8443 4174` (set once; tailnet only) puts the
+    dev server at `https://<machine>.<tailnet>.ts.net:8443`; the dev server accepts writes and makes its invite links
+    for that address (`MUSIC_DEV_ORIGIN` overrides it). Production stays on port 443 of the same name; the two cookies
+    have different names, so a phone can be signed in to both.
+  - `pnpm music invite` prints one link, on the tailnet address (it works on the laptop too); `--local` prints the
+    `http://localhost:4173` one instead. Two printed copies of one single-use link invited opening the wrong one.
   - `pnpm music dashboard-serve` is the production server itself, which the service runs; it refuses a port already in
     use, so nobody starts a second server on 4173.
 - Requires the laptop to be **signed in** (like the redirector): it starts about 2 minutes after sign-in, keeps

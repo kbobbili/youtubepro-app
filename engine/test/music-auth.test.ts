@@ -69,13 +69,13 @@ describe('session cache', () => {
 });
 
 /** A real server on a temporary database, with an optional test clock. */
-async function startServer(o: { now?: () => Date; seed?: boolean; cookieName?: string } = {}) {
+async function startServer(o: { now?: () => Date; seed?: boolean; cookieName?: string; pageAtStart?: boolean; pageFile?: string } = {}) {
   const dir = tmp(), dbFile = path.join(dir, 'mediacenter.db'), userDbFile = path.join(dir, 'user.db');
   Store.migrateFile(dbFile, path.join(dir, 'backups'), '2026-12-10T09:00:00.000Z');
   const cookie = o.seed === false ? '' : seedSession(userDbFile);
   const port = 46000 + Math.floor(Math.random() * 2000);
   const logs: string[] = [];
-  const server = serveDashboard({ dbFile, userDbFile, backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: (l) => logs.push(l), now: o.now, cookieName: o.cookieName });
+  const server = serveDashboard({ dbFile, userDbFile, backupDir: path.join(dir, 'backups'), cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: (l) => logs.push(l), now: o.now, cookieName: o.cookieName, pageAtStart: o.pageAtStart, pageFile: o.pageFile });
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${port}`, origin = `http://localhost:${port}`;
   return { dir, userDbFile, base, origin, cookie, logs, close: () => new Promise((r) => server.close(r)) };
@@ -147,6 +147,20 @@ function invite(userDbFile: string, name = 'Ravi', now?: () => Date): { token: s
     return { token: r.token, inviteId: r.invite.id, personId: r.person.id };
   } finally { u.close(); }
 }
+
+describe('the page production serves (pnpm music prod)', () => {
+  it('production keeps the page from its start; dev reads every load', async () => {
+    const page = path.join(tmp(), 'page.html');
+    for (const pageAtStart of [true, false]) {
+      fs.writeFileSync(page, '<!DOCTYPE html><p>one');
+      const s = await startServer({ pageAtStart, pageFile: page });
+      try {
+        fs.writeFileSync(page, '<!DOCTYPE html><p>two');
+        expect(await (await fetch(`${s.base}/`)).text()).toBe(pageAtStart ? '<!DOCTYPE html><p>one' : '<!DOCTYPE html><p>two');
+      } finally { await s.close(); }
+    }
+  });
+});
 
 describe('the dev server cookie (pnpm music dev)', () => {
   it('reads and sets only its own cookie, so a dev sign-in never replaces the production session', async () => {

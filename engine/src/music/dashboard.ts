@@ -927,8 +927,15 @@ export function serveDashboard(o: {
   now?: () => Date;
   /** The session cookie's name: `mz_session`, or `mz_dev_session` for the dev server (auth.ts DEV_COOKIE). */
   cookieName?: string;
+  /** Production: serve the page as it was when the server started, so page edits go live only with `pnpm music prod`
+   *  (owner, 2026-12-09). Off (dev, tests): the file is read on every load, and a reload shows an edit. */
+  pageAtStart?: boolean;
+  /** The page file (tests); default dashboard.html beside this module. */
+  pageFile?: string;
 }): http.Server {
   const cookie = o.cookieName ?? COOKIE;
+  const pageFile = o.pageFile ?? PAGE;
+  const pageCopy = o.pageAtStart ? fs.readFileSync(pageFile) : null;
   const overview = filmOverviews(o.tmdb, o.log);
   const clock = o.now ?? (() => new Date());
   const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
@@ -995,7 +1002,7 @@ export function serveDashboard(o: {
       }
       if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
         // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
-        const out = encodeBody(fs.readFileSync(PAGE), req.headers['accept-encoding']);
+        const out = encodeBody(pageCopy ?? fs.readFileSync(pageFile), req.headers['accept-encoding']);
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding',
           ...(url.pathname !== '/' ? { 'x-robots-tag': 'noindex' } : {}),

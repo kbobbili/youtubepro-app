@@ -85,13 +85,15 @@ const USAGE = `Usage:
       Production Muzic at http://localhost:4173. Restarts the always-on service (scheduled task "Media Center music
       dashboard", docs/11-music/sharing-and-profiles.md §4) so it runs the current code, then shows its log here;
       Ctrl+C stops showing the log, the service keeps running. --no-follow: restart only. Off Windows: runs in this
-      terminal. Restarting interrupts everyone listening; while building, use dev.
-  pnpm music dev [--port 4174] [--fresh] [--invite owner|"<name>"]
-      A dev server at http://localhost:4174, in this terminal: restarts itself when server code changes (dashboard.html
-      needs only a reload). Its own user.db (data/dev/user.db, a copy of data/user.db made on the first run; --fresh
+      terminal. Production serves dashboard.html as it was at this restart, so page edits go live here too.
+      Restarting interrupts everyone listening; while building, use dev.
+  pnpm music dev [--port 4174] [--fresh] [--invite owner|"<name>"] [--local]
+      A dev server at http://localhost:4174, in this terminal, and on phones at the tailnet address on port 8443
+      (MUSIC_DEV_ORIGIN overrides; set up once with: tailscale serve --bg --https=8443 4174). Restarts itself when
+      server code changes; dashboard.html edits show on a reload. Its own user.db (data/dev/user.db, a copy of data/user.db made on the first run; --fresh
       copies again), every copied device signed out; no git backup, no log files, no start history; its own cookie, so it
       never signs a browser out of production. --invite owner: a sign-in link for the dev owner; --invite "<name>": a
-      dev listener. Never on 4173.
+      dev listener; the link is on the tailnet address (--local: localhost). Never on 4173.
   pnpm music dashboard-serve [--port 4173]
       The production server itself, in this terminal (what the service runs; not needed by hand). Refuses a port that
       is already in use.
@@ -101,8 +103,8 @@ const USAGE = `Usage:
   pnpm music backup-restore [--from <commit>|--dir <folder>]
       Rebuilds data/user.db from the backup repo (its latest commit, or --from) or from an export folder. Stop the
       dashboard first; the current file is kept in data/backups.
-  pnpm music invite --owner "<name>" | --name "<name>"
-      A one-time sign-in link (7 days) printed here (docs/11-music/sharing-phase-2-login.md §8). --owner: the first run
+  pnpm music invite --owner "<name>" | --name "<name>" [--local]
+      A one-time sign-in link (7 days) printed here, on the tailnet address (--local: http://localhost:4173) (docs/11-music/sharing-phase-2-login.md §8). --owner: the first run
       creates the owner; later runs make a new link for the existing owner (recovery), never a second owner.
       --name: a new listener (People ▸ Invite does the same).
   pnpm music people
@@ -115,6 +117,9 @@ const USAGE = `Usage:
       (film, song, kind, mood; per video and per song) and cost. Never changes stored tags. Full report in data/.`;
 
 const root = repoRoot();
+/** The terminal's environment before .env is loaded: `dev` hands it to each restart, so a restart reads .env afresh
+ *  (loadEnvFile never replaces a value that is already set). */
+const shellEnv = { ...process.env };
 const dataDir = path.join(root, 'data');
 const fmt = (n: number) => n.toLocaleString('en-US');
 const day10 = (iso: string | null | undefined) => iso?.slice(0, 10) ?? '-';
@@ -155,6 +160,16 @@ async function followLog(dir: string, name: string, fromMs: number): Promise<num
 
 /** The private backup repo's local clone (sharing-and-profiles.md §4.1). */
 const DEV_PORT = 4174;
+/** The tailnet port that reaches the dev server (`tailscale serve --bg --https=8443 4174`, once). */
+const DEV_TAILNET_PORT = 8443;
+/** The dev server's tailnet origin, for phones: MUSIC_DEV_ORIGIN, else the production origin on port 8443. */
+function devOrigin(): string | undefined {
+  if (process.env.MUSIC_DEV_ORIGIN) return new URL(process.env.MUSIC_DEV_ORIGIN).origin;
+  if (!process.env.MUSIC_DASHBOARD_ORIGIN) return undefined;
+  const u = new URL(process.env.MUSIC_DASHBOARD_ORIGIN);
+  u.port = String(DEV_TAILNET_PORT);
+  return u.origin;
+}
 const devDir = path.join(dataDir, 'dev');
 const devStartedAt = new Date().toISOString();
 
@@ -263,7 +278,7 @@ async function main(argv: string[]): Promise<number> {
       lang: { type: 'string' }, channel: { type: 'string', multiple: true }, playlists: { type: 'string', multiple: true },
       'max-units': { type: 'string' }, db: { type: 'string' }, now: { type: 'string' }, year: { type: 'string' }, 'no-tracklists': { type: 'boolean' }, 'skip-tag': { type: 'boolean' },
       from: { type: 'string' }, to: { type: 'string' }, redo: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
-      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, fresh: { type: 'boolean' }, invite: { type: 'string' }, dir: { type: 'string' }, 'no-follow': { type: 'boolean' },
+      models: { type: 'string' }, limit: { type: 'string' }, port: { type: 'string' }, fresh: { type: 'boolean' }, invite: { type: 'string' }, local: { type: 'boolean' }, dir: { type: 'string' }, 'no-follow': { type: 'boolean' },
       owner: { type: 'string' }, name: { type: 'string' },
     },
   });
@@ -501,7 +516,7 @@ async function main(argv: string[]): Promise<number> {
       const userDbFile = path.join(dataDir, 'user.db');
       const server = serveDashboard({
         dbFile, userDbFile, backupDir: path.join(dataDir, 'backups'), cfg: () => loadMusicConfig(root),
-        dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log,
+        dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log, pageAtStart: true,
         server: () => ({ startedAt, startsLast7Days: startsWithin7Days(readStarts(startsFile), new Date().toISOString()), backup: readBackupStatus(logDir) }),
       });
       // Once per local day, checked hourly (and 5 minutes after start). A push takes a few seconds and blocks the
@@ -533,14 +548,16 @@ async function main(argv: string[]): Promise<number> {
         const user = new UserStore(file, { backupDir: path.join(devDir, 'backups') });
         try {
           const made = values.invite === 'owner' ? user.people.inviteOwner('Dev owner') : { ...user.people.inviteNew(values.invite), created: true };
-          console.log(`Dev sign-in link for ${made.person.name} (${made.person.role}, one use): http://localhost:${port}/i/${made.token}`);
+          const base = !values.local && devOrigin() ? devOrigin()! : `http://localhost:${port}`;
+          console.log(`Dev sign-in link for ${made.person.name} (${made.person.role}, one use, any device on the tailnet):`);
+          console.log(`  ${base}/i/${made.token}`);
         } finally {
           user.close();
         }
       }
       // tsx watch restarts dev-serve when any server module changes; the page file is read per request.
       const tsxCli = path.join(root, 'node_modules', 'tsx', 'dist', 'cli.mjs');
-      const child = spawn(process.execPath, [tsxCli, 'watch', '--clear-screen=false', path.join(root, 'engine', 'src', 'music', 'cli.ts'), 'dev-serve', '--port', String(port)], { stdio: 'inherit', cwd: root });
+      const child = spawn(process.execPath, [tsxCli, 'watch', '--clear-screen=false', path.join(root, 'engine', 'src', 'music', 'cli.ts'), 'dev-serve', '--port', String(port)], { stdio: 'inherit', cwd: root, env: shellEnv });
       process.on('SIGINT', () => { /* Ctrl+C reaches the child too; wait for it */ });
       return await new Promise<number>((resolve) => child.on('exit', (code) => resolve(code ?? 0)));
     }
@@ -552,7 +569,7 @@ async function main(argv: string[]): Promise<number> {
         dbFile, userDbFile: path.join(devDir, 'user.db'), backupDir: path.join(devDir, 'backups'), cfg: () => loadMusicConfig(root),
         dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port,
         tmdb: token ? liveTransport(10_000, { authorization: `Bearer ${token}` }) : null,
-        log: (l) => console.log(`${new Date().toTimeString().slice(0, 8)} ${l}`), cookieName: DEV_COOKIE,
+        log: (l) => console.log(`${new Date().toTimeString().slice(0, 8)} ${l}`), cookieName: DEV_COOKIE, tailscaleOrigin: devOrigin(),
         server: () => ({ startedAt: devStartedAt, startsLast7Days: 0, backup: null }),
       });
       return await new Promise<number>((resolve) => {
@@ -588,11 +605,12 @@ async function main(argv: string[]): Promise<number> {
       const user = new UserStore(path.join(dataDir, 'user.db'), { backupDir: path.join(dataDir, 'backups') });
       try {
         const made = values.owner !== undefined ? user.people.inviteOwner(values.owner) : { ...user.people.inviteNew(values.name!), created: true };
-        const origin = process.env.MUSIC_DASHBOARD_ORIGIN ? new URL(process.env.MUSIC_DASHBOARD_ORIGIN).origin : null;
+        // One link, so nobody opens the wrong copy of a one-use link: the tailnet address (it works on this laptop
+        // too), or with --local (or no MUSIC_DASHBOARD_ORIGIN) this laptop's localhost.
+        const origin = !values.local && process.env.MUSIC_DASHBOARD_ORIGIN ? new URL(process.env.MUSIC_DASHBOARD_ORIGIN).origin : 'http://localhost:4173';
         console.log(made.created ? `New ${made.person.role}: ${made.person.name}` : `A new link for the owner, ${made.person.name} (no second owner is ever made)`);
         console.log(`Link (one use, expires ${made.invite.expiresAt.slice(0, 10)}):`);
-        if (origin) console.log(`  ${origin}/i/${made.token}`);
-        console.log(`  On this laptop: http://localhost:4173/i/${made.token}`);
+        console.log(`  ${origin}/i/${made.token}`);
         return 0;
       } catch (err) {
         console.log(`Error: ${(err as Error).message}`);
