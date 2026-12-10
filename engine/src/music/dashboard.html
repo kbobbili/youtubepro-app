@@ -1347,7 +1347,18 @@
   .ppl-row .ppl-name { font-weight: 600; font-size: 16px; color: var(--text); display: flex; align-items: center; gap: 10px; min-width: 0; }
   .ppl-row .ppl-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ppl-row .ppl-now { color: var(--text); }
-  .ppl-row .ppl-sub { display: none; }
+  .ppl-row .ppl-sub, .ppl-row .ppl-seen { display: none; }
+  /* The People list (sharing-phase-6-admin-view.md §5.1): This week as seven bars and a count, Last played as song over film. */
+  .ppl-list { grid-template-columns: 44px minmax(0, 1fr) 180px minmax(0, 1.3fr) 150px 24px; }
+  .ppl-wk { display: flex; align-items: center; gap: 10px; }
+  .ppl-bars { display: flex; align-items: flex-end; gap: 3px; height: 24px; flex: none; }
+  .ppl-bars > i { width: 6px; border-radius: 2px; background: var(--neutral); min-height: 2px; }
+  .ppl-bars > i.ppl-b0 { background: var(--line2); }
+  .ppl-last { display: flex; flex-direction: column; min-width: 0; }
+  .ppl-last > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ppl-last > .ppl-lt { color: var(--text); }
+  .ppl-last > .ppl-ls { font-size: 13px; color: var(--dim); }
+  .ppl-own-ph { display: none; }
   .ppl-tag { font: 500 12px var(--body); padding: 2px 10px; border-radius: 999px; border: 1px solid #3A3D46; color: #C9CCD3; flex: none; }
   .ppl-tag.ppl-inv { border-color: #4A3A22; color: #F5C26B; }
   .ppl-drow { grid-template-columns: 44px minmax(0, 1fr) 150px 170px 110px; }
@@ -1364,6 +1375,11 @@
   body.phone .ppl-row { grid-template-columns: 44px minmax(0, 1fr) 20px; column-gap: 12px; padding: 10px 12px; }
   body.phone .ppl-row.ppl-head, body.phone .ppl-row .ppl-col { display: none; }
   body.phone .ppl-row .ppl-sub { display: block; font-size: 14px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone .ppl-list { grid-template-columns: 44px minmax(0, 1fr) auto 20px; }
+  body.phone .ppl-row .ppl-seen { display: block; font-size: 13px; color: var(--dim); white-space: nowrap; }
+  body.phone .ppl-row .ppl-seen.ppl-now { color: var(--text); }
+  body.phone .ppl-name > .ppl-own { display: none; }
+  body.phone .ppl-own-ph { display: inline; font-weight: 400; color: var(--dim); }
   body.phone .ppl-row .ppl-av { width: 44px; height: 44px; font-size: 16px; }
   body.phone .tband .ppl-av { width: 48px; height: 48px; font-size: 19px; }
   body.phone .ppl-drow { grid-template-columns: 44px minmax(0, 1fr) auto; }
@@ -2360,6 +2376,24 @@ function historyView(plays, now, songOf, sel) {
 function listenedLabel(s) {
   const m = Math.floor(s / 60), h = Math.floor(m / 60);
   return h ? `${h} h ${m % 60} m` : `${m} m`;
+}
+/**
+ * A People row's numbers (sharing-phase-6-admin-view.md §5.1), from the person's `activity` as /api/admin/people sends
+ * it ({ recent: 8 days of plays, last: their newest 10 }). History's rules: the same 7 local days, and a play whose song
+ * has left the catalog (`songOf` → null) is not counted. `days`: songs per day, oldest first, today last; `last`: the
+ * newest of `last` still in the catalog, or null.
+ */
+function peopleWeek(activity, now, songOf) {
+  const days = historyDays(now), counts = days.map(() => 0);
+  const from = days[0].start, to = days[days.length - 1].end;
+  for (const p of activity?.recent ?? []) {
+    const t = Date.parse(p.playedAt);
+    if (!(t >= from && t < to) || !songOf(p)) continue;
+    counts[days.findIndex((d) => t >= d.start && t < d.end)]++;
+  }
+  let last = null;
+  for (const p of activity?.last ?? []) { last = songOf(p); if (last) break; }
+  return { days: counts, total: counts.reduce((a, b) => a + b, 0), last };
 }
 /* history-core:end */
 
@@ -6189,6 +6223,25 @@ const lower1 = (s) => s.replace(/^(Now|Yesterday)/, (m) => m.toLowerCase());
 /** Keeps a phrase on one line, so a narrow row wraps only between phrases. */
 const nbsp = (s) => s.replace(/ /g, '\u00a0');
 const nDevices = (n) => `${n} device${n === 1 ? '' : 's'}`;
+/** The phone's right-hand last seen: "Now", "12 min", "3 h", "Yesterday", else the date. */
+function seenShort(iso) {
+  const min = Math.floor((Date.now() - Date.parse(iso)) / 60_000), d = new Date(iso), y = new Date(); y.setDate(y.getDate() - 1);
+  if (min < 5) return 'Now';
+  if (min < 60) return `${min} min`;
+  if (d.toDateString() === new Date().toDateString()) return `${Math.floor(min / 60)} h`;
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return shortDate(iso);
+}
+/** Seven bars, oldest first, heights relative to the busiest day; an empty day is a stub. */
+function weekBars(days) {
+  const top = Math.max(1, ...days);
+  return days.map((n) => (n ? `<i style="height:${Math.max(3, Math.round((n / top) * 24))}px"></i>` : '<i class="ppl-b0"></i>')).join('');
+}
+/** Matches a play to today's catalog as History does (by song key, then video, in the play's language); null when gone. */
+function peopleSongOf() {
+  const byLang = new Map((S.data?.languages ?? []).map((L) => [L.language, L]));
+  return (p) => { const L = byLang.get(p.language); return (L && ((p.songKey && L.byKey.get(p.songKey)) || L.byVid.get(p.videoId))) || null; };
+}
 async function loadPeople() {
   if (PEOPLE.busy) return;
   PEOPLE.busy = true;
@@ -6228,20 +6281,28 @@ function deviceIcon(label) {
 }
 function renderPeople() {
   if (!PEOPLE.data || Date.now() - PEOPLE.at > POLL_MS) loadPeople();
-  const all = PEOPLE.data?.people ?? [];
+  // Removed people (listed by the server until deleted) get their own rows in a later slice (phase 6 §5.6).
+  const all = (PEOPLE.data?.people ?? []).filter((x) => !x.removedAt);
   const p = S.person ? all.find((x) => x.id === S.person) : null;
   if (S.person && PEOPLE.data && !p) S.person = null; // removed meanwhile: back to the list
   if (p) { renderPerson(p); return; }
+  const now = Date.now(), songOf = peopleSongOf();
   const rows = all.map((x) => {
     const n = x.devices.length, inv = !n && x.invites.length ? x.invites[0] : null;
     const seen = n ? x.devices.reduce((a, d) => (d.lastSeenAt > a ? d.lastSeenAt : a), '') : null;
     const seenT = seen ? seenAgo(seen) : inv ? `Link expires ${shortDate(inv.expiresAt)}` : '—';
-    const tag = x.role === 'owner' ? '<span class="ppl-tag">Owner</span>' : inv ? '<span class="ppl-tag ppl-inv">Invited</span>' : '';
-    const sub = n ? `${nDevices(n)} · ${lower1(seenT)}` : inv ? `link expires ${shortDate(inv.expiresAt)}` : 'No devices';
-    return `<button class="ppl-row" data-person="${esc(x.id)}" aria-label="${esc(x.name)}">${personAvatar(x)}<span style="min-width:0"><span class="ppl-name"><span>${esc(x.name)}</span>${tag}</span><span class="ppl-sub">${esc(sub)}</span></span><span class="ppl-col">${n ? nDevices(n) : '—'}</span><span class="ppl-col${seenT === 'Now' ? ' ppl-now' : ''}">${esc(seenT)}</span>${ICON_CHEV}</button>`;
+    const owner = x.role === 'owner';
+    const tag = owner ? '<span class="ppl-tag ppl-own">Owner</span>' : inv ? '<span class="ppl-tag ppl-inv">Invited</span>' : '';
+    // This week and Last played (§5.1): "—" for someone only invited; counts say songs (nSongs), never plays, on screen.
+    const wk = inv ? null : peopleWeek(x.activity, now, songOf);
+    const week = wk ? `<span class="ppl-wk" aria-label="${esc(nSongs(wk.total))} this week"><span class="ppl-bars" aria-hidden="true">${weekBars(wk.days)}</span><span>${esc(nSongs(wk.total))}</span></span>` : '—';
+    const last = wk?.last ? `<span class="ppl-last"><span class="ppl-lt">${esc(wk.last.song)}</span><span class="ppl-ls">${esc(wk.last.film)} · ${esc(String(wk.last.year))}</span></span>` : '—';
+    const sub = wk ? `${nSongs(wk.total)} this week${wk.last ? ` · ${wk.last.song}` : ''}` : inv ? `link expires ${shortDate(inv.expiresAt)}` : '';
+    const seenS = seen ? seenShort(seen) : '';
+    return `<button class="ppl-row ppl-list" data-person="${esc(x.id)}" aria-label="${esc(x.name)}${wk ? `, ${esc(nSongs(wk.total))} this week` : ''}">${personAvatar(x)}<span style="min-width:0"><span class="ppl-name"><span>${esc(x.name)}${owner ? '<span class="ppl-own-ph"> · Owner</span>' : ''}</span>${tag}</span><span class="ppl-sub">${esc(sub)}</span></span><span class="ppl-col">${week}</span><span class="ppl-col">${last}</span><span class="ppl-col${seenT === 'Now' ? ' ppl-now' : ''}">${esc(seenT)}</span><span class="ppl-seen${seenS === 'Now' ? ' ppl-now' : ''}">${esc(seenS)}</span>${ICON_CHEV}</button>`;
   }).join('');
   const head = `${titleBand({ t: 'People' })}<button class="btn ppl-end" data-pinvite>${ICON_PLUS}Invite</button>`; // hoistBack puts both on the title row
-  const body = `<div class="ppl-row ppl-head"><span></span><span>Name</span><span>Devices</span><span>Last seen</span><span></span></div>${rows}`;
+  const body = `<div class="ppl-row ppl-list ppl-head"><span></span><span>Name</span><span>This week</span><span>Last played</span><span>Last seen</span><span></span></div>${rows}`;
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">People</h1></div>${selCard(null, head, body, { attrs: ' aria-label="People"' })}`;
 }
 function renderPerson(p) {

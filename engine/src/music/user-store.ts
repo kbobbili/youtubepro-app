@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { People } from './people.ts';
+import { People, PeopleError } from './people.ts';
 
 /**
  * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
@@ -539,6 +539,99 @@ export class UserStore {
   /** The 90-day trim on its own, for everyone and every language: run when the server starts, so a quiet month still trims. */
   trimPlays(now: string): number {
     return Number(this.db.prepare('DELETE FROM plays WHERE played_at < ?').run(playsCutoff(now)).changes);
+  }
+
+  /**
+   * The owner's admin view (sharing-phase-6-admin-view.md §3): reads any person's listener data, removed people
+   * included, and deletes a removed person outright. Separate from `of()`, which stays the only write path and still
+   * refuses removed people.
+   */
+  get admin(): AdminReads {
+    return new AdminReads(this.db, this.people, { tx: (fn) => this.tx(fn), beforeWrite: () => this.beforeWrite() });
+  }
+}
+
+/** A play as the admin view reads it (§3): no `play_id`; `deviceId` null for plays from before Phase 3. */
+export interface AdminPlay { language: string; tmdbId: number; songKey: string; videoId: string; playedAt: string; heardS: number; deviceId: string | null }
+/** A play as the People list reads it (§4.1): enough to match it to the catalog and place it on a day. */
+export interface AdminPlayRef { language: string; songKey: string; videoId: string; playedAt: string }
+/** A device as the admin view reads it: never a token hash. */
+export interface AdminDevice { id: string; label: string; createdAt: string; lastSeenAt: string; removedAt: string | null }
+export interface PersonActivity { plays: AdminPlay[]; favorites: Favorite[]; devices: AdminDevice[] }
+/** Newest plays kept per person for the People list's Last played (§4.1). */
+export const LAST_PLAYS_SENT = 10;
+
+/** Rows deleted per table by `AdminReads.deletePerson`, in the order they go (§4.3). */
+export type DeletedCounts = Record<'plays' | 'favorites' | 'recent_queues' | 'daily_mixes' | 'pair_codes' | 'invites' | 'devices' | 'people', number>;
+
+/** Made by `UserStore.admin`. Every read is by person ID; the only write is `deletePerson`. */
+export class AdminReads {
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly people: People,
+    private readonly s: { tx: <T>(fn: () => T) => T; beforeWrite: () => void },
+  ) {}
+
+  /** One person's plays at or after `since` (newest first, every language), favorites and every device they have had. */
+  activity(personId: string, since: string): PersonActivity {
+    const plays = (this.db.prepare('SELECT language, tmdb_id, song_key, video_id, played_at, heard_s, device_id FROM plays WHERE person_id = ? AND played_at >= ? ORDER BY played_at DESC, play_id').all(personId, since) as
+      { language: string; tmdb_id: number; song_key: string; video_id: string; played_at: string; heard_s: number; device_id: string | null }[])
+      .map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, playedAt: r.played_at, heardS: r.heard_s, deviceId: r.device_id }));
+    const favorites = (this.db.prepare('SELECT language, tmdb_id, song_key, video_id, added_at FROM favorites WHERE person_id = ? ORDER BY added_at DESC, song_key').all(personId) as
+      { language: string; tmdb_id: number; song_key: string; video_id: string; added_at: string }[])
+      .map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, addedAt: r.added_at }));
+    const devices = (this.db.prepare('SELECT device_id, label, created_at, last_seen_at, removed_at FROM devices WHERE person_id = ? ORDER BY created_at, device_id').all(personId) as
+      { device_id: string; label: string; created_at: string; last_seen_at: string; removed_at: string | null }[])
+      .map((r) => ({ id: r.device_id, label: r.label, createdAt: r.created_at, lastSeenAt: r.last_seen_at, removedAt: r.removed_at }));
+    return { plays, favorites, devices };
+  }
+
+  /**
+   * Per person with any play since `keptSince` (§4.1): `recent`, every play at or after `recentSince` (newest first),
+   * and `last`, their newest LAST_PLAYS_SENT plays at or after `keptSince`, newest first. People without plays are absent.
+   */
+  summary(recentSince: string, keptSince: string): Map<string, { recent: AdminPlayRef[]; last: AdminPlayRef[] }> {
+    type Row = { person_id: string; language: string; song_key: string; video_id: string; played_at: string };
+    const ref = (r: Row): AdminPlayRef => ({ language: r.language, songKey: r.song_key, videoId: r.video_id, playedAt: r.played_at });
+    const out = new Map<string, { recent: AdminPlayRef[]; last: AdminPlayRef[] }>();
+    const of = (id: string) => { let e = out.get(id); if (!e) out.set(id, (e = { recent: [], last: [] })); return e; };
+    const last = this.db.prepare(
+      `SELECT person_id, language, song_key, video_id, played_at FROM (
+         SELECT *, ROW_NUMBER() OVER (PARTITION BY person_id ORDER BY played_at DESC, play_id) AS n FROM plays WHERE played_at >= ?
+       ) WHERE n <= ? ORDER BY person_id, played_at DESC, play_id`,
+    ).all(keptSince, LAST_PLAYS_SENT) as Row[];
+    for (const r of last) of(r.person_id).last.push(ref(r));
+    const recent = this.db.prepare('SELECT person_id, language, song_key, video_id, played_at FROM plays WHERE played_at >= ? ORDER BY person_id, played_at DESC, play_id').all(recentSince) as Row[];
+    for (const r of recent) of(r.person_id).recent.push(ref(r));
+    return out;
+  }
+
+  /**
+   * Deletes a removed listener and every row of theirs (§4.3), in one transaction, children before parents (foreign keys
+   * are enforced). The owner is refused (`owner_protected`), a live listener too (`not_removed`: Remove comes first).
+   */
+  deletePerson(personId: string): { name: string; counts: DeletedCounts } {
+    const p = this.people.person(personId);
+    if (!p) throw new PeopleError('not_found', 404, 'no such person');
+    if (p.role === 'owner') throw new PeopleError('owner_protected', 409, 'the owner cannot be deleted');
+    if (!p.removedAt) throw new PeopleError('not_removed', 409, 'remove first');
+    this.s.beforeWrite();
+    return this.s.tx(() => {
+      const run = (sql: string, ...args: string[]) => Number(this.db.prepare(sql).run(...args).changes);
+      const mine = 'SELECT device_id FROM devices WHERE person_id = ?';
+      const counts: DeletedCounts = {
+        plays: run('DELETE FROM plays WHERE person_id = ?', personId),
+        favorites: run('DELETE FROM favorites WHERE person_id = ?', personId),
+        recent_queues: run('DELETE FROM recent_queues WHERE person_id = ?', personId),
+        daily_mixes: run('DELETE FROM daily_mixes WHERE person_id = ?', personId),
+        // Both columns point at devices: the TV that was paired and the phone that approved it (review §13.2).
+        pair_codes: run(`DELETE FROM pair_codes WHERE device_id IN (${mine}) OR approved_by IN (${mine})`, personId, personId),
+        invites: run('DELETE FROM invites WHERE person_id = ?', personId),
+        devices: run('DELETE FROM devices WHERE person_id = ?', personId),
+        people: run('DELETE FROM people WHERE person_id = ?', personId),
+      };
+      return { name: p.name, counts };
+    });
   }
 }
 

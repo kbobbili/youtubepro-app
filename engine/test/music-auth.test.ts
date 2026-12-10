@@ -397,7 +397,8 @@ describe('owner rules (slice 4)', () => {
       expect((await fetch(`${s.base}/api/me`, { headers: { cookie: s.cookie } })).status).toBe(200);
       list = await (await call('GET', '/api/admin/people')).json() as typeof list;
       expect(list.people.filter((p) => p.role === 'owner')).toHaveLength(1);
-      expect(list.people.map((p) => p.name)).toEqual(['Owner']);
+      // a removed person stays listed for the admin view until their data is deleted (sharing-phase-6-admin-view.md §4.1)
+      expect(list.people.map((p) => [p.name, !!(p as { removedAt?: string | null }).removedAt])).toEqual([['Owner', false], ['Amma K', true]]);
 
       // unknown or malformed IDs
       expect((await call('POST', '/api/admin/devices/not-a-uuid/remove', {})).status).toBe(404);

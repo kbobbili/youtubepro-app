@@ -1094,7 +1094,7 @@ export function serveDashboard(o: {
       } else if (url.pathname.startsWith('/api/admin/')) {
         // People (§5.3): the owner only (checked above); writes keep the JSON + Origin checks.
         const run = (body: Record<string, unknown>) => {
-          const a = adminRequest({ method: req.method ?? 'GET', pathname: url.pathname, body, me: me!, people: user!.people, linkOrigin, log: o.log });
+          const a = adminRequest({ method: req.method ?? 'GET', pathname: url.pathname, body, me: me!, user: user!, linkOrigin, log: o.log, now: clock() });
           if (a.changed) sessions!.clear();
           send(res, a.status, a.body);
         };

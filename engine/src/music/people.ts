@@ -30,7 +30,7 @@ export interface Invite { id: string; personId: string; createdAt: string; expir
 
 /** A refused change, with the HTTP status the server answers. */
 export class PeopleError extends Error {
-  constructor(readonly code: 'not_found' | 'owner_exists' | 'owner_protected' | 'last_owner_device' | 'removed' | 'bad_name' | 'bad_label', readonly status: number, message: string) {
+  constructor(readonly code: 'not_found' | 'owner_exists' | 'owner_protected' | 'last_owner_device' | 'removed' | 'not_removed' | 'bad_name' | 'bad_label', readonly status: number, message: string) {
     super(message);
   }
 }
@@ -297,6 +297,15 @@ export class People {
   }
 
   // ---- Listing and housekeeping ----------------------------------------------------------------------------------
+
+  /**
+   * Removed people not yet deleted (sharing-phase-6-admin-view.md §4.1), most recently removed first, with no devices
+   * or invites: every one stays listed until the owner deletes their data, whatever data they have left.
+   */
+  listRemoved(): PersonEntry[] {
+    return (this.db.prepare('SELECT * FROM people WHERE removed_at IS NOT NULL ORDER BY removed_at DESC, name COLLATE NOCASE').all() as PersonRow[])
+      .map((r) => ({ ...person(r), devices: [], invites: [] }));
+  }
 
   /** People not removed, owner first then by name, each with live devices and open invites (unused, unrevoked, unexpired). */
   list(): PersonEntry[] {
