@@ -1350,7 +1350,7 @@
   .ppl-row .ppl-sub, .ppl-row .ppl-seen { display: none; }
   /* The People list (sharing-phase-6-admin-view.md §5.1): This week as seven bars and a count, Last played as song over film. */
   .ppl-list { grid-template-columns: 44px minmax(0, 1fr) 180px minmax(0, 1.3fr) 150px 24px; }
-  .ppl-wk { display: flex; align-items: center; gap: 10px; }
+  .ppl-wk { display: flex; align-items: baseline; gap: 10px; } /* the count sits on the bars' bottom line (the bars have no text, so their baseline is their bottom edge) */
   .ppl-bars { display: flex; align-items: flex-end; gap: 3px; height: 24px; flex: none; }
   .ppl-bars > i { width: 6px; border-radius: 2px; background: var(--neutral); min-height: 2px; }
   .ppl-bars > i.ppl-b0 { background: var(--line2); }
