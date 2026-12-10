@@ -201,7 +201,11 @@ corrections stay one owner-written set. TVs pair with a 6-digit code and have no
 corrections, people and invites are owner-only, enforced on the server. An owner admin view of each person's usage,
 History and favorites follows later; its data is collected from the day profiles go live. Plays stay 90 days; `user.db` is
 exported daily as text (no session or invite secrets) to a private git repo; invites last 7 days; the laptop is
-renamed in Tailscale before Funnel goes on. No sign-out: a device leaves when the owner removes it or after a year
+renamed in Tailscale before Funnel goes on. Phase 3, per-person data, built 2026-12-09 (`11-music/sharing-phase-3-per-person.md`):
+`user.db` v5 gives favorites, Recent, plays and the Daily Mix a `person_id` (plays also a `device_id`), today's rows
+became the owner's, and listener data is reachable only through a per-person store view; every listener write names the
+page's person (`as`) and a mismatch is refused with 409; on the device, plays and the saved queue are kept under the
+person's name so a shared browser never mixes people. No sign-out: a device leaves when the owner removes it or after a year
 unused, enforced by the server. People is a hidden owner page like Health; once Phases 2–6 are built, both leave the
 app's menus and are reached by URL only (owner, 2026-12-09).
 **Why:** requiring everyone to join the owner's tailnet made sharing hard; a public link makes a login mandatory,

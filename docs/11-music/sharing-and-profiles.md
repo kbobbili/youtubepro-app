@@ -1,7 +1,7 @@
 # Muzic: sharing, profiles and an always-on server
 
 Plan, 2026-12-09. Status: **Phases 0–2 done and live 2026-12-09 (Phase 2 switched on for the owner only); Phase 3
-next; Phases 4–6 not built.** Phase-by-phase status: §3. Decision record: ADR-032 in `docs/07-decisions.md`.
+built 2026-12-09 (`sharing-phase-3-per-person.md`), awaiting its production deploy; Phases 4–6 not built.** Phase-by-phase status: §3. Decision record: ADR-032 in `docs/07-decisions.md`.
 Related: `dashboard-home.md` §6 (favorites, the write checks), `listener-data.md` (Recent, plays, History),
 `dashboard-install.md` (installing as an app), `charts-health.md` (Health).
 
@@ -62,7 +62,7 @@ certificate logs, so scanners will find it within days.
 | 0 | Always-on server (start-up service, restarts, logs) | — | ✓ **Done** 2026-12-09 (§4); dev and production split the same day: `pnpm music prod` / `pnpm music dev` |
 | 1 | Make the page fit for a public link (data size, IDs, headers) | — | ✓ **Done** 2026-12-09 (§5) |
 | 2 | People and login (invite links, sessions, owner role, sign-in screen) | — | ✓ **Done and live** 2026-12-09 for the owner's devices only (`sharing-phase-2-login.md`); the People page is built |
-| 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 | ○ **Next:** build plan to write and approve |
+| 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 | ◐ **Built** 2026-12-09 and checked on the dev server (`sharing-phase-3-per-person.md`); production deploy (its §10) and the owner's device check remain |
 | 4 | Turn on Funnel; invite family | 0, 1, 2, 3 | ○ Not started; the laptop is already renamed in Tailscale (`kapps`, 2026-12-09) |
 | 5 | TV pairing code (with next week's TV WebView) | 2, 4 | ○ Not started (TV work, week of 2026-12-14) |
 | 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ○ Not started (people, devices and invites are already on the People page) |
@@ -275,7 +275,11 @@ one line to be usable.)
 
 ## 7. Phase 3: per-person data
 
-A `user.db` migration (v4, append-only as `USER_MIGRATIONS` requires) adds `person_id` and moves today's rows to the
+**Built 2026-12-09.** **Build plan:** `sharing-phase-3-per-person.md`. Where it is more specific than this section, it wins: the
+migration is **v5** (Phase 2 used v4), and with no sign-out the page handles a browser *changing person* instead
+(its §6).
+
+A `user.db` migration (v5, append-only as `USER_MIGRATIONS` requires) adds `person_id` and moves today's rows to the
 owner:
 
 | Table | Change |
@@ -288,11 +292,14 @@ owner:
 
 - The migration runs in one transaction, after the normal start-up backup. Existing data becomes the owner's.
 - The page's listener layer and play counter keep working as they do; the server attaches the person from the
-  session, so **the page never sends a person ID**, and one person can never write as another.
+  session, so the page never *chooses* a person and one person can never write as another. (As built, every write
+  also names the person the page loaded as, `as`, and the server refuses a mismatch with 409; it never uses `as` to
+  pick whose data to write. Phase 3 plan §5.1.)
 - **Plays retention: 90 days, unchanged** (user, 2026-12-09). The admin view's per-person history covers the last 90
   days; favorites are kept until removed.
 - Per-device state stays per device in `localStorage` (queue, volume, chips, language). On sign-out the page clears
-  its plays outbox and saved queue, so a shared laptop browser never mixes two people.
+  its plays outbox and saved queue, so a shared laptop browser never mixes two people. (Superseded: there is no
+  sign-out; a change of person does this, `sharing-phase-3-per-person.md` §6.)
 
 ## 8. Phase 4: turn on Funnel
 

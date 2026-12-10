@@ -14,7 +14,7 @@ Decided (user, 2026-12-07):
 
 | Decision | Detail |
 | --- | --- |
-| One server-side home for listener data | Favorites (built), Recent and History all live in `data/user.db`, shared by every device |
+| One server-side home for listener data | Favorites (built), Recent and History all live in `data/user.db`, per person since Phase 3 (`sharing-phase-3-per-person.md`), shared by every device of that person |
 | Recent shared, not imported | One Recent for all devices; the lists browsers hold today are dropped, and Recent starts empty |
 | History page, option A | A week strip plus a list grouped by day, below Years (canvas: https://claude.ai/artifact/SJyGNcsj99L6LmkmbNwgVV) |
 | Keep plays 90 days, show 7 | The page shows the last 7 days; the store keeps 90 |
@@ -240,7 +240,9 @@ heart.
 ### 5.3 The plays outbox
 
 Plays are the one kind written without your action, often from a locked phone or a tab about to close. So they go
-through an **outbox kept in `localStorage`, one per tab** (`mc.outbox.<tabId>`, see "Tabs" below).
+through an **outbox kept in `localStorage`, one per tab** (`mc.outbox.<tabId>`, see "Tabs" below; since Phase 3 the key
+is `mc.plays.<person>.<tabId>`, every entry names its person, and a tab reads and adopts only its own person's keys:
+`sharing-phase-3-per-person.md` §6).
 
 **An entry** is one play at its latest known size: `{ playId, language, tmdbId, songKey, videoId, playedAt, heardS }`.
 The 30-second write and the settling write (§6) **replace** the same entry, so it only ever grows.
