@@ -1,7 +1,7 @@
 # Muzic: sharing, profiles and an always-on server
 
-Plan, 2026-12-09. Status: **Phases 0 and 1 built 2026-12-09; Phase 2 built 2026-12-09, not switched on
-(`sharing-phase-2-login.md` §11–§12.1); Phases 3–6 not built.** Decision record: ADR-032 in `docs/07-decisions.md`.
+Plan, 2026-12-09. Status: **Phases 0–2 done and live 2026-12-09 (Phase 2 switched on for the owner only); Phase 3
+next; Phases 4–6 not built.** Phase-by-phase status: §3. Decision record: ADR-032 in `docs/07-decisions.md`.
 Related: `dashboard-home.md` §6 (favorites, the write checks), `listener-data.md` (Recent, plays, History),
 `dashboard-install.md` (installing as an app), `charts-health.md` (Health).
 
@@ -57,18 +57,20 @@ hard to share. Funnel removes that, but a public link means the app needs its ow
 The order matters: **login must exist before the public link goes on.** The Funnel hostname appears in public
 certificate logs, so scanners will find it within days.
 
-| Phase | What | Depends on |
-| ----- | ---- | ---------- |
-| 0 | Always-on server (start-up service, restarts, logs) | — |
-| 1 | Make the page fit for a public link (data size, IDs, headers) | — |
-| 2 | People and login (invite links, sessions, owner role, sign-in screen) | — |
-| 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 |
-| 4 | Turn on Funnel; invite family | 0, 1, 2, 3 |
-| 5 | TV pairing code (with next week's TV WebView) | 2, 4 |
-| 6 | Admin view: People | 3 (data is collected from Phase 3 on) |
+| Phase | What | Depends on | Status |
+| ----- | ---- | ---------- | ------ |
+| 0 | Always-on server (start-up service, restarts, logs) | — | ✓ **Done** 2026-12-09 (§4); dev and production split the same day: `pnpm music prod` / `pnpm music dev` |
+| 1 | Make the page fit for a public link (data size, IDs, headers) | — | ✓ **Done** 2026-12-09 (§5) |
+| 2 | People and login (invite links, sessions, owner role, sign-in screen) | — | ✓ **Done and live** 2026-12-09 for the owner's devices only (`sharing-phase-2-login.md`); the People page is built |
+| 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 | ○ **Next:** build plan to write and approve |
+| 4 | Turn on Funnel; invite family | 0, 1, 2, 3 | ○ Not started; the laptop is already renamed in Tailscale (`kapps`, 2026-12-09) |
+| 5 | TV pairing code (with next week's TV WebView) | 2, 4 | ○ Not started (TV work, week of 2026-12-14) |
+| 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ○ Not started (people, devices and invites are already on the People page) |
+| Later | Health and People leave the menus; reached by URL only | 2–6 | ○ Not started (`sharing-phase-2-login.md` §12) |
 
-Phases 0–3 are built and tested on localhost and over the existing `tailscale serve` link. Nothing is public until
-Phase 4.
+Phases 0–3 are built and tested on localhost and over the `tailscale serve` link (production
+`https://<machine>.<tailnet>.ts.net`, dev on port 8443 of the same name). Nothing is public until Phase 4, and nobody
+but the owner is invited until Phase 3 is live.
 
 ## 4. Phase 0: always-on server
 

@@ -1,8 +1,8 @@
 # Muzic Phase 2: people and login
 
 Build plan, 2026-12-09; revised the same day after the owner's answers and a Codex review (§16). Status: **built
-2026-12-09 (slices 1–7, §12.1); not switched on.** The live service still runs the Phase 1 code until the owner starts
-§11 at the laptop. Parent plan: `sharing-and-profiles.md` (§6 is this phase,
+2026-12-09 (slices 1–7, §12.1) and switched on the same day** (§11 steps 1–4: the owner's laptop and phone signed in;
+nobody else invited until Phase 3). Parent plan: `sharing-and-profiles.md` (§6 is this phase,
 §5.3's Phase 2 bullets are in scope). Decision: ADR-032 in `docs/07-decisions.md`.
 
 ## 1. Outcome
