@@ -9,7 +9,7 @@ import { loadCollections, loadEnv, repoRoot, youtubeApiKey } from '../config.ts'
 import { liveTransport } from '../http.ts';
 import { LockBusyError, withLock } from '../lock.ts';
 import { quotaDay, quotaExhausted, unitsUsedOn } from '../quota.ts';
-import { Store, engineDbFile } from '../store.ts';
+import { Store, engineDbFile, prodDir } from '../store.ts';
 import { classifyStop, musicYouTube } from './budget.ts';
 import { loadMusicConfig, musicChannels, sportsReserveAt, type MusicConfig } from './config.ts';
 import { refreshFilms, type FilmsReport } from './films.ts';
@@ -17,7 +17,7 @@ import { mirrorChannels, type MirrorSummary } from './mirror.ts';
 import { TmdbAuthError } from './sources/tmdb.ts';
 import { channelProgress, channelVideoStats, isRecoveryMarker, claudeSpendSince, filmYearStats, finishMusicRun, rankingStatus, recentMusicRuns, startMusicRun, tagYearStats, type MusicRunStatus } from './store.ts';
 import { compareModels, formatAgreement } from './compare.ts';
-import { curateYear, writeCatalog } from './curate.ts';
+import { curateYear, musicCatalog } from './curate.ts';
 import { anthropicClaude, ClaudeNeedsUser, tagYear, type TagReport } from './tag.ts';
 import { backfill, liveSteps, recent, weekly, type PipelineReport } from './pipeline.ts';
 import { homeRanges, serveDashboard } from './dashboard.ts';
@@ -28,7 +28,7 @@ import { collectViews, newViewsReport, trackedVideoIds } from './views.ts';
 import { refreshTags, tagCandidates, type TagRefreshReport } from './tags-saavn.ts';
 import { localDay, UserStore } from './user-store.ts';
 import { backupToGit, buildFromExport, readBackupStatus, readExportAt, readExportDir } from './user-backup.ts';
-import { dailyLog, readStarts, recordStart, startsWithin7Days } from './server-log.ts';
+import { dailyLog, readStarts, recordStart, serviceOutputFiles, startsWithin7Days } from './server-log.ts';
 
 /**
  * Curated music commands (docs/11-music/plan.md §5.7). Weekly / by hand; never part of the hourly sports chain.
@@ -90,7 +90,7 @@ const USAGE = `Usage:
   pnpm music dev [--port 4174] [--fresh] [--invite owner|"<name>"] [--local]
       A dev server at http://localhost:4174, in this terminal, and on phones at the tailnet address on port 8443
       (MUSIC_DEV_ORIGIN overrides; set up once with: tailscale serve --bg --https=8443 4174). Restarts itself when
-      server code changes; dashboard.html edits show on a reload. Its own user.db (data/dev/user.db, a copy of data/user.db made on the first run; --fresh
+      server code changes; dashboard.html edits show on a reload. Its own user.db (data/dev/user.db, a copy of data/prod/user.db made on the first run; --fresh
       copies again), every copied device signed out; no git backup, no log files, no start history; its own cookie, so it
       never signs a browser out of production. --invite owner: a sign-in link for the dev owner; --invite "<name>": a
       dev listener; the link is on the tailnet address (--local: localhost). Never on 4173.
@@ -98,11 +98,11 @@ const USAGE = `Usage:
       The production server itself, in this terminal (what the service runs; not needed by hand). Refuses a port that
       is already in use.
   pnpm music backup
-      Exports data/user.db as text (no sign-in secrets) into the private backup repo (MUSIC_BACKUP_REPO, default
+      Exports data/prod/user.db as text (no sign-in secrets) into the private backup repo (MUSIC_BACKUP_REPO, default
       ../muzic-backup), commits and pushes. The dashboard does this once a day by itself.
   pnpm music backup-restore [--from <commit>|--dir <folder>]
-      Rebuilds data/user.db from the backup repo (its latest commit, or --from) or from an export folder. Stop the
-      dashboard first; the current file is kept in data/backups.
+      Rebuilds data/prod/user.db from the backup repo (its latest commit, or --from) or from an export folder. Stop the
+      dashboard first; the current file is kept in data/prod/backups.
   pnpm music invite --owner "<name>" | --name "<name>" [--local]
       A one-time sign-in link (7 days) printed here, on the tailnet address (--local: http://localhost:4173) (docs/11-music/sharing-phase-2-login.md §8). --owner: the first run
       creates the owner; later runs make a new link for the existing owner (recovery), never a second owner.
@@ -110,7 +110,7 @@ const USAGE = `Usage:
   pnpm music people
       People, roles, signed-in devices with last seen, and open invites.
   pnpm music catalog
-      Builds data/music-catalog.json from each year's latest complete snapshot (mood playlists + This Year).
+      Prints the music catalog built from each year's latest complete snapshot (mood playlists + This Year). Writes no file.
   pnpm music compare-models --lang hindi|telugu --year YYYY --models claude-haiku-5-5+claude-opus-5-5,claude-sonnet-5-5 [--limit N]
       Each entry is PARSE+MOOD models (one model = both).
       Tags the year's already-tagged videos with other models in memory and reports agreement with the stored tags
@@ -126,13 +126,13 @@ const day10 = (iso: string | null | undefined) => iso?.slice(0, 10) ?? '-';
 const exitFor: Record<MusicRunStatus, number> = { ok: 0, budget_limited: 0, quota_exhausted: 0, degraded: 3, needs_user: 4, failed: 2 };
 
 /**
- * Prints the dashboard's daily log as it grows (the service's output), from lines written at or after `fromMs`, and
- * follows it across midnight to the next day's file. Ends with 0 on Ctrl+C.
+ * Prints the service's lines (`[muzic]` and `[service]`) of the shared daily log as it grows, from lines written at or
+ * after `fromMs`, and follows it across midnight to the next day's file. Ends with 0 on Ctrl+C.
  */
-async function followLog(dir: string, name: string, fromMs: number): Promise<number> {
+async function followLog(dir: string, fromMs: number): Promise<number> {
   let file = '', pos = 0, partial = '';
   const tick = () => {
-    const today = path.join(dir, `${name}-${localDay()}.log`);
+    const today = path.join(dir, `${localDay()}.log`);
     if (today !== file) { file = today; pos = 0; partial = ''; }
     let size = 0;
     try { size = fs.statSync(file).size; } catch { return; }
@@ -146,6 +146,7 @@ async function followLog(dir: string, name: string, fromMs: number): Promise<num
     const lines = (partial + buf.toString('utf8')).split('\n');
     partial = lines.pop() ?? '';
     for (const l of lines) {
+      if (!/^\S+ \[(muzic|service)\] /.test(l)) continue; // the sports and weekly jobs share the file
       const at = Date.parse(l.slice(0, 24));
       if (!Number.isNaN(at) && at < fromMs) continue;
       console.log(l);
@@ -186,7 +187,7 @@ function portInUse(port: number): Promise<boolean> {
 /** The dev server's user.db: a copy of production's made once (or again with fresh), then signed out everywhere, so
  *  no production session or open invite works on the dev server. Returns the file and whether it was copied now. */
 function prepareDevUserDb(fresh: boolean): { file: string; copied: boolean } {
-  const file = path.join(devDir, 'user.db'), prod = path.join(dataDir, 'user.db');
+  const file = path.join(devDir, 'user.db'), prod = path.join(prodDir(dataDir), 'user.db');
   if (fs.existsSync(file) && !fresh) return { file, copied: false };
   fs.mkdirSync(devDir, { recursive: true });
   for (const ext of ['', '-wal', '-shm']) fs.rmSync(file + ext, { force: true });
@@ -284,7 +285,9 @@ async function main(argv: string[]): Promise<number> {
   });
   loadEnv(root);
   const now = () => values.now ?? new Date().toISOString();
-  const dbFile = values.db ?? engineDbFile(dataDir);
+  // Production's databases and backups: data/prod (the dev server's user.db is in data/dev).
+  const prod = prodDir(dataDir), prodUserDb = path.join(prod, 'user.db'), prodBackups = path.join(prod, 'backups');
+  const dbFile = values.db ?? engineDbFile(prod);
 
   switch (command) {
     case 'status': {
@@ -483,11 +486,18 @@ async function main(argv: string[]): Promise<number> {
         const listening = `Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue`;
         ps(`$p = ${listening} | Select-Object -ExpandProperty OwningProcess -Unique; foreach ($i in $p) { Stop-Process -Id $i -Force -ErrorAction SilentlyContinue }; for ($n = 0; $n -lt 40 -and (${listening}); $n++) { Start-Sleep -Milliseconds 250 }`);
         const run = ps(`Start-ScheduledTask -TaskName '${task}'; for ($n = 0; $n -lt 120 -and -not (${listening}); $n++) { Start-Sleep -Milliseconds 250 }; if (${listening}) { 'up' } else { 'down' }`);
-        if (!run.stdout.includes('up')) { console.log(`The service did not come up within 30 s: see data/logs/dashboard-service.log.`); return 2; }
+        if (!run.stdout.includes('up')) {
+          console.log(`The service did not come up within 30 s. Its lines are in data/logs/${localDay()}.log ([service], [muzic]).`);
+          for (const f of serviceOutputFiles()) {
+            const text = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '';
+            if (text) console.log(`--- ${f}\n${text}`);
+          }
+          return 2;
+        }
         console.log(`Restarted the service: http://localhost:${port}`);
         if (values['no-follow']) return 0;
         console.log('Showing the log (Ctrl+C stops showing it; the service keeps running).');
-        return await followLog(path.join(dataDir, 'logs'), 'dashboard', startedAt - 2000);
+        return await followLog(path.join(dataDir, 'logs'), startedAt - 2000);
       }
     }
     // falls through off Windows: the server in this terminal
@@ -503,28 +513,29 @@ async function main(argv: string[]): Promise<number> {
       // Favorites writes from the phone arrive with the Tailscale origin (dashboard-home.md §6.3): set it in .env.
       const tailscaleOrigin = process.env.MUSIC_DASHBOARD_ORIGIN || undefined;
       if (!tailscaleOrigin) console.log('No MUSIC_DASHBOARD_ORIGIN in .env: favorites can be changed from this computer only');
-      // Always-on service (sharing-and-profiles.md §4): a log file per day, the start history for Health, a daily backup.
-      const logDir = path.join(dataDir, 'logs'), toFile = dailyLog(logDir, 'dashboard');
+      // Always-on service (sharing-and-profiles.md §4): lines in the shared daily log, the start history and backup
+      // status for Health in data/state (records, not logs), a daily backup.
+      const toFile = dailyLog(path.join(dataDir, 'logs'), 'muzic'), stateDir = path.join(dataDir, 'state');
       // Run as a service (start-music-dashboard.ps1 sets MUSIC_DASHBOARD_QUIET): the file only, so the redirected console
       // output cannot grow without end.
       const quiet = process.env.MUSIC_DASHBOARD_QUIET === '1';
       const log = (l: string) => { if (!quiet) console.log(l); toFile(l); };
       process.on('uncaughtException', (err) => { log(`dashboard: crashed (${err.stack ?? err.message})`); process.exit(1); });
-      const startedAt = new Date().toISOString(), startsFile = path.join(logDir, 'dashboard-starts.txt');
+      const startedAt = new Date().toISOString(), startsFile = path.join(stateDir, 'server-starts.json');
       recordStart(startsFile, startedAt);
       log(`dashboard: starting (pid ${process.pid})`);
-      const userDbFile = path.join(dataDir, 'user.db');
+      const userDbFile = prodUserDb;
       const server = serveDashboard({
-        dbFile, userDbFile, backupDir: path.join(dataDir, 'backups'), cfg: () => loadMusicConfig(root),
+        dbFile, userDbFile, backupDir: prodBackups, cfg: () => loadMusicConfig(root),
         dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log, pageAtStart: true,
-        server: () => ({ startedAt, startsLast7Days: startsWithin7Days(readStarts(startsFile), new Date().toISOString()), backup: readBackupStatus(logDir) }),
+        server: () => ({ startedAt, startsLast7Days: startsWithin7Days(readStarts(startsFile), new Date().toISOString()), backup: readBackupStatus(stateDir) }),
       });
       // Once per local day, checked hourly (and 5 minutes after start). A push takes a few seconds and blocks the
       // server meanwhile: acceptable once a day.
       const backupDue = () => {
-        const last = readBackupStatus(logDir)?.lastPushedAt;
+        const last = readBackupStatus(stateDir)?.lastPushedAt;
         if (last && localDay(new Date(last)) === localDay()) return;
-        backupToGit({ userDbFile, repoDir: backupRepo(), logDir, now: new Date().toISOString(), log });
+        backupToGit({ userDbFile, repoDir: backupRepo(), logDir: stateDir, now: new Date().toISOString(), log });
       };
       const first = setTimeout(backupDue, 5 * 60_000), hourly = setInterval(backupDue, 60 * 60_000);
       first.unref(); hourly.unref();
@@ -543,9 +554,9 @@ async function main(argv: string[]): Promise<number> {
       if (port === 4173) { console.log('4173 is production. The dev server runs on 4174 (or another --port).'); return 2; }
       if (await portInUse(port)) { console.log(`Port ${port} is already in use: is a dev server already running?`); return 2; }
       const { file, copied } = prepareDevUserDb(Boolean(values.fresh));
-      if (copied) console.log(`Dev user.db: a fresh copy of data/user.db at ${path.relative(root, file)} (every device signed out).`);
+      if (copied) console.log(`Dev user.db: a fresh copy of data/prod/user.db at ${path.relative(root, file)} (every device signed out).`);
       if (values.invite !== undefined) {
-        const user = new UserStore(file, { backupDir: path.join(devDir, 'backups') });
+        const user = new UserStore(file, { backupDir: null }); // dev's user.db is a throwaway copy: no backups
         try {
           const made = values.invite === 'owner' ? user.people.inviteOwner('Dev owner') : { ...user.people.inviteNew(values.invite), created: true };
           const base = !values.local && devOrigin() ? devOrigin()! : `http://localhost:${port}`;
@@ -566,7 +577,7 @@ async function main(argv: string[]): Promise<number> {
       if (!Number.isInteger(port) || port === 4173) throw new Error('dev-serve never runs on 4173');
       const token = process.env.TMDB_API_READ_TOKEN;
       const server = serveDashboard({
-        dbFile, userDbFile: path.join(devDir, 'user.db'), backupDir: path.join(devDir, 'backups'), cfg: () => loadMusicConfig(root),
+        dbFile, userDbFile: path.join(devDir, 'user.db'), backupDir: null, cfg: () => loadMusicConfig(root),
         dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port,
         tmdb: token ? liveTransport(10_000, { authorization: `Bearer ${token}` }) : null,
         log: (l) => console.log(`${new Date().toTimeString().slice(0, 8)} ${l}`), cookieName: DEV_COOKIE, tailscaleOrigin: devOrigin(),
@@ -579,16 +590,16 @@ async function main(argv: string[]): Promise<number> {
     }
 
     case 'backup': {
-      const s = backupToGit({ userDbFile: path.join(dataDir, 'user.db'), repoDir: backupRepo(), logDir: path.join(dataDir, 'logs'), now: new Date().toISOString(), log: (l) => console.log(l) });
+      const s = backupToGit({ userDbFile: prodUserDb, repoDir: backupRepo(), logDir: path.join(dataDir, 'state'), now: new Date().toISOString(), log: (l) => console.log(l) });
       return s.error ? 2 : 0;
     }
     case 'backup-restore': {
-      const userDbFile = path.join(dataDir, 'user.db');
+      const userDbFile = prodUserDb;
       const files = values.dir ? readExportDir(values.dir) : readExportAt(backupRepo(), values.from ?? 'HEAD');
       const tmp = `${userDbFile}.restore-${Date.now()}`;
       buildFromExport(files, tmp);
       if (fs.existsSync(userDbFile)) {
-        const keep = path.join(dataDir, 'backups', `user-before-restore-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
+        const keep = path.join(prodBackups, `user-before-restore-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
         fs.mkdirSync(path.dirname(keep), { recursive: true });
         fs.copyFileSync(userDbFile, keep);
         for (const ext of ['-wal', '-shm']) fs.rmSync(userDbFile + ext, { force: true });
@@ -602,7 +613,7 @@ async function main(argv: string[]): Promise<number> {
     }
     case 'invite': {
       if ((values.owner === undefined) === (values.name === undefined)) { console.log('Give exactly one of --owner "<name>" or --name "<name>".'); return 2; }
-      const user = new UserStore(path.join(dataDir, 'user.db'), { backupDir: path.join(dataDir, 'backups') });
+      const user = new UserStore(prodUserDb, { backupDir: prodBackups });
       try {
         const made = values.owner !== undefined ? user.people.inviteOwner(values.owner) : { ...user.people.inviteNew(values.name!), created: true };
         // One link, so nobody opens the wrong copy of a one-use link: the tailnet address (it works on this laptop
@@ -620,7 +631,7 @@ async function main(argv: string[]): Promise<number> {
       }
     }
     case 'people': {
-      const user = new UserStore(path.join(dataDir, 'user.db'), { backupDir: path.join(dataDir, 'backups') });
+      const user = new UserStore(prodUserDb, { backupDir: prodBackups });
       try {
         const list = user.people.list();
         if (!list.length) console.log('Nobody yet: pnpm music invite --owner "<your name>"');
@@ -638,14 +649,12 @@ async function main(argv: string[]): Promise<number> {
       const cfg = loadMusicConfig(root);
       const store = new Store(dbFile);
       try {
-        const file = path.join(dataDir, 'music-catalog.json');
-        const c = writeCatalog(store, cfg, file, now());
+        const c = musicCatalog(store, cfg, now());
         for (const [lang, ys] of Object.entries(c.years)) console.log(`${lang}: ${ys.length} curated year(s): ${ys.map((y) => `${y.year} (v${y.version})`).join(', ')}`);
         for (const col of c.collections) {
           console.log(`  ${col.id.padEnd(24)} ${String(col.songs.length).padStart(5)} songs${col.issues.length ? `  — ${col.issues.join('; ')}` : ''}`);
         }
         for (const i of c.issues) console.log(`ISSUE ${i}`);
-        console.log(`Wrote ${file}`);
         return 0;
       } finally {
         store.close();
@@ -748,17 +757,12 @@ async function main(argv: string[]): Promise<number> {
           const { youtube, budget } = musicYouTube({
             store, transport: liveTransport(30_000), apiKey, runId: id, now, dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, sportsReserve: sportsReserveAt(cfg, now()),
           });
-          const catalogFile = path.join(dataDir, 'music-catalog.json');
-          let since: string | undefined;
-          try {
-            since = JSON.parse(fs.readFileSync(catalogFile, 'utf8')).generatedAt;
-          } catch {
-            since = undefined; // no previous catalog: no roll-over report
-          }
+          // Roll-overs are reported since the previous weekly run finished (none before the first one).
+          const since = (store.db.prepare("SELECT finished_at FROM music_runs WHERE step = 'weekly' AND finished_at IS NOT NULL AND id != ? ORDER BY started_at DESC LIMIT 1").get(id) as { finished_at: string } | undefined)?.finished_at;
           const log = (l: string) => console.log(l);
           const steps = liveSteps({
             store, cfg, runId: id, now, log, youtube, claude: anthropicClaude({ workspaceId: process.env.ANTHROPIC_WORKSPACE_ID }),
-            tmdb: liveTransport(20_000, { authorization: `Bearer ${process.env.TMDB_API_READ_TOKEN ?? ''}` }), saavn: liveTransport(20_000, { 'user-agent': 'Mozilla/5.0' }), catalogFile,
+            tmdb: liveTransport(20_000, { authorization: `Bearer ${process.env.TMDB_API_READ_TOKEN ?? ''}` }), saavn: liveTransport(20_000, { 'user-agent': 'Mozilla/5.0' }),
             runStartedAt: startedAt,
           });
           if (command !== 'recent') console.log(`Run ${id}: ${fmt(budget.usedAtStart)} units used today; YouTube work stops at ${fmt(budget.limit)}.`);

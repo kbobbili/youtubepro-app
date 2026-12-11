@@ -2,7 +2,7 @@
 
 Status: **built 2026-12-06** (build notes at the end). Approved 2026-12-06 (user: "make the Mood clickable and changeable in the app"; "add the dance, workout,
 roadtrip playlists into the Moods section of the home page too"; "don't mind about road trip having less songs").
-Storage revised after reviews by Claude and Codex on 2026-12-06: corrections live in the dashboard's `data/user.db`
+Storage revised after reviews by Claude and Codex on 2026-12-06: corrections live in the dashboard's `data/prod/user.db`
 beside favorites, not in the engine database (the user had first agreed "separate table in the engine database"; the
 user then approved the reviewers' recommendation). Not built: the user implements after reviewing this plan (a first
 attempt by Claude on 2026-12-06 was reverted at the user's request, engine database back at v7). Changes ADR-019 ("No
@@ -14,7 +14,7 @@ Two independent parts; either can ship first.
 
 | Part | Listener sees | Engine change | Storage |
 | --- | --- | --- | --- |
-| A. Mood corrections | The mood on a song can be changed to Party, Romantic or Soulful | Corrections applied wherever moods are read (one helper in `buildCatalog`) | New table in `data/user.db` (user schema v2) |
+| A. Mood corrections | The mood on a song can be changed to Party, Romantic or Soulful | Corrections applied wherever moods are read (one helper in `buildCatalog`) | New table in `data/prod/user.db` (user schema v2) |
 | B. Tags in Moods | Dance, Workout and Road trip tiles in Home's Moods row | More approved JioSaavn lists | None new (`music_song_tags` already holds tag songs) |
 
 ## Why
@@ -94,7 +94,7 @@ keeps this a correction and not curation.
   correction. If a later re-tag makes Claude agree with a stored correction, the row stays (harmless) and Health
   doesn't count it as an overrule.
 
-### A.4 Storage (decided: `data/user.db`)
+### A.4 Storage (decided: `data/prod/user.db`)
 
 One new table in the dashboard's own store, user schema v2 (`USER_MIGRATIONS` in `user-store.ts`), beside favorites:
 
@@ -125,7 +125,7 @@ Why `user.db`, not the engine database:
 - **The engine database stays read-only to the dashboard** (Home-page decision, `07-decisions.md`). No second writer
   outside the engine lock, so `pnpm migrate`'s "no concurrent writer" assumption still holds.
 - **Backups are already there:** `user.db` is copied with `VACUUM INTO` at server start and before the first write of
-  each day, 14 kept. Restoring is copying a backup over `data/user.db` with the server stopped. Backups are
+  each day, 14 kept. Restoring is copying a backup over `data/prod/user.db` with the server stopped. Backups are
   best-effort: a failed backup is logged and writes carry on. So a correction is safe once the **next successful
   backup** has run; corrections made since the last successful backup could be lost if `user.db` itself is lost.
   The same holds for favorites today.
@@ -314,7 +314,7 @@ and the dashboard restarted on the new build.
 
 - **Store:** `user-store.ts` user schema v2 (`mood_corrections`), `setCorrection` / `removeCorrection` (key, plus any
   row with the video) / `corrections` / `reconcileCorrections`. A file with data that needs a migration is copied to
-  `data/backups/user-v<from>-<time>.db` first; a failed copy throws, the file stays as it was, and the server starts
+  `data/prod/backups/user-v<from>-<time>.db` first; a failed copy throws, the file stays as it was, and the server starts
   with favorites, corrections and the Daily Mix off. On this machine the restart wrote `user-v1-20261207T032450.db`.
 - **One helper:** `correctedMood(song, moods, corrections)` in `rank.ts` (key first, then video; a correction naming
   an unpublished mood is ignored). `buildCatalog` takes optional `corrections` per language; catalog songs gain

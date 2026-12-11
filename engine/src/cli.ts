@@ -13,8 +13,7 @@ import { discover, type DiscoverResult } from './pipeline.ts';
 import { retirePlaylist, syncPlaylists, type SyncReport } from './publish/youtube-playlists.ts';
 import { quotaExhausted, quotaUsageRecorder } from './quota.ts';
 import { buildReport } from './report.ts';
-import { buildSnapshot, writeSnapshot } from './snapshot.ts';
-import { Store, engineDbFile } from './store.ts';
+import { Store, engineDbFile, prodDir } from './store.ts';
 import { QuotaLedger, YouTubeClient } from './youtube/client.ts';
 import { authorizedTransport, login, oauthClientFromEnv, TokenProvider } from './youtube/oauth.ts';
 
@@ -22,8 +21,8 @@ const USAGE = `Usage:
   pnpm discover <nfl|f1|soccer|tennis|cricket> [--days 7 | --from YYYY-MM-DD --to YYYY-MM-DD] [--all-teams] [--kind manual|prospective|backfill]
                     [--record DIR | --replay DIR] [--now ISO] [--db FILE]
   pnpm report [--sport SPORT] [--cohort personal|diagnostic] [--kind all|prospective|backfill|manual] [--json]
-  pnpm snapshot [--days 7] [--out FILE]
   pnpm catalog [--out FILE] [--offline]
+  (YouTube publishing is off since 2026-12-11: the hourly job no longer runs these)
   pnpm youtube-login
   pnpm sync-playlists [--apply] [--catalog FILE] [--retry-create COLLECTION] [--json]
   pnpm retire-playlist <collectionId>   (deletes that engine-owned playlist from YouTube and stops tracking it)
@@ -128,7 +127,7 @@ async function main(argv: string[]): Promise<number> {
     },
   });
   const now = () => values.now ?? new Date().toISOString();
-  const dbFile = values.db ?? engineDbFile(dataDir);
+  const dbFile = values.db ?? engineDbFile(prodDir(dataDir)); // data/prod/mediacenter.db; migrate backups go to data/prod/backups
   loadEnv(root);
 
   switch (command) {
@@ -189,19 +188,6 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
         store.close();
       }
     }
-    case 'snapshot': {
-      const store = new Store(dbFile);
-      try {
-        const snap = buildSnapshot(store, loadPreferences(root), loadSources(root), now(), Number(values.days ?? 7));
-        const out = values.out ?? path.join(dataDir, 'library.json');
-        writeSnapshot(out, snap);
-        console.log(`Wrote ${snap.items.length} item(s) to ${path.relative(root, out)}`);
-        for (const i of snap.items) console.log(`  ${i.neutralTitle}  (${i.subtitle})  ${i.video.videoId}  tv:${i.targetDevicePlayback}`);
-        return 0;
-      } finally {
-        store.close();
-      }
-    }
     case 'migrate': {
       return withEngineLock(async () => {
         const r = Store.migrateFile(dbFile, path.join(path.dirname(dbFile), 'backups'), now());
@@ -222,7 +208,7 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
           const { catalog, revalidation } = await generateCatalog(store, youtube, {
             prefs: loadPreferences(root), sources: loadSources(root), collections: loadCollections(root), now: now(), configRevision: configRevision(root),
           });
-          const out = values.out ?? path.join(dataDir, 'catalog.json');
+          const out = values.out ?? path.join(prodDir(dataDir), 'sports-catalog.json');
           writeCatalog(out, catalog);
           console.log(`Wrote catalog to ${path.relative(root, out)} (config ${catalog.configRevision}); metadata refreshed for ${revalidation.refreshed.length} video(s)${youtube ? ` using ${youtube.ledger.units} YouTube unit(s)` : ''}`);
           for (const c of catalog.collections) {
@@ -244,7 +230,7 @@ ${r.sport.toUpperCase()} report  cohort=${r.cohort}  kind=${r.kind}`);
     }
     case 'sync-playlists': {
       return withEngineLock(async () => {
-        const catalogFile = values.catalog ?? path.join(dataDir, 'catalog.json');
+        const catalogFile = values.catalog ?? path.join(prodDir(dataDir), 'sports-catalog.json');
         const catalog = CatalogSnapshot.parse(JSON.parse(fs.readFileSync(catalogFile, 'utf8')));
         const store = new Store(dbFile);
         try {

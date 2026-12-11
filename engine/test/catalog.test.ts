@@ -9,7 +9,6 @@ import { recordMetadataChecks } from '../src/revalidate.ts';
 import { Store } from '../src/store.ts';
 import type { VideoMetadata } from '../src/youtube/client.ts';
 import { YouTubeClient } from '../src/youtube/client.ts';
-import { buildSnapshot } from '../src/snapshot.ts';
 import { fixtureTransport, W3, w3Transport } from './helpers.ts';
 
 const root = repoRoot();
@@ -213,7 +212,7 @@ describe('catalog', () => {
     expect(c.exclusions).toEqual([{ eventId: p.eventId, videoId: p.videoId, reason: 'metadata:not_public:private' }]);
   });
 
-  it('end to end: an embedding-disabled highlight is FOUND and catalogued, but stays out of the TV library export', async () => {
+  it('end to end: an embedding-disabled highlight is FOUND and catalogued, and catalogued', async () => {
     const store = new Store(':memory:');
     const t = fixtureTransport(W3, (v) => (v.id === 'v__pg6qIYL4' ? { ...v, status: { ...(v as unknown as { status: object }).status, embeddable: false } } : v));
     const r = await discover({ adapter: nflAdapter,
@@ -222,7 +221,6 @@ describe('catalog', () => {
     });
     expect(r.outcomes.map((o) => o.discovery)).toEqual(['FOUND', 'FOUND']);
     expect(vids(buildCatalog(store, { ...options(), now: '2026-10-03T02:30:00.000Z' }), 'nfl')).toEqual(['7ngu-tT0PQs', 'v__pg6qIYL4']); // newest upload first
-    expect(buildSnapshot(store, prefs, sources, '2026-10-03T02:30:00.000Z').items.map((i) => i.video.videoId)).toEqual(['7ngu-tT0PQs']);
   });
 
   it('distinguishes a complete empty collection from incomplete input', () => {

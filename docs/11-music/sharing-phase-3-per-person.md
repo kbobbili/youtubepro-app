@@ -156,7 +156,7 @@ device or null, and no row is ever deleted from `people` or `devices` in this ph
   strings, untouched, so the rollback test (which runs the first four) is unaffected. v5 runs: the owner step, the
   table rebuilds (SQL), the count check.
 - **One transaction** (as every migration already runs), after the copy `backupBeforeMigration` makes
-  (`data/backups/user-v4-<time>.db`). Any failure leaves the file at v4, untouched.
+  (`data/prod/backups/user-v4-<time>.db`). Any failure leaves the file at v4, untouched.
 - **Rows but no owner → the migration creates the owner.** Before Phase 2 Muzic had one user, the owner, so listener
   data with no owner can only be theirs. When no live owner exists **and** any of the four tables has rows, v5 first
   inserts an owner named `Owner` (`crypto.randomUUID()`, `created_at` = now) and gives the rows to them. Then `pnpm music invite --owner "<name>"` works as it does today: an owner exists, so it prints a new
@@ -459,7 +459,7 @@ the deploy.
 
 1. Build and test on the dev server (`pnpm music dev --fresh` copies production's `user.db`, so the migration runs on
    real data first).
-2. `pnpm music prod`: the service restarts, copies `user.db` to `data/backups/user-v4-<time>.db`, migrates to v5.
+2. `pnpm music prod`: the service restarts, copies `user.db` to `data/prod/backups/user-v4-<time>.db`, migrates to v5.
    Nobody is signed out (sessions are untouched).
 3. Check on the owner's phone and laptop: favorites, Recent, History and today's mix as before.
 4. Invite a test listener (a second browser profile, then remove the device) to see an empty, separate profile.
@@ -468,7 +468,7 @@ the deploy.
 
 1. Stop the service (`Stop-ScheduledTask` and stop the process; the watchdog restarts it within 5 minutes otherwise).
 2. `git revert` the Phase 3 commits.
-3. Put back `data/backups/user-v4-<time>.db` as `data/user.db`. **Everything written after the deploy is lost.**
+3. Put back `data/prod/backups/user-v4-<time>.db` as `data/prod/user.db`. **Everything written after the deploy is lost.**
 4. `pnpm music prod`.
 
 **Required test** (beside `music-rollback.test.ts`): open a v4 file with the v5 store (the v4 copy appears), then

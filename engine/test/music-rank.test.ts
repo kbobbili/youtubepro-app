@@ -1,9 +1,6 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
-import { curateYear, writeCatalog } from '../src/music/curate.ts';
+import { curateYear, musicCatalog } from '../src/music/curate.ts';
 import { anniversary, buildCatalog, rankYear, type CatalogInput, type RankedSong } from '../src/music/rank.ts';
 import { latestCompleteRankings, rankingStatus, replaceFilms, saveTags, upsertMusicVideo, videoStates, type FilmRow, type MusicTag, type VideoState } from '../src/music/store.ts';
 import { tagPromptVersion, type ClaudeClient } from '../src/music/tag.ts';
@@ -186,15 +183,11 @@ describe('snapshots and the catalog file (year-level last-known-good)', () => {
     expect(latestCompleteRankings(store, 'hindi').map((r) => r.version)).toEqual([1]);
     expect(rankingStatus(store)[0]).toMatchObject({ year: 2012, latestVersion: 2, latestComplete: false, completeVersion: 1 });
 
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'music-cat-'));
-    const file = path.join(dir, 'music-catalog.json');
-    const cat = writeCatalog(store, cfg, file, NOW);
-    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(cat)));
+    const cat = musicCatalog(store, cfg, NOW);
     expect(cat.years.hindi).toEqual([{ year: 2012, version: 1, createdAt: NOW, songs: 2 }]);
     expect(cat.collections.find((c) => c.id === 'music-hindi-romantic')!.songs.map((s) => s.videoId)).toEqual(['a']);
     expect(cat.collections.find((c) => c.id === 'music-hindi-party')!.songs.map((s) => s.videoId)).toEqual(['b']);
     expect(cat.collections.find((c) => c.id === 'music-telugu-party')!.issues.join()).toMatch(/No curated years for telugu/);
-    expect(fs.existsSync(`${file}.tmp`)).toBe(false);
   });
 
   it('a year that never completed is absent from the catalog', async () => {
@@ -203,7 +196,7 @@ describe('snapshots and the catalog file (year-level last-known-good)', () => {
     const r = await curate(store);
     expect(r.complete).toBe(false);
     expect(r.incomplete.join()).toMatch(/1 song\(s\) without a mood/);
-    const cat = writeCatalog(store, cfg, path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'music-cat-')), 'c.json'), NOW);
+    const cat = musicCatalog(store, cfg, NOW);
     expect(cat.years.hindi).toBeUndefined();
     expect(videoStates(store, ['a', 'zz']).size).toBe(1);
   });

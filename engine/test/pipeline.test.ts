@@ -7,7 +7,6 @@ import { nflAdapter } from '../src/adapters/nfl/index.ts';
 import type { NflEvent } from '../src/domain.ts';
 import { discover, type EventOutcome } from '../src/pipeline.ts';
 import { buildReport } from '../src/report.ts';
-import { buildSnapshot } from '../src/snapshot.ts';
 import { quotaExhausted } from '../src/quota.ts';
 import { Store } from '../src/store.ts';
 import { YouTubeClient } from '../src/youtube/client.ts';
@@ -91,23 +90,10 @@ describe('NFL discovery pipeline (recorded Week 3 fixtures)', () => {
     expect(row.first_observed_final_at).toBeNull();
   });
 
-  it('diagnostic events never leak into the personalized snapshot', async () => {
+  it('diagnostic events never count toward the personal report', async () => {
     const store = new Store(':memory:');
     await run(store, { cohort: 'diagnostic' });
-    const snap = buildSnapshot(store, prefs, sources, AFTER_CUTOFF);
-    expect(snap.items.map((i) => i.neutralTitle).sort()).toEqual(['Arizona Cardinals at San Francisco 49ers', 'Los Angeles Chargers at Buffalo Bills']);
     expect(buildReport(store, 'personal').eligibleEvents).toBe(0);
-  });
-
-  it('snapshot carries no raw titles, scores, or thumbnails, and never claims TV playback', async () => {
-    const store = new Store(':memory:');
-    await run(store);
-    const snap = buildSnapshot(store, prefs, sources, AFTER_CUTOFF);
-    const json = JSON.stringify(snap);
-    expect(json).not.toMatch(/Game Highlights|thumbnail|score/i);
-    expect(snap.items.every((i) => i.targetDevicePlayback === 'NOT_TESTED' && i.metadataEligible)).toBe(true);
-    store.recordPlayback({ videoId: 'v__pg6qIYL4', at: AFTER_CUTOFF, environment: 'browser', region: 'US', status: 'VERIFIED' });
-    expect(buildSnapshot(store, prefs, sources, AFTER_CUTOFF).items.every((i) => i.targetDevicePlayback === 'NOT_TESTED')).toBe(true);
   });
 
   it('an incomplete scan (quota exhausted) never marks events UNAVAILABLE', async () => {
@@ -142,7 +128,6 @@ describe('NFL discovery pipeline (recorded Week 3 fixtures)', () => {
     const buf = r.outcomes.find((o) => nfl(o).home.abbr === 'BUF')!;
     expect(buf.discovery).toBe('UNAVAILABLE');
     expect(store.db.prepare("SELECT COUNT(*) AS n FROM highlights WHERE event_id = 'nfl:espn:401872953'").get()).toEqual({ n: 0 });
-    expect(buildSnapshot(store, prefs, sources, AFTER_CUTOFF).items.map((i) => i.video.videoId)).toEqual(['7ngu-tT0PQs']);
   });
 
   it('before the cutoff, a missing highlight stays SEARCHING', async () => {

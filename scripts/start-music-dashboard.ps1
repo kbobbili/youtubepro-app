@@ -9,8 +9,10 @@
 #   (day to day, use `pnpm music prod`: it restarts the service through Task Scheduler and shows its log;
 #   for development use `pnpm music dev`, a separate server on 4174)
 #
-# The server logs to data/logs/dashboard-YYYY-MM-DD.log (14 days kept); this script's own lines and anything Node prints
-# before the server's log is open (a crash at start-up) go to data/logs/dashboard-service.log.
+# Everything goes to the shared daily log, data/logs/YYYY-MM-DD.log (scripts/log.ps1): the server's lines are tagged
+# [muzic], this script's [service]. Node's raw console output (a crash before the server's log is open) is redirected
+# to %TEMP%\muzic-service.out/.err, outside data/logs because Windows holds those files open while the server runs;
+# this script folds anything in them into the daily log before the next start.
 param(
   [int]$Port = 4173,
   [switch]$Restart
@@ -19,8 +21,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $logDir = Join-Path $root 'data\logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
-$serviceLog = Join-Path $logDir 'dashboard-service.log'
-function Write-Log([string]$text) { Add-Content -Path $serviceLog -Value "$((Get-Date).ToUniversalTime().ToString('o')) $text" -Encoding utf8 }
+. (Join-Path $PSScriptRoot 'log.ps1')
+function Write-Log([string]$text) { Write-DailyLog $logDir "$((Get-Date).ToUniversalTime().ToString('o')) [service] $text" }
 
 $listening = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($listening -and $Restart) {
@@ -45,12 +47,21 @@ if (-not $node) { Write-Log 'no node found'; throw 'no node found' }
 
 $tsx = Join-Path $root 'node_modules\tsx\dist\cli.mjs'
 $cli = Join-Path $root 'engine\src\music\cli.ts'
-$out = Join-Path $logDir 'dashboard-service.out.log'
+$out = Join-Path $env:TEMP 'muzic-service.out'
+$err = Join-Path $env:TEMP 'muzic-service.err'
 
-$env:MUSIC_DASHBOARD_QUIET = '1' # the server logs to its daily file only (the child inherits this)
+# The previous run's raw console output (usually empty) goes into the daily log before it is overwritten.
+foreach ($f in @($out, $err)) {
+  try {
+    $text = if (Test-Path $f) { (Get-Content -Raw -Encoding utf8 $f) } else { '' }
+    if ($text -and $text.Trim()) { Write-Log "previous run's console output ($(Split-Path -Leaf $f)):`n$($text.TrimEnd())" }
+  } catch { Write-Log "could not read $f`: $($_.Exception.Message)" }
+}
+
+$env:MUSIC_DASHBOARD_QUIET = '1' # the server logs to the daily file only (the child inherits this)
 Start-Process -FilePath $node -ArgumentList @("`"$tsx`"", "`"$cli`"", 'dashboard-serve', '--port', $Port) `
   -WorkingDirectory $root -WindowStyle Hidden `
-  -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+  -RedirectStandardOutput $out -RedirectStandardError $err
 
 Write-Log "started on port $Port using $node"
 Write-Output "started the music dashboard on port $Port using $node"

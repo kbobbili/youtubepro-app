@@ -144,7 +144,7 @@ describe('weekly (plan §5.7)', () => {
     expect(quotaExhausted(store, NOW)).toMatchObject({ source: 'music' });
   });
 
-  it('reports roll-overs since the previous catalog', async () => {
+  it('reports roll-overs since the previous weekly run', async () => {
     const store = new Store(':memory:');
     const { steps } = fakeSteps(store);
     // A 2025 film released 2025-12-01 reached its anniversary on 2026-12-01, inside (since, now].
@@ -255,7 +255,7 @@ describe('playlist recovery for capped channels (plan §3, the 20,000-upload cap
     startMusicRun(store, { id: 'r', step: 'backfill', startedAt: NOW, quotaDay: quotaDay(NOW) });
     const { youtube } = musicYouTube({ store, transport: api.transport, apiKey: 'k', runId: 'r', now: () => NOW, dailyBudgetUnits: 10_000, sportsReserve: 3000 });
     const none = (() => Promise.reject(new Error('unused'))) as unknown as Transport;
-    const steps = liveSteps({ store, cfg, runId: 'r', now: () => NOW, youtube, claude: {} as ClaudeClient, tmdb: none, saavn: none, catalogFile: 'unused.json' });
+    const steps = liveSteps({ store, cfg, runId: 'r', now: () => NOW, youtube, claude: {} as ClaudeClient, tmdb: none, saavn: none });
     const mirror: MirrorSummary = { channels: [{ channelId: TS, name: 'T-Series', language: 'hindi', videoCount: 27_669, playlists: [], notes: [] }], refreshed: 0, issues: [] };
 
     expect(await steps.recover('hindi', 2012, mirror)).toEqual({ channels: ['T-Series'], playlistsRead: 2, added: 2 });

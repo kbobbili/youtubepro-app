@@ -22,7 +22,7 @@ native app below only if the WebView fails the go/no-go in `tv-version-updates.m
 |---|---|---|
 | ? | **Where music plays on TV:** inside the app (YouTube embed / IFrame player) or handed to SmartTube | Changes ADR-018. In-app playback cannot play videos whose label turned off embedding; SmartTube can |
 | ? | **One app or two:** music inside the sports TV client, or a separate music app | Shared shell, settings and engine connection vs. simpler separate apps |
-| ? | **Where the app reads the catalog:** `data/music-catalog.json` over the LAN (like `data/library.json`, ADR-014) or a new engine endpoint | The laptop engine serves the TV today; the catalog carries no credits or thumbnails yet |
+| ? | **Where the app reads the catalog:** a new engine endpoint (the `data/music-catalog.json` and `data/library.json` files were removed 2026-12-11, ADR-033) | The laptop engine serves the TV today; the catalog carries no credits or thumbnails yet |
 | ? | **Ads and YouTube terms** for in-app playback | The IFrame player shows YouTube's ads and has required-attribution rules; check the terms before building |
 
 ## Features to build

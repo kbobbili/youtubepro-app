@@ -200,7 +200,7 @@ The coverage check's matcher is reused where it agrees with these rules. Where i
 
 ## 6. Engine tables (schema v7)
 
-Two new tables in `data/mediacenter.db`, written only by the `tags` step. Not `music_tags`, which holds Claude's
+Two new tables in `data/prod/mediacenter.db`, written only by the `tags` step. Not `music_tags`, which holds Claude's
 reading of each video title.
 
 ```sql
@@ -345,7 +345,7 @@ CREATE TABLE music_tag_refresh (
 - **Live checks (step 2):** paging is `p` (1-based) and `n`; `list_count` is the total and was exact for every list;
   editorial lists are owned by user `phulki_user` (search shows "JioSaavn Editor"); **every** song read carried
   `language` (582 of 582), so rule 2's language requirement costs nothing today.
-- **Migration:** `pnpm migrate` ran v6 → v7 on 2026-12-06 (backup `data/backups/sportscenter-v6-2026-12-07T005533448Z.db`);
+- **Migration:** `pnpm migrate` ran v6 → v7 on 2026-12-06 (backup `data/prod/backups/sportscenter-v6-2026-12-07T005533448Z.db`);
   the dashboard was restarted on the new build.
 - **First refresh vs the coverage check (§3, §11):**
 

@@ -252,11 +252,8 @@
   .ndiv { flex: none; width: 1px; height: 28px; background: var(--line2); margin: 0 4px; align-self: center; }
   .mkey { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; color: #C9CCD3; }
   .mkey > span { display: inline-flex; align-items: center; gap: 8px; }
-  .tmatch { display: flex; flex-direction: column; gap: 12px; padding: 6px; }
-  .tmatch .artistcard { margin: 0; }
-  #screen .artistcard { cursor: pointer; transition: border-color .15s, background-color .15s; }
-  #screen .artistcard:hover:not(:has(.also:hover)) { border-color: var(--line2); background: var(--raised); }
-  #screen .artistcard .also { cursor: default; }
+  /* Search's Artists and Albums boxes: "Show all N" under the first 5 rows (dashboard-fixes-2026-12-10.md F4/F5). */
+  .showall { display: block; margin: 10px 0 4px; font-size: 14px; }
   .schead .range .to { color: var(--sec); } /* --dim is under 4.5:1 on the tints */
   .scbody > .rows > .rhead, .scbody > .rhead { padding-top: 8px; }
 
@@ -359,13 +356,10 @@
   .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: 40px; font-size: 15px; font-weight: 500; }
   .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #111216; }
-  .artistcard { display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; flex-wrap: wrap; }
   .avatar { width: 64px; height: 64px; border-radius: 50%; background: #2C2F38; display: flex; align-items: center; justify-content: center; font: 600 22px var(--head); flex: none; }
   .avatar.sm { width: 36px; height: 36px; font-size: 13px; }
   .role { font-size: 13px; color: var(--dim); }
-  .aname { font: 600 24px var(--head); }
   .linkbtn { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; min-height: 24px; font-size: inherit; }
-  .also { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sec); }
 
 
   /* ---- Artists ---- */
@@ -430,19 +424,11 @@
   .row .tag.n { color: var(--text); border-color: var(--line2); }
   .yband { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
   .yside { display: flex; flex-direction: column; gap: 12px; padding-top: 28px; }
-  .acard { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-height: 72px; color: var(--text); }
-  .acard:hover { border-color: var(--line2); }
-  .acard .avatar { width: 44px; height: 44px; font-size: 16px; }
-  .acard .an { font: 600 18px var(--head); display: block; }
-  .acard .am { font-size: 14px; color: var(--sec); display: block; }
   .mix { background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   .mixbar { display: flex; gap: 2px; height: 16px; }
   .mixbar > span { border-radius: 0; } .mixbar > span:first-child { border-radius: 4px 0 0 4px; } .mixbar > span:last-child { border-radius: 0 4px 4px 0; } .mixbar > span:only-child { border-radius: 4px; }
   .mixlab { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
   .mixlab > span { display: inline-flex; align-items: center; gap: 6px; } .mixlab .num { color: var(--sec); }
-  /* The Mixer on one year: top singer and top music director side by side (from the retired Year in songs). */
-  .yfacts { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 12px; }
-  body.phone .yfacts { grid-template-columns: 1fr 1fr; gap: 8px; }
   .g-cart { grid-template-columns: 40px 36px minmax(0, 1fr) 120px 110px; }
   .row .an2 { font-weight: 600; font-size: 16px; }
   /* Mood through the years: one 100 % stacked column per film year; segments open Year × mood. */
@@ -933,7 +919,6 @@
   body.phone .card { margin: 0 -4px; border-radius: 18px; }
   body.phone .card .chd { padding: 12px 14px; border-radius: 17px 17px 0 0; }
   body.phone .card .cb { padding: 14px; }
-  body.phone .artistcard { padding: 14px; gap: 12px; }
   /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
   body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; min-height: var(--ph-mini); padding: 0 6px 0 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
   body.phone #mini { display: flex; }
@@ -2733,11 +2718,10 @@ function renderBrowse(refresh = false) {
   $('qBack').hidden = !(isPhone() && (S.q || S.place === 'search')); // ‹ beside the field: back to the page before search (user, 2026-12-08)
   $('qClear').hidden = !S.q;
   $('qKey').hidden = !!S.q;
-  if (!refresh) lastMount = { key: '', count: 0 };
+  resetMounts(refresh);
   // A refresh redraws the same page: a page that measures its layout before its rows are back (Years keeps the selected
   // year chip in view) lets the browser clamp the scroll to the short page. Put the scroll back once the rows are in.
   const keepY = refresh ? scrollY : null;
-  mountMore = () => false;
   if (S.q || S.place !== 'artists' || S.artist) bubSeen = ''; // coming back to Artists pops the bubbles in again
   if (S.q) renderSearch();
   else if (S.place === 'home') renderHome();
@@ -2842,13 +2826,20 @@ function renderRail() {
   document.querySelectorAll('.places button').forEach((b) => { if (!S.q && b.dataset.place === S.place) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 
-// ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll ----
-let lastMount = { key: '', count: 0 };
-let mountObs = null;
-let mountMore = () => false; // renders the next chunk now (Down past the last rendered row); false when all are shown
+// ---- Chunked row rendering: long lists (900+ songs) render 200 rows at a time as you scroll. One loader per list: a
+// page can hold several (Search's Artists, Albums and Songs boxes), each with its own observer and count
+// (dashboard-fixes-2026-12-10.md F4/F5). ----
+const mountCounts = new Map(); // list key → rows shown, so a refresh redraws as many as were there
+let mounts = []; // the page's loaders, top to bottom
+/** A new page: drop every loader; a refresh (`keepCounts`) keeps each list's count for its redraw. */
+function resetMounts(keepCounts) {
+  for (const m of mounts) m.obs.disconnect();
+  mounts = [];
+  if (!keepCounts) mountCounts.clear();
+}
 function mountRows(host, entries, key) {
-  if (mountObs) mountObs.disconnect();
-  const keep = key === lastMount.key ? lastMount.count : 0;
+  mounts = mounts.filter((m) => { const gone = m.host === host || !m.host.isConnected; if (gone) m.obs.disconnect(); return !gone; });
+  const keep = mountCounts.get(key) ?? 0;
   let shown = 0;
   const sentinel = document.createElement('div');
   sentinel.className = 'sentinel';
@@ -2857,15 +2848,20 @@ function mountRows(host, entries, key) {
     sentinel.remove();
     host.insertAdjacentHTML('beforeend', entries.slice(shown, end).join(''));
     shown = end;
-    lastMount = { key, count: shown };
+    mountCounts.set(key, shown);
     if (shown < entries.length) host.appendChild(sentinel);
     markPlaying();
   };
   more(Math.max(200, keep));
-  mountMore = () => { if (shown >= entries.length) return false; more(200); return true; };
-  mountObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(200); }, { rootMargin: '1200px' });
-  mountObs.observe(sentinel);
+  const m = { host, entries, more: () => { if (shown >= entries.length) return false; more(200); return true; } };
+  m.obs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(200); }, { rootMargin: '1200px' });
+  m.obs.observe(sentinel);
+  mounts.push(m);
+  mounts.sort((a, b) => (a.host.compareDocumentPosition(b.host) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
+/** Render the next chunk now: of the list `el` (a row) is in, or with no `el` of the first list on the page that has
+ *  rows left. False when there is nothing more to render. */
+const mountMore = (el) => (el ? mounts.find((m) => m.host.contains(el))?.more() ?? false : mounts.some((m) => m.more()));
 const credit = (s) => {
   const sung = s.singers.join(', '), music = s.composers.join(', ');
   return sung && music ? `${sung} · ${music}` : sung || (music ? `Music: ${music}` : '—');
@@ -3281,22 +3277,32 @@ function renderListen() {
   const any = favCount(mixerData(L, mood, 'all')?.songs ?? []) + favCount(mixerData(L, mood, LAST12)?.songs ?? []) > 0;
   // one box: "Mixer · 2023 · Romantic" → ♥ + mood chips → eras → the open era's years → Play → list
   const yrs = sc.era === LAST12 ? 'Last 12 months' : eraLabel(L, sc.era);
-  const r1 = eraRange(sc.era), facts = r1 && r1[0] === r1[1] ? yearFacts(L, r1[0]) : '';
   $('screen').innerHTML = `${selCard(color, `${titleBand({ t: title('Mixer', yrs), mood: titleMood(mood) })}
     ${chipRow('Mood', favFilter('data-ffav="listen"', fav, favCount(d.songs), any) + moodChips)}
     ${narrowBar(L, { eras: { sel: sc.era, last12: true, years: true, count: (e) => favOnly(mixerData(L, mood, e)?.songs ?? [], fav).length } })}
-    ${facts}${playRow(songs.length)}`,
+    ${playRow(songs.length)}`,
     `<div class="rows">${songsHead(d.allMoods)}<div id="rows"></div></div>`, { peek: peek('mixer') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, d.allMoods)), `listen|${S.lang}|${mood}|${sc.era}|${fav}|${songs.length}`);
 }
 
-/** Search (dashboard-list-box.md §5.2): both languages, each in its own box, never one mixed list (user, 2026-12-07).
- *  The query as the page title → Top matches (artists and albums from every language, the current one first, the others
- *  labelled) → Songs in the current language (Play, Shuffle) → a box for each other language with matches: its first
+/** Search (dashboard-list-box.md §5.2; dashboard-fixes-2026-12-10.md F4/F5): the query as the page title → an Artists
+ *  box and an Albums box, each one list across all languages (the current one first, the others tagged), 5 rows and
+ *  "Show all N" → Songs in the current language (Play, Shuffle) → a box for each other language with matches: its first
  *  songs and "See all N →", which switches language and keeps the query. With two or more song boxes each title names
  *  its language ("Hindi songs", "Telugu songs"); alone it is "Songs". No chips: a lookup. */
 const SEARCH_OTHER_ROWS = 5;
+const SEARCH_MATCH_ROWS = 5;
+/** Which match boxes are expanded ("Show all"), for one query in one language. Kept outside S.sc.search, which
+ *  clearSearch resets when a result opens; a page opened from the results carries a copy and Back puts it back. */
+let searchOpen = { id: '', artists: false, albums: false };
+const searchOpenFor = (id) => (searchOpen.id === id ? searchOpen : (searchOpen = { id, artists: false, albums: false }));
+function showAllMatches(kind) {
+  searchOpen[kind] = true;
+  renderBrowse(true);
+  const rows = $('screen').querySelectorAll(`[data-sec="search:${kind}"] .row .play`);
+  focusEl(rows[SEARCH_MATCH_ROWS] ?? rows[rows.length - 1]); // the first row the button was hiding
+}
 /** The phone Search tab before anything is typed: the field above, nothing else (user, 2026-12-08). Wider screens have
  *  the field in the top bar on every page, so a Search place left from a phone opens Home there. */
 function renderSearchStart() {
@@ -3310,35 +3316,38 @@ function renderSearch() {
   const songs = d.songs, q = S.q.toLowerCase();
   setView({ list: songs, label: d.title, color: moodColor('all'), grouped: true, recipe: { kind: 'search', lang: S.lang, q: S.q, mood: 'all', era: 'all' } });
   const langs = [L, ...S.data.languages.filter((o) => o.language !== L.language)];
+  const so = searchOpenFor(`${S.lang}|${S.q}`);
   const tagOf = (x) => (x.lang === L.language ? '' : ` · ${esc(cap(x.lang))}`);
   const alangOf = (x) => (x.lang === L.language ? '' : ` data-alang="${esc(x.lang)}"`);
-  const nameOf = (x) => `${esc(x.name ?? x.film)}${x.lang === L.language ? '' : ` (${esc(cap(x.lang))})`}`;
-  // Matching artists: the best (most catalog songs, the current language first) gets a card; others are links.
+  // Artists: singers and music directors of every language, the current language first, then most catalog songs. A row
+  // opens the artist in their main role; its focus key carries type, language and id (ids repeat across languages).
   const roleOf = (a) => (a.sungCat >= a.composedCat ? 'sung' : 'composed');
   const artists = langs.flatMap((o) => Object.values(o.stats).filter((a) => a.sungCat + a.composedCat > 0 && a.name.toLowerCase().includes(q)).map((a) => ({ ...a, lang: o.language })))
     .sort((a, b) => (b.lang === L.language) - (a.lang === L.language) || (b.sungCat + b.composedCat) - (a.sungCat + a.composedCat) || (b.sung + b.composed) - (a.sung + a.composed));
-  const top = artists[0];
-  let card = '';
-  if (top) {
-    const r = roleOf(top), n = r === 'sung' ? top.sungCat : top.composedCat;
-    card = `<section class="artistcard" aria-label="Matching artist"><div class="avatar">${esc(initials(top.name))}</div>
-      <div style="flex:1;min-width:200px"><div class="role">${r === 'sung' ? 'Singer' : 'Music director'}${tagOf(top)}</div><div class="aname">${esc(top.name)}</div>
-      <div class="sec" style="font-size:14px">${n} song${n === 1 ? '' : 's'} · ${yearsOf(top, r)}</div></div>
-      <button class="btn ghost" data-artist="${esc(top.id)}" data-role="${r}"${alangOf(top)}>Open artist</button>
-      ${artists.length > 1 ? `<div class="also">Also matching: ${artists.slice(1, 6).map((a) => `<button class="linkbtn" data-artist="${esc(a.id)}" data-role="${roleOf(a)}"${alangOf(a)}>${nameOf(a)}</button>`).join(' · ')}</div>` : ''}</section>`;
-  }
-  // Matching albums: the most viewed (the current language first) gets a card; others are links.
+  const artistRow = (a, i) => {
+    const r = roleOf(a), n = r === 'sung' ? a.sungCat : a.composedCat, at = `data-artist="${esc(a.id)}" data-role="${r}"${alangOf(a)}`;
+    const roles = a.sungCat && a.composedCat ? 'Singer · Music director' : r === 'sung' ? 'Singer' : 'Music director';
+    return `<div class="row g-artists" ${at}><span class="avatar sm">${esc(initials(a.name))}</span>
+      <div class="tt"><button class="play" ${at} data-fk="sa:${esc(a.lang)}:${esc(a.id)}"${i ? '' : ' data-boxentry'}>${hl(a.name)}</button><div class="sub">${roles}${tagOf(a)}</div></div>
+      <span class="num">${nSongs(n)}</span><span class="sec num">${yearsOf(a, r)}</span></div>`;
+  };
+  // Albums: every language, the current language first, then most viewed.
   const albums = langs.flatMap((o) => [...o.albums.values()].filter((a) => a.film.toLowerCase().includes(q)).map((a) => ({ ...a, lang: o.language })))
     .sort((a, b) => (b.lang === L.language) - (a.lang === L.language) || b.views - a.views);
-  const ta = albums[0];
-  if (ta) {
-    const m = albumMusic(ta);
-    card += `<section class="artistcard albumcard" aria-label="Matching album"><img class="athumb sm" src="${thumbUrl(ta.songs[0].videoId)}" alt="">
-      <div style="flex:1;min-width:200px"><div class="role">Album${tagOf(ta)}</div><div class="aname">${esc(ta.film)}</div>
-      <div class="sec" style="font-size:14px">${ta.year}${m ? ` · Music: ${esc(m)}` : ''} · ${ta.songs.length} song${ta.songs.length === 1 ? '' : 's'}</div></div>
-      <button class="btn ghost" data-album="${esc(ta.key)}"${alangOf(ta)}>Open album</button>
-      ${albums.length > 1 ? `<div class="also">Also matching: ${albums.slice(1, 6).map((a) => `<button class="linkbtn" data-album="${esc(a.key)}"${alangOf(a)}>${nameOf(a)} (${a.year})</button>`).join(' · ')}</div>` : ''}</section>`;
-  }
+  const albumRow = (a, i) => {
+    const m = albumMusic(a), n = nSongs(a.songs.length), at = `data-album="${esc(a.key)}"${alangOf(a)}`;
+    return `<div class="row g-albums" ${at}><span class="n num">${i + 1}</span>${thumb(a.songs[0].videoId)}
+      <div class="tt"><button class="play" ${at} data-fk="sb:${esc(a.lang)}:${esc(a.key)}"${i ? '' : ' data-boxentry'}>${hl(a.film)}</button><div class="sub">${a.year}${tagOf(a)}</div></div>
+      <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`;
+  };
+  const matches = [['artists', 'Artists', 'artist', artists, artistRow], ['albums', 'Albums', 'album', albums, albumRow]];
+  const matchBox = ([kind, label, one, list, rowOf]) => {
+    if (!list.length) return '';
+    const open = so[kind] || list.length <= SEARCH_MATCH_ROWS, n = list.length.toLocaleString('en');
+    return selCard(null, titleBand({ t: label, tag: 'h2', meta: `${n} ${one}${list.length === 1 ? '' : 's'}` }),
+      `<div class="rows" id="m-${kind}">${open ? '' : list.slice(0, SEARCH_MATCH_ROWS).map(rowOf).join('')}</div>${open ? '' : `<button class="linkbtn showall" data-sall="${kind}">Show all ${n}</button>`}`,
+      { cls: 'csec', attrs: ` data-sec="search:${kind}" aria-label="${label}"` });
+  };
   // `yr`: the other languages' short lists have no year headings, so the year rides in the film line.
   const row = (s, i, yr = false) => `<div class="row g-search" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
       <div class="tt"><button class="play" data-i="${i}">${hl(s.song)}</button><div class="sub">${hl(s.film)}${yr ? ` · ${s.year}` : ''}</div></div>
@@ -3354,12 +3363,14 @@ function renderSearch() {
     return selCard(null, titleBand({ t: `${name} songs`, tag: 'h2', meta: `${nSongs(od.songs.length)}${more ? ` · ${more}` : ''}` }),
       `<div class="rows">${od.songs.slice(0, SEARCH_OTHER_ROWS).map((x, i) => row(x, i, true)).join('')}</div>`, { cls: 'csec', attrs: ` data-sec="${sec}" aria-label="${esc(name)} songs"` });
   }).join('');
-  // “query” → Top matches → Songs (this language): title, Play → results → In <other language>
+  // “query” → Artists → Albums → Songs (this language): title, Play → results → In <other language>
   $('screen').innerHTML = `<h1 class="qtitle">“${esc(S.q)}”</h1>
-    ${card ? selCard(null, titleBand({ t: 'Top matches', tag: 'h2' }), `<div class="tmatch">${card}</div>`, { attrs: ' aria-label="Top matches"' }) : ''}
+    ${matches.map(matchBox).join('')}
     ${songs.length || !otherBoxes ? selCard(null, `${titleBand({ t: otherBoxes ? `${cap(L.language)} songs` : 'Songs', tag: 'h2' })}${playRow(songs.length, songs.length > 1 ? 'newest year first' : '')}`,
     '<div class="rows" id="rows"></div>', { attrs: ` aria-label="${otherBoxes ? `${esc(cap(L.language))} songs` : 'Songs'}"` }) : ''}
     ${otherBoxes}`; // a language with no matches shows no box, unless no language has any ("No matches")
+  for (const [kind, , , list, rowOf] of matches) // an expanded box (or one of 5 or fewer) loads in chunks, on its own
+    if (list.length && (so[kind] || list.length <= SEARCH_MATCH_ROWS)) mountRows($(`m-${kind}`), list.map(rowOf), `search|${S.lang}|${S.q}|${kind}`);
   if (!songs.length) { if ($('rows')) $('rows').innerHTML = '<div class="empty">No matches</div>'; return; }
   const entries = [];
   let year = null;
@@ -3367,7 +3378,7 @@ function renderSearch() {
     if (s.year !== year) { entries.push(`<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>`); year = s.year; }
     entries.push(row(s, i));
   });
-  mountRows($('rows'), entries, `search|${S.lang}|${S.q}`);
+  mountRows($('rows'), entries, `search|${S.lang}|${S.q}|songs`);
 }
 
 /** Albums (dashboard-list-box.md §5.4): the year picker as two chip rows inside the box: the eras, then the
@@ -3958,8 +3969,17 @@ function renderMix(L, back) {
 }
 /** Where Back returns when a page was opened from Home (Home itself, or the Home list it was opened from) or from
  *  Charts (an album from Top 10 albums, an artist from Artists on top). Elsewhere null: the page's own Back applies. */
-const homeFrom = () => (S.q ? null : S.place === 'home' ? { home: S.home } : S.place === 'charts' ? { place: 'charts' } : null);
+const homeFrom = () => (S.q ? searchFrom() : S.place === 'home' ? { home: S.home } : S.place === 'charts' ? { place: 'charts' } : null);
+/** A page opened from search results (dashboard-fixes-2026-12-10.md F4/F5): enough to draw the results again as they
+ *  were (query, language, the page under the search, expanded boxes, the focused row); the scroll position is kept by
+ *  the search's own scroll identity. */
+function searchFrom() {
+  const a = document.activeElement;
+  return { search: { q: S.q, lang: S.lang, place: S.place, home: S.home, from: S.from, artist: S.artist, album: S.album, person: S.person,
+    sc: { ...S.sc.search }, open: { ...searchOpen }, fk: (a && $('screen').contains(a) ? fkey(a) : null) ?? memo.get('search') ?? null } };
+}
 function fromLabel(f) {
+  if (f?.search) return `“${f.search.q}”`;
   if (f?.place === 'charts') return 'Charts';
   const h = f?.home;
   if (!h) return 'Home';
@@ -3971,6 +3991,16 @@ function fromLabel(f) {
 }
 function backHome() {
   const f = S.from;
+  if (f?.search) { // back to the search results: same query and language, boxes as they were, focus on the same row
+    const o = f.search;
+    Object.assign(S, { place: o.place, home: o.home, from: o.from, artist: o.artist, album: o.album, person: o.person ?? null, customOpen: false });
+    if (S.data.languages.some((l) => l.language === o.lang)) S.lang = o.lang;
+    S.q = o.q; $('q').value = o.q; S.sc.search = { ...o.sc };
+    searchOpen = { ...o.open };
+    if (o.fk) memo.set('search', o.fk);
+    navBack();
+    return;
+  }
   S.from = null; S.place = f?.place ?? 'home'; S.home = f?.home ?? null; S.artist = null; S.album = null;
   clearSearch(false);
   navBack();
@@ -4194,17 +4224,6 @@ function nextToCross(songs, gains, n) {
 }
 /* charts-core:end */
 const CHART_MOODS = ['soulful', 'romantic', 'party']; // top to bottom in a column; Party sits on the baseline
-/** One film year's facts for the Mixer's header (from the retired Year in songs, user 2026-12-08): its top singer and
- *  top music director (most catalog songs that year, ties by views; each opens the artist). Its mood mix is left out:
- *  the mood chips above already count it. */
-function yearFacts(L, Y) {
-  const yearSongs = L.catSongs.filter((s) => s.year === Y);
-  if (!yearSongs.length) return '';
-  const top = (role) => tallyArtists(L, yearSongs, role).sort((a, b) => b.songs - a.songs || b.views - a.views)[0];
-  const acard = (role, a) => (a ? `<button class="acard" data-artist="${esc(a.id)}" data-role="${role}"><span class="avatar">${esc(initials(a.name))}</span>
-    <span style="min-width:0"><span class="role">${role === 'sung' ? 'Top singer' : 'Top music director'}</span><span class="an">${esc(a.name)}</span><span class="am">${a.songs} songs · ${compact(a.views)}</span></span></button>` : '');
-  return `<div class="yfacts" data-band>${acard('sung', top('sung'))}${acard('composed', top('composed'))}</div>`;
-}
 const viewsTag = (v) => (v >= 1e9 ? '1B+' : v >= 5e8 ? '500M+' : '');
 const CHART_ALIAS = { rising: 'new_hits', gaining: 'trending' }; // Recent entries saved before the rename (chart-playlists.md §3)
 const shortDay = (d) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -4397,8 +4416,8 @@ function renderCharts(only = null, back = '') {
     body: md.rows.length ? `<div class="rows">${mrows}</div>` : '<div class="empty">No songs</div>',
   });
 
-  // Year in songs left Charts (user, 2026-12-08): its top singer, top music director and mood mix sit in the Mixer on
-  // one year (yearFacts). Old Recent entries of it open the Mixer on that year.
+  // Year in songs left Charts (user, 2026-12-08); its top singer and music director left the Mixer too (2026-12-10).
+  // Old Recent entries of it open the Mixer on that year.
 
   // Artists on top: total catalog views; "Last 12 months" counts songs released in the last year and opens the artist on those years.
   const today = new Date(S.data.generatedAt), from = new Date(today - 365 * 86_400_000).toISOString().slice(0, 10);
@@ -5407,7 +5426,7 @@ function go(place) {
   if (again) { forgetY(scrollId()); for (const r of $('screen').querySelectorAll(H_ROWS)) r.scrollLeft = 0; nav('memo'); } else navBack(); // again: rows back to their start too (Home keeps them across its own redraws)
 }
 /** Leave search; drawn (`render`), the page under it comes back at its position. */
-function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; S.customOpen = false; if (render) { restoreNext = true; renderBrowse(); } }
+function clearSearch(render = true) { S.q = ''; $('q').value = ''; S.sc.search = { ...SC0.search }; searchOpen = { id: '', artists: false, albums: false }; S.customOpen = false; if (render) { restoreNext = true; renderBrowse(); } }
 /** Change the current list's scope (mood or years) and redraw it. */
 function setScope(patch) { Object.assign(S.sc[scopeKey()], patch); saveScope(); renderBrowse(); }
 function openListen(key, era) { clearSearch(false); S.place = 'listen'; S.listen = key; S.sc.listen.era = era; S.customOpen = false; saveScope(); nav(); }
@@ -5456,7 +5475,8 @@ function scrollToPlaying(sec) {
   if (!v || !host) return;
   const find = () => host.querySelector(`.row[data-v="${CSS.escape(v)}"]`);
   let row = find();
-  while (!row && !sec && mountMore()) row = find();
+  const owner = !sec && !row ? mounts.find((m) => m.entries.some((e) => e.includes(`data-v="${esc(v)}"`))) : null; // the list that holds it
+  while (!row && owner && owner.more()) row = find();
   if (!row) { if (sec) scrollTo({ top: Math.max(0, host.getBoundingClientRect().top + scrollY - 16), behavior: 'instant' }); return; }
   const top = row.getBoundingClientRect().top + scrollY - 4 * (row.offsetHeight || 56) - 8; // 56: only before a row is measured
   scrollTo({ top: Math.max(0, top), behavior: 'instant' });
@@ -5505,9 +5525,8 @@ document.addEventListener('click', (e) => {
   saveY();
   lastNav = { place: S.place, artist: S.artist, album: S.album }; // where Back from an Artist or Album page returns
   if (!$('menu').hidden && !t.closest('#menu') && !t.closest('.more') && !t.closest('[data-moodbtn],[data-moodnow]')) closeMenu();
-  // A Search match card opens anywhere on it, as its Open button does; its "Also matching" links keep their own targets.
-  const mc = !t.closest('button, a, .also') && t.closest('#screen .artistcard');
-  if (mc) { mc.querySelector(':scope > .btn')?.click(); return; }
+  const sall = t.closest('#screen [data-sall]'); // Search: an Artists or Albums box's "Show all N"
+  if (sall) { showAllMatches(sall.dataset.sall); return; }
   const mb =t.closest('[data-moodbtn],[data-moodnow]');
   if (mb) { e.stopPropagation(); if (menuFrom === mb && !$('menu').hidden) closeMenu(); else { closeMenu(); openMoodMenu(mb, moodSongOf(mb)); } return; }
   if (t.closest('[data-moodmenu]')) { e.stopPropagation(); openMoodMenu(menuFrom, menuSong); return; }
@@ -5672,10 +5691,12 @@ $('pShield').addEventListener('click', () => {
   }
   closePlayer(); // with a mouse, a click on the open player's video brings it back down (2026-12-08, user)
 });
-// The wheel over the video preview or column: up louder, down quieter, 5 per mouse notch; the slider shows while it moves.
+// The wheel over the video preview, the column or the open player: up louder, down quieter, 5 per mouse notch; the
+// slider shows while it moves (the open player's deck wakes on the wheel, so its own slider shows). The open player's
+// list scrolls as before (dashboard-fixes-2026-12-10.md F1).
 let wheelAcc = 0, wheelT = 0;
 $('player').addEventListener('wheel', (e) => {
-  if (P.open || isPhone() || !Q.items.length) return;
+  if (isPhone() || !Q.items.length || (P.open && e.target.closest?.('#pList'))) return;
   e.preventDefault(); // the page behind never scrolls
   wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
   const steps = Math.trunc(wheelAcc / 100);
@@ -6169,7 +6190,7 @@ function navigate(dir) {
     if (dir === 'right') { const m = row.querySelector('.more'); if (m) openMenu(m, viewOf(m).list[Number(m.dataset.more)]); return; }
     if (dir === 'up' || dir === 'down') {
       let n = nextRow(row, dir);
-      if (!n && dir === 'down' && mountMore()) n = nextRow(row, dir); // chunked rows: render the next chunk first
+      if (!n && dir === 'down' && mountMore(row)) n = nextRow(row, dir); // chunked rows: render the next chunk of this row's list first
       if (n) { focusEl(n.querySelector('.play')); return; }
     }
   }
@@ -6205,7 +6226,7 @@ $('screen').addEventListener('focusin', (e) => { const k = fkey(e.target); if (k
 function initialFocus() {
   const sc = $('screen'), q = (sel) => [...sc.querySelectorAll(sel)].find((el) => el.matches(FOCUSABLE) && visible(el));
   let el;
-  if (S.q) el = q('.artistcard button') ?? q('.albumcard button') ?? q('.actrow [data-entry]');
+  if (S.q) el = q('[data-sec="search:artists"] .row .play') ?? q('[data-sec="search:albums"] .row .play') ?? q('.actrow [data-entry]');
   else if (S.place === 'home') el = S.home ? q('.actrow [data-entry]') ?? q('.nrow [aria-pressed=true]') : q('.htile') ?? q('.hart');
   else if (S.place === 'listen') el = q('[data-listen][aria-pressed=true]') ?? q('[data-listen]');
   else if (S.place === 'history') el = q('.hwk [aria-pressed=true]') ?? q('.hwd');
@@ -6266,9 +6287,9 @@ function goBack() {
   const a = document.activeElement;
   if (document.body.classList.contains('rail-open') || $('rail').contains(a)) { closeRail(true); return; }
   if (a?.closest?.('#screen .row')) { // to the action row of the row's own list (a Charts section has its own)
-    const p = (a.closest('[data-sec]') ?? $('screen')).querySelector('.actrow [data-entry]');
-    if (p) focusEl(p); else focusPage('initial');
-    return;
+    // Search's Artists and Albums boxes have no Play row: their first row; Back there goes on as Back on the page.
+    const box = a.closest('[data-sec]') ?? $('screen'), p = box.querySelector('.actrow [data-entry]') ?? box.querySelector('[data-boxentry]');
+    if (p !== a) { if (p) focusEl(p); else focusPage('initial'); return; }
   }
   if (S.place === 'people' && S.person && !S.q) { S.person = null; navBack(); return; } // a person → People
   if (isPhone()) return; // no rail on phones

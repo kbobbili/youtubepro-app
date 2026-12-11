@@ -1,5 +1,5 @@
-# SportsCenter TV app (placeholder)
+# SportsCenter TV app (placeholder, retired)
 
-React Native TV client for Google TV. Not scaffolded yet: the Onn playback spike is the next plan.
-Check the chosen React Native release's Android/JDK requirements before scaffolding.
-The app consumes `data/library.json` as defined in `packages/contracts`.
+This native React Native TV client was never scaffolded. Its input, `data/library.json`, was removed on 2026-12-11
+(ADR-033): sports will get its own app built like Muzic, and the TV plan is a WebView around the web app
+(`docs/12-tv-app/plan.md`).

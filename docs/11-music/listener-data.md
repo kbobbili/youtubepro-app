@@ -14,7 +14,7 @@ Decided (user, 2026-12-07):
 
 | Decision | Detail |
 | --- | --- |
-| One server-side home for listener data | Favorites (built), Recent and History all live in `data/user.db`, per person since Phase 3 (`sharing-phase-3-per-person.md`), shared by every device of that person |
+| One server-side home for listener data | Favorites (built), Recent and History all live in `data/prod/user.db`, per person since Phase 3 (`sharing-phase-3-per-person.md`), shared by every device of that person |
 | Recent shared, not imported | One Recent for all devices; the lists browsers hold today are dropped, and Recent starts empty |
 | History page, option A | A week strip plus a list grouped by day, below Years (canvas: https://claude.ai/artifact/SJyGNcsj99L6LmkmbNwgVV) |
 | Keep plays 90 days, show 7 | The page shows the last 7 days; the store keeps 90 |
@@ -410,7 +410,7 @@ never be the default.
   checked (no more than 90 days old, never in the future).
 - **Shared history is accepted:** anyone using any device sees what was played on the others, as with Favorites.
   Personal setup only.
-- **Where history lives:** `data/user.db` (git-ignored) and its backups, so deleted data can linger in backups for up to
+- **Where history lives:** `data/prod/user.db` (git-ignored) and its backups, so deleted data can linger in backups for up to
   14 days.
 
 ## 9. The History page (option A)

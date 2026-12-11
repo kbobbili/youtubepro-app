@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { BackupStatus } from './dashboard.ts';
 
 /**
- * Off-laptop backup of `data/user.db` (docs/11-music/sharing-and-profiles.md §4.1): a text export, one `.sql` file per
+ * Off-laptop backup of `data/prod/user.db` (docs/11-music/sharing-and-profiles.md §4.1): a text export, one `.sql` file per
  * table plus `schema.sql`, committed to a private git repo and pushed. Text rather than the database file, so git keeps
  * only each day's changes and any day can be compared or restored. Sign-in secrets never leave the laptop: the rows of
  * SECRET_TABLES and the columns in SECRET_COLUMNS are left out, so a restore signs everyone out once.
@@ -110,7 +110,7 @@ export const EXPORT_DIR = 'user-db';
 
 /** Where the last attempt is recorded, for Health. */
 export function backupStatusFile(logDir: string): string {
-  return path.join(logDir, 'backup-status.json');
+  return path.join(logDir, 'last-backup.json');
 }
 
 export function readBackupStatus(logDir: string): BackupStatus | null {

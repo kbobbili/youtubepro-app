@@ -148,7 +148,7 @@ describe('user.db backup (§4.1)', () => {
   it('records a failure and keeps the last good push time', () => {
     const dir = tmp(), logs = path.join(dir, 'logs');
     fs.mkdirSync(logs);
-    fs.writeFileSync(path.join(logs, 'backup-status.json'), JSON.stringify({ lastAttemptAt: 'x', lastPushedAt: '2026-12-08T03:00:00Z', error: null }));
+    fs.writeFileSync(path.join(logs, 'last-backup.json'), JSON.stringify({ lastAttemptAt: 'x', lastPushedAt: '2026-12-08T03:00:00Z', error: null }));
     const s = backupToGit({ userDbFile: path.join(dir, 'user.db'), repoDir: path.join(dir, 'missing'), logDir: logs, now: '2026-12-09T03:00:00Z', log: () => {} });
     expect(s.lastPushedAt).toBe('2026-12-08T03:00:00Z');
     expect(s.error).toMatch(/no git repo/);
@@ -156,25 +156,26 @@ describe('user.db backup (§4.1)', () => {
 });
 
 describe('server log and starts (§4)', () => {
-  it('writes one file per local day and removes files older than the days kept', () => {
+  it('writes tagged lines to the shared file per local day and removes days older than the days kept', () => {
     const dir = tmp();
-    fs.writeFileSync(path.join(dir, 'dashboard-2026-11-01.log'), 'old');
-    fs.writeFileSync(path.join(dir, 'dashboard-2026-12-01.log'), 'recent');
-    fs.writeFileSync(path.join(dir, 'music-2026-11-01.log'), 'other job');
-    const log = dailyLog(dir, 'dashboard', 14, () => new Date(2026, 11, 9, 12));
+    fs.writeFileSync(path.join(dir, '2026-11-01.log'), 'old');
+    fs.writeFileSync(path.join(dir, '2026-12-01.log'), 'recent');
+    fs.writeFileSync(path.join(dir, 'notes.txt'), 'not a daily log');
+    const log = dailyLog(dir, 'muzic', 14, () => new Date(2026, 11, 9, 12));
     log('hello');
-    expect(fs.readdirSync(dir).sort()).toEqual(['dashboard-2026-12-01.log', 'dashboard-2026-12-09.log', 'music-2026-11-01.log']);
-    expect(fs.readFileSync(path.join(dir, 'dashboard-2026-12-09.log'), 'utf8')).toMatch(/Z hello\n$/);
-    pruneLogs(dir, 'dashboard', 1, new Date(2026, 11, 9, 12));
-    expect(fs.readdirSync(dir).sort()).toEqual(['dashboard-2026-12-09.log', 'music-2026-11-01.log']);
+    expect(fs.readdirSync(dir).sort()).toEqual(['2026-12-01.log', '2026-12-09.log', 'notes.txt']);
+    expect(fs.readFileSync(path.join(dir, '2026-12-09.log'), 'utf8')).toMatch(/Z \[muzic\] hello\n$/);
+    pruneLogs(dir, 1, new Date(2026, 11, 9, 12));
+    expect(fs.readdirSync(dir).sort()).toEqual(['2026-12-09.log', 'notes.txt']);
   });
 
   it('counts starts within 7 days', () => {
-    const file = path.join(tmp(), 'starts.txt');
+    const file = path.join(tmp(), 'server-starts.json');
     recordStart(file, '2026-11-30T10:00:00Z');
     recordStart(file, '2026-12-05T10:00:00Z');
     const all = recordStart(file, '2026-12-09T10:00:00Z');
     expect(all).toHaveLength(3);
     expect(startsWithin7Days(all, '2026-12-09T12:00:00Z')).toBe(2);
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual({ starts: all });
   });
 });

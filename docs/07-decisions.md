@@ -75,6 +75,10 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 **Preserves:** ADR-001 to ADR-017 still govern sports. Internal identifiers are deliberately unchanged: the playlist ownership marker `[sportscenter install=… collection=…]` (**must never change**, because existing playlists are recognized by it and would be recreated, breaking SmartTube pins), the `@sportscenter/*` packages, the scheduled task name, and the "SportsCenter · …" playlist titles.
 
 **Update (user, 2026-12-06):** the engine database is renamed `data/sportscenter.db` → `data/mediacenter.db`, since it now holds music as well as sports. The file was backed up first (`data/backups/sportscenter-pre-rename-2026-12-07T023752Z.db`, integrity checked, row counts matched) and renamed with nothing running. The engine fails closed if it finds only the old name, so it never creates an empty database beside the real one. The other internal identifiers above stay unchanged.
+
+**Update (user, 2026-12-10):** production's databases move into their own folder: `data/prod/mediacenter.db`, `data/prod/user.db` and their backups in `data/prod/backups` (the dev server's copy stays in `data/dev`). The files were moved with the server stopped and nothing else open, then checked (`quick_check` ok). Every entry point fails closed while a database is still at its old place in `data/`, so nothing creates an empty database in `data/prod`. Other files (`catalog.json`, `music-catalog.json`, `secrets/`, `state/`, `logs/`) stay where they were.
+
+**Update (user, 2026-12-11):** delivery through YouTube playlists ends; see ADR-033.
 **Still out of scope:** shows, movies, live TV, and general YouTube browsing.
 
 ## ADR-019 — Music is catalog-first, not event-first
@@ -214,6 +218,22 @@ because the private network was the only lock.
 **Consequences:** login ships before Funnel is turned on. The server keeps its 127.0.0.1 bind and never treats a
 loopback address as the owner (Funnel traffic arrives from loopback). The page must not assume a secure context. The
 catalog poll is compressed and cached (`ETag`/`304`) before going public. Plan: `11-music/sharing-and-profiles.md`.
+
+## ADR-033 — No YouTube publishing; each half gets its own app
+**Decision (user, 2026-12-11):** Nothing is published to YouTube any more. Music is already played in its own app
+(Muzic); sports will get one built the same way. YouTube stays a *source* (official channels, video IDs, the Data API
+for discovery and metadata checks) but is no longer where playlists are delivered. Partly supersedes ADR-018's delivery
+("private YouTube playlists played in SmartTube") and retires ADR-014's LAN library snapshot.
+**Done the same day:** the hourly job no longer runs `snapshot` or `sync-playlists --apply`; `data/library.json`
+(written for a native TV app that never shipped, read by nothing) and its code are removed; the music catalog is built
+in memory for the weekly report and `data/music-catalog.json` is no longer written (the weekly roll-over report now
+counts from the previous weekly run). The sports catalog moves to `data/prod/sports-catalog.json` and stays as the
+sports app's input until that app decides how it reads its data.
+**Still in place, to remove later:** the `sync-playlists`, `retire-playlist` and `youtube-login` commands, the OAuth token
+in `data/secrets/`, and the existing playlists on the account (now frozen). The ownership-marker rule only matters
+while that code remains.
+**Consequences:** the YouTube write quota is no longer spent; sports on the TV via SmartTube stops updating until the
+sports app exists (owner accepted).
 
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.

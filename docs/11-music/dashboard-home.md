@@ -187,14 +187,14 @@ starts with the filter off.
 laptop, the phone (over Tailscale) and later the TV app. This matters because favorites feed the Daily Mix, and
 per-browser favorites would give each device a different mix.
 
-**The dashboard today is read-only.** It reads the engine's SQLite database (`data/mediacenter.db`) on every request,
+**The dashboard today is read-only.** It reads the engine's SQLite database (`data/prod/mediacenter.db`) on every request,
 never writes and never takes the engine lock. SQLite's WAL mode lets it read while a music run writes. It listens on
 127.0.0.1 only, and phones reach it through `tailscale serve`. Favorites are its first writes.
 
 | Option | Pros | Cons |
 | --- | --- | --- |
 | **A. A table in the engine database** (schema v7) | One file; the existing migration and backup-on-migrate code; joins the catalog directly | Breaks the dashboard's read-only rule. Puts your data in the database the engine owns and sports shares; rebuilding or resetting that database takes favorites with it. Writes compete with music runs |
-| **B. A separate SQLite file, `data/user.db`, owned by the dashboard server** | Uses `node:sqlite`, already in use, so no new dependency. Transactional writes. Your data stays apart from data the pipeline can rebuild. The engine database stays read-only to the dashboard. Easy to back up | A second file to back up; its own small migration list. Joins with the catalog happen in code, by song key |
+| **B. A separate SQLite file, `data/prod/user.db`, owned by the dashboard server** | Uses `node:sqlite`, already in use, so no new dependency. Transactional writes. Your data stays apart from data the pipeline can rebuild. The engine database stays read-only to the dashboard. Easy to back up | A second file to back up; its own small migration list. Joins with the catalog happen in code, by song key |
 | **C. A JSON file, `data/favorites.json`** (write a temp file, then rename) | Simplest; readable and editable by hand | Rewrites the whole file on every change; no queries; gets awkward once the stored Daily Mix and later state (§6.4) join it |
 
 **Recommendation: B.** For a personal app the deciding facts are:
@@ -204,7 +204,7 @@ never writes and never takes the engine lock. SQLite's WAL mode lets it read whi
 
 SQLite gives safe concurrent writes from two devices at almost no cost.
 
-Shape of `data/user.db` (user schema v3 since 2026-12-07):
+Shape of `data/prod/user.db` (user schema v3 since 2026-12-07):
 
 | Table | Columns | Purpose |
 | --- | --- | --- |
@@ -242,7 +242,7 @@ Rules:
   (`https://<machine>.<tailnet>.ts.net`). Through `tailscale serve` the Origin is the Tailscale hostname, so a
   localhost-only check would reject every write from the phone. The Tailscale origin comes from configuration, never
   from the request. The bind stays 127.0.0.1, reached remotely only through Tailscale.
-- **Backups:** `VACUUM INTO data/backups/user-<date>.db` on server start **and on the first write of each day**,
+- **Backups:** `VACUUM INTO data/prod/backups/user-<date>.db` on server start **and on the first write of each day**,
   keeping the last 14 copies. A server that runs for weeks still gets a fresh copy of the one store that can't be
   rebuilt. If today's file already exists (a second restart the same day), the backup is skipped: `VACUUM INTO` refuses
   to overwrite a file. `data/` is git-ignored, so favorites are never committed. **Before a pending migration** the
@@ -374,7 +374,7 @@ The open questions were settled with these defaults when the plan was approved:
 2. **Eras row** (replaced 2026-12-06, `home-moods-eras.md`): Moods = the current decade up to last year with a
    3-calendar-year floor; Eras = the earlier decades × the moods, trimmed by Moods, the newest past decade in halves
    (2015–19, 2010–14) and older ones whole (2000s), in one row that scrolls sideways. Was: all 9 tiles (2020s, 2010s, 2000s × the moods), fixed.
-3. **Favorites store:** option B, a separate `data/user.db` owned by the dashboard server (§6.3).
+3. **Favorites store:** option B, a separate `data/prod/user.db` owned by the dashboard server (§6.3).
 4. **Artist pictures:** the initials monogram now. The TMDB coverage check (top 50 Hindi + top 50 Telugu artists) is run
    and reported; TMDB photos are added only if the user approves after seeing the numbers.
 5. **App start:** today's behaviour stays (return to the last place, `mc.place`, when a queue is playing); otherwise
@@ -386,7 +386,7 @@ Still open: the mood set and how JioSaavn's curated lists combine with Claude (�
 ## 11. Build outline (once approved)
 
 1. Record the decision in `docs/07-decisions.md`: Home, Mixer rename, tile grid on Home only, Favorites.
-2. **Favorites:** `song_key` on every song the server sends, `data/user.db` with its migrations and backups, the three
+2. **Favorites:** `song_key` on every song the server sends, `data/prod/user.db` with its migrations and backups, the three
    endpoints with the origin check, hearts in every song row and the player surfaces, the Favorites page with its All
    option and empty state (§6).
 3. **Home page:** sections built from the existing scopes and charts, tile thumbnails (§7.1–7.2), web and phone layouts,
@@ -431,8 +431,8 @@ Each runs in **Hindi and Telugu**.
 
 ## 13. Build notes (2026-12-06)
 
-- **Store:** `engine/src/music/user-store.ts` (`data/user.db`, `meta.schema_version` migrations, `VACUUM INTO
-  data/backups/user-<date>.db` at start and before the first write of a day, 14 kept). The Daily Mix is made in
+- **Store:** `engine/src/music/user-store.ts` (`data/prod/user.db`, `meta.schema_version` migrations, `VACUUM INTO
+  data/prod/backups/user-<date>.db` at start and before the first write of a day, 14 kept). The Daily Mix is made in
   `daily-mix.ts` (weighted on √views, Efraimidis–Spirakis) on the first `/api/data` of the server's day and frozen in
   `daily_mixes`; the 60 s poll carries other devices' hearts and the new day's mix. The Tailscale origin for writes is
   `MUSIC_DASHBOARD_ORIGIN` in `.env` (kept out of git); without it only localhost and 127.0.0.1 can write.

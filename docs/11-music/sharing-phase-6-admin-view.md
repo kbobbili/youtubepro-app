@@ -179,12 +179,12 @@ person or their devices goes first:
 
 | Copy | What happens to the deleted rows |
 | ---- | -------------------------------- |
-| Daily local backups `data/backups/user-YYYY-MM-DD.db` | The **newest 14 files** are kept, not a 14-day window: a backup made before the delete is removed once 14 newer daily files exist (14 days if the server runs every day, longer if it does not) |
+| Daily local backups `data/prod/backups/user-YYYY-MM-DD.db` | The **newest 14 files** are kept, not a 14-day window: a backup made before the delete is removed once 14 newer daily files exist (14 days if the server runs every day, longer if it does not) |
 | Migration copies `user-v<n>-<time>.db` and the copy `backup-restore` keeps of the replaced file | Outside the daily rotation: **kept until removed by hand** |
 | Git backup `muzic-backup` | Every past day's export stays in the repo's history; the next export no longer has the rows. History is not rewritten (it would complicate restores) |
 
 No new expiry policy is added in this phase: the owner can delete old migration and restore copies from
-`data/backups` by hand if a deletion ever has to be complete on the laptop.
+`data/prod/backups` by hand if a deletion ever has to be complete on the laptop.
 
 ### 4.4 Routing
 

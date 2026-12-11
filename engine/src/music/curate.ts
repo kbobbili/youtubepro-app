@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import type { Store } from '../store.ts';
 import { songsForYear, type MusicConfig } from './config.ts';
 import { buildCatalog, rankYear, type MusicCatalog, type RankedSong } from './rank.ts';
@@ -8,7 +6,7 @@ import { applyAliases, loadTracklists, tagDoneFor, tagYear, yearCandidates, type
 
 /**
  * `curate` = tag → merge → mood → rank → snapshot for one language-year; `catalog` = latest complete snapshot per year →
- * `data/music-catalog.json` (docs/11-music/plan.md §5.3, §5.9 Slice 6).
+ * the music catalog, built in memory (docs/11-music/plan.md §5.3, §5.9 Slice 6; no file since 2026-12-11).
  */
 
 export interface CurateReport {
@@ -56,14 +54,4 @@ export function musicCatalog(store: Store, cfg: MusicConfig, now: string, langua
     now, collections: cfg.collections.filter((c) => languages.includes(c.language)), moods: cfg.moods, songsPerYear: (y, l) => songsForYear(cfg, y, l),
     thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize }, rankings,
   });
-}
-
-/** Build the catalog from each year's latest complete snapshot and write it atomically. */
-export function writeCatalog(store: Store, cfg: MusicConfig, file: string, now: string): MusicCatalog {
-  const catalog = musicCatalog(store, cfg, now);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(catalog, null, 1));
-  fs.renameSync(tmp, file);
-  return catalog;
 }

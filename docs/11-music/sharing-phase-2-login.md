@@ -393,7 +393,7 @@ is newer than this dashboard (v3)`), so reverting the code alone leaves Muzic do
 
 1. Stop the service (`Stop-ScheduledTask` and stop the process; the watchdog would restart it in 5 minutes).
 2. `git revert` the Phase 2 commits.
-3. Put back the copy the store made just before migrating (`data/backups/`, taken by `backupBeforeMigration`).
+3. Put back the copy the store made just before migrating (`data/prod/backups/`, taken by `backupBeforeMigration`).
    **Everything written after the deploy is lost:** hearts, Recent and plays from that point on.
 4. Start with `pnpm music prod`.
 

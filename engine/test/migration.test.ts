@@ -144,4 +144,17 @@ describe('engine database file', () => {
     fs.writeFileSync(path.join(dir, 'mediacenter.db'), '');
     expect(engineDbFile(dir)).toBe(path.join(dir, 'mediacenter.db'));
   });
+
+  it('production lives in data/prod, and nothing opens while a database is still at its old place in data/', async () => {
+    const { prodDir } = await import('../src/store.ts');
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-data-'));
+    expect(prodDir(data)).toBe(path.join(data, 'prod')); // a fresh install
+    for (const f of ['mediacenter.db', 'user.db']) {
+      fs.writeFileSync(path.join(data, f), '');
+      expect(() => prodDir(data)).toThrow(new RegExp(`found .*${f.replace('.', '\\.')} but not .*prod.*: stop the server and jobs, then move it`));
+      fs.mkdirSync(path.join(data, 'prod'), { recursive: true });
+      fs.renameSync(path.join(data, f), path.join(data, 'prod', f));
+      expect(prodDir(data)).toBe(path.join(data, 'prod'));
+    }
+  });
 });

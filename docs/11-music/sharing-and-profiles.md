@@ -47,7 +47,7 @@ hard to share. Funnel removes that, but a public link means the app needs its ow
 **Invariants this plan preserves**
 
 - The server keeps its 127.0.0.1 bind. The only way in from outside is Funnel.
-- The engine database stays read-only to the dashboard. Everything personal lives in `data/user.db`.
+- The engine database stays read-only to the dashboard. Everything personal lives in `data/prod/user.db`.
 - Writes keep the JSON content type and Origin allowlist checks (`dashboard-home.md` §6.3). Login is added on top of
   them, not instead of them.
 - Music stays out of the sports chain and its quota: nothing here uses YouTube API quota.
@@ -108,10 +108,15 @@ restart loop: the watchdog trigger does that job with less machinery.
 - Requires the laptop to be **signed in** (like the redirector): it starts about 2 minutes after sign-in, keeps
   running while the screen is locked, pauses while the laptop sleeps, and stops at sign-out. After a Windows Update reboot, the server comes back
   at the next sign-in.
-- Logs: the server writes `data/logs/dashboard-YYYY-MM-DD.log` (14 days kept): starts, stops, crashes with their
-  stack, refused writes, backups. The start script writes `data/logs/dashboard-service.log`; Node's own console output
-  (a crash before the log opens) goes to `dashboard-service.out.log(.err)`, replaced at each start. As a service the
-  server prints nothing to the console (`MUSIC_DASHBOARD_QUIET=1`), so that file cannot grow.
+- Logs: one shared file per local day, `data/logs/YYYY-MM-DD.log` (14 days kept), written by every process with a tag
+  per line: `[muzic]` the server (starts, stops, crashes with their stack, refused writes, backups), `[service]` the
+  start script, `[sports]` the hourly chain, `[music-weekly]` the weekly run (owner, 2026-12-10). Node's own console
+  output (a crash before the log opens) goes to `%TEMP%\muzic-service.out/.err`, outside `data/logs` because Windows
+  holds them open while the server runs; the start script folds them into the daily log before the next start. As a
+  service the server prints nothing to the console (`MUSIC_DASHBOARD_QUIET=1`). `pnpm music prod` shows only the
+  `[muzic]` and `[service]` lines.
+- Health's records live in `data/state/`, not the logs folder: `server-starts.json` (the server's start times) and
+  `last-backup.json` (the last backup attempt, success and error).
 - Health has a **Server** card: up since, starts in the last 7 days, when the backup last pushed and its last error.
   Amber after more than 3 starts in a week (crashes) or a backup older than 2 days.
 - Checked: the task brought a killed server back; the start script leaves a running one alone.
@@ -131,13 +136,13 @@ restart loop: the watchdog trigger does that job with less machinery.
   restore signs everyone out once; the owner re-invites with fresh links. People, devices' labels, favorites,
   Recent, plays, Daily Mix and mood corrections are exported.
 - `pnpm music backup-restore [--from <commit>] [--dir <folder>]` rebuilds `user.db` from the repo's latest commit (or
-  `--from`), or from an export folder, keeping the current file in `data/backups`. Stop the dashboard first
+  `--from`), or from an export folder, keeping the current file in `data/prod/backups`. Stop the dashboard first
   (Stop-ScheduledTask and stop the process; the watchdog restarts it within 5 minutes once you are done).
 - The dashboard checks hourly and backs up once per local day, the first check 5 minutes after it starts. A push takes
   a few seconds and holds the server meanwhile; git calls time out after 60 s.
 - A failed push is logged and shown on Health ("Backup: last pushed …"); the next day retries. Pushing uses the
   owner's existing git credentials; the repo is created during the build, with the owner's go-ahead.
-- The local backups (14 kept, `data/backups`) stay as they are.
+- The local backups (14 kept, `data/prod/backups`) stay as they are.
 - The weekly music run and the dashboard already share files safely (the dashboard reads the engine database and
   opens a fresh `Store` per request), so a weekly run never needs the dashboard stopped.
 

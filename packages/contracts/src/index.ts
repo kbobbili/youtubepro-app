@@ -1,13 +1,11 @@
 import { z } from 'zod';
 
 /**
- * Library snapshot: the only data the TV client receives from the engine.
+ * Highlight item shapes shared by the catalog.
  *
  * Spoiler invariant: items carry an engine-generated neutral title only. No raw
  * publisher titles, descriptions, scores, results, or publisher thumbnails.
  */
-export const LIBRARY_SCHEMA_VERSION = 1;
-
 /** Evidence that a video actually played in a given environment. API metadata never sets this. */
 export const PlaybackVerification = z.enum(['NOT_TESTED', 'VERIFIED', 'FAILED']);
 export type PlaybackVerification = z.infer<typeof PlaybackVerification>;
@@ -44,21 +42,11 @@ export const LibraryItem = z
   .strict();
 export type LibraryItem = z.infer<typeof LibraryItem>;
 
-export const LibrarySnapshot = z
-  .object({
-    schemaVersion: z.literal(LIBRARY_SCHEMA_VERSION),
-    generatedAt: z.iso.datetime(),
-    region: z.string().length(2),
-    items: z.array(LibraryItem),
-  })
-  .strict();
-export type LibrarySnapshot = z.infer<typeof LibrarySnapshot>;
-
 /**
  * Catalog snapshot: front-end-agnostic collections (browsing lists) over stored events and highlights.
- * Versioned separately from the library snapshot, whose v1 shape is frozen.
+ * The retired library snapshot (data/library.json, removed 2026-12-11) was versioned separately.
  *
- * Same spoiler invariant as the library: neutral engine titles only, never publisher titles or results.
+ * Spoiler invariant: neutral engine titles only, never publisher titles or results.
  * Delivering a collection to a player that shows publisher titles (e.g. a YouTube playlist) is gated by
  * each item's title screen, which is a heuristic, not proof of spoiler safety.
  */

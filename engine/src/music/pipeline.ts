@@ -3,7 +3,7 @@ import type { Store } from '../store.ts';
 import { QuotaExceededError, type YouTubeClient } from '../youtube/client.ts';
 import { classifyStop, MusicStop } from './budget.ts';
 import { musicChannels, songsForYear, type MusicConfig } from './config.ts';
-import { curateYear, writeCatalog, type CurateReport } from './curate.ts';
+import { curateYear, musicCatalog, type CurateReport } from './curate.ts';
 import { refreshFilms, type FilmsReport } from './films.ts';
 import { listChannelPlaylists, mirrorChannelPlaylists, mirrorChannels, type MirrorSummary, type PlaylistIndex } from './mirror.ts';
 import { rollOvers, suggestThreshold, thinFilms, thisYearScores, windowYears, type MusicCatalog, type RankedSong, type RollOver, type ThinFilm } from './rank.ts';
@@ -25,7 +25,7 @@ import type { PlaylistRead } from './sources/jiosaavn.ts';
  * - A budget or quota stop, a credentials problem or a failure halts the run: no later YouTube or Claude step runs.
  *   The catalog is still rebuilt, because it reads only complete snapshots (year-level last-known-good).
  * - A degraded step (JioSaavn errors, skipped Claude chunks) is reported and the run continues.
- * - Publishing is deferred until the YouTube quota increase (plan status, 2026-12-04): runs build the catalog only.
+ * - Nothing is published to YouTube (owner decision 2026-12-11): the catalog is built in memory for the run's report.
  */
 
 export interface RecoverReport {
@@ -308,7 +308,7 @@ export function thisYearReport(ctx: Pick<PipelineContext, 'store' | 'cfg' | 'now
  * spend the budget; the mirror refresh then skips the rows it just read) → per weekly language, films and track lists
  * for the window years → mirror (new uploads, view refresh) → recent (re-curate window years); then the catalog,
  * which applies roll-over at each film's anniversary, and the JioSaavn tags (after a halt too, as the catalog). `since`
- * is the previous catalog's build time, for the roll-over report. Publishing is deferred.
+ * is when the previous weekly run finished, for the roll-over report. Nothing is published (YouTube publishing dropped 2026-12-11).
  */
 export async function weekly(ctx: PipelineContext, o: { languages: string[]; since?: string }): Promise<PipelineReport> {
   const run = new Run(ctx, 'weekly');
@@ -352,7 +352,6 @@ export function liveSteps(o: {
   claude: ClaudeClient;
   tmdb: Transport;
   saavn: Transport;
-  catalogFile: string;
   /** The run's start: view readings carry its quota day (one cycle even across midnight). */
   runStartedAt?: string;
 }): PipelineSteps {
@@ -406,7 +405,7 @@ export function liveSteps(o: {
         model: cfg.claude.parse.model, effort: cfg.claude.parse.effort, moodModel: cfg.claude.mood.model, moodEffort: cfg.claude.mood.effort, now, log, cfg,
       }),
 
-    catalog: () => writeCatalog(store, cfg, o.catalogFile, now()),
+    catalog: () => musicCatalog(store, cfg, now()),
 
     tags: (language) => refreshTags({ store, cfg, transport: o.saavn, language, now, log, cache: playlists }),
 

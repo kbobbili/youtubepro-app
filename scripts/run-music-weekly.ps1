@@ -16,24 +16,26 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $LogDir) { $LogDir = Join-Path $root 'data\logs' }
 New-Item -ItemType Directory -Force $LogDir | Out-Null
-$log = Join-Path $LogDir ('music-' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') + '.log')
 $tsx = Join-Path $root 'node_modules\tsx\dist\cli.mjs'
 $cli = Join-Path $root 'engine\src\music\cli.ts'
 # Node writes UTF-8; decode it as UTF-8 so symbols such as "·" and "→" are not garbled in the log.
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-function Write-Log([string]$text) { Add-Content -Path $log -Value $text -Encoding utf8 }
+# The shared daily log (scripts/log.ps1): this run's lines are tagged [music-weekly]. The run's history also stays
+# in the database (Health), so 14 days of log lines are enough.
+. (Join-Path $PSScriptRoot 'log.ps1')
+function Write-Log([string]$text) { Write-DailyLog $LogDir "$((Get-Date).ToUniversalTime().ToString('o')) [music-weekly] $text" }
+Remove-OldDailyLogs $LogDir
 
 Set-Location $root
-Write-Log "`n=== $((Get-Date).ToUniversalTime().ToString('o')) :: [music-weekly] weekly"
+Write-Log ':: [music-weekly] weekly: started'
 if ($Simulate) {
   $code = 0
-  Write-Log "(simulated)"
+  $output = '(simulated)'
 } else {
   $ErrorActionPreference = 'Continue' # stderr from node is captured, not fatal
-  $output = & node $tsx $cli weekly 2>&1 | Out-String
+  $output = (& node $tsx $cli weekly 2>&1 | Out-String).TrimEnd()
   $code = $LASTEXITCODE
-  Write-Log $output
 }
-Write-Log "exit=$code"
+Write-Log ":: [music-weekly] weekly: finished`n$output`nexit=$code" # one block, so other writers' lines stay outside it
 exit $code

@@ -62,6 +62,8 @@ Test ICC events separately from bilateral series. For bilateral cricket, record 
 ## SmartTube/YouTube-playlist delivery experiment
 Experimental and under evaluation (open decision in `07-decisions.md`); it does not replace the accepted TV/product ADRs.
 
+**Update (user, 2026-12-11, ADR-033):** YouTube publishing and the snapshot are off; the hourly chain is now discover → `pnpm catalog` (written to `data/prod/sports-catalog.json`). The rest of this section is the history of the publishing experiment.
+
 **Pipeline:** discover → snapshot → `pnpm catalog` (collections in `config/collections.yaml`, written to `data/catalog.json`) → `pnpm sync-playlists` (dry run by default; `--apply` publishes private playlists to the account authorized with `pnpm youtube-login`). The hourly chain is fail-closed: an incomplete discovery or catalog stops every later step, and the publisher preserves remote playlists whenever its input is incomplete or stale.
 
 **What screening does and does not establish:**

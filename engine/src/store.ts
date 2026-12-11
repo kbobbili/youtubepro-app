@@ -531,6 +531,29 @@ export interface CandidateRow {
   metadataReasons: string[];
 }
 
+/** Production's databases and their backups live in `data/prod/` (owner, 2026-12-10); the dev server has `data/dev/`. */
+export const PROD_DIR = 'prod';
+const PROD_FILES = ['mediacenter.db', 'user.db'];
+
+/** `data/prod`, after checking no production database is still at its old place in `data/`. */
+export function prodDir(dataDir: string): string {
+  assertProdMoved(dataDir);
+  return path.join(dataDir, PROD_DIR);
+}
+
+/**
+ * Fails closed while a production database is still in `data/` and not yet in `data/prod/`: opening it there would
+ * create an empty database beside the real one.
+ */
+function assertProdMoved(dataDir: string): void {
+  for (const f of PROD_FILES) {
+    const old = path.join(dataDir, f), moved = path.join(dataDir, PROD_DIR, f);
+    if (fs.existsSync(old) && !fs.existsSync(moved)) {
+      throw new Error(`found ${old} but not ${moved}: stop the server and jobs, then move it (with its -wal and -shm files) into ${path.join(dataDir, PROD_DIR)}`);
+    }
+  }
+}
+
 /** The engine database file name (renamed from `sportscenter.db` on 2026-12-06: Media Center, not only sports). */
 export const ENGINE_DB = 'mediacenter.db';
 const LEGACY_ENGINE_DB = 'sportscenter.db';

@@ -20,7 +20,7 @@ function simulate(fail: string[], hidden = false): { code: number | null; steps:
   return { code: res.status, steps: [...log.matchAll(/:: \[([\w-]+)\]/g)].map((m) => m[1]!), log };
 }
 
-const ALL = ['discover-nfl', 'discover-f1', 'discover-soccer', 'discover-tennis', 'discover-cricket', 'discover-nba', 'discover-mlb', 'snapshot', 'catalog', 'publish', 'diagnostic'];
+const ALL = ['discover-nfl', 'discover-f1', 'discover-soccer', 'discover-tennis', 'discover-cricket', 'discover-nba', 'discover-mlb', 'catalog', 'diagnostic'];
 
 it.skipIf(process.platform !== 'win32')('creates PowerShell hidden from startup, before it can flash a console', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sc hidden startup '));
@@ -70,11 +70,11 @@ describe.skipIf(process.platform !== 'win32').each([false, true])('hourly chain 
     expect(r.log).toMatch(/CHAIN DONE WITH FAILURES: discover-nfl=3/);
   });
 
-  it('a catalog that fails to build is a gate: publishing never runs', () => {
+  it('a catalog that fails to build makes the run exit non-zero; the diagnostic still runs', () => {
     const r = simulate(['catalog'], hidden);
     expect(r.code).toBe(3);
-    expect(r.steps).toEqual(ALL.filter((s) => s !== 'publish'));
-    expect(r.log).toMatch(/GATE FAILED: \[catalog\] exit=3; skipped: publish/);
+    expect(r.steps).toEqual(ALL);
+    expect(r.log).toMatch(/CHAIN DONE WITH FAILURES: catalog=3/);
   });
 
   it('a diagnostic-only failure never affects the exit code', () => {

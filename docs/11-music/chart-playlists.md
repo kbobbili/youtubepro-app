@@ -280,7 +280,7 @@ priority (ADR-021), and stops cleanly at the budget like every other step. Songs
   selected tile, or on its first when the choice is in the other row). Only Biggest shows Years. Chart figures use a
   wider column ("+1.1M · 7× usual", "+132K this week", "4M a day"); chart titles wrap to two lines in narrow windows.
   Old Recent entries (`rising`, `gaining`) are renamed on load, so replaying one never adds a duplicate chip.
-- **Live database:** migrated to v6 (backup `data/backups/sportscenter-v5-2026-12-06T000952584Z.db`). A dashboard
+- **Live database:** migrated to v6 (backup `data/prod/backups/sportscenter-v5-2026-12-06T000952584Z.db`). A dashboard
   server started before the migration keeps the old code and reports "engine expects v5": restart it.
 - **Verified:** typecheck and 399 tests; browser at 1440 and 800 px, Hindi and Telugu, against the live database (no
   history: Trending hidden, New hits "a day") and a copy seeded with four fake weekly readings (Trending first on

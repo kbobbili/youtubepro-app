@@ -18,16 +18,13 @@ Requires Node 24.19+ and pnpm 11 (`pnpm install`), and a YouTube Data API key in
 pnpm discover nfl --days 7               # followed teams; add --all-teams for the diagnostic cohort
 pnpm discover nfl --from 2026-09-24 --to 2026-09-30 --kind backfill
 pnpm report --kind prospective           # coverage, latency, audits, quota
-pnpm snapshot                            # writes data/library.json (TV contract)
 pnpm review <eventId> <videoId> correct  # record a manual match audit
 pnpm migrate                             # back up, then upgrade the database schema (required after upgrades)
-pnpm catalog                             # writes data/catalog.json (collections; revalidates retained videos)
-pnpm youtube-login                       # one-time OAuth for the playlist experiment
-pnpm sync-playlists [--apply]            # dry run by default; see docs/08 (SmartTube experiment)
+pnpm catalog                             # writes data/prod/sports-catalog.json (collections; revalidates retained videos)
 pnpm test && pnpm typecheck
 ```
 
-Hourly runs: `scripts/register-task.ps1` registers a Windows Task Scheduler task running `scripts/run-hourly.ps1` through the windowless `run-hourly-hidden.vbs` launcher (logs in `data/logs/`). The launcher waits for completion and forwards the exit code, preserving failure reporting and overlap prevention. Re-run registration to update an existing installation.
+Hourly runs: `scripts/register-task.ps1` registers a Windows Task Scheduler task running `scripts/run-hourly.ps1` through the windowless `run-hourly-hidden.vbs` launcher (logs in the shared daily file `data/logs/YYYY-MM-DD.log`, tagged `[sports]`, 14 days kept). The launcher waits for completion and forwards the exit code, preserving failure reporting and overlap prevention. Re-run registration to update an existing installation.
 
 ## Starting points
 - [Project brief](intro.md) — onboarding context and original assignment.

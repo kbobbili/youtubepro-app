@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { People, PeopleError } from './people.ts';
 
 /**
- * The music dashboard's own store, `data/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
+ * The music dashboard's own store, `data/prod/user.db` (docs/11-music/dashboard-home.md §6.3): favorites, the stored
  * Daily Mix, Recent and the plays log (listener-data.md §4), each per person since v5 (sharing-phase-3-per-person.md),
  * plus the owner's mood corrections (one set for everyone, mood-corrections-and-tag-moods.md A.4) and people, devices
  * and invites (sharing-phase-2-login.md §3). It is the only data here that cannot be rebuilt, so it is kept apart from

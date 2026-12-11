@@ -23,7 +23,7 @@ import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favori
 /**
  * Muzic's server (`pnpm music prod` restarts the service; `pnpm music dev` runs a dev copy). Serves one page and a JSON endpoint built from the live database on
  * every request, so playlists appear as the backfill curates years. Never writes the engine database and never takes a
- * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/user.db`
+ * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/prod/user.db`
  * (favorites, the stored Daily Mix, mood corrections, Recent and plays; dashboard-home.md §6.3, listener-data.md). Listens on 127.0.0.1 only.
  */
 
@@ -837,7 +837,7 @@ function readBody(req: http.IncomingMessage, cap = MAX_BODY): Promise<string> {
 }
 
 /** Open user.db for the server. A store that will not open leaves favorites empty; the page still loads. */
-export function openUserStore(file: string, backupDir: string, log: (line: string) => void, now?: () => Date): UserStore | null {
+export function openUserStore(file: string, backupDir: string | null, log: (line: string) => void, now?: () => Date): UserStore | null {
   try {
     const user = new UserStore(file, { backupDir, log, now });
     try {
@@ -934,7 +934,8 @@ export interface BackupStatus {
 }
 
 export function serveDashboard(o: {
-  dbFile: string; userDbFile: string; backupDir: string; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number;
+  /** null: no user.db backups (the dev server, whose user.db is a throwaway copy of production's). */
+  dbFile: string; userDbFile: string; backupDir: string | null; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number;
   tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void;
   /** Health's server line (§4); read on every /api/data. */
   server?: () => DashServer;

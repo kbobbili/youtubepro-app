@@ -55,7 +55,7 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
 | [Charts · Artists on top + Mood through the years](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-ChartsOtherU) | Artists on top: both switches become chips. Mood through the years: title + range, colour key in the header, chart below |
 | [Albums · unified](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-AlbumsU) | Year picker above, unchanged; the box gets the year as its title with "N albums · N songs" |
 | [Mixer · unified](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-MixerU) | Mood tiles stay above as the chooser; the Years chips move into the box under the mood name, then Play |
-| [Search · unified](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchU), [Search · “kesariya”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchSong), [Search · “tum”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchMany) | The query as the page title; a Top matches box (artist and album cards) when anything matches; a Songs box with Play and no chips (§5.2) |
+| [Search · unified](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchU), [Search · “kesariya”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchSong), [Search · “tum”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchMany) | The query as the page title; a Top matches box (artist and album cards) when anything matches; a Songs box with Play and no chips (§5.2). Top matches replaced by Artists and Albums boxes on 2026-12-10 (§5.2) |
 | [Phone · Search](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-PhoneSearchU), [Phone · Search “tum”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-PhoneSearchSong), [Phone · Artists](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-PhoneArtistsU), [Phone · Mixer](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-PhoneMixerU) | The same at 390 px |
 
 ## 3. Decisions (user, 2026-12-07)
@@ -123,10 +123,12 @@ Row **"The rest of the app in the same box"** (web), and **"Phone · the rest"**
 
 ### 5.2 Search
 
-The query is the page title ("“tum”"). When an artist or album matches, a **Top matches** box holds their cards.
+The query is the page title ("“tum”"). Matching artists and albums each get a box above the songs: **Artists**, then
+**Albums** (replaced the Top matches cards and "Also matching" links on 2026-12-10, `dashboard-fixes-2026-12-10.md`
+F4/F5).
 A **Songs** box follows: its title with "Also N in Telugu →" beside it, Play N · Shuffle · newest year first, then
 the songs by year with the matched words highlighted. **Search has no chips** (user, 2026-12-07): it is a lookup,
-and the big lists it can return (an artist's songs) are filtered on the artist's page, reached from Top matches. A
+and the big lists it can return (an artist's songs) are filtered on the artist's page, reached from the Artists box. A
 song-name search with no artist or album match shows only the Songs box ([“kesariya”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchSong),
 [“tum”](https://claude.ai/artifact/1dVSAjavweB7pm2xULeiST#artboard-SearchMany)).
 
@@ -136,8 +138,15 @@ song-name search with no artist or album match shows only the Songs box ([“kes
 list would break the rule that every page, queue, Recent entry and Go to list belongs to one language, and would hide
 which artist page (one per language) a name leads to.
 
-- Top matches takes artists and albums from every language, the current one first; another language's card or link
-  says so ("Singer · Telugu", "Kushi (Telugu)") and opens in that language.
+- **Artists** and **Albums** (user, 2026-12-10) are one box each across all available languages, the current language
+  first (artists then by catalog songs, albums by views). Artists holds singers and music directors together; a row
+  says the role ("Singer", "Music director", or both) and, for another language, the language ("Singer · Telugu"), and
+  opens the artist in their main role in that language. An album row shows the film, year, music director, songs and
+  views. Each box shows 5 rows, then "Show all N", which expands it in place (rows load 200 at a time, each box on
+  its own). Expansion is kept for the query and language through redraws; a new query or language starts collapsed.
+- **Back from a result returns to the results** (2026-12-10): same query and language, boxes expanded as they were,
+  same scroll position and focused row; the ‹ names the search. First focus is the first Artists row (else Albums,
+  else Play); Back from a row in Artists or Albums goes to that box's first row, and from there on as Back on the page.
 - The current language's Songs box is as above. Each other language with matches gets its own box after it: the first
   5 songs (newest year first, the year in the film line) and "See all N →", which switches language and keeps the
   query. A row there plays all of that language's matches, as a queue of that language.

@@ -9,7 +9,7 @@ ADR-018 (Media Center scope), ADR-019 (catalog-first, sources), ADR-020 (weekly,
 Phase 2 design accepted (§5, ADR-021); implementation runs one slice at a time (§5.9); Slices 1, 2, 4, 5 and 6
 are done, Slice 3's code is done with the Hindi mirror partway, and Slice 8 is done without publishing: the full Hindi catalog (2005–2026) is built (2026-12-05). Tagging uses Opus for both parse and mood
 (ADR-023, updated 2026-12-05). **YouTube publishing is deferred (user, 2026-12-04):** the song collections and catalog are built first
-(Slices 6 and 8 without publishing); Slice 7 and the publishing part of Slice 8 wait for a YouTube quota increase. Feel-Good is merged into Soulful (user, 2026-12-04).
+(Slices 6 and 8 without publishing); Slice 7 and the publishing part of Slice 8 wait for a YouTube quota increase. **Update (user, 2026-12-11, ADR-033):** publishing is dropped for good, Muzic is the player, and `data/music-catalog.json` is no longer written (`pnpm music catalog` only prints it). Feel-Good is merged into Soulful (user, 2026-12-04).
 **Telugu (2026-12-05):** a three-year prototype is approved before the backfill; its size, decisions and risks are in §5.12.
 
 ---
@@ -338,7 +338,7 @@ Three findings from the engine code changed the earlier "go through the existing
 
 ### 5.3 Data model (schema v4, new tables only; v6 adds `music_view_history`, `chart-playlists.md` §6; v7 adds `music_song_tags` and `music_tag_refresh`, `jiosaavn-tags.md` §6)
 
-Everything stays in the engine database, `data/mediacenter.db` (ADR-017). The migration only creates tables.
+Everything stays in the engine database, `data/prod/mediacenter.db` (ADR-017). The migration only creates tables.
 
 | Table | Holds | Key behaviour |
 |---|---|---|
@@ -672,7 +672,8 @@ one, ask: *"Implement Slice N of `docs/11-music/plan.md` §5.9."*
   released at least 14 days ago, with fewer than 3 songs found (`weekly.thinFilms`).
 - `scripts/register-music-task.ps1` (Sunday 23:00, 3-hour limit; not registered until Phase 5) starts
   `scripts/run-music-weekly.ps1` through its own hidden launcher, `run-music-weekly-hidden.vbs`, a copy of the sports
-  one. A copy keeps music work from touching the hourly chain's files. Logs go to `data/logs/music-YYYY-MM-DD.log`.
+  one. A copy keeps music work from touching the hourly chain's files. Logs go to the shared daily log, `data/logs/YYYY-MM-DD.log`, tagged `[music-weekly]` (14 days kept; each run's
+  history also stays in the database).
 - Live: `backfill --lang hindi --from 2024 --to 2025` ran while the day's YouTube quota was already exhausted. It stopped
   before sending any call, rebuilt the catalog and exited 0. The full live gate waits for the quota reset and the
   rest of the Hindi mirror (Zee partway; Tips and Saregama not started).

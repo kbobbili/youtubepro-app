@@ -80,6 +80,9 @@ others. Laptops and monitors only.
 - **Floating preview:** expand is top left and ✕ top right today, so the speaker button sits beside expand, with the
   same slide-out slider.
 - **Keys:** M and Shift+↑/↓ also work with the player closed, except while typing in a field.
+- **Wheel (2026-12-08; open player 2026-12-10):** the mouse wheel over the docked or floating video, and over the
+  open full player, moves the volume 5 per notch and shows the slider; the page behind never scrolls. Over the open
+  player's list the wheel scrolls the list (`dashboard-fixes-2026-12-10.md` F1). Not on phones.
 - **Muted state:** the speaker shows the crossed icon and the slider shows empty, everywhere at once.
 
 ### 4.3 Open and minimise animation (chunk 2)

@@ -4,7 +4,7 @@ Media Center is a personal Google TV setup with two halves:
 - **Sports** (SportsCenter): personalized, spoiler-free sports highlights.
 - **Music**: curated Hindi and Telugu music-video playlists (`docs/11-music/plan.md`).
 
-Both are delivered as private YouTube playlists played in SmartTube (ADR-018).
+Each half is played in its own app (Muzic today, a sports app to come); nothing is published to YouTube (ADR-033).
 
 ## Read first
 - `docs/00-product-vision.md`
@@ -33,11 +33,11 @@ Sports (ADR-001 to ADR-017):
 - Scope is sports highlights and curated music only (ADR-018): no general media center; Shows/Movies/Live TV stay out unless an explicit product decision changes this.
 Music (ADR-019 to ADR-025):
 - Official label channels only, trusted by channel ID. Search only as capped-label recovery, restricted to a configured channel, every hit re-verified by `videos.list` (ADR-024).
-- Catalog-first: TMDB anchors films to years; YouTube views are the only ranking signal; Claude matches titles and tags mood; JioSaavn (composer-verified) or Wikipedia supply track lists for naming; JioSaavn editorial lists approved by ID supply the Dance/Workout/Road trip tags (dashboard only, views still order them; ADR-019 amended). No hand curation beyond owner mood corrections (dashboard only, stored in `data/user.db`; they change a song's mood, never its membership or order).
+- Catalog-first: TMDB anchors films to years; YouTube views are the only ranking signal; Claude matches titles and tags mood; JioSaavn (composer-verified) or Wikipedia supply track lists for naming; JioSaavn editorial lists approved by ID supply the Dance/Workout/Road trip tags (dashboard only, views still order them; ADR-019 amended). No hand curation beyond owner mood corrections (dashboard only, stored in `data/prod/user.db`; they change a song's mood, never its membership or order).
 - Songs only from films first made in the language, in that language: no dubs, no other-language versions (ADR-025). Telugu risks: `docs/11-music/plan.md` §5.12.
 - Weekly, never part of the hourly sports chain; sports has priority on the shared quota.
 - Own module, catalog, config and lock (ADR-021): never add music collections to `config/collections.yaml`.
-- Never change the playlist ownership marker `[sportscenter install=…]`.
+- Never change the playlist ownership marker `[sportscenter install=…]` (publishing is off, ADR-033, but the code remains).
 - The Muzic dashboard: production is the service on 4173 (`pnpm music prod` restarts it and interrupts listeners); develop with `pnpm music dev` (4174, own `user.db` copy). Never start a second server on 4173.
 
 Both:

@@ -30,8 +30,9 @@ New hits and All time hits opened from Home and again from Charts, so half of Ch
   **Biggest jumps** chip (momentum, `chart-playlists.md` §4.2), shown only when a song qualifies.
 - **Year in songs retired (user, 2026-12-08).** Views are lifetime totals, so it listed "the most viewed songs of
   2012's films", which the Mixer on one year already plays (ADR-030), and it answered neither "what's winning" nor
-  "what changed". Its top singer and top music director now sit in the Mixer's header whenever one year is chosen
-  (each opens the artist). Its mood mix was dropped there: the Mixer's mood chips already count it. Old Recent entries
+  "what changed". Its top singer and top music director sat in the Mixer's header when one year was chosen, until the
+  user removed them on 2026-12-10 (`dashboard-fixes-2026-12-10.md` F3). Its mood mix was dropped there too: the
+  Mixer's mood chips already count it. Old Recent entries
   of it open the Mixer on that year.
 - **No release-year filter (user, 2026-12-08).** The All years / This year chips are gone from both boxes: the
   chart is already "this week", so a film-year filter read as a contradictory time window, and new releases are
