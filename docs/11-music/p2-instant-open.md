@@ -339,5 +339,8 @@ invite awaits the clear before its reload. Speed card: `stored copy hit | miss |
   owner was finds no copy (`none`) and stores a listener copy (this is also the owner → listener case: there is no
   role-change action in the app); a removed device signed out with no API call and storage empty. Passed with all
   earlier checks.
+- **On the owner's phone (dev server over Funnel):** a reopen took **0.7 s**, `stored copy hit`, 20 KB downloaded; the
+  open before it (no copy yet) 0.9 s with the 925 KB download. The copy wins the race over Funnel, as expected, and the
+  ≤ ~0.8 s exit is met on dev; production measurement follows the release.
 - Tests: `engine/test/music-page-copy.test.ts`; full suite green (five timing tests failed once under load and passed
   alone).
