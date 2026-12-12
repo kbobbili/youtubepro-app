@@ -8,6 +8,7 @@ import { isFav } from './favorites.js';
 import { renderNow } from './player.js';
 import { dropLayer, isPhone, layers, pushLayer } from './layout.js';
 import { focusEl } from './remote.js';
+import { ICON_CHECK } from './ui/icons.js';
 
 
 // ---- Row "more" menu: the song's artists and its year ----
@@ -45,7 +46,6 @@ const MOODNS = new Map(); // songs whose last write failed → when: "Not saved"
 export const moodK = (s) => `${s.lang}\n${s.songKey}`;
 export const moodBusy = (s) => !!s?.songKey && MOODW.has(moodK(s));
 export const moodNotSaved = (s) => !!s?.songKey && MOODNS.has(moodK(s));
-const ICON_CHECK = '<svg class="ck" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
 function moodMenuHtml(s) {
   const L = S.data?.languages.find((l) => l.language === s.lang);
   const busy = moodBusy(s) ? ' disabled' : '';

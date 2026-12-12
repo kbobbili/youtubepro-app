@@ -564,7 +564,7 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web')
 export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'shell.css', 'pages.css', 'player.css', 'phone.css', 'home-people.css'] as const;
 /** The modules (§4); main.js starts the page. Each is preloaded from the shell, so the import graph downloads in one round. */
 export const PAGE_MODULES = [
-  'util.js', 'state.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
+  'ui/html.js', 'ui/icons.js', 'util.js', 'state.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
   'core/copy.js', 'stored.js', 'data.js', 'router.js', 'lists.js', 'pages/mixer.js', 'pages/search.js', 'pages/history.js', 'pages/albums.js', 'favorites.js',
   'pages/home.js', 'pages/artists.js', 'pages/charts.js', 'pages/health.js', 'menu.js', 'player.js', 'player-phone.js', 'events.js',
   'layout.js', 'remote.js', 'pages/people.js', 'signin.js', 'main.js',
@@ -1033,7 +1033,7 @@ export function readPageSet(shellFile: string, webDir: string, compress: boolean
 }
 /** `/assets/<version>/<name>`: the version and the listed name, or null for any other path. */
 export function assetPath(pathname: string): { version: string; name: string } | null {
-  const m = /^\/assets\/([A-Za-z0-9_-]{12})\/((?:core\/|pages\/)?[a-z0-9-]+\.(?:js|css))$/.exec(pathname);
+  const m = /^\/assets\/([A-Za-z0-9_-]{12})\/((?:core\/|pages\/|ui\/)?[a-z0-9-]+\.(?:js|css))$/.exec(pathname);
   return m && PAGE_FILES.includes(m[2]!) ? { version: m[1]!, name: m[2]! } : null;
 }
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);

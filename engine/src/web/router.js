@@ -1,6 +1,6 @@
 import { $, TAGS, cap, esc, moodColor } from './util.js';
 import { LS, P, PAGE_KEYS, PTABS, Q, S, SS_PAGE, isOwner, lang, reloaded } from './state.js';
-import { ICON_L, SC0, TAB_PLACES, albumData, eraRange, mixerData, mountMore, mounts, playRecipe, recentOf, resetMounts, saveScope, setLastTab } from './lists.js';
+import { SC0, TAB_PLACES, albumData, eraRange, mixerData, mountMore, mounts, playRecipe, recentOf, resetMounts, saveScope, setLastTab } from './lists.js';
 import { renderListen } from './pages/mixer.js';
 import { renderSearch, renderSearchStart, setSearchOpen, setSearchReturn } from './pages/search.js';
 import { histSel, renderHistory } from './pages/history.js';
@@ -15,6 +15,7 @@ import { closePlayer, markPlaying, renderSide, startQueue } from './player.js';
 import { closeMore, isPhone, syncLayers, watchActRow } from './layout.js';
 import { byKey, fkey, focusEl, focusPage, focusQuiet, swapStep } from './remote.js';
 import { renderPeople } from './pages/people.js';
+import { ICON_L } from './ui/icons.js';
 
 export function start1() {
 

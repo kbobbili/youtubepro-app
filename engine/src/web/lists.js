@@ -1,12 +1,13 @@
-import { ACCENT, ICON_MORE, ICON_PLAY, ICON_SHUF, PAGEC, TAGC, TAG_NAME, cap, compact, esc, moodColor, shuffled, thumb } from './util.js';
+import { ACCENT, PAGEC, TAGC, TAG_NAME, cap, compact, esc, moodColor, shuffled, thumb } from './util.js';
 import { LS, S, SECS, V, isOwner, setSECS, setV } from './state.js';
 import { RECENT_KEPT } from './core/listener.js';
 import { histColor, histLabel, histSel, historyData, plangsOf } from './pages/history.js';
-import { FAVC, HEART_PATH, ICON_HEART_FILL, LISTEN, favBtn, favData, isFav } from './favorites.js';
+import { FAVC, LISTEN, favBtn, favData, isFav } from './favorites.js';
 import { homeQueue } from './pages/home.js';
 import { chartData } from './pages/charts.js';
 import { moodBusy, moodK, moodNotSaved } from './menu.js';
 import { markPlaying, startQueue } from './player.js';
+import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_MORE, ICON_PLAY, ICON_R, ICON_SHUF } from './ui/icons.js';
 
 export const pageTint = (mood, fav, page) => favTint(tint(mood), fav) ?? page;
 
@@ -243,7 +244,6 @@ export const viewOf = (el) => SECS[el?.closest?.('[data-sec]')?.dataset.sec] ?? 
 export function chip(attr, val, on, label, n, dot) {
   return `<button class="chip" ${attr}="${esc(val)}" aria-pressed="${on}"${n === 0 && !on ? ' disabled' : ''}>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${esc(label)}${n !== undefined ? `<span class="cn">${n}</span>` : ''}</button>`;
 }
-export const ICON_L = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
 /** The tab pages (phone bottom bar, More aside) and the one a More page's back arrow returns to: the last one shown. */
 export const TAB_PLACES = ['home', 'listen', 'search', 'albums'];
 export let lastTab = 'home';
@@ -253,7 +253,6 @@ const TAB_NAME = { home: 'Home', listen: 'Mixer', search: 'Search', albums: 'Alb
 /** A More page's way back on phones (its place has no tab): "‹ Home", the tab it was opened from, styled like a detail
  *  page's back link. Hidden on wider screens, where the rail lists every place. */
 export const moreBack = () => `<button class="linkbtn plain hback" data-moreback aria-label="Back to ${TAB_NAME[lastTab]}">${ICON_L(16)}${esc(TAB_NAME[lastTab])}</button>`;
-const ICON_R = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 /** ◀ value ▶ with ◀ and ▶ as separate buttons (Right moves onto ▶, OK steps). `prev`/`next` are the attrs of each
  *  button, or null at the end of the range; `fk` names them so focus stays on the same button after the step. */
 function stepper(o) {

@@ -8,6 +8,7 @@ import { moodName, title } from './lists.js';
 import { langPart } from './pages/history.js';
 import { RM_MQ, toast } from './player.js';
 import { signedOut } from './signin.js';
+import { ICON_HEART, ICON_HEART_FILL } from './ui/icons.js';
 
 
 // =====================================================================================================================
@@ -55,9 +56,6 @@ LISTEN = makeListener({
 COUNTER = makePlayCounter({ now: () => Date.now(), uuid, record: (p) => LISTEN.recordPlay(p), log: (t) => console.info(t) });
 }
 export const FAVC = '#FF9DB8'; // Favorites' own colour (boards)
-export const HEART_PATH = 'M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z';
-const ICON_HEART = (n = 20) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
-export const ICON_HEART_FILL = (n, c) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true"><path d="${HEART_PATH}"/></svg>`;
 const BURST_COLORS = ['#FF7A59', '#F0719B', '#FFB199', '#F591B3'];
 /** Adding a favorite from a heart: it pops and four hearts bubble up from it, side by side, leaving almost together. */
 export function heartBurst(btn) {

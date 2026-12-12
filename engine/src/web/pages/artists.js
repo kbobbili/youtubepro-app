@@ -1,9 +1,10 @@
 import { $, PAGEC, esc, initials, moodColor, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
-import { ICON_L, artistData, artistMoodOk, chip, chipRow, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, titleBand, yearsOf } from '../lists.js';
-import { FAVC, ICON_HEART_FILL } from '../favorites.js';
+import { artistData, artistMoodOk, chip, chipRow, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, titleBand, yearsOf } from '../lists.js';
+import { FAVC } from '../favorites.js';
 import { nSongs } from './home.js';
 import { isPhone } from '../layout.js';
+import { ICON_HEART_FILL, ICON_L } from '../ui/icons.js';
 
 
 // ---- Artists (dashboard-artists.md): the top artists as drifting bubbles (size = catalog songs, ring = mood mix), then

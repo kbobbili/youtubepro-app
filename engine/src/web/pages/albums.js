@@ -1,9 +1,10 @@
 import { $, PAGEC, compact, esc, moodColor, thumb, thumbUrl } from '../util.js';
 import { S, lang } from '../state.js';
-import { ICON_L, albumData, albumMusic, albumSong, credit, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, groupedRows, moodCell, moodKeys, moreBtn, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, title, titleBand } from '../lists.js';
+import { albumData, albumMusic, albumSong, credit, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, groupedRows, moodCell, moodKeys, moreBtn, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, title, titleBand } from '../lists.js';
 import { yearChips } from './mixer.js';
 import { favBtn } from '../favorites.js';
 import { nSongs } from './home.js';
+import { ICON_L } from '../ui/icons.js';
 
 
 /** Albums (dashboard-albums.md): pick a film year; its albums, most viewed first. An album opens its page. */

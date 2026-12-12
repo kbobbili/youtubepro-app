@@ -1,12 +1,13 @@
-import { $, ACCENT, ICON_PLAY, PAGEC, TAGC, TAGS, TAG_NAME, compact, esc, initials, moodColor, thumb, thumbUrl, yearSpan } from '../util.js';
+import { $, ACCENT, PAGEC, TAGC, TAGS, TAG_NAME, compact, esc, initials, moodColor, thumb, thumbUrl, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
 import { clearSearch, nav, navBack } from '../router.js';
-import { CHIP_DIV, ICON_L, RECENT_MAX, RECENT_PAGE, albumMusic, byViews, chip, chipRow, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, peekAt, peekYears, playRow, recentOf, saveScope, selCard, setView, songsHead, tint, title, titleBand, titleMood } from '../lists.js';
+import { CHIP_DIV, RECENT_MAX, RECENT_PAGE, albumMusic, byViews, chip, chipRow, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, peekAt, peekYears, playRow, recentOf, saveScope, selCard, setView, songsHead, tint, title, titleBand, titleMood } from '../lists.js';
 import { searchOpen, setSearchOpen } from './search.js';
-import { FAVC, ICON_HEART_FILL, favBtn, favData, favMood } from '../favorites.js';
+import { FAVC, favBtn, favData, favMood } from '../favorites.js';
 import { HOME_CHARTS, albumChart, renderCharts, weekChart } from './charts.js';
 import { isPhone } from '../layout.js';
 import { fkey, memo } from '../remote.js';
+import { ICON_HEART_FILL, ICON_L, ICON_PLAY, ICON_R } from '../ui/icons.js';
 
 
 // =====================================================================================================================
@@ -109,7 +110,7 @@ const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69
 
 /** ‹ › for a Home row that is wider than the page (web; phones swipe). Mouse targets only: the D-pad scrolls a row by
  *  moving focus along it, and the buttons never take a focus stop. Shown only while the row overflows. */
-const HSCROLL = `<span class="hscroll" hidden><button class="hsb" data-hscroll="-1" tabindex="-1" aria-label="Scroll left">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'}</button><button class="hsb" data-hscroll="1" tabindex="-1" aria-label="Scroll right">${'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button></span>`;
+const HSCROLL = `<span class="hscroll" hidden><button class="hsb" data-hscroll="-1" tabindex="-1" aria-label="Scroll left">${ICON_L(18, true)}</button><button class="hsb" data-hscroll="1" tabindex="-1" aria-label="Scroll right">${ICON_R(18, true)}</button></span>`;
 const hScroller = (sec) => sec.querySelector('.hrow, .harts, .rpages');
 /** The page content's scale (WEB SIZES): screen measurements inside it divide by this to become its own CSS pixels. */
 export const wrapZoom = () => parseFloat(getComputedStyle($('main').querySelector('.wrap')).zoom) || 1;

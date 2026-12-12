@@ -8,10 +8,11 @@ import { PAGE_FILES, PAGE_MODULES } from '../src/music/dashboard.ts';
 // The module guard (p4a-module-split.md §7): the page's modules are plain browser JavaScript that no compiler checks, so
 // this reads them with TypeScript's checker. Every name a module uses is declared, imported or a browser global; every
 // import exists; no module assigns another's binding; every module is served; and top-level initialisers follow §5's
-// loop rule (they read only their own module, util.js and state.js). It prints the import loops.
+// loop rule (they read only their own module, util.js, state.js and the shared components under ui/). It prints the
+// import loops. A module under ui/ imports only ui/ (p4c-shared-components.md §7.3), so Moviez can share the folder.
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'web');
-const SAFE = new Set(['util.js', 'state.js']);
+const SAFE = new Set(['util.js', 'state.js', ...PAGE_MODULES.filter((m) => m.startsWith('ui/'))]);
 /** Globals from other scripts on the page: the YouTube iframe API. */
 const PAGE_GLOBALS = new Set(['YT']);
 /** Checker messages that mean a module would fail in the browser; type complaints about untyped JavaScript are ignored. */
@@ -99,12 +100,14 @@ describe('the page modules (p4a-module-split.md §7)', () => {
     expect(bad).toEqual([]);
   });
 
-  it('util.js imports nothing, state.js only util.js, the core modules nothing (never in a loop, §5)', () => {
+  it('util.js imports only ui/, state.js only util.js, the core modules nothing, ui/ only ui/ (never in a loop, §5)', () => {
     const imports = (name: string) => sources.find((sf) => rel(sf) === name)!.statements
-      .filter(ts.isImportDeclaration).map((d) => (d.moduleSpecifier as ts.StringLiteral).text);
-    expect(imports('util.js')).toEqual([]);
+      .filter((st) => ts.isImportDeclaration(st) || (ts.isExportDeclaration(st) && !!st.moduleSpecifier)).map((d) => ((d as ts.ImportDeclaration).moduleSpecifier as ts.StringLiteral).text);
+    expect(imports('util.js')).toEqual(['./ui/html.js']);
     expect(imports('state.js')).toEqual(['./util.js']);
     for (const m of PAGE_MODULES.filter((x) => x.startsWith('core/'))) expect(imports(m), m).toEqual([]);
+    // ui/ is shared with Moviez: Muzic's palette, state and pages come in as arguments, never as imports.
+    for (const m of PAGE_MODULES.filter((x) => x.startsWith('ui/'))) for (const i of imports(m)) expect(path.posix.join('ui', i), `${m} imports ${i}`).toMatch(/^ui\//);
   });
 
   it('prints the import loops', () => {

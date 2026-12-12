@@ -3,11 +3,12 @@ import { LS, ME, P, Q, S, SECS, V, isOwner, lang, vidIndex } from './state.js';
 import { queueKeyOf } from './core/person.js';
 import { renderBrowse } from './router.js';
 import { albumKey, credit, filmYear, moodCell, moodName, remember } from './lists.js';
-import { COUNTER, ICON_HEART_FILL, LISTEN, favBtn, isFav, paintHearts } from './favorites.js';
+import { COUNTER, LISTEN, favBtn, isFav, paintHearts } from './favorites.js';
 import { closeMenu, moodBusy, moodK, moodNotSaved } from './menu.js';
 import { M, motionClose, motionOpen, swipedAt } from './player-phone.js';
 import { closeMore, dropLayer, isPhone, portraitPlayer, pushLayer } from './layout.js';
 import { byKey, fkey, focusEl, focusPage, focusQuiet, keyNav } from './remote.js';
+import { ICON_HEART_FILL } from './ui/icons.js';
 
 export function start1() {
 
