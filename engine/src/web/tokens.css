@@ -72,6 +72,9 @@
     --peek-w: 210px;                 /* peek stickers in box headers, wide (drawn 2:3 tall) */
     --bub-r: 110px;                  /* Artists: largest bubble's radius at most (artists.js reads it: keep a plain value) */
     --bub-gap: .35;                  /* Artists: space between bubbles, packing units (artists.js reads it) */
+    /* Rows */
+    --row-title: 16px;               /* song title */
+    --row-sub: 14px;                 /* second line (film · year, credits) and views */
     /* Menus */
     --menu-row: 40px;                /* ⋯ menu rows, least height */
   }

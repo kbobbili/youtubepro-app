@@ -53,14 +53,14 @@
   .row .n { color: var(--dim); font-size: 14px; }
   .row .rk { font: 600 16px var(--head); }
   .row .tt { min-width: 0; }
-  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: var(--row-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .row .play::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
   .row .play:focus-visible { outline: 0; }
   .row .play:focus-visible::after { outline: 3px solid var(--text); outline-offset: 1px; }
   .row:focus-within { background: var(--row-on); }
   .row.on .play { color: var(--c, var(--accent)); }
-  .row .sub, .row .cr { color: var(--sec); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .vw { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .row .sub, .row .cr { color: var(--sec); font-size: var(--row-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .vw { text-align: right; font-size: var(--row-sub); font-variant-numeric: tabular-nums; }
   .row .pl { font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   /* A song's mood is a button (mood-corrections-and-tag-moods.md A.1): it looks like the plain cell until hovered. */
   .moodb { background: none; border: 0; color: inherit; font: inherit; padding: 3px 8px; margin: -3px -8px; border-radius: 999px; cursor: pointer; justify-self: start; }
@@ -171,7 +171,6 @@
   .mixlab { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
   .mixlab > span { display: inline-flex; align-items: center; gap: 6px; } .mixlab .num { color: var(--sec); }
   .g-cart { grid-template-columns: 40px 36px minmax(0, 1fr) 120px 110px; }
-  .row .an2 { font-weight: 600; font-size: 16px; }
   /* Mood through the years: one 100 % stacked column per film year; segments open Year × mood. */
   .mchart { display: flex; gap: 16px; align-items: flex-start; padding-top: 8px; }
   .mcols { flex: 1; display: flex; gap: 4px; min-width: 0; }

@@ -53,8 +53,8 @@
     /* Rows */
     --ph-th: max(80px, calc(96px - (96px - 80px) * var(--ph-k)));         /* song row thumbnail width, 16:9: 96 → 80 */
     --ph-th-hist: max(80px, calc(88px - (88px - 80px) * var(--ph-k)));    /* History row thumbnail width: 88 → 80 */
-    --ph-row-t: max(14px, calc(16px - (16px - 14px) * var(--ph-k)));      /* song title: 16 → 14 */
-    --ph-row-s: max(12px, calc(14px - (14px - 12px) * var(--ph-k)));      /* second line (film · year, credits): 14 → 12 */
+    --row-title: max(14px, calc(16px - (16px - 14px) * var(--ph-k)));     /* song title: 16 → 14 */
+    --row-sub: max(12px, calc(14px - (14px - 12px) * var(--ph-k)));       /* second line (film · year, credits), views: 14 → 12 */
     --ph-row-py: calc(8px - (8px - 5px) * var(--ph-k));                   /* song row padding, top and bottom: 8 → 5 */
     /* Box header */
     --ph-box-py: calc(14px - (14px - 12px) * var(--ph-k));                /* box header padding, top and bottom: 14 → 12 */

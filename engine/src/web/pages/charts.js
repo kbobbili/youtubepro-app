@@ -214,7 +214,7 @@ export function renderCharts(only = null, back = '') {
     ${chipRow('Artists', `${chip('data-crole', 'sung', sc.role === 'sung', 'Singers')}${chip('data-crole', 'composed', sc.role === 'composed', 'Music directors')}${CHIP_DIV}${chip('data-cwin', 'all', sc.win !== '12m', 'All years')}${chip('data-cwin', '12m', sc.win === '12m', 'Last 12 months')}`)}`,
     `${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
       ${arts.map((a, i) => `<div class="row g-cart" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"><span class="n num">${i + 1}</span><span class="avatar sm">${esc(initials(a.name))}</span>
-        <div class="tt"><button class="play an2" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>
+        <div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>
         <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}`,
     { cls: 'csec', attrs: ' aria-label="Artists on top"' });
 

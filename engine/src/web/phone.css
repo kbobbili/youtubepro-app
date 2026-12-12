@@ -118,9 +118,7 @@
 
   body.phone .row.chart .cr { display: none; }
   body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
-  body.phone .row .play { font-size: var(--ph-row-t); }
   body.phone .row .play::after { border-radius: 0; }
-  body.phone .row :is(.sub, .cr, .vw) { font-size: var(--ph-row-s); }
   body.phone .ghead { padding: 14px 0 6px; }
   body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row:is(.g-artists, .g-cart) > * { grid-area: auto; align-self: center; } /* the song rows' named areas (th, tt, cr, more) are not theirs */
