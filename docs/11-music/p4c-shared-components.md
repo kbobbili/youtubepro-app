@@ -41,7 +41,9 @@ everything after slice 3a:
   per-step rule in §7.1 and §10.
 - **Bigger steps.** Do a slice's callers in one pass (as 3b–3g were), not one caller group per round.
 - **Still per slice:** the component tests (`music-ui`, `music-page-modules`, `music-page-assets`,
-  `music-css-tokens`), a commit per step, and a **stop and report to the owner at the end of every slice**.
+  `music-css-tokens`) and a commit per step. **No stop between slices:** run slices 4–8 straight through, then slice 9's
+  one full test, then stop and report to the owner. Stop earlier only for what §0 lists (a plan that turns out wrong
+  against the code).
 - **Still careful where it matters:** the cascade check of §5.1 (which later rules match an element before a rule
   moves earlier) is done when moving rules, since a capture at the end is a poor place to find which move broke what.
 - **The capture tool, faster:** every viewport runs at once, screenshots only with `--shots`, a wait for the player's
@@ -395,8 +397,8 @@ The plan assumes the recommendation in each case; both reviews agreed with all t
 
 ## 10. Work, in slices
 
-Each step ends with the component tests green, the token counts lowered, and a commit; each slice ends with a stop for
-the owner. The capture diff at every viewport is checked once, in slice 9 (§0.1).
+Each step ends with the component tests green, the token counts lowered, and a commit. Slices run straight through;
+the capture diff at every viewport is checked once, in slice 9, and the owner hears back then (§0.1).
 
 | # | Slice | Steps |
 |---|---|---|
