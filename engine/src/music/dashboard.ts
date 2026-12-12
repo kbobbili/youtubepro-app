@@ -565,7 +565,7 @@ export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'shell.css', 'pa
 /** The modules (§4); main.js starts the page. Each is preloaded from the shell, so the import graph downloads in one round. */
 export const PAGE_MODULES = [
   'util.js', 'state.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
-  'data.js', 'router.js', 'lists.js', 'pages/mixer.js', 'pages/search.js', 'pages/history.js', 'pages/albums.js', 'favorites.js',
+  'core/copy.js', 'stored.js', 'data.js', 'router.js', 'lists.js', 'pages/mixer.js', 'pages/search.js', 'pages/history.js', 'pages/albums.js', 'favorites.js',
   'pages/home.js', 'pages/artists.js', 'pages/charts.js', 'pages/health.js', 'menu.js', 'player.js', 'player-phone.js', 'events.js',
   'layout.js', 'remote.js', 'pages/people.js', 'signin.js', 'main.js',
 ] as const;

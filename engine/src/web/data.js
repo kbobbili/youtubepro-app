@@ -7,6 +7,8 @@ import { albumKey } from './lists.js';
 import { LISTEN, syncFavs } from './favorites.js';
 import { restoreQueue, saveQueue } from './player.js';
 import { INVITE, signedOut } from './signin.js';
+import { catalogValid, copyCurrent } from './core/copy.js';
+import { clearCopy, readCopy, writeCopy } from './stored.js';
 
 
 // =====================================================================================================================
@@ -26,7 +28,7 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     if (!ME) {
       const id = pageIdentity(document.getElementById('mz-me')?.textContent);
       if (id.kind === 'signed-out') { signedOut(); return; }
-      if (id.kind === 'person') setME(id.person);
+      if (id.kind === 'person') { setME(id.person); load.pageMe = true; }
       else {
         const m = await fetch('/api/me', { cache: 'no-store' });
         if (m.status === 401) { signedOut(); return; }
@@ -38,6 +40,11 @@ export async function load(kind = load.done ? 'poll' : 'open') {
       pf.step('me');
     }
     if (personChanged.on) return;
+    // The stored catalog copy (p2-instant-open.md slice 2): read alongside /api/state on the page's first load, only for
+    // the person the page answer named (never after an /api/me fallback). The loader never waits for it: if it isn't
+    // back when /api/state answers, the catalog comes from the network as before and the copy is ignored.
+    const copy = kind === 'open' && !S.data && load.pageMe ? readCopy(ME, PAGE_VERSION) : null;
+    let copyState = copy ? 'none' : null, catText = null, derived = false;
     // The person's side first (performance-optimizations.md P1): `etag` names the catalog it belongs to. Only when ours
     // is another does the catalog come too, and the two are applied together, never one without the other. A 409 means
     // the catalog changed between the two calls: the pair starts over (three tries; until then the screen keeps what
@@ -53,6 +60,24 @@ export async function load(kind = load.done ? 'poll' : 'open') {
       if (st.person !== ME.id) { personChanged(); return; }
       if (S.data?.etag === st.etag) { pf.step('wait'); break; }
       pf.step('state');
+      if (copy && tries === 1) {
+        copyState = !copy.done ? 'late' : !copy.found ? 'none' : copy.text && copyCurrent(copy.desc, st.etag) ? 'hit' : 'miss';
+        if (copyState === 'hit') {
+          // Parsed, checked and derived here, so a broken copy is replaced in this same load, never retried.
+          try {
+            const c = JSON.parse(copy.text);
+            if (!catalogValid(c, st.etag)) throw new Error('invalid stored catalog');
+            c.generatedAt = st.generatedAt; c.server = st.server; c.user = st.user; c.person = st.person;
+            derive(c);
+            cat = c; derived = true;
+            pf.step('stored');
+            break;
+          } catch {
+            copyState = 'invalid';
+            void clearCopy();
+          }
+        }
+      }
       const c = await fetch(`/api/catalog?v=${encodeURIComponent(st.etag)}`, { cache: 'no-store' });
       if (c.status === 401) { signedOut(); return; }
       if (c.status === 409 && tries < 3) continue;
@@ -61,6 +86,7 @@ export async function load(kind = load.done ? 'poll' : 'open') {
       const text = await c.text();
       pf.step('download');
       cat = JSON.parse(text);
+      catText = text;
       pf.step('parse');
       break;
     }
@@ -68,7 +94,7 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     const d = cat ?? S.data;
     d.generatedAt = st.generatedAt; d.server = st.server; d.user = st.user; d.person = st.person;
     if (cat) {
-      derive(d);
+      if (!derived) derive(d);
       S.data = d;
       pf.step('derive');
     } else {
@@ -83,7 +109,9 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     if (!S.lang || !d.languages.some((l) => l.language === S.lang)) S.lang = d.languages[0]?.language;
     renderBrowse(true);
     pf.step('render');
-    pf.done(!cat);
+    if (copyState) pf.note('copy', copyState);
+    pf.done(!cat || copyState === 'hit');
+    if (catText && load.pageMe) saveCopy(st.etag, catText);
     if (!load.done) { load.done = true; restoreQueue(); }
   } catch (e) {
     if (!loadGate.current(seq)) return;
@@ -99,6 +127,19 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     // a run writing the database can lock it for a moment; a hidden page waits until it is shown again
     if (!document.hidden) load.retry = setTimeout(() => load(), 5000);
   }
+}
+/**
+ * Store a catalog that came from the network, after the first paint when the page is idle (p2-instant-open.md slice 2).
+ * One check before writing: skip if the page signed out or changed person since. Any other leftover is deleted unread
+ * by the next open (§5).
+ */
+function saveCopy(etag, text) {
+  const me = ME;
+  const run = () => {
+    if (signedOut.on || personChanged.on || ME !== me) return;
+    void writeCopy({ person: me.id, role: me.role, version: PAGE_VERSION, etag, savedAt: new Date().toISOString() }, text);
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2000 }); else setTimeout(run, 500);
 }
 /** This page's version, written in by the server (performance-optimizations.md P1). */
 const PAGE_VERSION = new URL(import.meta.url).pathname.split('/').at(-2); // /assets/<version>/data.js (p4a-module-split.md §1)
@@ -146,22 +187,24 @@ function loadOnReturn() {
 export const PERF = {
   KEY: 'mc.perf', KEEP: 10,
   begin(kind) {
-    const t0 = performance.now(), steps = {};
+    const t0 = performance.now(), steps = {}, notes = {};
     let last = t0;
     // Thumbnails fill the browser's timing buffer (250 entries) within minutes; start each timed load with room.
     if (kind !== 'poll') performance.clearResourceTimings();
     return {
       step(name) { const n = performance.now(); steps[name] = Math.round(n - last); last = n; },
+      /** A fact about this open, kept in its record (the stored copy: hit, miss, late, invalid, none). */
+      note(k, v) { notes[k] = v; },
       // The first frame after drawing: two animation frames later the screen has been painted.
       done(same) {
         if (kind === 'poll') return;
-        requestAnimationFrame(() => requestAnimationFrame(() => { steps.paint = Math.round(performance.now() - last); PERF.save(kind, same, t0, steps); }));
+        requestAnimationFrame(() => requestAnimationFrame(() => { steps.paint = Math.round(performance.now() - last); PERF.save(kind, same, t0, steps, notes); }));
       },
     };
   },
-  save(kind, same, t0, steps) {
+  save(kind, same, t0, steps, notes = {}) {
     const ms = (x) => Math.round(x);
-    const rec = { at: new Date().toISOString(), kind, same, total: ms(performance.now() - t0), steps };
+    const rec = { at: new Date().toISOString(), kind, same, total: ms(performance.now() - t0), steps, ...notes };
     if (kind === 'open') {
       rec.sinceStart = ms(performance.now()); // from the tap (navigation start) to Home painted
       const nav = performance.getEntriesByType('navigation')[0], script = performance.getEntriesByName('mz:script')[0];

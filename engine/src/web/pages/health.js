@@ -118,6 +118,7 @@ export function renderHealth() {
       ...Object.entries(r.steps).map(([k, v]) => `${k} ${sec(v)}`),
       ...(r.server && Object.keys(r.server).length ? [`server ${Object.entries(r.server).map(([k, v]) => `${k} ${v}`).join(' ')}`] : []),
       ...(r.data ? [`${r.data.kb.toLocaleString('en')} KB → ${r.data.mb} MB`] : []),
+      ...(r.copy ? [`stored copy ${r.copy}`] : []),
     ].join(' · ');
     const slow = runs[0].kind === 'open' && runs[0].sinceStart > 3000;
     cards.push([slow, card('Speed · this device', slow, `<div class="big">${sec(runs[0].sinceStart ?? runs[0].total)} <small>${runs[0].kind === 'open' ? 'open' : 'back'}</small></div>

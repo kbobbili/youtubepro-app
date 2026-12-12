@@ -1,6 +1,6 @@
 # P2 — Show the app at once: the work
 
-**Status:** approved 2026-12-11 (owner); slice 1 built 2026-12-11. Revised the same day after four rounds of review (Codex, Claude; §8),
+**Status:** approved 2026-12-11 (owner); slices 1 and 2 built 2026-12-11, not yet in production. Revised the same day after four rounds of review (Codex, Claude; §8),
 the last of which cut it back to what a family app needs. `performance-optimizations.md` §2 P2 points here.
 
 Parent plan: `performance-optimizations.md` (P2, §3). Rules it keeps: `sharing-phase-3-per-person.md` §6.2 (the person
@@ -308,3 +308,36 @@ two isolation rules (§5) already make unnecessary.
 - Route and parser tests: `engine/test/music-page-identity.test.ts`.
 - Browser check (`page-check.mjs` §6): signed in → Home with no `/api/me`; signed out → the gate, no API call; unknown
   → `/api/me`, then Home. Passed on the dev server, with the P4a checks at both sizes.
+
+**Slice 2 step 1, measured (2026-12-11): go, with IndexedDB Blob.** The owner's phone (Firefox on Android) over Funnel,
+reading back the 7.3 MB owner catalog:
+
+| Option | Cold read (description + catalog) | Warm read | Write |
+|---|---|---|---|
+| IndexedDB Blob | **26 ms** (4 + 22) | 20 ms | 67–80 ms |
+| Cache API | 97 ms (63 + 34) | 32 ms | 58–61 ms |
+| IndexedDB string | 119 ms (23 + 96) | 66 ms | 130–133 ms |
+
+Downloading the same catalog took 381–624 ms on the phone, so the Blob read is ~15× faster. The bench read the options in
+table order, so the Blob's database open may have been warmed by the string option's; a real open's first read is
+likely ~45 ms (the string option's 23 ms open plus 22 ms), still far under the bar. Only the owner catalog was timed:
+the listener's is smaller, so the owner's is the upper bound. The bench page was a dev-only throwaway and has been
+removed.
+
+**Slice 2 (2026-12-11).** As planned, with IndexedDB Blob: `core/copy.js` (`copyFor`, `copyCurrent`, `catalogValid`) and
+`stored.js` (`readCopy`, `writeCopy`, `clearCopy`; database `muzic`, stores `meta` and `body`, one key). In `load()` the
+copy is parsed, checked and derived inside one `try`, so anything broken in it (shape or a `derive()` error) falls back
+to `/api/catalog` in the same load. `signedOut()` clears, except on the expired-invite path (`keepCopy`); a redeemed
+invite awaits the clear before its reload. Speed card: `stored copy hit | miss | late | invalid | none`.
+- **Finding:** from localhost `/api/state` answers in ~5 ms, before the copy is read back (~25 ms), so on the laptop the
+  copy is `late` and the page downloads, which is the "never wait for storage" rule working. Over Funnel `/api/state`
+  takes ~100 ms on the phone, so the copy should win there; the phone exit (§6) confirms it. If the phone shows `late`,
+  the fallback is the race dropped in round 4 (a copy that arrives before the download finishes cancels it).
+- Browser check (`page-check.mjs` §7), with `/api/state` held 150 ms where the copy should win: stored after the first
+  paint (7.3 MB, owner, no personal data); reopen from the copy with no `/api/catalog`; a broken copy replaced in the
+  same open; stuck storage no slower than storage off (489 vs 453 ms, within the allowance); B redeeming where the
+  owner was finds no copy (`none`) and stores a listener copy (this is also the owner → listener case: there is no
+  role-change action in the app); a removed device signed out with no API call and storage empty. Passed with all
+  earlier checks.
+- Tests: `engine/test/music-page-copy.test.ts`; full suite green (five timing tests failed once under load and passed
+  alone).

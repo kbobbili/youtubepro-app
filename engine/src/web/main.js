@@ -7,6 +7,8 @@ import './core/listener.js';
 import './core/listen.js';
 import './core/history.js';
 import './core/charts.js';
+import './core/copy.js';
+import './stored.js';
 import * as data from './data.js';
 import * as router from './router.js';
 import * as lists from './lists.js';

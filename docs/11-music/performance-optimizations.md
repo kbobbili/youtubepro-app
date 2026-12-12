@@ -14,7 +14,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 |---|---|---|---|
 | P0 | Measure a slow open, end to end | Knowing where the 10 s goes | ✓ 2026-12-11 |
 | P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
-| P2 | Show the app at once, from the last catalog | The empty screen | ◐ scope cut 2026-12-11 (`p2-instant-open.md`); slice 1 (identity in the page) built |
+| P2 | Show the app at once, from the last catalog | The empty screen | ◐ scope cut 2026-12-11 (`p2-instant-open.md`); slices 1–2 built (identity in the page, stored catalog copy), not yet in production |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ○ |
@@ -464,6 +464,7 @@ Only what P0 or P6 points at:
 | 2026-12-11 | Owner's phone over Funnel, production after P1 | From closed | **2.2 s** (was 3.1): page 1.3, script 1.4, me 0.1, state 0.1, wait 0.1, download 0.3, derive 0.1, render 0.1, paint 0.1. The server's share is gone; the page fetch through Funnel is now most of it |
 | 2026-12-11 | Laptop, dev server, Edge (the P4a browser check), 3 runs | Opens after P4a | Home painted 553–697 ms cold, 292–497 ms reopened from the cache; script starts at 203–263 ms; the shell is 5.5 KB Brotli (was ~150 KB). Not comparable with the phone rows: no Funnel |
 | 2026-12-11 | Owner's phone over Funnel, production after P4a | From closed, 3 opens | **1.4 s** first open after the release (page 0.4, script 0.6), then **1.1 s and 1.0 s** from the cache (page 0.2–0.3, script 0.3–0.4); me, state, wait 0.1 each, download 0.3, phone work ≤ 0.2. Was 2.2 s (page 1.3, script 1.4) |
+| 2026-12-11 | Owner's phone (Firefox, Android) over Funnel, dev server, storage bench (P2 slice 2 step 1) | Store and read back the 7.3 MB owner catalog | Cold read (description + catalog): **IndexedDB Blob 26 ms** (4 + 22), Cache API 97 ms (63 + 34), IndexedDB string 119 ms (23 + 96); warm 20 / 32 / 66 ms. Write 61–133 ms. Download of the same catalog 381–624 ms, parse 25–36 ms. Laptop (Edge): every option 17–28 ms. **Go, IndexedDB Blob** |
 
 **What the instruments show (P0):** the server log has one line per `/api/data` (`dashboard: /api/data owner full … · build: … · user: …`),
 each answer carries `Server-Timing`, and Health's **Speed · this device** card keeps the last 10 opens and returns

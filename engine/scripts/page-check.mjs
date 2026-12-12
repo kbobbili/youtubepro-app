@@ -197,6 +197,132 @@ console.log('\nidentity in the page');
   }
 }
 
+// 7. The stored catalog copy (p2-instant-open.md slice 2, §6). Runs last: it signs this browser in as a new person,
+// which removes the signed-in owner's device (the stored sign-in above stops working).
+console.log('\nstored catalog copy');
+{
+  const where = 'copy';
+  /** The copy as the page stored it: description, and the catalog's length and whether it holds personal data. */
+  const stored = (page) => page.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('muzic', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('meta'); r.result.createObjectStore('body'); };
+    r.onerror = () => ok(null);
+    r.onsuccess = () => {
+      const d = r.result, tx = d.transaction(['meta', 'body']);
+      const m = tx.objectStore('meta').get('copy'), b = tx.objectStore('body').get('copy');
+      tx.oncomplete = async () => {
+        d.close();
+        if (!m.result) { ok({ meta: null }); return; }
+        const text = b.result instanceof Blob ? await b.result.text() : '';
+        let user = false; try { user = 'user' in JSON.parse(text); } catch { /* not JSON */ }
+        ok({ meta: m.result, length: text.length, user });
+      };
+    };
+  }));
+  const waitStored = async (page, test, ms = 8000) => { const end = Date.now() + ms; for (;;) { const s = await stored(page); if (test(s)) return s; if (Date.now() > end) return s; await page.waitForTimeout(200); } };
+  const meOf = (page) => page.evaluate(() => JSON.parse(document.getElementById('mz-me')?.textContent ?? 'null')?.person ?? null);
+  const apiCalls = (page) => { const seen = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.origin === origin && u.pathname.startsWith('/api/')) seen.push(u.pathname); }); return seen; };
+  const admin = (page, p, body) => page.evaluate(async ([p, body]) => { const r = await fetch(p, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); return { status: r.status, body: await r.json().catch(() => null) }; }, [p, body]);
+  const tokenOf = (link) => /\/i\/([A-Za-z0-9_-]{43})/.exec(link ?? '')?.[1];
+
+  const ctx = await browser.newContext({ ...SIZES.desktop, storageState });
+  const page = await ctx.newPage();
+  const w = watch(page, where);
+
+  // a. An open stores the catalog after its first paint: this person, role and page version; no personal data in it.
+  await page.goto(`${BASE}/`);
+  await w.painted();
+  const owner = await meOf(page);
+  const s1 = await waitStored(page, (s) => s?.meta);
+  if (s1?.meta?.person === owner?.id && s1.meta.role === owner.role && s1.meta.etag && s1.length > 1000 && !s1.user) ok(`stored after the first paint (${(s1.length / 1e6).toFixed(1)} MB, ${owner.role}, no personal data)`);
+  else fail(where, `copy not stored as expected: ${JSON.stringify({ meta: s1?.meta, length: s1?.length, user: s1?.user })}`);
+  report(where, w);
+
+  // b. A reopen draws Home from it: no /api/catalog. /api/state is held 150 ms, about its round trip through Funnel
+  //    on the phone: from localhost it answers in ~5 ms, before the copy is read back, and the page rightly downloads.
+  w.reset();
+  let seen = apiCalls(page);
+  await page.route(`${BASE}/api/state`, async (route) => { await new Promise((r) => setTimeout(r, 150)); await route.continue(); });
+  await page.reload();
+  const hit = await w.painted();
+  await page.unroute(`${BASE}/api/state`);
+  if (hit?.copy === 'hit' && !seen.includes('/api/catalog')) ok(`reopen from the copy (state held 150 ms): no catalog download (${hit.sinceStart} ms; ${JSON.stringify(hit.steps)})`);
+  else fail(where, `reopen: copy ${hit?.copy}, API calls ${seen.join(', ')}`);
+  report(where, w);
+
+  // c. A broken copy (matching description, catalog '{}') is replaced in the same open.
+  await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('muzic', 1); r.onsuccess = () => { const d = r.result, tx = d.transaction('body', 'readwrite'); tx.objectStore('body').put(new Blob(['{}']), 'copy'); tx.oncomplete = () => { d.close(); ok(); }; }; }));
+  w.reset();
+  seen = apiCalls(page);
+  await page.route(`${BASE}/api/state`, async (route) => { await new Promise((r) => setTimeout(r, 150)); await route.continue(); });
+  await page.reload();
+  const inv = await w.painted();
+  await page.unroute(`${BASE}/api/state`);
+  const s2 = await waitStored(page, (s) => s?.length > 1000);
+  if (inv?.copy === 'invalid' && seen.includes('/api/catalog') && s2?.length > 1000) ok('a broken copy: Home from the network in the same open, copy replaced');
+  else fail(where, `broken copy: copy ${inv?.copy}, API calls ${seen.join(', ')}, stored length ${s2?.length}`);
+  report(where, w);
+
+  // d. Stuck storage never makes an open slower than storage turned off (medians of 3, 100 ms allowance).
+  const timed = async (patch) => {
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      const p = await ctx.newPage();
+      const pw = watch(p, `${where} ${patch}`);
+      await p.addInitScript((patch) => { indexedDB.open = patch === 'stuck' ? () => ({}) : () => { throw new Error('storage off'); }; }, patch);
+      await p.goto(`${BASE}/`);
+      const r = await pw.painted();
+      out.push(r);
+      report(`${where} ${patch}`, pw);
+      await p.close();
+    }
+    return out;
+  };
+  const med = (rs) => rs.map((r) => r?.sinceStart ?? Infinity).sort((a, b) => a - b)[1];
+  const stuck = await timed('stuck'), off = await timed('off');
+  if (stuck.every((r) => r?.copy === 'late') && off.every((r) => r?.copy === 'none') && med(stuck) <= med(off) + 100) ok(`stuck storage: Home from the network, ${med(stuck)} ms vs ${med(off)} ms with storage off`);
+  else fail(where, `stuck storage: copies ${stuck.map((r) => r?.copy)} / ${off.map((r) => r?.copy)}, ${med(stuck)} ms vs ${med(off)} ms`);
+
+  // e. B redeems an invite where the owner was signed in: the owner's copy is gone before B's first read; B's own
+  //    (listener) copy follows. A second owner device first, to remove B's device in f.
+  const ownerInv = await admin(page, '/api/admin/invites', { personId: owner.id });
+  const bInv = await admin(page, '/api/admin/invites', { name: 'Check B' });
+  const ctxO = await browser.newContext({ ...SIZES.desktop });
+  const pageO = await ctxO.newPage();
+  await pageO.goto(`${BASE}/i/${tokenOf(ownerInv.body?.link)}`);
+  await pageO.waitForURL(`${BASE}/`, { timeout: 20_000 }).catch(() => {});
+  w.reset();
+  seen = apiCalls(page);
+  await page.goto(`${BASE}/i/${tokenOf(bInv.body?.link)}`);
+  await page.waitForURL(`${BASE}/`, { timeout: 20_000 }).catch(() => {});
+  const bOpen = await w.painted();
+  const b = await meOf(page);
+  const s3 = await waitStored(page, (s) => s?.meta?.person === b?.id);
+  if (b && b.id !== owner.id && b.role === 'listener' && bOpen?.copy === 'none' && s3?.meta?.person === b.id && s3.meta.role === 'listener') ok('B signs in where the owner was: the owner copy gone before B opened; B\'s listener copy stored');
+  else fail(where, `B after the owner: me ${JSON.stringify(b)}, copy ${bOpen?.copy}, stored ${JSON.stringify(s3?.meta)}`);
+  report(where, w);
+
+  // f. The owner removes B's device: B's next open is signed out, makes no API call, and leaves storage empty.
+  const list = await admin(pageO, '/api/admin/people');
+  const person = list.body?.people?.find((p) => p.id === b?.id);
+  const dev = person?.devices?.[0]?.id;
+  const rm = dev ? await admin(pageO, `/api/admin/devices/${dev}/remove`, {}) : { status: 0 };
+  w.reset();
+  seen = apiCalls(page);
+  await page.goto(`${BASE}/`);
+  await page.waitForTimeout(1500);
+  const gate = await page.locator('#gate').isVisible();
+  const s4 = await stored(page);
+  if (rm.status === 200 && gate && seen.length === 0 && s4?.meta === null) ok('a removed device: signed out, no API call, storage empty');
+  else fail(where, `removed device: remove ${rm.status}, gate ${gate}, API calls ${seen.join(', ') || 'none'}, stored ${JSON.stringify(s4?.meta)}`);
+  report(where, w);
+
+  // Tidy the dev user.db: remove the check's person.
+  if (person) await admin(pageO, `/api/admin/people/${person.id}/remove`, {});
+  await ctxO.close();
+  await ctx.close();
+}
+
 await browser.close();
 if (notes.length) console.log(`\nnotes (outside this server, not failures):\n${[...new Set(notes)].slice(0, 10).map((n) => `  • ${n}`).join('\n')}`);
 console.log(failures.length ? `\nFAIL: ${failures.length} problem(s)` : '\nPASS');
