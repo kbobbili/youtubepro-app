@@ -34,7 +34,7 @@
     --ph-tab-icon: calc(22px - (22px - 20px) * var(--ph-k));              /* tab icons: 22 → 20 (labels fixed at 11) */
     --ph-mini: max(46px, calc(64px - (64px - 54px) * var(--ph-k)));       /* mini bar height: 64 → 54 */
     --ph-mini-th: max(48px, calc(64px - (64px - 56px) * var(--ph-k)));    /* mini bar thumbnail width, 16:9: 64 → 56 */
-    --ph-menu-row: max(44px, calc(48px - (48px - 44px) * var(--ph-k)));   /* ⋯ menu rows: 48 → 44 */
+    --menu-row: max(44px, calc(48px - (48px - 44px) * var(--ph-k)));   /* ⋯ menu rows: 48 → 44 */
     --ph-sheet-row: max(44px, calc(60px - (60px - 48px) * var(--ph-k)));  /* More sheet rows: 60 → 48 */
     /* Home */
     --ph-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));         /* Home section headings: 22 → 18 */

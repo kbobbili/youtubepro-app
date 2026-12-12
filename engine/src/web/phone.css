@@ -148,7 +148,6 @@
   body.phone .row.g-mile .mprog { gap: 4px; padding-top: 2px; }
   body.phone .row.g-mile .mprog i { width: 100%; }
   body.phone #menu { max-width: calc(100vw - 16px); z-index: 55; }
-  body.phone #menu button { min-height: var(--ph-menu-row); }
   #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
   #menu .mhd b { font-weight: 600; font-size: 15px; }
   #menu .mhd span { font-size: 13px; color: var(--sec); }

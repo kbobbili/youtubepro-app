@@ -54,3 +54,11 @@
     --shadow-1: 0 8px 24px rgba(0,0,0,.45); --shadow-2: 0 12px 32px rgba(0,0,0,.55);
   }
 
+
+  /* Role sizes (p4b-tokens-sizes.md §2, p4b-slice4-role-tokens.md): sizes the laptop and the phone share, named for
+     what they size. The value here is the laptop's designed size; PHONE SIZES (sizes.css) sets the phone's from the
+     --ph-k knob. Nothing scales them: the web and TV blocks zoom the page content instead. */
+  :root {
+    /* Menus */
+    --menu-row: 40px;                /* ⋯ menu rows, least height */
+  }
