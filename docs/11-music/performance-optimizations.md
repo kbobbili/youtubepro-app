@@ -17,7 +17,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P2 | Show the app at once, from the last catalog | The empty screen | ✓ 2026-12-11, in production; scope cut (`p2-instant-open.md`): identity in the page, stored catalog copy, frame timing; phone open 1.0–1.2 → 0.7 s |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
-| P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; production restart pending |
+| P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; in production 2026-12-12 |
 | P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ○ |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
 | P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |

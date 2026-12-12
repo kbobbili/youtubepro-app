@@ -305,7 +305,8 @@ phone block now sets role tokens), ADR-029 and ADR-031 pointers, the TV marker i
 ## 13. Built
 
 **P4b done (2026-12-12): slices 0–6, one commit each (slice 3: one per CSS file, slice 4: one per group).** Every
-diff was empty at all five web and phone viewports. Production restart pending (owner).
+diff was empty at all five web and phone viewports. In production 2026-12-12 (owner approved the restart): the new
+stylesheets are served, and the page opens with no errors at laptop and phone sizes (checked signed out).
 
 - **Slice 0, capture:** `page-check.mjs --capture / --compare / --session` (§7.1). 17 states per web viewport, 18 on
   the phone portrait (More sheet). Two clean captures match once the compare allows for three things that change
