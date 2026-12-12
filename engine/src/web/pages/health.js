@@ -114,7 +114,7 @@ export function renderHealth() {
   if (runs.length) {
     const sec = (n) => `${(n / 1000).toFixed(1)} s`;
     const parts = (r) => [
-      ...(r.page ? [`page ${sec(r.page.downloaded)}`, `script ${sec(r.page.script ?? r.page.ready)}`] : []),
+      ...(r.page ? [`page ${sec(r.page.downloaded)}`, ...(r.page.frame != null ? [`frame ${sec(r.page.frame)}`] : []), `script ${sec(r.page.script ?? r.page.ready)}`] : []),
       ...Object.entries(r.steps).map(([k, v]) => `${k} ${sec(v)}`),
       ...(r.server && Object.keys(r.server).length ? [`server ${Object.entries(r.server).map(([k, v]) => `${k} ${v}`).join(' ')}`] : []),
       ...(r.data ? [`${r.data.kb.toLocaleString('en')} KB → ${r.data.mb} MB`] : []),

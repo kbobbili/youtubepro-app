@@ -208,7 +208,9 @@ export const PERF = {
     if (kind === 'open') {
       rec.sinceStart = ms(performance.now()); // from the tap (navigation start) to Home painted
       const nav = performance.getEntriesByType('navigation')[0], script = performance.getEntriesByName('mz:script')[0];
-      if (nav) rec.page = { connect: ms(nav.connectEnd - nav.startTime), firstByte: ms(nav.responseStart - nav.startTime), downloaded: ms(nav.responseEnd - nav.startTime), script: script ? ms(script.startTime) : null, ready: ms(nav.domInteractive - nav.startTime), kb: ms((nav.transferSize || 0) / 1000) };
+      // frame: the browser's first contentful paint, when the tabs and header first show (p2-instant-open.md slice 3).
+      const fcp = performance.getEntriesByName('first-contentful-paint')[0];
+      if (nav) rec.page = { connect: ms(nav.connectEnd - nav.startTime), firstByte: ms(nav.responseStart - nav.startTime), downloaded: ms(nav.responseEnd - nav.startTime), script: script ? ms(script.startTime) : null, ready: ms(nav.domInteractive - nav.startTime), frame: fcp ? ms(fcp.startTime) : null, kb: ms((nav.transferSize || 0) / 1000) };
     }
     const res = performance.getEntriesByType('resource').filter((e) => e.name.includes(same ? '/api/state' : '/api/catalog')).pop();
     if (res) {

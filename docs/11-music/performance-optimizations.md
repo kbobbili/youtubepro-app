@@ -14,7 +14,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 |---|---|---|---|
 | P0 | Measure a slow open, end to end | Knowing where the 10 s goes | ✓ 2026-12-11 |
 | P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
-| P2 | Show the app at once, from the last catalog | The empty screen | ◐ scope cut 2026-12-11 (`p2-instant-open.md`); slices 1–2 in production 2026-12-11 (identity in the page, stored catalog copy): phone open 1.0–1.2 → 0.7 s; slice 3 (Home outline) next |
+| P2 | Show the app at once, from the last catalog | The empty screen | ✓ 2026-12-11, in production; scope cut (`p2-instant-open.md`): identity in the page, stored catalog copy, frame timing; phone open 1.0–1.2 → 0.7 s |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ○ |

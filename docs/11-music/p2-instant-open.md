@@ -1,6 +1,6 @@
 # P2 — Show the app at once: the work
 
-**Status:** approved 2026-12-11 (owner); slices 1 and 2 in production 2026-12-11 (phone open 0.7 s from the stored copy); slices 3–4 remain. Revised the same day after four rounds of review (Codex, Claude; §8),
+**Status:** done 2026-12-11. Slices 1 and 2 in production (phone open 0.7 s from the stored copy); slice 3 cut to the frame timing (no Home outline, owner); slice 4 closed here. Revised the same day after four rounds of review (Codex, Claude; §8),
 the last of which cut it back to what a family app needs. `performance-optimizations.md` §2 P2 points here.
 
 Parent plan: `performance-optimizations.md` (P2, §3). Rules it keeps: `sharing-phase-3-per-person.md` §6.2 (the person
@@ -346,3 +346,12 @@ invite awaits the clear before its reload. Speed card: `stored copy hit | miss |
   33 KB downloaded (1.0–1.2 s earlier the same day). The repeat-open speed exit (§6) is met.
 - Tests: `engine/test/music-page-copy.test.ts`; full suite green (five timing tests failed once under load and passed
   alone).
+
+**Slice 3 (2026-12-11): frame timing only; the Home outline was dropped (owner).** At 0.7 s, Home follows the frame by
+~0.3 s, so a placeholder would only flash, and a splash screen (a logo over an empty screen) would hide the tabs that
+already show at once. Each open record now carries `page.frame` (the browser's first contentful paint), shown as
+`frame` on the Speed card. Revisit only if first opens feel blank.
+
+**Slice 4 (2026-12-11): closed.** The browser check covers §6's isolation and robustness exits. Freshness needs nothing
+new: personal data is never stored (checked in §7a), so favorites and the Daily Mix always come from `/api/state`.
+`/api/me` stays for the "unknown" fallback and old tabs.
