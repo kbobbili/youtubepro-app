@@ -7,7 +7,7 @@ import { FAVC, LISTEN, isFav } from '../favorites.js';
 import { nSongs } from './home.js';
 import { chip, chipBand, chipRow, divider } from '../ui/chip.js';
 import { box, titleBand } from '../ui/box.js';
-import { groupHead } from '../ui/row.js';
+import { groupHead, rowList } from '../ui/row.js';
 import { songRow } from '../songrow.js';
 
 
@@ -76,7 +76,7 @@ export function renderHistory() {
   const head = `${titleBand({ t: title(S.hday ? histDayTitle(S.hday) : 'Last 7 days', langPart(k)), tag: 'h2', meta: `${nPlays(v.rows.length)} · ${nSongs(v.queue.length)}` })}
     <div class="hwk" role="group" aria-label="Days" data-band>${all}${cols}</div>${chipRow('Narrow', chips)}${playRow(v.queue.length)}`;
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">History</h1><span class="htot">${listenedLabel(v.total.heardS)}</span></div>${langChips(v.langs)}
-    ${box({ color: sel.mood !== 'all' || sel.fav ? color : null, head: head, body: '<div class="rows" id="rows"></div>', label: 'Plays', peek: sticker('history', 'half') })}`;
+    ${box({ color: sel.mood !== 'all' || sel.fav ? color : null, head: head, body: rowList('', null, '', { id: 'rows' }), label: 'Plays', peek: sticker('history', 'half') })}`;
   if (!v.rows.length) return; // an empty week: empty columns and "0 plays", nothing more
   const yesterday = dayKeyOf(new Date(new Date().setHours(0, 0, 0, 0) - 1));
   const entries = [];

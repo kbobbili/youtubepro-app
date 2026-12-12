@@ -6,7 +6,7 @@ import { nSongs, renderHome } from './home.js';
 import { isPhone } from '../layout.js';
 import { focusEl } from '../remote.js';
 import { box, titleBand } from '../ui/box.js';
-import { groupHead, row } from '../ui/row.js';
+import { groupHead, row, rowList } from '../ui/row.js';
 import { songRow } from '../songrow.js';
 
 
@@ -69,7 +69,7 @@ export function renderSearch() {
   const matchBox = ([kind, label, one, list, rowOf]) => {
     if (!list.length) return '';
     const open = so[kind] || list.length <= SEARCH_MATCH_ROWS, n = list.length.toLocaleString('en');
-    return box({ color: null, head: titleBand({ t: label, tag: 'h2', meta: `${n} ${one}${list.length === 1 ? '' : 's'}` }), body: `<div class="rows" id="m-${kind}">${open ? '' : list.slice(0, SEARCH_MATCH_ROWS).map(rowOf).join('')}</div>${open ? '' : `<button class="linkbtn showall" data-sall="${kind}">Show all ${n}</button>`}`, cls: 'csec', sec: `search:${kind}`, label });
+    return box({ color: null, head: titleBand({ t: label, tag: 'h2', meta: `${n} ${one}${list.length === 1 ? '' : 's'}` }), body: `${rowList('', null, open ? '' : list.slice(0, SEARCH_MATCH_ROWS).map(rowOf).join(''), { id: `m-${kind}` })}${open ? '' : `<button class="linkbtn showall" data-sall="${kind}">Show all ${n}</button>`}`, cls: 'csec', sec: `search:${kind}`, label });
   };
   // `yr`: the other languages' short lists have no year headings, so the year rides in the film line.
   const songOf = (s, i, yr = false) => songRow(s, i, { grid: 'g-search', lead: null, titleHtml: hl(s.song), sub: `<div class="sub">${hl(s.film)}${yr ? ` · ${s.year}` : ''}</div>`,
@@ -81,12 +81,12 @@ export function renderSearch() {
     const sec = `search:${o.language}`, name = cap(o.language);
     SECS[sec] = mkView({ list: od.songs, label: `${od.title} · ${name}`, color: moodColor('all'), grouped: true, recipe: { kind: 'search', lang: o.language, q: S.q, mood: 'all', era: 'all' } });
     const more = od.songs.length > SEARCH_OTHER_ROWS ? `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>See all ${od.songs.length.toLocaleString('en')} →</button>` : '';
-    return box({ color: null, head: titleBand({ t: `${name} songs`, tag: 'h2', meta: `${nSongs(od.songs.length)}${more ? ` · ${more}` : ''}` }), body: `<div class="rows">${od.songs.slice(0, SEARCH_OTHER_ROWS).map((x, i) => songOf(x, i, true)).join('')}</div>`, cls: 'csec', sec, label: `${name} songs` });
+    return box({ color: null, head: titleBand({ t: `${name} songs`, tag: 'h2', meta: `${nSongs(od.songs.length)}${more ? ` · ${more}` : ''}` }), body: rowList('', null, od.songs.slice(0, SEARCH_OTHER_ROWS).map((x, i) => songOf(x, i, true)).join('')), cls: 'csec', sec, label: `${name} songs` });
   }).join('');
   // “query” → Artists → Albums → Songs (this language): title, Play → results → In <other language>
   $('screen').innerHTML = `<h1 class="qtitle">“${esc(S.q)}”</h1>
     ${matches.map(matchBox).join('')}
-    ${songs.length || !otherBoxes ? box({ color: null, head: `${titleBand({ t: otherBoxes ? `${cap(L.language)} songs` : 'Songs', tag: 'h2' })}${playRow(songs.length, songs.length > 1 ? 'newest year first' : '')}`, body: '<div class="rows" id="rows"></div>', label: otherBoxes ? `${cap(L.language)} songs` : 'Songs' }) : ''}
+    ${songs.length || !otherBoxes ? box({ color: null, head: `${titleBand({ t: otherBoxes ? `${cap(L.language)} songs` : 'Songs', tag: 'h2' })}${playRow(songs.length, songs.length > 1 ? 'newest year first' : '')}`, body: rowList('', null, '', { id: 'rows' }), label: otherBoxes ? `${cap(L.language)} songs` : 'Songs' }) : ''}
     ${otherBoxes}`; // a language with no matches shows no box, unless no language has any ("No matches")
   for (const [kind, , , list, rowOf] of matches) // an expanded box (or one of 5 or fewer) loads in chunks, on its own
     if (list.length && (so[kind] || list.length <= SEARCH_MATCH_ROWS)) mountRows($(`m-${kind}`), list.map(rowOf), `search|${S.lang}|${S.q}|${kind}`);
