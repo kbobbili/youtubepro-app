@@ -234,6 +234,9 @@ tailscale funnel --bg --yes --https=8443 4174</code></pre>
 tailscale funnel --https=8443 off</pre><p>Takes effect at once. Your tailnet devices keep working on the same addresses.</p></div>
 <div class="card"><h3>All your devices are signed out</h3><pre class="url">pnpm music invite --owner "Kalyan"</pre><p>Open the printed link on your phone; from there, People can make links for your other devices.</p></div>
 <div class="card"><h3>A prod update broke something</h3><p>Stop the task in Task Scheduler (“Media Center music dashboard”) and end its process, revert the code, copy the newest <code>data/backups/user-v&lt;n&gt;-…db</code> back to <code>data/user.db</code>, then <code>pnpm music prod</code>. Anything saved after the update is lost.</p></div>
+<div class="card"><h3>Muzic got slow after a Node upgrade</h3><pre class="url">node --version
+powercfg /powerthrottling disable /path "%LOCALAPPDATA%\Volta\tools\image\node\&lt;version&gt;\node.exe"
+pnpm music prod</pre><p>Sign: Health's Speed card shows a server build of about 2.5 s or more (normally under 1 s). Windows slows the server about 3× unless this Node is exempt, and the exemption names the Node version, so redo it after every upgrade. Run <code>powercfg</code> in an admin PowerShell, with the version without the v (e.g. 24.19.0).</p></div>
 <div class="card"><h3>The laptop's data is lost</h3><pre class="url">pnpm music backup-restore</pre><p>Rebuilds <code>data/user.db</code> from the git backup. Everyone is signed out (sessions are never backed up); start with the owner link above.</p></div>
 </div>
 <p class="mute">Details live in the project: <code>docs/11-music/sharing-and-profiles.md</code> and its phase plans. Written 9 December 2026, after Phase 3 (per-person data) and Funnel went live.</p>

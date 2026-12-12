@@ -83,6 +83,11 @@ restart loop: the watchdog trigger does that job with less machinery.
 - `scripts/register-music-dashboard-task.ps1` registers **"Media Center music dashboard"**: at logon (2 minutes'
   delay, so networking settles) and every 5 minutes as a watchdog; runs as the signed-in user, no admin; hidden
   through `conhost --headless` (no console flash every 5 minutes). Never stops on battery, no time limit, one instance.
+- **Power throttling (2026-12-11):** Windows runs a task-started, windowless Node ~3× slower on this laptop (2 fast +
+  8 efficiency cores), whatever the task priority. Fix: `powercfg /powerthrottling disable /path
+  "%LOCALAPPDATA%\Volta\tools\image\node\<version>\node.exe"` once, as admin, then `pnpm music prod`. The path
+  names the Node version, so **redo it after every Node upgrade**. Sign it's needed: Health's Speed card shows a
+  server build of ~2.5 s or more instead of under 1 s (`performance-optimizations.md` §3).
 - `scripts/start-music-dashboard.ps1` exits at once if port 4173 is listening, so the watchdog never starts a second
   copy; otherwise it starts `cli.ts dashboard-serve` hidden, detached. A crashed server is back within 5 minutes.
   To put new code live run `pnpm music prod` (below): production serves `dashboard.html` as it was at its last
