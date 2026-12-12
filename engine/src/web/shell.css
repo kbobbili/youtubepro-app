@@ -1,50 +1,5 @@
   /* ---- Layout: rail + main ---- */
-  /* Menu: a 72 px icon strip; expands to 280 px, pushing the page aside (user, 2026-12-07: never over the page), when
-     the strip is clicked or keyboard focus enters it. A click anywhere outside closes it. No pin, no hover expand. */
   #app { display: flex; min-height: 100vh; }
-  /* The menu scrolls only itself (short windows) and never the page behind it. */
-  #rail { position: fixed; left: 0; top: 0; bottom: 0; z-index: 30; width: 72px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 10px 0; display: flex; flex-direction: column; gap: 22px; transition: width .16s ease, padding .16s ease; }
-  #rail:has(#rfoot[hidden]) { padding-bottom: 22px; }
-  body.rail-open #rail { width: 280px; padding-left: 14px; padding-right: 14px; }
-  body:not(.rail-open) #rail { cursor: pointer; }
-  #scrim { position: fixed; inset: 0; z-index: 29; background: var(--scrim); display: none; }
-  #rail .lbl { display: none; white-space: nowrap; }
-  body.rail-open #rail .lbl { display: inline; }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 0 7px; min-height: 46px; font: 700 28px var(--head); letter-spacing: .015em; white-space: nowrap; } /* Option A lockup: 38 px round badge, 28 px name (dashboard-install.md §3.2) */
-  body.rail-open .brand { padding: 0 6px; }
-  .brand .lbl { flex: 1; }
-  /* The z every family name shares, in the badge's gradient (dashboard-install.md §3.2). */
-  .brand .z, .pname .z { color: var(--accent); display: inline-block; line-height: 1; background: linear-gradient(170deg, var(--brand-1) 32%, var(--brand-2) 54%, var(--brand-3) 80%); /* the ruby end is 40% softer than the badge's */ /* runs down the letter, with the stops over the lowercase z itself (about 30–80% of the em box); a single glyph is too narrow for a diagonal fade */ -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  .places { display: flex; flex-direction: column; gap: 4px; }
-  .places button { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 15px; font-weight: 500; min-height: 48px; text-align: left; white-space: nowrap; }
-  .places button > svg { flex: none; width: 22px; }
-  .places button[aria-current=page] { background: var(--sel); color: var(--text); }
-  .places button:hover { color: var(--text); }
-  .places .rdiv { border: 0; border-top: 1px solid var(--line2); margin: 6px 10px; } /* before the owner's Health and People (owner, 2026-12-09) */
-  /* Footer level with the mini bar: same height (kept in sync from #mini) and the same top line. */
-  #rfoot { flex: none; margin: 0 -10px; padding: 0 10px; height: var(--mini-h, 65px); border-top: 1px solid var(--line); background: var(--panel); display: flex; align-items: center; }
-  body.rail-open #rfoot { margin: 0 -14px; padding: 0 14px; }
-  #nowp { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 12px; border: 0; background: transparent; color: var(--text); min-height: 52px; width: 100%; min-width: 0; text-align: left; }
-  #nowp:hover { background: var(--raised); }
-  #nowp .nic { display: flex; width: 40px; height: 40px; flex: none; border-radius: 8px; background: var(--line2); align-items: center; justify-content: center; }
-  /* The menu's equaliser: the playing song's mood colour, its bars bouncing while the song plays and resting when paused.
-     YouTube's frame keeps the audio out of reach, so the motion is a staggered loop, not the song's real beat. */
-  #nowp .nic { background: color-mix(in srgb, currentColor 16%, var(--line2)); transition: color .4s; }
-  .eq rect { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--r)); }
-  .eq rect:nth-child(1) { --r: .62; } .eq rect:nth-child(2) { --r: 1; } .eq rect:nth-child(3) { --r: .5; } .eq rect:nth-child(4) { --r: .32; }
-  body.playing .eq rect { animation: eqa .86s ease-in-out infinite; }
-  body.playing .eq rect:nth-child(2) { animation-name: eqb; animation-duration: .74s; animation-delay: -.3s; }
-  body.playing .eq rect:nth-child(3) { animation-name: eqc; animation-duration: 1.02s; animation-delay: -.55s; }
-  body.playing .eq rect:nth-child(4) { animation-name: eqa; animation-duration: .68s; animation-delay: -.2s; }
-  @keyframes eqa { 0%, 100% { transform: scaleY(.3); } 25% { transform: scaleY(.95); } 50% { transform: scaleY(.45); } 75% { transform: scaleY(.8); } }
-  @keyframes eqb { 0%, 100% { transform: scaleY(.85); } 30% { transform: scaleY(.35); } 60% { transform: scaleY(1); } 80% { transform: scaleY(.55); } }
-  @keyframes eqc { 0%, 100% { transform: scaleY(.5); } 20% { transform: scaleY(.25); } 45% { transform: scaleY(.9); } 70% { transform: scaleY(.4); } }
-  @media (prefers-reduced-motion: reduce) { body.playing .eq rect { animation: none; } }
-  #nowp .ntx { display: none; min-width: 0; flex-direction: column; gap: 2px; }
-  body.rail-open #nowp .ntx { display: flex; }
-  #nowp small { font-size: 12px; color: var(--dim); }
-  #nowp b { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #nowp .nl { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
   .bar > div { height: 100%; background: var(--soulful); border-radius: 3px; }
   :root { --side-w: 440px; }

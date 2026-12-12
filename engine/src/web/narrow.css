@@ -1,0 +1,32 @@
+  /* ---- Narrow windows (~800 px): icon rail, fewer columns ---- */
+  @media (max-width: 1000px) {
+    .wrap { padding: 16px 20px 32px; }
+    #mini { padding-left: 20px; padding-right: 20px; }
+    .yband, .hgrid { grid-template-columns: 1fr; } .yside { padding-top: 0; }
+    .g-cart { grid-template-columns: 32px 36px minmax(0, 1fr) 96px 72px; gap: 10px; }
+    .hbar { grid-template-columns: 140px minmax(0, 1fr) 64px; }
+    .myear { font-size: 10px; }
+    .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
+    .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 40px 44px; gap: 10px; }
+    .g-artists { grid-template-columns: 36px minmax(0, 2fr) 110px 110px; gap: 10px; }
+    .g-albums { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 72px; gap: 10px; }
+    .cards { grid-template-columns: 1fr 1fr; }
+    #pTop, #pBottom, .lhead { padding-left: 20px; padding-right: 20px; }
+    .lrows { margin: 0 18px 16px; }
+    #mini { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) auto; }
+    #mini .mvol { margin-right: 0; }
+    #mini .vpop { display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: 44px; height: 140px; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px var(--shadow-deep); z-index: 9; }
+    #mini .vpop::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } /* keeps hover across the gap */
+    #mini .mvol:is(:hover, :focus-within) .vpop { display: block; }
+    #mini:has(.mvol:is(:hover, :focus-within)) { z-index: 36; } /* the open slider above the video preview */
+    #mini .vpop .vrange { position: absolute; left: 50%; top: 50%; width: 112px; transform: translate(-50%, -50%) rotate(-90deg); }
+  }
+  @media (max-width: 720px) {
+    .cards { grid-template-columns: 1fr; }
+    .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px 40px 44px; } .g-search .cr { display: none; }
+    .stepper .sval { font-size: 28px; min-width: 90px; }
+    .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
+    .g-albums { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 64px; } .g-albums .cr { display: none; }
+    .g-list.md { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 56px; }
+  }
+

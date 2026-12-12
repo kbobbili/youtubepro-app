@@ -561,7 +561,7 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web')
 // ---- The page's files (p4a-module-split.md): the shell (dashboard.html) and these, under /assets/<page version>/ ----
 
 /** The stylesheets, in cascade order (§3): the shell links them in this order. */
-export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'ui/chip.css', 'ui/box.css', 'ui/row.css', 'ui/tile.css', 'ui/menu.css', 'shell.css', 'pages.css', 'player.css', 'phone.css', 'home-people.css'] as const;
+export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'ui/chip.css', 'ui/box.css', 'ui/row.css', 'ui/tile.css', 'ui/menu.css', 'ui/nav.css', 'shell.css', 'pages.css', 'ui/player.css', 'narrow.css', 'phone.css', 'home-people.css'] as const;
 /** The modules (§4); main.js starts the page. Each is preloaded from the shell, so the import graph downloads in one round. */
 export const PAGE_MODULES = [
   'ui/html.js', 'ui/icons.js', 'ui/chip.js', 'ui/box.js', 'ui/row.js', 'ui/tile.js', 'ui/menu.js', 'util.js', 'state.js', 'songrow.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',

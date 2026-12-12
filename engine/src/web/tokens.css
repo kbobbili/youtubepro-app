@@ -157,6 +157,72 @@
     --step-val-sm-w: 44px;           /* small stepper value, least width */
     --range-h: 48px;                 /* From – to box, least height */
     --range-r: 14px;                 /* From – to box corners */
+    /* Rail (ui/nav.css): laptop and TV only */
+    --rail-w: 72px;                  /* the rail, folded (icons only) */
+    --rail-space: 22px;              /* the rail's padding and gaps */
+    --rail-open-w: 280px;            /* the rail, opened */
+    --rail-open-px: 14px;            /* opened rail and footer, sides */
+    --brand-px: 7px;                 /* the brand, sides */
+    --brand-h: 46px;                 /* the brand line, least height */
+    --brand-text: 28px;              /* the brand name */
+    --place-gap: 14px;               /* a place's icon and name */
+    --place-px: 13px;                /* a place, sides */
+    --place-r: 10px;                 /* a place's corners */
+    --place-text: 15px;              /* a place's name */
+    --place-h: 48px;                 /* a place, least height */
+    --place-icon: 22px;              /* a place's icon width */
+    --rail-foot-h: 65px;             /* the rail footer before the mini bar sets --mini-h */
+    --nowp-h: 52px;                  /* Now playing in the rail, least height */
+    --nowp-icon: 40px;               /* its equaliser, square */
+    --nowp-title: 15px;              /* its song title */
+    /* Player (ui/player.css): laptop sizes, named for the element and property they size (pl-<element>-<property>);
+       one value each, set once. */
+    --pl-mini-pad: 32px; --pl-mini-cols: 320px; --pl-mini-cols-2: 520px; --pl-mini-t1-text: 15px;
+    --pl-mini-vrange-w: 96px; --pl-mini-has-mini-left: 72px; --pl-mini-rail-open-left: 280px;
+    --pl-prog-h: 4px; --pl-prog-r: 2px; --pl-prog-fill-r: 2px;
+    --pl-player-off-inset: 65px; --pl-player-off-w: 320px; --pl-player-off-h: 180px; --pl-player-off-shadow: 12px;
+    --pl-player-off-shadow-2: 32px; --pl-player-off-inset-2: 25px; --pl-player-off-w-2: 50px;
+    --pl-pipbar-pvol-h: 36px; --pl-pipbar-pvol-w: 84px; --pl-pipbar-pvol-right: 14px; --pl-pipbar-circ: 36px;
+    --pl-pipbar-solid: 48px;
+    --pl-main-has-mini-bottom: 78px;
+    --pl-side-has-mini-bottom: 78px; --pl-side-has-mini-pad: 18px; --pl-side-has-mini-gap: 14px;
+    --pl-side-inset: 80px; --pl-side-blur: 70px; --pl-side-sfacts-gap: 18px; --pl-side-schip-minh: 28px;
+    --pl-side-scredits-gap: 14px; --pl-side-scredits-gap-2: 20px; --pl-side-fname-text: 17px;
+    --pl-side-ghost-minh: 38px; --pl-side-st1-text: 22px; --pl-side-sline-minh: 28px; --pl-side-srow-cols: 28px;
+    --pl-side-srow-cols-2: 56px; --pl-side-srow-right: 48px; --pl-side-th-w: 56px; --pl-side-th-h: 32px;
+    --pl-pvideo-top: 64px; --pl-pvideo-h: 128px;
+    --pl-ptop-pad: 20px; --pl-ptop-pad-2: 32px; --pl-ptop-pad-3: 64px; --pl-ptop-list-pad: 28px;
+    --pl-ptop-list-pad-2: 40px;
+    --pl-ptitle-text: 26px; --pl-ptitle-list-text: 20px;
+    --pl-pbottom-pad: 140px; --pl-pbottom-pad-2: 32px; --pl-pbottom-circ: 48px; --pl-pbottom-solid: 60px;
+    --pl-pbottom-ptrans: 22px; --pl-pbottom-phone-bottom: 18px; --pl-pbottom-solid-w-2: 52px;
+    --pl-pbottom-solid-h-2: 52px;
+    --pl-dtitle-text: 34px; --pl-dtitle-text-2: 26px;
+    --pl-qchip-minh: 44px; --pl-qchip-pad: 14px; --pl-qchip-text: 15px; --pl-qchip-dot: 9px;
+    --pl-qchip-small-minh: 40px; --pl-qchip-small-gap: 7px;
+    --pl-scrub-h: 44px; --pl-scrub-track-h: 6px; --pl-scrub-track-r: 5px; --pl-scrub-knob: 16px;
+    --pl-scrub-knob-shadow: 4px; --pl-scrub-htime-bottom: 14px; --pl-scrub-hmark-w: 2px; --pl-scrub-track-h-2: 8px;
+    --pl-scrub-track-outline: 3px; --pl-scrub-track-offset: 6px;
+    --pl-phone-scrub-h: 10px; --pl-phone-scrub-w: 18px; --pl-phone-scrub-h-2: 18px; --pl-phone-scrub-mar: 9px;
+    --pl-phone-scrub-shadow: 5px;
+    --pl-dtime-text: 15px;
+    --pl-ptrans-gap: 18px;
+    --pl-vrange-w: 88px; --pl-vrange-h: 24px; --pl-vrange-h-2: 4px; --pl-vrange-r: 2px; --pl-vrange-w-2: 12px;
+    --pl-vrange-h-3: 12px;
+    --pl-dsep-mar: 18px; --pl-dsep-mar-2: 14px;
+    --pl-sarrow: 40px;
+    --pl-strip-gap: 14px;
+    --pl-sitem-r: 10px; --pl-sitem-cap-top: 9px; --pl-sitem-cur-outline: 3px; --pl-sitem-cur-offset: 3px;
+    --pl-sitem-badge-pad: 3px; --pl-sitem-badge-pad-2: 9px;
+    --pl-pline-h: 3px;
+    --pl-plist-top: 18px; --pl-plist-r: 18px;
+    --pl-lhead-gap: 14px; --pl-lhead-pad: 14px; --pl-lhead-pad-2: 28px; --pl-lhead-text: 24px;
+    --pl-lleft-gap: 14px;
+    --pl-ltrans-gap: 14px;
+    --pl-circ-solid: 48px;
+    --pl-lrows-mar: 28px; --pl-lrows-mar-2: 20px; --pl-lrows-r: 20px;
+    --pl-pmsg-text: 20px;
+    --pl-toast-bottom: 96px; --pl-toast-r: 10px; --pl-toast-shadow: 8px; --pl-toast-shadow-2: 30px;
     /* Menus */
     --menu-row: 40px;                /* ⋯ menu rows, least height */
     --menu-w: 200px;                 /* menu, least width */
