@@ -1,6 +1,7 @@
 # kapps: Muzic and Moviez in one app
 
-**Status:** decided 2026-12-11 (ADR-034); nothing built yet. Moviez, full-length Indian films on YouTube, joins Muzic
+**Status:** decided 2026-12-11 (ADR-034). Step 1 (Muzic performance) done 2026-12-12; step 2a, the two paths, built
+2026-12-12 (`kapps-paths.md`), waiting for its release. Moviez, full-length Indian films on YouTube, joins Muzic
 as a second app on the same server. Sports stays a section of Muzic (ADR-033). Moviez's long-range plan: `docs/13-moviez/plan.md`. Read with `docs/07-decisions.md`
 (ADR-032, ADR-033, ADR-034), `docs/11-music/backups-plan.md` and `docs/11-music/performance-optimizations.md`.
 
@@ -25,17 +26,20 @@ https://kapps.tail1bc450.ts.net/api/…     → one API (movie endpoints under /
        people, devices, invites + each app's listener data
 ```
 
-- **One install** (manifest `scope: /`) with a Muzic / Moviez switch in the rail and the phone header, like the
+- **One install, named KAPZ** ("Kalyan's apps", owner 2026-12-12; the TV launcher's name too; manifest `scope: /`) with a Muzic / Moviez switch in the rail and the phone header, like the
   language switch. One TV app.
 - **One sign-in.** The session cookie covers the whole site, so nobody signs in twice. Invite links and TV pairing
   codes work for both apps.
-- **Muzic moves from `/` to `/muzic/`.** The two people using it re-add the home-screen icon. Its hash routes (ADR-028)
-  are unchanged under the new path. The bare `/` remembers the last app on the device.
+- **Muzic moves from `/` to `/muzic/`.** The home-screen icon keeps working, since its start address `/` forwards.
+  Its hash routes (ADR-028) are unchanged under the new path. The bare `/` remembers the last app on the device.
 
 ## 2. What moving Muzic to `/muzic/` touches
 
-- The page is served at `/muzic/`; the manifest's `start_url` becomes `/` (which forwards to the last app) and `scope`
-  stays `/`.
+Built 2026-12-12 (`kapps-paths.md` §8):
+
+- The page is served at `/muzic/` (`/muzic` redirects); the manifest's `start_url` stays `/` (a small forward page:
+  a hash goes to Muzic, a bare `/` to the last app, the query kept) and `scope` stays `/`. The install is named KAPZ.
+- `/moviez/` serves Moviez's empty frame: the shared sign-in, rail or tabs, the switch and an empty Home box.
 - API calls already use absolute `/api/…` paths and keep working. Asset and icon URLs are checked.
 - Invite links and the pairing page open on `/` and land in the app used last.
 - An old `/#/hindi/…` link: the page at `/` forwards to `/muzic/` keeping the hash (the hash never reaches the server,
@@ -156,8 +160,9 @@ The media-library project (`MYWS/media-library`, a static Telugu/Hindi movie sit
 
 1. **Muzic performance** (`11-music/performance-optimizations.md`): split the 6,800-line `dashboard.html`, pulling out
    the shared look, player and sign-in that Moviez will use.
-2. **Muzic to `/muzic/`** (§2), then try it on the TV in the WebView shell. If it feels poor there, add a Muzic TV
-   layout later.
+2. **Muzic to `/muzic/`** (§2) with an empty Moviez frame at `/moviez/` (`kapps-paths.md`, owner 2026-12-12), then
+   try it on the TV in the WebView shell (the check that was P6 of the perf plan). If it feels poor there, add a
+   Muzic TV layout later.
 3. **Moviez for web and phone:** `moviez.db`, the importer, the checks and bad-video loop, the pages. A working product
    first.
 4. **TV layout mode** for Moviez, and for Muzic if step 2 calls for it.
@@ -171,7 +176,7 @@ The media-library project (`MYWS/media-library`, a static Telugu/Hindi movie sit
 
 ## 9. Open
 
-- `/` forwarding: the last app on this device, or always Muzic. Default: the last app.
+- ~~`/` forwarding~~: **resolved 2026-12-12 (owner):** the last app on this device, Muzic when there is none.
 - Moviez's pages and home layout: to design (a canvas first, as Muzic's pages were).
 - Full-length and language thresholds: set from the seed import's numbers.
 - Moviez's weekly search budget (each search costs 100 units).

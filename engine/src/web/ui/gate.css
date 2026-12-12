@@ -1,0 +1,11 @@
+  /* The signed-out screen (sharing-phase-2-login.md §7.1; kapps-paths.md §4), shared by Muzic and Moviez: the badge, the
+     app's name, one line and a spinner. Markup: Muzic's shell, or ui/signin.js where a shell has none. */
+  body.signed-out > :not(#gate) { display: none !important; }
+  #gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--space-8); background: radial-gradient(75% 60% at 15% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%), radial-gradient(50% 50% at 95% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--bg); }
+  #gate[hidden] { display: none; }
+  #gate .gbox { display: flex; flex-direction: column; align-items: center; gap: var(--gate-gap); text-align: center; }
+  #gate .pname { font-size: var(--gate-name); }
+  #gate p { margin: var(--space-3) 0 0; color: var(--sec); font-size: var(--text-lg); min-height: 1.4em; }
+  #gate .gspin { width: var(--gate-spin); height: var(--gate-spin); margin-top: var(--space-3); border-radius: 50%; border: var(--gate-spin-line) solid var(--line2); border-top-color: var(--accent); animation: gspin .8s linear infinite; }
+  #gate .gspin[hidden] { display: none; }
+  @keyframes gspin { to { transform: rotate(360deg); } }

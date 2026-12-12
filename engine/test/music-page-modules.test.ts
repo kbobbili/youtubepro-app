@@ -3,7 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { PAGE_FILES, PAGE_MODULES } from '../src/music/dashboard.ts';
+import { MOVIEZ_MODULES, PAGE_FILES, PAGE_MODULES as MUZIC_MODULES } from '../src/music/dashboard.ts';
+
+/** Both apps' modules (kapps-paths.md §4): Moviez's frame is checked like Muzic's page. */
+const PAGE_MODULES = [...new Set<string>([...MUZIC_MODULES, ...MOVIEZ_MODULES])];
 
 // The module guard (p4a-module-split.md §7): the page's modules are plain browser JavaScript that no compiler checks, so
 // this reads them with TypeScript's checker. Every name a module uses is declared, imported or a browser global; every

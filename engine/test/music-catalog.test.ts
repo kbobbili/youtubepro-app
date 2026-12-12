@@ -216,14 +216,14 @@ describe('pages from before P1 keep working, then move on (P1)', () => {
     fs.writeFileSync(pageFile, "<script>const PAGE_VERSION = '__MZ_PAGE_VERSION__';</script>");
     const s = await startServer({ pageFile });
     try {
-      const page = await (await s.get('', '/')).text();
+      const page = await (await s.get('', '/muzic/')).text();
       const v = /PAGE_VERSION = '([\w-]+)'/.exec(page)![1]!;
       expect(v).not.toBe('__MZ_PAGE_VERSION__');
       expect((await s.state(s.owner.cookie)).page).toBe(v);
       fs.writeFileSync(pageFile, "<script>const PAGE_VERSION = '__MZ_PAGE_VERSION__'; // edited</script>");
       const next = (await s.state(s.owner.cookie)).page;
       expect(next).not.toBe(v);
-      expect(await (await s.get('', '/')).text()).toContain(`'${next}'`);
+      expect(await (await s.get('', '/muzic/')).text()).toContain(`'${next}'`);
     } finally { await s.close(); }
   }, 30_000);
 });

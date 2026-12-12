@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moviez</title>
+<!-- Moviez's frame (docs/kapps-paths.md §4): sign-in, the shared rail or tabs, the Muzic / Moviez switch, an empty Home. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0E0F13">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KAPZ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<!--mz:assets-->
+</head>
+<body>
+<div id="app"></div>
+<script>
+// A release between this page and its files: the old files are gone (404). Reload once (marked in session storage, so a
+// broken release cannot loop); after that, a Reload button.
+function mzAssetsFailed() {
+  var key = 'mz.assetsReload', now = Date.now(), last = now;
+  try { last = Number(sessionStorage.getItem(key)) || 0; } catch (e) { /* no storage: no automatic reload */ }
+  if (now - last > 30000) { try { sessionStorage.setItem(key, String(now)); location.reload(); return; } catch (e) { /* as above */ } }
+  var b = document.createElement('button');
+  b.textContent = 'Reload';
+  b.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font:600 16px system-ui,sans-serif;background:#FF7A59;color:#1A0E0A;border:0;border-radius:999px;padding:12px 28px;cursor:pointer';
+  b.onclick = function () { try { sessionStorage.removeItem(key); } catch (e) { /* storage off */ } location.reload(); };
+  document.body.style.background = '#0E0F13';
+  document.body.appendChild(b);
+  b.focus();
+}
+</script>
+<!--mz:me-->
+<script type="module" src="/assets/__MZ_PAGE_VERSION__/moviez/main.js" onerror="mzAssetsFailed()"></script>
+</body>
+</html>

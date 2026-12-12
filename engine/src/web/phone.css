@@ -1,10 +1,9 @@
   /* ---- Phones (dashboard-mobile.md): body.phone below 600 px wide, or a phone turned sideways (body.land). ----
      Set from script (applyLayout) so CSS and script agree. Desktop, the 800 px layout and the remote flow never see it. */
-  :root { --tabs-h: calc(56px + env(safe-area-inset-bottom, 0px)); }
-  .pbar, #tabs, #pChipTop, #pFs, #pInfo, #lPos, .ic-min, .ic-x, .shic { display: none; }
+  #pChipTop, #pFs, #pInfo, #lPos, .ic-min, .ic-x, .shic { display: none; }
   .sline { display: contents; }
   .row .subflex .yr { flex: none; white-space: nowrap; }
-  body.phone { --pad: var(--ph-pad); --tabs-h: calc(var(--ph-tabs) + env(safe-area-inset-bottom, 0px)); }
+  body.phone { --pad: var(--ph-pad); }
   html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; }
   body.phone #app, body.phone #main { min-height: 100vh; min-height: 100dvh; }
   body.phone #rail, body.phone #scrim { display: none !important; }
@@ -14,9 +13,6 @@
   body.phone #err { margin: var(--space-6) var(--space-7) 0; }
   body.phone h1 { font-size: 30px; }
   body.phone .phead .t { min-width: 0; }
-  /* Top bar: brand and हि / తె; scrolls away with the page. */
-  body.phone .pbar { display: flex; align-items: center; gap: var(--space-5); min-height: var(--ph-bar); padding-top: env(safe-area-inset-top, 0px); }
-  .pname { font: 700 30px var(--head); letter-spacing: .015em; white-space: nowrap; } /* 37 px tile, 30 px name */
   .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: var(--space-1); }
   .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
   .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
@@ -33,12 +29,8 @@
   body.phone #qBack::after { content: ""; position: absolute; inset: calc(-1 * var(--space-2)); }
   body.phone .search input { font-size: var(--text-lg); }
   body.phone .search kbd { display: none; }
-  /* Tabs: Home, Mixer, Search, Albums, More (Artists, Charts, History in More; Health and People too, for the owner only). */
-  body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: var(--space-2) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
-  #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 var(--text-sm) var(--body); }
-  body.phone #tabs button { height: max(44px, calc(var(--ph-tabs) - 8px)); font-size: var(--text-xs); } /* tab names: a short label, fixed at 11 */
-  body.phone #tabs svg { width: var(--ph-tab-icon); height: var(--ph-tab-icon); }
-  #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
+  /* Tabs: Home, Mixer, Search, Albums, More (Artists, Charts, History in More; Health and People too, for the owner only).
+     Their look and the top bar's: ui/nav.css. */
   #tabs:has([aria-expanded=true]) [aria-current=page]:not([aria-expanded=true]) { color: var(--sec); font-weight: 500; }
   /* More: a bottom sheet above the tabs (and the mini bar); the page behind is inert. */
   #moreScrim { position: fixed; inset: 0; z-index: 44; background: var(--sheet-scrim); }

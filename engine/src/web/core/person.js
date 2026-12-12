@@ -22,17 +22,3 @@ export function moveLegacyQueue(store, ownerId) {
 export const PERSON_RELOAD_MS = 60_000;
 /** What the person-change step does now: 'reload', or 'stuck' (a reload under a minute ago: show the load error instead). */
 export const personReload = (lastReloadMs, nowMs) => (lastReloadMs && nowMs - lastReloadMs < PERSON_RELOAD_MS ? 'stuck' : 'reload');
-/**
- * Who the page answer says it is for (p2-instant-open.md slice 1): the text of its `mz-me` data block. A person (id and
- * role), signed out, or unknown: the server could not tell, the block is missing or unreadable. Only unknown asks /api/me.
- */
-export function pageIdentity(text) {
-  let v;
-  try { v = JSON.parse(text ?? ''); } catch { return { kind: 'unknown' }; }
-  if (v && typeof v === 'object' && 'person' in v) {
-    const p = v.person;
-    if (p === null) return { kind: 'signed-out' };
-    if (p && typeof p.id === 'string' && p.id && typeof p.role === 'string' && p.role) return { kind: 'person', person: { id: p.id, role: p.role } };
-  }
-  return { kind: 'unknown' };
-}

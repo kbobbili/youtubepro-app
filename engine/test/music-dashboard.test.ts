@@ -200,7 +200,7 @@ describe('home-screen install (dashboard-install.md §3)', () => {
     const a = installAsset('/manifest.webmanifest')!;
     expect(a.type).toBe('application/manifest+json');
     const m = JSON.parse(a.body() as string);
-    expect(m).toMatchObject({ display: 'standalone', start_url: '/', scope: '/', name: 'Muzic' });
+    expect(m).toMatchObject({ display: 'standalone', start_url: '/', scope: '/', name: 'KAPZ', short_name: 'KAPZ' });
     expect(m.icons.map((i: { purpose: string }) => i.purpose)).toEqual(['any', 'any', 'maskable']);
   });
 

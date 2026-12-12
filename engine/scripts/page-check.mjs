@@ -80,7 +80,7 @@ if (values.invite) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(`${BASE}/i/${values.invite}`);
-  await page.waitForURL(`${BASE}/`, { timeout: 20_000 }).catch(() => {});
+  await page.waitForURL(`${BASE}/muzic/`, { timeout: 20_000 }).catch(() => {});
   storageState = await ctx.storageState();
   await ctx.close();
   if (!storageState.cookies.some((c) => /session/.test(c.name))) { console.log('Sign-in failed: no session cookie (is the token fresh and for this server?)'); process.exit(2); }
@@ -96,7 +96,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
   const w = watch(page, size);
 
   // 1. A cold open: Home painted with tiles, no errors.
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/muzic/`);
   const rec = await w.painted();
   if (!rec) fail(size, 'Home never painted (no open record within 20 s)');
   else {
@@ -122,7 +122,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
   for (const [place, hash] of PAGES) {
     w.reset();
     await page.goto('about:blank'); // a hash change alone is no new open
-    await page.goto(`${BASE}/${hash}`);
+    await page.goto(`${BASE}/muzic/${hash}`);
     const r = await w.painted();
     await page.waitForTimeout(400);
     const shown = await page.evaluate(() => document.body.dataset.place);
@@ -137,7 +137,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
 
   // 4. A click path through the page-wide handlers: Home, then a Home tile's list, then Back.
   w.reset();
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/muzic/`);
   await w.painted();
   const tile = page.locator('.hrow > *').first();
   if (await tile.count()) {
@@ -159,14 +159,14 @@ for (const persistent of [false, true]) {
   const page = await ctx.newPage();
   const w = watch(page, 'release', (u) => u.includes('/assets/AAAAAAAAAAAA/') || /Failed to load resource/.test(u));
   let docs = 0;
-  await page.route(`${BASE}/`, async (route) => {
+  await page.route(`${BASE}/muzic/`, async (route) => {
     docs++;
     const res = await route.fetch();
     let body = await res.text();
     if (persistent || docs === 1) body = body.replace(/\/assets\/[\w-]{12}\//g, '/assets/AAAAAAAAAAAA/');
     await route.fulfill({ response: res, body });
   });
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/muzic/`);
   if (!persistent) {
     const r = await w.painted();
     if (r && docs === 2) ok('the old version 404s, the page reloads once by itself and paints'); else fail('release', `expected one reload then Home (documents: ${docs}, painted: ${!!r})`);
@@ -175,7 +175,7 @@ for (const persistent of [false, true]) {
     const btn = page.getByRole('button', { name: 'Reload' });
     if (docs === 2 && await btn.isVisible()) ok('a release that keeps failing: one reload, then the Reload button, no loop'); else fail('release', `expected 2 documents and a Reload button (documents: ${docs})`);
     if (await btn.isVisible()) {
-      await page.unroute(`${BASE}/`);
+      await page.unroute(`${BASE}/muzic/`);
       await btn.click();
       const r = await w.painted();
       if (r) ok('Reload opens the current release'); else fail('release', 'Reload did not bring the page back');
@@ -200,8 +200,8 @@ console.log('\nidentity in the page');
     const page = await ctx.newPage();
     const w = watch(page, `identity ${name}`);
     const seen = apiCalls(page);
-    if (rewrite) await page.route(`${BASE}/`, async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, body: rewrite(await res.text()) }); });
-    await page.goto(`${BASE}/`);
+    if (rewrite) await page.route(`${BASE}/muzic/`, async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, body: rewrite(await res.text()) }); });
+    await page.goto(`${BASE}/muzic/`);
     if (name === 'signed out') {
       await page.waitForTimeout(1500);
       const gate = await page.locator('#gate').isVisible();
@@ -252,7 +252,7 @@ console.log('\nstored catalog copy');
   const w = watch(page, where);
 
   // a. An open stores the catalog after its first paint: this person, role and page version; no personal data in it.
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/muzic/`);
   await w.painted();
   const owner = await meOf(page);
   const s1 = await waitStored(page, (s) => s?.meta);
@@ -292,7 +292,7 @@ console.log('\nstored catalog copy');
       const p = await ctx.newPage();
       const pw = watch(p, `${where} ${patch}`);
       await p.addInitScript((patch) => { indexedDB.open = patch === 'stuck' ? () => ({}) : () => { throw new Error('storage off'); }; }, patch);
-      await p.goto(`${BASE}/`);
+      await p.goto(`${BASE}/muzic/`);
       const r = await pw.painted();
       out.push(r);
       report(`${where} ${patch}`, pw);
@@ -312,11 +312,11 @@ console.log('\nstored catalog copy');
   const ctxO = await browser.newContext({ ...SIZES.desktop });
   const pageO = await ctxO.newPage();
   await pageO.goto(`${BASE}/i/${tokenOf(ownerInv.body?.link)}`);
-  await pageO.waitForURL(`${BASE}/`, { timeout: 20_000 }).catch(() => {});
+  await pageO.waitForURL(`${BASE}/muzic/`, { timeout: 20_000 }).catch(() => {});
   w.reset();
   seen = apiCalls(page);
   await page.goto(`${BASE}/i/${tokenOf(bInv.body?.link)}`);
-  await page.waitForURL(`${BASE}/`, { timeout: 20_000 }).catch(() => {});
+  await page.waitForURL(`${BASE}/muzic/`, { timeout: 20_000 }).catch(() => {});
   const bOpen = await w.painted();
   const b = await meOf(page);
   const s3 = await waitStored(page, (s) => s?.meta?.person === b?.id);
@@ -331,7 +331,7 @@ console.log('\nstored catalog copy');
   const rm = dev ? await admin(pageO, `/api/admin/devices/${dev}/remove`, {}) : { status: 0 };
   w.reset();
   seen = apiCalls(page);
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/muzic/`);
   await page.waitForTimeout(1500);
   const gate = await page.locator('#gate').isVisible();
   const s4 = await stored(page);
@@ -417,7 +417,7 @@ async function capture(out) {
     const open = async (hash) => {
       w.reset();
       await page.goto('about:blank');
-      await page.goto(`${BASE}/${query}${hash}`);
+      await page.goto(`${BASE}/muzic/${query}${hash}`);
       if (!(await w.painted())) fail(name, `${hash || 'Home'}: never painted`);
       await settle();
     };

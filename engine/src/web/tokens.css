@@ -171,6 +171,18 @@
     --place-text: 15px;              /* a place's name */
     --place-h: 48px;                 /* a place, least height */
     --place-icon: 22px;              /* a place's icon width */
+    --page-max: 1240px;              /* the page content, widest (Moviez; Muzic's shell.css keeps its literal) */
+    --page-px: 40px;                 /* the page content, sides */
+    --tap: 44px;                     /* the least tap area */
+    --tabs-h: calc(56px + env(safe-area-inset-bottom, 0px)); /* phone tabs, with the safe area (PHONE SIZES sets it) */
+    --tab-gap: 3px;                  /* a tab's icon and name */
+    --tab-h: 48px;                   /* a tab, as drawn */
+    --pname-text: 30px;              /* the app's name in the phone's top bar */
+    --app-btn: 40px;                 /* the switch's round app button in the phone's top bar */
+    --gate-gap: 14px;                /* the signed-out screen: badge, name and line */
+    --gate-name: 40px;               /* … the app's name */
+    --gate-spin: 22px;               /* … the spinner, round */
+    --gate-spin-line: 2.5px;         /* … its ring */
     --rail-foot-h: 65px;             /* the rail footer before the mini bar sets --mini-h */
     --nowp-h: 52px;                  /* Now playing in the rail, least height */
     --nowp-icon: 40px;               /* its equaliser, square */

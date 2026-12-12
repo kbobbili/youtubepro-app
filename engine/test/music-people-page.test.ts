@@ -33,7 +33,7 @@ describe('People page entries (§7.3)', () => {
 describe('People page classes stay its own', () => {
   const between = (a: string, b: string) => { const i = PAGE.indexOf(a), j = PAGE.indexOf(b, i); expect(i).toBeGreaterThan(-1); expect(j).toBeGreaterThan(i); return PAGE.slice(i, j); };
   const CSS = between('/* People (sharing-phase-2-login.md §7.3', '/* Signed out (sharing-phase-2-login.md');
-  const JS = between('// People (sharing-phase-2-login.md §7.3; canvas', '// ---- Signing in (sharing-phase-2-login.md');
+  const JS = between('// People (sharing-phase-2-login.md §7.3; canvas', "// ---- Muzic's side of signing in");
   // Shared app classes People builds on (body.phone, buttons, the title row, the sheet's grab bar) and two modifiers under ppl- parents.
   const SHARED = new Set(['btn', 'ghost', 'tbrow', 'tband', 'linkbtn', 'plain', 'pghead', 'vh', 'grab', 'link', 'solid', 'phone']);
   const foreign = (names: string[]) => [...new Set(names)].filter((n) => !n.startsWith('ppl-') && !SHARED.has(n));

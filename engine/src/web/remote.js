@@ -197,8 +197,8 @@ function closeRail(back) {
 }
 export function start3() {
 $('rail').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) document.body.classList.add('rail-open'); }); // keyboard focus; no hover expand
-// A click on the closed strip opens it (a click on a place's icon still goes straight there).
-$('rail').addEventListener('click', (e) => { if (!e.target.closest('button')) document.body.classList.add('rail-open'); });
+// A click on the closed strip opens it (a click on a place's icon or an app in the switch still goes straight there).
+$('rail').addEventListener('click', (e) => { if (!e.target.closest('button, a')) document.body.classList.add('rail-open'); });
 $('rail').addEventListener('focusout', () => setTimeout(() => { if (!railPress && !$('rail').contains(document.activeElement)) document.body.classList.remove('rail-open'); }, 0));
 }
 // A click or tap outside an open menu closes it (it no longer has a scrim to click). Closing reflows the page, so it

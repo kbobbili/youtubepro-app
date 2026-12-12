@@ -29,7 +29,7 @@ async function startServer(o: { pageAtStart?: boolean } = {}) {
   const server = serveDashboard({ dbFile, userDbFile, backupDir: null, cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: () => {}, pageFile, webDir, pageAtStart: o.pageAtStart });
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${port}`;
-  const shell = async () => (await fetch(`${base}/`)).text();
+  const shell = async () => (await fetch(`${base}/muzic/`)).text();
   const versionOf = (html: string) => /\/assets\/([\w-]{12})\/main\.js/.exec(html)![1]!;
   return { base, webDir, pageFile, shell, versionOf, close: () => new Promise((r) => server.close(r)) };
 }

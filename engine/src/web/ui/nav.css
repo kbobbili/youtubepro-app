@@ -1,6 +1,7 @@
   /* The rail and its Now playing footer (p4c-shared-components.md §9 decision 1; ui/nav.css): one instance, drawn in
      the shell and driven by id from layout.js and player.js. Base rules only, tokens only; loaded before shell.css.
-     The phone's top bar and tabs stay in phone.css. */
+     The phone's top bar and tabs (their look; Muzic's sheet and search stay in phone.css) and the Muzic / Moviez switch
+     are here too, shared with Moviez (kapps-paths.md §4). */
   /* Menu: a 72 px icon strip; expands to 280 px, pushing the page aside (user, 2026-12-07: never over the page), when
      the strip is clicked or keyboard focus enters it. A click anywhere outside closes it. No pin, no hover expand. */
   /* The menu scrolls only itself (short windows) and never the page behind it. */
@@ -16,11 +17,12 @@
   .brand .lbl { flex: 1; }
   /* The z every family name shares, in the badge's gradient (dashboard-install.md §3.2). */
   .brand .z, .pname .z { color: var(--accent); display: inline-block; line-height: 1; background: linear-gradient(170deg, var(--brand-1) 32%, var(--brand-2) 54%, var(--brand-3) 80%); /* the ruby end is 40% softer than the badge's */ /* runs down the letter, with the stops over the lowercase z itself (about 30–80% of the em box); a single glyph is too narrow for a diagonal fade */ -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  .places { display: flex; flex-direction: column; gap: var(--space-2); }
-  .places button { display: flex; align-items: center; gap: var(--place-gap); padding: 0 var(--place-px); border-radius: var(--place-r); border: 0; background: none; color: var(--sec); font-size: var(--place-text); font-weight: 500; min-height: var(--place-h); text-align: left; white-space: nowrap; }
-  .places button > svg { flex: none; width: var(--place-icon); }
+  .places, .apps { display: flex; flex-direction: column; gap: var(--space-2); }
+  :is(.places button, .apps a) { display: flex; text-decoration: none; align-items: center; gap: var(--place-gap); padding: 0 var(--place-px); border-radius: var(--place-r); border: 0; background: none; color: var(--sec); font-size: var(--place-text); font-weight: 500; min-height: var(--place-h); text-align: left; white-space: nowrap; }
+  :is(.places button, .apps a) > svg { flex: none; width: var(--place-icon); }
   .places button[aria-current=page] { background: var(--sel); color: var(--text); }
-  .places button:hover { color: var(--text); }
+  .apps a[aria-current=page] { color: var(--text); } /* the app you're in: brighter, no fill (the fill marks the page) */
+  :is(.places button, .apps a):hover { color: var(--text); }
   .places .rdiv { border: 0; border-top: 1px solid var(--line2); margin: var(--space-3) var(--space-5); } /* before the owner's Health and People (owner, 2026-12-09) */
   /* Footer level with the mini bar: same height (kept in sync from #mini) and the same top line. */
   #rfoot { flex: none; margin: 0 calc(-1 * var(--space-5)); padding: 0 var(--space-5); height: var(--mini-h, var(--rail-foot-h)); border-top: 1px solid var(--line); background: var(--panel); display: flex; align-items: center; }
@@ -46,3 +48,17 @@
   #nowp small { font-size: var(--text-sm); color: var(--dim); }
   #nowp b { font-weight: 600; font-size: var(--nowp-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #nowp .nl { font-size: var(--text-sm); color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Phones: the top bar (brand, the switch, a language switch) scrolls away with the page; the tabs sit at the bottom. */
+  .pbar, #tabs { display: none; }
+  body.phone .pbar { display: flex; align-items: center; gap: var(--space-5); min-height: var(--ph-bar); padding-top: env(safe-area-inset-top, 0px); }
+  .pname { font: 700 var(--pname-text) var(--head); letter-spacing: .015em; white-space: nowrap; } /* 37 px tile, 30 px name */
+  .papps { margin-left: auto; display: flex; gap: var(--space-2); }
+  .papps + .plangs { margin-left: var(--space-2); }
+  .papps a { display: inline-flex; align-items: center; justify-content: center; width: var(--app-btn); height: var(--app-btn); border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--panel); color: var(--sec); }
+  .papps a:hover { color: var(--text); }
+  .papps .lbl { display: none; }
+  body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: var(--space-2) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
+  #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--tab-gap); height: var(--tab-h); background: transparent; border: 0; color: var(--sec); font: 500 var(--text-sm) var(--body); }
+  body.phone #tabs button { height: max(var(--tap), calc(var(--ph-tabs) - var(--space-4))); font-size: var(--text-xs); } /* tab names: a short label, fixed at 11 */
+  body.phone #tabs svg { width: var(--ph-tab-icon); height: var(--ph-tab-icon); }
+  #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }

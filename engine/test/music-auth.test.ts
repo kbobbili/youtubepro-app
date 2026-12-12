@@ -157,7 +157,7 @@ describe('the page production serves (pnpm music prod)', () => {
       const s = await startServer({ pageAtStart, pageFile: page });
       try {
         fs.writeFileSync(page, '<!DOCTYPE html><p>two');
-        expect(await (await fetch(`${s.base}/`)).text()).toBe(pageAtStart ? '<!DOCTYPE html><p>one' : '<!DOCTYPE html><p>two');
+        expect(await (await fetch(`${s.base}/muzic/`)).text()).toBe(pageAtStart ? '<!DOCTYPE html><p>one' : '<!DOCTYPE html><p>two');
       } finally { await s.close(); }
     }
   });

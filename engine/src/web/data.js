@@ -1,12 +1,13 @@
 import { $, cap } from './util.js';
 import { ME, P, Q, S, setME, setVidIndex, vidIndex } from './state.js';
 import { loadGate } from './core/mood.js';
-import { moveLegacyQueue, pageIdentity, personReload } from './core/person.js';
+import { moveLegacyQueue, personReload } from './core/person.js';
 import { renderBrowse, savePage } from './router.js';
 import { albumKey } from './lists.js';
 import { LISTEN, syncFavs } from './favorites.js';
 import { restoreQueue, saveQueue } from './player.js';
 import { INVITE, signedOut } from './signin.js';
+import { myIdentity } from './ui/signin.js';
 import { catalogValid, copyCurrent } from './core/copy.js';
 import { clearCopy, readCopy, writeCopy } from './stored.js';
 
@@ -26,7 +27,7 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     // until it is known, and the saved queue and outbox are this person's.
     // The page answer says who it is for (p2-instant-open.md slice 1); /api/me only when it could not tell.
     if (!ME) {
-      const id = pageIdentity(document.getElementById('mz-me')?.textContent);
+      const id = myIdentity();
       if (id.kind === 'signed-out') { signedOut(); return; }
       if (id.kind === 'person') { setME(id.person); load.pageMe = true; }
       else {

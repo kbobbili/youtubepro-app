@@ -293,13 +293,4 @@
   body.phone #pDlg .grab { display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 0 auto; }
   body.phone #pDlg h2 { font-size: 22px; }
   body.phone #pDlg .ppl-acts > * { flex: 1; justify-content: center; min-height: 52px; }
-  /* Signed out (sharing-phase-2-login.md §7.1): badge, name and one line, on Home's glow; nothing else of the app. */
-  body.signed-out > :not(#gate) { display: none !important; }
-  #gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--space-8); background: radial-gradient(75% 60% at 15% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%), radial-gradient(50% 50% at 95% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--bg); }
-  #gate[hidden] { display: none; }
-  #gate .gbox { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-  #gate .pname { font-size: 40px; }
-  #gate p { margin: var(--space-3) 0 0; color: var(--sec); font-size: var(--text-lg); min-height: 1.4em; }
-  #gate .gspin { width: 22px; height: 22px; margin-top: var(--space-3); border-radius: 50%; border: 2.5px solid var(--line2); border-top-color: var(--accent); animation: gspin .8s linear infinite; }
-  #gate .gspin[hidden] { display: none; }
-  @keyframes gspin { to { transform: rotate(360deg); } }
+  /* Signed out (sharing-phase-2-login.md §7.1): badge, name and one line, on Home's glow; its rules are in ui/gate.css, shared with Moviez. */

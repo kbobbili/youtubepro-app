@@ -557,27 +557,52 @@ function mirrorHealth(store: Store, cfg: MusicConfig): DashboardData['health']['
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.html');
 const ICONS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'icons');
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
+const MOVIEZ_PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'moviez', 'moviez.html');
 
 // ---- The page's files (p4a-module-split.md): the shell (dashboard.html) and these, under /assets/<page version>/ ----
 
 /** The stylesheets, in cascade order (§3): the shell links them in this order. */
-export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'ui/chip.css', 'ui/box.css', 'ui/row.css', 'ui/tile.css', 'ui/menu.css', 'ui/nav.css', 'shell.css', 'pages.css', 'ui/player.css', 'narrow.css', 'phone.css', 'home-people.css'] as const;
+export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'ui/chip.css', 'ui/box.css', 'ui/row.css', 'ui/tile.css', 'ui/menu.css', 'ui/nav.css', 'ui/gate.css', 'shell.css', 'pages.css', 'ui/player.css', 'narrow.css', 'phone.css', 'home-people.css'] as const;
 /** The modules (§4); main.js starts the page. Each is preloaded from the shell, so the import graph downloads in one round. */
 export const PAGE_MODULES = [
-  'ui/html.js', 'ui/icons.js', 'ui/chip.js', 'ui/box.js', 'ui/row.js', 'ui/tile.js', 'ui/menu.js', 'util.js', 'state.js', 'songrow.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
+  'ui/html.js', 'ui/icons.js', 'ui/chip.js', 'ui/box.js', 'ui/row.js', 'ui/tile.js', 'ui/menu.js', 'ui/screen.js', 'ui/apps.js', 'ui/signin.js', 'util.js', 'state.js', 'songrow.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
   'core/copy.js', 'stored.js', 'data.js', 'router.js', 'lists.js', 'pages/mixer.js', 'pages/search.js', 'pages/history.js', 'pages/albums.js', 'favorites.js',
   'pages/home.js', 'pages/artists.js', 'pages/charts.js', 'pages/health.js', 'menu.js', 'player.js', 'player-phone.js', 'events.js',
   'layout.js', 'remote.js', 'pages/people.js', 'signin.js', 'main.js',
 ] as const;
+/** Moviez's frame (kapps-paths.md §4): its stylesheets and modules, shared parts only plus its own folder. Served under
+ *  the same /assets/<page version>/ route; the one version covers both shells and every file. */
+export const MOVIEZ_CSS = ['tokens.css', 'sizes.css', 'base.css', 'ui/box.css', 'ui/nav.css', 'ui/gate.css', 'moviez/moviez.css'] as const;
+export const MOVIEZ_MODULES = ['ui/html.js', 'ui/icons.js', 'ui/box.js', 'ui/screen.js', 'ui/apps.js', 'ui/signin.js', 'moviez/main.js'] as const;
 /** Only these names are served from /assets/; the URL never names a path on disk (§1 Security). */
-export const PAGE_FILES: readonly string[] = [...PAGE_CSS, ...PAGE_MODULES];
+export const PAGE_FILES: readonly string[] = [...new Set<string>([...PAGE_CSS, ...PAGE_MODULES, ...MOVIEZ_CSS, ...MOVIEZ_MODULES])];
+
+// ---- The apps of KAPZ (kapps-paths.md): each at /<id>/; / forwards to the last one used on this device ----
+
+/** The app ids, in the order of web/ui/apps.js's APPS (a test keeps the two equal). The forward page accepts only these. */
+export const KAPPS = ['muzic', 'moviez'] as const;
+/** Where the forward page reads the last app; web/ui/apps.js writes it. */
+const LAST_APP_KEY = 'kapps.app';
+/** The page at /: no catalog, no identity. A hash means an old Muzic link (only Muzic ever lived at /), so it goes to
+ *  Muzic; a bare / goes to the last app on this device, Muzic when there is none. The query (?screen=tv) is kept. */
+export const FORWARD_PAGE = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KAPZ</title><meta name="theme-color" content="#0E0F13"><link rel="manifest" href="/manifest.webmanifest">
+<style>html{background:#0E0F13}</style>
+<script>(function () {
+  var apps = ${JSON.stringify(KAPPS)}, app = apps[0];
+  if (!location.hash) { try { var l = localStorage.getItem('${LAST_APP_KEY}'); if (apps.indexOf(l) >= 0) app = l; } catch (e) { /* storage off: the first app */ } }
+  location.replace('/' + app + '/' + location.search + location.hash);
+})();</script>
+</head><body></body></html>
+`;
 
 // ---- Home-screen install (dashboard-install.md §3): the manifest and icons, read-only and the same for everyone ----
 
 /** The web app manifest: full screen from the home screen, dark like the page. */
 export const MANIFEST = {
-  name: 'Muzic',
-  short_name: 'Muzic',
+  name: 'KAPZ', // the install's name, for the whole platform (kapps-paths.md §4); the tab title stays the app's own
+  short_name: 'KAPZ',
   start_url: '/', // where it opens follows dashboard-home.md §9 (§3.6)
   scope: '/',
   display: 'standalone',
@@ -1005,23 +1030,26 @@ const ASSETS_MARK = '<!--mz:assets-->';
 interface PageFile { type: string; raw: Buffer; br?: Buffer; gzip?: Buffer }
 /** The page as served (p4a-module-split.md §1, §6): the shell with its version and links written in, and the files under
  *  /assets/<version>/. The version is a hash over every file, the shell included: any edit makes every address new. */
-export interface PageSet { body: Buffer; version: string; files: ReadonlyMap<string, PageFile> }
+export interface PageSet { body: Buffer; moviez: Buffer; version: string; files: ReadonlyMap<string, PageFile> }
 const typeOf = (name: string) => (name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8');
 /** The shell as served and its version. A shell without the marks (tests) is served as it is. */
-export function versionedPage(shell: Buffer, files: ReadonlyMap<string, Buffer> = new Map()): { body: Buffer; version: string } {
-  const h = createHash('sha256').update(shell);
+export function versionedPage(shell: Buffer, files: ReadonlyMap<string, Buffer> = new Map(), moviez: Buffer = Buffer.alloc(0)): { body: Buffer; moviez: Buffer; version: string } {
+  const h = createHash('sha256').update(shell).update('\0moviez\0').update(moviez);
   for (const [name, b] of files) h.update(`\0${name}\0`).update(b);
   const version = h.digest('base64url').slice(0, 12);
-  const links = [...PAGE_CSS.map((n) => `<link rel="stylesheet" href="/assets/${version}/${n}">`),
-    ...PAGE_MODULES.map((n) => `<link rel="modulepreload" href="/assets/${version}/${n}">`)].join('\n');
-  const text = shell.toString('utf8');
-  if (!text.includes(PAGE_VERSION_MARK) && !text.includes(ASSETS_MARK)) return { body: shell, version };
-  return { body: Buffer.from(text.replace(ASSETS_MARK, links).replaceAll(PAGE_VERSION_MARK, version)), version };
+  const write = (b: Buffer, css: readonly string[], modules: readonly string[]) => {
+    const links = [...css.map((n) => `<link rel="stylesheet" href="/assets/${version}/${n}">`),
+      ...modules.map((n) => `<link rel="modulepreload" href="/assets/${version}/${n}">`)].join('\n');
+    const text = b.toString('utf8');
+    if (!text.includes(PAGE_VERSION_MARK) && !text.includes(ASSETS_MARK)) return b;
+    return Buffer.from(text.replace(ASSETS_MARK, links).replaceAll(PAGE_VERSION_MARK, version));
+  };
+  return { body: write(shell, PAGE_CSS, PAGE_MODULES), moviez: write(moviez, MOVIEZ_CSS, MOVIEZ_MODULES), version };
 }
 /** Read the shell and every listed file; `compress` (production) compresses each file once, here. */
-export function readPageSet(shellFile: string, webDir: string, compress: boolean): PageSet {
+export function readPageSet(shellFile: string, webDir: string, compress: boolean, moviezFile: string = MOVIEZ_PAGE): PageSet {
   const raw = new Map(PAGE_FILES.map((n) => [n, fs.readFileSync(path.join(webDir, n))] as const));
-  const { body, version } = versionedPage(fs.readFileSync(shellFile), raw);
+  const { body, moviez, version } = versionedPage(fs.readFileSync(shellFile), raw, fs.readFileSync(moviezFile));
   const files = new Map([...raw].map(([n, b]) => [n, {
     type: typeOf(n), raw: b,
     ...(compress ? {
@@ -1029,11 +1057,11 @@ export function readPageSet(shellFile: string, webDir: string, compress: boolean
       gzip: zlib.gzipSync(b, { level: 9 }),
     } : {}),
   }] as const));
-  return { body, version, files };
+  return { body, moviez, version, files };
 }
 /** `/assets/<version>/<name>`: the version and the listed name, or null for any other path. */
 export function assetPath(pathname: string): { version: string; name: string } | null {
-  const m = /^\/assets\/([A-Za-z0-9_-]{12})\/((?:core\/|pages\/|ui\/)?[a-z0-9-]+\.(?:js|css))$/.exec(pathname);
+  const m = /^\/assets\/([A-Za-z0-9_-]{12})\/((?:core\/|pages\/|ui\/|moviez\/)?[a-z0-9-]+\.(?:js|css))$/.exec(pathname);
   return m && PAGE_FILES.includes(m[2]!) ? { version: m[1]!, name: m[2]! } : null;
 }
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
@@ -1070,6 +1098,8 @@ export function serveDashboard(o: {
   pageFile?: string;
   /** The page's files (tests); default engine/src/web. */
   webDir?: string;
+  /** Moviez's shell (tests); default engine/src/moviez/moviez.html. */
+  moviezPageFile?: string;
   /** Config files whose change rebuilds the catalog (performance-optimizations.md P1); none in tests. */
   configFiles?: string[];
   /** Tests: every catalog build takes this long (P1's concurrency tests). */
@@ -1080,10 +1110,11 @@ export function serveDashboard(o: {
   const cookie = o.cookieName ?? COOKIE;
   const pageFile = o.pageFile ?? PAGE;
   const webDir = o.webDir ?? WEB;
-  const pageCopy = o.pageAtStart ? readPageSet(pageFile, webDir, true) : null;
+  const moviezFile = o.moviezPageFile ?? MOVIEZ_PAGE;
+  const pageCopy = o.pageAtStart ? readPageSet(pageFile, webDir, true, moviezFile) : null;
   /** The page as served, shell and files, with its version written in; production keeps the copy from the start, dev and
    *  tests read the files on every request, so a reload shows an edit (p4a-module-split.md §1). */
-  const page = () => pageCopy ?? readPageSet(pageFile, webDir, false);
+  const page = () => pageCopy ?? readPageSet(pageFile, webDir, false, moviezFile);
   const overview = filmOverviews(o.tmdb, o.log);
   const clock = o.now ?? (() => new Date());
   const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
@@ -1195,12 +1226,22 @@ export function serveDashboard(o: {
         // Owner-only routes answer the owner alone (§5.3); loopback is never trusted as owner (Funnel arrives from it).
         if (isOwnerOnly(url.pathname) && me.person.role !== 'owner') { send(res, 403, { error: 'owner only' }); return; }
       }
-      if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
-        // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
+      const app = /^\/(muzic|moviez)(\/?)$/.exec(url.pathname);
+      if (url.pathname === '/') {
+        // The forward page (kapps-paths.md §3): picks the app in the browser, since only the page sees the hash.
+        const out = encodeBody(Buffer.from(FORWARD_PAGE), req.headers['accept-encoding']);
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...(out.encoding ? { 'content-encoding': out.encoding } : {}) });
+        res.end(out.body);
+      } else if (app && !app[2]) {
+        res.writeHead(301, { location: `/${app[1]}/${url.search}`, 'cache-control': 'no-store' });
+        res.end();
+      } else if (app || INVITE_PATH.test(url.pathname)) {
+        // Muzic at /muzic/, Moviez's frame at /moviez/; an invite link is Muzic's page, whose script redeems the token
+        // (§2.2). Never cached; invite links never indexed.
         // The page says who it is for (p2-instant-open.md slice 1), from the cookie on this same request, so the page
         // needs no /api/me. Invite links and a server that cannot tell say "unknown", and the page asks /api/me.
         let id: PageIdentity = { unknown: true };
-        if (url.pathname === '/' && user && sessions) {
+        if (app && user && sessions) {
           try {
             const token = readSessionCookie(req.headers.cookie, cookie);
             const r = sessions.resolve(token);
@@ -1208,10 +1249,11 @@ export function serveDashboard(o: {
             id = r ? { person: { id: r.session.person.id, role: r.session.person.role } } : { person: null };
           } catch (e) { o.log(`dashboard: page identity unknown: ${(e as Error).message}`); }
         }
-        const out = encodeBody(pageWithIdentity(page().body, id), req.headers['accept-encoding']);
+        const set = page();
+        const out = encodeBody(pageWithIdentity(app?.[1] === 'moviez' ? set.moviez : set.body, id), req.headers['accept-encoding']);
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding',
-          ...(url.pathname !== '/' ? { 'x-robots-tag': 'noindex' } : {}),
+          ...(!app ? { 'x-robots-tag': 'noindex' } : {}),
           ...(out.encoding ? { 'content-encoding': out.encoding } : {}),
         });
         res.end(out.body);

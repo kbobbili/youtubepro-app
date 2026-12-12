@@ -275,6 +275,11 @@ TV stay out. Design: `kapps-platform.md`.
 - **Order (user).** (1) Muzic performance (`11-music/performance-optimizations.md`); (2) move Muzic to `/muzic/` and
   try it on the TV in the WebView shell; (3) Moviez for web and phone, a working product first; (4) a TV layout for
   Moviez, and for Muzic if step 2 shows it needs one.
+  **2026-12-12 (owner):** step 2 starts with the paths, and `/moviez/` arrives as an empty frame (sign-in, the
+  shared rail or tabs, a Muzic / Moviez switch) before any film exists; `/` forwards to the last app used on the
+  device, Muzic when there is none. The TV check follows, at the final address (`kapps-paths.md`).
+  **Built 2026-12-12:** the paths, the forward page, the Moviez frame and the switch (`kapps-paths.md` §8); released
+  with the next `pnpm music prod`.
 
 **Why:** both apps want the same sign-in, look, player and TV shell, and two people use them; one server avoids moving
 accounts into a shared database and extracting packages (`kapps-platform.md` §5's old questions). Rights holders' own
@@ -382,7 +387,7 @@ These are unresolved questions, not replacements for accepted ADRs or the curren
 - **Music playback in the TV app (future):** play music inside the TV client (YouTube embed) or keep handing it to SmartTube (ADR-018)? In-app playback cannot play videos whose label turned off embedding. Feature list and other open questions: `12-tv-app/plan.md`. **Direction (user, 2026-12-08):** WebView first: an Android TV app wrapping the web dashboard (in-app playback through the embed); a native React Native TV app only if the WebView fails the go/no-go in `12-tv-app/tv-version-updates.md` §7.3. **Settled by ADR-034 (2026-12-11):** one WebView shell for Muzic (sports
   section included) and Moviez, with a TV layout mode where needed.
 - **Telugu songs per year (music) — resolved 2026-12-05:** at most 50 a year (user, after the three-year prototype; config `languages.telugu.songsPerYear`). Hindi stays at 100. No minimum view count: thin early years keep their top 50 even when the last songs have under 500k views (user 2026-12-05, after the full backfill; `11-music/plan.md` §5.12).
-- **Sports section in Muzic (open, 2026-12-11):** the owner chose a sports section inside Muzic over a separate app (ADR-033, amended): the recent highlight videos (the last 7) of the favorite teams. To design: where it sits in Muzic, how it reads the sports state in `mediacenter.db`, and how the spoiler-free and 7-day guardrails apply. Backups need no change: `mediacenter.db` is already copied weekly (`docs/11-music/backups-plan.md` §1).
+- **Sports section in Muzic (open, 2026-12-11):** **2026-12-12 (owner):** sports may become its own app at `/sportz/` in KAPZ later instead; not decided. The paths step keeps the app list open for it (`kapps-paths.md` §4). Earlier: the owner chose a sports section inside Muzic over a separate app (ADR-033, amended): the recent highlight videos (the last 7) of the favorite teams. To design: where it sits in Muzic, how it reads the sports state in `mediacenter.db`, and how the spoiler-free and 7-day guardrails apply. Backups need no change: `mediacenter.db` is already copied weekly (`docs/11-music/backups-plan.md` §1).
 - **More personal apps on one host — resolved 2026-12-11 (user):** Moviez is built as a second app on Muzic's server
   (ADR-034); `kapps-platform.md` holds the design.
 - Per-sport event provider validation beyond NFL (ADR-016), including tennis rankings and cricket series context.

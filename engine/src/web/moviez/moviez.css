@@ -1,0 +1,9 @@
+  /* Moviez's frame (docs/kapps-paths.md §4): its own page layout around the shared rail, tabs, box and signed-out screen
+     (ui/nav.css, ui/box.css, ui/gate.css). Tokens only. */
+  #main { min-height: 100vh; margin-left: var(--rail-w); transition: margin-left .16s ease; }
+  body.rail-open #main { margin-left: var(--rail-open-w); }
+  .wrap { display: flex; flex-direction: column; gap: var(--tile-gap); width: 100%; max-width: var(--page-max); padding: var(--space-8) var(--page-px); }
+  .scbody:empty { min-height: var(--tile-big-h); }
+  body.phone #rail { display: none; }
+  body.phone #main { margin-left: 0; padding-bottom: calc(var(--tabs-h) + var(--space-4)); }
+  body.phone .wrap { gap: var(--space-7); padding: 0 max(var(--ph-pad), env(safe-area-inset-right)) var(--space-7) max(var(--ph-pad), env(safe-area-inset-left)); }

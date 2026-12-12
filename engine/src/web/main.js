@@ -29,8 +29,13 @@ import * as layout from './layout.js';
 import * as remote from './remote.js';
 import * as peoplePage from './pages/people.js';
 import * as signin from './signin.js';
+import { appSwitch, rememberApp } from './ui/apps.js';
 
 performance.mark('mz:script'); // P0: when the page's script starts (performance-optimizations.md)
+// KAPZ (kapps-paths.md §4): the Muzic / Moviez switch, and / now comes back to Muzic.
+rememberApp('muzic');
+document.getElementById('apps').innerHTML = appSwitch('muzic');
+document.getElementById('papps').innerHTML = appSwitch('muzic', true);
 state.start1();
 state.start2();
 data.start1();

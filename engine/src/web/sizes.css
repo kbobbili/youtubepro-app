@@ -1,11 +1,11 @@
-  /* How to resize a screen (p4b-tokens-sizes.md): each screen has one block below, picked by the body class layout.js
+  /* How to resize a screen (p4b-tokens-sizes.md): each screen has one block below, picked by the body class ui/screen.js
      sets (body.web, body.phone, body.tv). Laptop or TV a little bigger or smaller: change its knob (--web-k, --tv-k),
      which zooms the page content. The phone: change --ph-k, or one line of PHONE SIZES. A size the laptop shares with
      the phone is a role token: its laptop value is in tokens.css ("Role sizes"), its phone value here. Never scale a
      role token inside the web or TV block: the zoom already does, and it would count twice. */
 
   /* ==== WEB SIZES: edit here (ADR-031) ================================================================
-     body.web: laptops, desktops, tablets and touch laptops (not phones, not the TV; layout.js sets the class). The
+     body.web: laptops, desktops, tablets and touch laptops (not phones, not the TV; ui/screen.js sets the class). The
      page content (search bar, language switch, tiles, boxes, lists, chips) draws at --web-k of its designed size; 0.9
      is 10% smaller, 1 is the original. Its widest extent stays 1240 on screen, so the space it frees fits more tiles
      and rows. Not on the knob: the rail, the mini bar, the side player, the full player, the ⋯ menu and toasts (they
@@ -39,6 +39,7 @@
     --ph-bar: max(44px, calc(68px - (68px - 52px) * var(--ph-k)));        /* top bar (brand, language): 68 → 52 */
     --ph-tabs: max(44px, calc(56px - (56px - 50px) * var(--ph-k)));       /* bottom tabs, above the safe area: 56 → 50 */
     --ph-tab-icon: calc(22px - (22px - 20px) * var(--ph-k));              /* tab icons: 22 → 20 (labels fixed at 11) */
+    --tabs-h: calc(var(--ph-tabs) + env(safe-area-inset-bottom, 0px));   /* the tabs with the safe area */
     --ph-mini: max(46px, calc(64px - (64px - 54px) * var(--ph-k)));       /* mini bar height: 64 → 54 */
     --ph-mini-th: max(48px, calc(64px - (64px - 56px) * var(--ph-k)));    /* mini bar thumbnail width, 16:9: 64 → 56 */
     --menu-row: max(44px, calc(48px - (48px - 44px) * var(--ph-k)));   /* ⋯ menu rows: 48 → 44 */

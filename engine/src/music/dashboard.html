@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Muzic">
+<meta name="apple-mobile-web-app-title" content="KAPZ">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
@@ -24,6 +24,8 @@
       <svg class="mark" width="38" height="38" viewBox="0 0 160 160" aria-hidden="true" style="flex:none"><defs><linearGradient id="mk1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27D"/><stop offset=".55" stop-color="#FA6E4E"/><stop offset="1" stop-color="#B8245E"/></linearGradient></defs><circle cx="80" cy="80" r="80" fill="url(#mk1)"/><g transform="translate(80 81) scale(.78) translate(-80 -81)"><g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"/><path d="M60 128h40M80 106v22"/></g><path d="M70 54v32l26-16z" fill="#17120F" stroke="#17120F" stroke-width="6" stroke-linejoin="round"/></g></svg>
       <span class="lbl">Mu<span class="z">z</span>ic</span>
     </div>
+    <!-- The Muzic / Moviez switch (kapps-paths.md §4), drawn from ui/apps.js. -->
+    <div class="apps" id="apps" role="group" aria-label="Apps"></div>
     <div class="places">
       <button data-place="home" aria-label="Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl">Home</span></button>
       <button data-place="listen" aria-label="Mixer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lbl">Mixer</span></button>
@@ -49,7 +51,7 @@
     <div class="wrap">
       <!-- Phones (dashboard-mobile.md §3.1): brand and the language switch, in place of the rail. -->
       <header class="pbar"><svg class="mark" width="37" height="37" viewBox="0 0 160 160" aria-hidden="true" style="flex:none"><defs><linearGradient id="mk2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB27D"/><stop offset=".55" stop-color="#FA6E4E"/><stop offset="1" stop-color="#B8245E"/></linearGradient></defs><circle cx="80" cy="80" r="80" fill="url(#mk2)"/><g transform="translate(80 81) scale(.78) translate(-80 -81)"><g fill="none" stroke="#17120F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="104" height="72" rx="12"/><path d="M60 128h40M80 106v22"/></g><path d="M70 54v32l26-16z" fill="#17120F" stroke="#17120F" stroke-width="6" stroke-linejoin="round"/></g></svg>
-        <span class="pname">Mu<span class="z">z</span>ic</span><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
+        <span class="pname">Mu<span class="z">z</span>ic</span><div class="papps" id="papps" role="group" aria-label="Apps"></div><div class="plangs" id="plangs" role="group" aria-label="Language"></div></header>
       <div class="topbar"><div class="sline"><button class="x" id="qBack" type="button" aria-label="Back" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <label class="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A7B2" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>

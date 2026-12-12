@@ -7,7 +7,8 @@ import { identityBlock, serveDashboard } from '../src/music/dashboard.ts';
 import { UserStore } from '../src/music/user-store.ts';
 import { Store } from '../src/store.ts';
 import { seedPerson } from './music-auth-helpers.ts';
-import { coreModule } from './page-files.ts';
+import { pathToFileURL } from 'node:url';
+import { WEB_DIR } from './page-files.ts';
 
 // docs/11-music/p2-instant-open.md slice 1: the page answer says who it is for, from the cookie on the same request, in
 // one of three states: a person, signed out, or unknown (the page then asks /api/me, as before).
@@ -27,7 +28,7 @@ async function startServer(o: { now?: () => Date; userStoreBroken?: boolean } = 
   const server = serveDashboard({ dbFile, userDbFile, backupDir: null, cfg: () => cfg, dailyBudgetUnits: 10_000, port, tmdb: null, log: () => {}, now: o.now });
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${port}`, origin = `http://localhost:${port}`;
-  const page = (cookie?: string, p = '/') => fetch(`${base}${p}`, { headers: cookie ? { cookie } : {} });
+  const page = (cookie?: string, p = '/muzic/') => fetch(`${base}${p}`, { headers: cookie ? { cookie } : {} });
   return { base, origin, userDbFile, cookie: seeded?.cookie ?? '', personId: seeded?.personId ?? '', page, close: () => new Promise((r) => server.close(r)) };
 }
 /** The identity block's JSON, as the page reads it. */
@@ -100,9 +101,9 @@ describe('identity in the page (p2-instant-open.md slice 1)', () => {
   });
 });
 
-describe('the page reads its identity (core/person.js pageIdentity)', () => {
+describe('the page reads its identity (ui/signin.js pageIdentity)', () => {
   it('a person, signed out, or unknown for anything else', async () => {
-    const { pageIdentity } = await coreModule<{ pageIdentity: (t: string | null | undefined) => unknown }>('person');
+    const { pageIdentity } = (await import(pathToFileURL(path.join(WEB_DIR, 'ui', 'signin.js')).href)) as { pageIdentity: (t: string | null | undefined) => unknown };
     expect(pageIdentity('{"person":{"id":"p1","role":"owner"}}')).toEqual({ kind: 'person', person: { id: 'p1', role: 'owner' } });
     expect(pageIdentity('{"person":null}')).toEqual({ kind: 'signed-out' });
     for (const t of ['{"unknown":true}', '', null, undefined, 'not json', '{}', '{"person":{"id":""}}', '{"person":{"id":"p1"}}', '{"person":7}', 'null']) {
