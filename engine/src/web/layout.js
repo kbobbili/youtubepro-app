@@ -184,15 +184,30 @@ export function watchActRow() {
   update();
 }
 
-// ---- Layout: one phone layout below 600 px wide, or a phone turned sideways (dashboard-mobile.md §3.1) ----
+// ---- Screen class (p4b-tokens-sizes.md §3): exactly one of body.web, body.phone, body.tv, set here only ----
+// TV: the WebView shell adds KappsTV/1 to its user agent (§3.1); ?screen=tv tries it in a desktop browser for the rest
+// of the tab (hash routes and reloads keep it), ?screen=auto goes back. Phone: below 600 px wide, or a phone turned
+// sideways (dashboard-mobile.md §3.1). Web: everything else, tablets and touch laptops included.
 const PHONE_MQ = matchMedia('(max-width: 599px), (max-height: 500px) and (pointer: coarse)');
 const LAND_MQ = matchMedia('(orientation: landscape)');
+const TV_UA = 'KappsTV/1';
+function tvAsked() {
+  const q = new URLSearchParams(location.search).get('screen');
+  try {
+    if (q === 'tv') sessionStorage.setItem('mz-screen', 'tv');
+    else if (q === 'auto') sessionStorage.removeItem('mz-screen');
+    return navigator.userAgent.includes(TV_UA) || sessionStorage.getItem('mz-screen') === 'tv';
+  } catch { return navigator.userAgent.includes(TV_UA) || q === 'tv'; } // storage blocked: the address alone
+}
+const TV = tvAsked(); // fixed for the page's life: a TV never becomes a phone
 export function isPhone() { return document.body.classList.contains('phone'); }
+export function isTV() { return document.body.classList.contains('tv'); }
+export function screenClass() { return TV ? 'tv' : PHONE_MQ.matches ? 'phone' : 'web'; }
 export function portraitPlayer() { return isPhone() && !document.body.classList.contains('land'); }
 function applyLayout() {
   if (M.on || M.d) mRest(); // rotation mid-motion: jump to the target, no portrait transforms left behind (§4.5)
-  const was = isPhone(), phone = PHONE_MQ.matches, land = phone && LAND_MQ.matches;
-  document.body.classList.toggle('phone', phone);
+  const was = isPhone(), screen = screenClass(), phone = screen === 'phone', land = phone && LAND_MQ.matches;
+  for (const c of ['web', 'phone', 'tv']) document.body.classList.toggle(c, c === screen);
   document.body.classList.toggle('land', land);
   document.body.classList.toggle('can-fs', !!document.documentElement.requestFullscreen);
   $('pBack').setAttribute('aria-label', phone ? 'Minimise the player' : 'Back');

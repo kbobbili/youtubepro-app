@@ -1,12 +1,19 @@
   /* ==== WEB SIZES: edit here (ADR-031) ================================================================
-     Laptops and desktops with a mouse (not phones, not the TV): the page content (search bar, language switch, tiles,
-     boxes, lists, chips) draws at --web-k of its designed size; 0.9 is 10% smaller, 1 is the original. Its widest
-     extent stays 1240 on screen, so the space it frees fits more tiles and rows. Not on the knob: the rail, the mini
-     bar, the side player, the full player, the ⋯ menu and toasts (they sit outside the page content). ==== */
-  @media (hover: hover) and (pointer: fine) {
-    body:not(.phone) { --web-k: 0.9; }
-    body:not(.phone) .wrap { zoom: var(--web-k); max-width: calc(1240px / var(--web-k)); }
-  }
+     body.web: laptops, desktops, tablets and touch laptops (not phones, not the TV; layout.js sets the class). The
+     page content (search bar, language switch, tiles, boxes, lists, chips) draws at --web-k of its designed size; 0.9
+     is 10% smaller, 1 is the original. Its widest extent stays 1240 on screen, so the space it frees fits more tiles
+     and rows. Not on the knob: the rail, the mini bar, the side player, the full player, the ⋯ menu and toasts (they
+     sit outside the page content). ==== */
+  body.web { --web-k: 0.9; }
+  body.web .wrap { zoom: var(--web-k); max-width: calc(1240px / var(--web-k)); }
+
+  /* ==== TV SIZES: edit here (p4b-tokens-sizes.md §4) ===================================================
+     body.tv: the Android TV WebView shell (its user agent carries KappsTV/1), or ?screen=tv in a desktop browser. The
+     page content draws at --tv-k of its designed size, like the web's knob: 1 is what a TV drew before P4b; raise it
+     for the 10-foot view. Same scope as the web knob: the rail, mini bar and player stay at their designed size, so the
+     YouTube frame is never zoomed. Overscan margins and a larger focus ring wait for a real TV (P6). ==== */
+  body.tv { --tv-k: 1; }
+  body.tv .wrap { zoom: var(--tv-k); }
 
   /* ==== PHONE SIZES: edit here (dashboard-phone-compact.md §3) ==========================================================
      Every phone size lives in this block (body.phone only: laptops, desktops and the TV keep their own). Edit a line,
