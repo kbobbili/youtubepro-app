@@ -7,6 +7,7 @@ import { isPhone } from '../layout.js';
 import { ICON_HEART_FILL, ICON_L } from '../ui/icons.js';
 import { chip, chipRow } from '../ui/chip.js';
 import { box, titleBand } from '../ui/box.js';
+import { row, rowList } from '../ui/row.js';
 
 
 // ---- Artists (dashboard-artists.md): the top artists as drifting bubbles (size = catalog songs, ring = mood mix), then
@@ -95,16 +96,15 @@ export function renderArtists() {
   const top = all.slice(0, BUB_N()), rest = all.slice(top.length), mix = artistMoods(L, role);
   // One box: the role chips with counts → bubbles → rows for the rest; no Play row (dashboard-list-box.md §5.1)
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">Artists</h1></div>
-    ${box({ color: PAGEC.artists, head: chipRow('Role', `${chip({ attrs: ['data-arole', 'sung'], on: role === 'sung', label: 'Singers', count: n('sung') })}${chip({ attrs: ['data-arole', 'composed'], on: role === 'composed', label: 'Music directors', count: n('composed') })}`), body: `${top.length ? '<div class="bubs" id="bubs" role="group" aria-label="Top artists"></div>' : ''}${rest.length ? '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>Songs</span><span>Years</span></div><div id="rows"></div></div>' : ''}` })}`;
+    ${box({ color: PAGEC.artists, head: chipRow('Role', `${chip({ attrs: ['data-arole', 'sung'], on: role === 'sung', label: 'Singers', count: n('sung') })}${chip({ attrs: ['data-arole', 'composed'], on: role === 'composed', label: 'Music directors', count: n('composed') })}`), body: `${top.length ? '<div class="bubs" id="bubs" role="group" aria-label="Top artists"></div>' : ''}${rest.length ? rowList('g-artists', [{}, { label: 'Name' }, { label: 'Songs' }, { label: 'Years' }], '', { host: 'rows' }) : ''}` })}`;
   if (!all.length) { $('screen').querySelector('.scbody').innerHTML = '<div class="empty">No credits</div>'; return; }
   $('bubs')._data = { L, role, list: top.map((a) => ({ id: a.id, name: a.name, n: a[cat] })) };
   layoutBubbles();
   bubRO.disconnect();
   bubRO.observe($('bubs'));
   if (!rest.length) return;
-  mountRows($('rows'), rest.map((a) => `<div class="row g-artists" data-artist="${esc(a.id)}" data-role="${role}">
-    <span class="avatar sm ring" style="--ring:${moodRing(L, mix.get(a.id))}"><span>${esc(initials(a.name))}</span></span><div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${role}">${esc(a.name)}</button></div>
-    <span class="num">${nSongs(a[cat])}</span><span class="sec num">${yearsOf(a, role)}</span></div>`), `artists|${S.lang}|${role}`);
+  mountRows($('rows'), rest.map((a) => row({ grid: 'g-artists', key: { artist: a.id, role }, pic: { initials: initials(a.name), ring: moodRing(L, mix.get(a.id)) },
+    title: a.name, titleAttrs: `data-artist="${esc(a.id)}" data-role="${role}"`, cells: [{ cls: 'num', html: nSongs(a[cat]) }, { cls: 'sec num', html: yearsOf(a, role) }] })), `artists|${S.lang}|${role}`);
 }
 export function renderArtist() {
   const L = lang(), { id, role } = S.artist, sc = S.sc.artist;

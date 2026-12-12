@@ -93,7 +93,7 @@
   body:not(.phone) #fback, #sticky:not([hidden]) ~ #fback { display: none; }
   /* Song rows: a 16:9 thumbnail (--ph-th), two lines (song; film · year, credits or the chart figure), ⋯. No number, no views. */
   body.phone .rhead { display: none; }
-  body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row:is(.g-listen, .g-search, .g-list, .g-mix, .g-favs) { /* every song row's two lines, written once */ grid-template-columns: var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row.g-list { grid-template-columns: var(--ph-th) minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
   body.phone .row.g-albums { grid-template-columns: var(--ph-th) minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row.g-albums .pn { display: inline; } body.phone .row.g-albums .nomus { display: none; }

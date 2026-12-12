@@ -8,7 +8,7 @@ export { credit, filmYear, moodCell, moodName }; // songrow.js: every page's imp
 import { homeQueue } from './pages/home.js';
 import { chartData } from './pages/charts.js';
 import { markPlaying, startQueue } from './player.js';
-import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_MORE, ICON_PLAY, ICON_SHUF } from './ui/icons.js';
+import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_PLAY, ICON_SHUF } from './ui/icons.js';
 import { chip, chipRows, stepper } from './ui/chip.js';
 import { actionRow, peek } from './ui/box.js';
 import { rowList } from './ui/row.js';
@@ -58,7 +58,6 @@ export function hl(text) {
   return t.replace(new RegExp(q, 'gi'), (m) => `<mark>${m}</mark>`);
 }
 export const listenRow = (s, i, n, md) => songRow(s, i, { lead: n, mood: md, grid: `g-listen${md ? ' md' : ''}` });
-export const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
 export const SC0 = { listen: { era: 'all', fav: false }, album: { mood: 'all', fav: false }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' }, history: { mood: 'all', fav: false, repeats: false },
   charts: { top: 'all', alb: 'week', mile: 'week', wfav: false, mfav: false, year: null, role: 'sung', win: 'all', yfav: false } }; // charts (charts-weekly.md): Top 25's and Top 10's chips, Milestones' view, Artists on top (year, yfav: Year in songs, retired)

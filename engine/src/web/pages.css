@@ -1,7 +1,6 @@
   /* ---- Song rows (64×36 thumbnails, never tile grids): the row, its list and the song grid are ui/row.css ---- */
   .row .vw .dim { color: var(--sec); }
   .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
-  .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
   .g-list { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 70px; }
   .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 70px; }
   /* Charts (charts-weekly.md §4): Top 25 this week, Top 10 albums this week, Milestones. */

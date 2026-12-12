@@ -1,12 +1,13 @@
-import { $, cap, compact, esc, initials, moodColor, thumb } from '../util.js';
+import { $, cap, compact, esc, initials, moodColor } from '../util.js';
 import { S, SECS, lang } from '../state.js';
 import { clearSearch, renderBrowse, setRestoreNext } from '../router.js';
-import { albumMusic, credit, hl, lastTab, mkView, moodCell, moreBtn, mountRows, playRow, searchData, setView, yearsOf } from '../lists.js';
-import { favBtn } from '../favorites.js';
+import { albumMusic, credit, hl, lastTab, mkView, mountRows, playRow, searchData, setView, yearsOf } from '../lists.js';
 import { nSongs, renderHome } from './home.js';
 import { isPhone } from '../layout.js';
 import { focusEl } from '../remote.js';
 import { box, titleBand } from '../ui/box.js';
+import { groupHead, row } from '../ui/row.js';
+import { songRow } from '../songrow.js';
 
 
 /** Search (dashboard-list-box.md §5.2; dashboard-fixes-2026-12-10.md F4/F5): the query as the page title → an Artists
@@ -51,18 +52,18 @@ export function renderSearch() {
   const artistRow = (a, i) => {
     const r = roleOf(a), n = r === 'sung' ? a.sungCat : a.composedCat, at = `data-artist="${esc(a.id)}" data-role="${r}"${alangOf(a)}`;
     const roles = a.sungCat && a.composedCat ? 'Singer · Music director' : r === 'sung' ? 'Singer' : 'Music director';
-    return `<div class="row g-artists" ${at}><span class="avatar sm">${esc(initials(a.name))}</span>
-      <div class="tt"><button class="play" ${at} data-fk="sa:${esc(a.lang)}:${esc(a.id)}"${i ? '' : ' data-boxentry'}>${hl(a.name)}</button><div class="sub">${roles}${tagOf(a)}</div></div>
-      <span class="num">${nSongs(n)}</span><span class="sec num">${yearsOf(a, r)}</span></div>`;
+    return row({ grid: 'g-artists', key: { artist: a.id, role: r, fk: `sa:${a.lang}:${a.id}` }, attrs: alangOf(a).trim(), pic: { initials: initials(a.name) },
+      titleHtml: hl(a.name), titleAttrs: `${at}${i ? '' : ' data-boxentry'}`, sub: `<div class="sub">${roles}${tagOf(a)}</div>`,
+      cells: [{ cls: 'num', html: nSongs(n) }, { cls: 'sec num', html: yearsOf(a, r) }] });
   };
   // Albums: every language, the current language first, then most viewed.
   const albums = langs.flatMap((o) => [...o.albums.values()].filter((a) => a.film.toLowerCase().includes(q)).map((a) => ({ ...a, lang: o.language })))
     .sort((a, b) => (b.lang === L.language) - (a.lang === L.language) || b.views - a.views);
   const albumRow = (a, i) => {
     const m = albumMusic(a), n = nSongs(a.songs.length), at = `data-album="${esc(a.key)}"${alangOf(a)}`;
-    return `<div class="row g-albums" ${at}><span class="n num">${i + 1}</span>${thumb(a.songs[0].videoId)}
-      <div class="tt"><button class="play" ${at} data-fk="sb:${esc(a.lang)}:${esc(a.key)}"${i ? '' : ' data-boxentry'}>${hl(a.film)}</button><div class="sub">${a.year}${tagOf(a)}</div></div>
-      <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`;
+    return row({ grid: 'g-albums', key: { album: a.key, fk: `sb:${a.lang}:${a.key}` }, attrs: alangOf(a).trim(), lead: i + 1, pic: { video: a.songs[0].videoId },
+      titleHtml: hl(a.film), titleAttrs: `${at}${i ? '' : ' data-boxentry'}`, sub: `<div class="sub">${a.year}${tagOf(a)}</div>`,
+      credit: `${m ? esc(m) : '<span class="nomus">—</span>'}<span class="pn">${m ? ' · ' : ''}${n}</span>`, cells: [{ cls: 'vw num', html: a.songs.length }, { cls: 'vw', html: compact(a.views) }] });
   };
   const matches = [['artists', 'Artists', 'artist', artists, artistRow], ['albums', 'Albums', 'album', albums, albumRow]];
   const matchBox = ([kind, label, one, list, rowOf]) => {
@@ -71,10 +72,8 @@ export function renderSearch() {
     return box({ color: null, head: titleBand({ t: label, tag: 'h2', meta: `${n} ${one}${list.length === 1 ? '' : 's'}` }), body: `<div class="rows" id="m-${kind}">${open ? '' : list.slice(0, SEARCH_MATCH_ROWS).map(rowOf).join('')}</div>${open ? '' : `<button class="linkbtn showall" data-sall="${kind}">Show all ${n}</button>`}`, cls: 'csec', sec: `search:${kind}`, label });
   };
   // `yr`: the other languages' short lists have no year headings, so the year rides in the film line.
-  const row = (s, i, yr = false) => `<div class="row g-search" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">${thumb(s.videoId)}
-      <div class="tt"><button class="play" data-i="${i}">${hl(s.song)}</button><div class="sub">${hl(s.film)}${yr ? ` · ${s.year}` : ''}</div></div>
-      <div class="cr">${hl(credit(s))}</div>
-      ${moodCell(s)}<span class="vw">${compact(s.views)}</span>${favBtn(s)}${moreBtn(i)}</div>`;
+  const songOf = (s, i, yr = false) => songRow(s, i, { grid: 'g-search', lead: null, titleHtml: hl(s.song), sub: `<div class="sub">${hl(s.film)}${yr ? ` · ${s.year}` : ''}</div>`,
+    credit: hl(credit(s)), mood: true });
   // Each other language with matches: its own box and view (a row plays all its matches from there), newest year first.
   const otherBoxes = langs.slice(1).map((o) => {
     const od = searchData(o, S.q, 'all', 'all');
@@ -82,7 +81,7 @@ export function renderSearch() {
     const sec = `search:${o.language}`, name = cap(o.language);
     SECS[sec] = mkView({ list: od.songs, label: `${od.title} · ${name}`, color: moodColor('all'), grouped: true, recipe: { kind: 'search', lang: o.language, q: S.q, mood: 'all', era: 'all' } });
     const more = od.songs.length > SEARCH_OTHER_ROWS ? `<button class="linkbtn" data-lang="${esc(o.language)}" data-keepq>See all ${od.songs.length.toLocaleString('en')} →</button>` : '';
-    return box({ color: null, head: titleBand({ t: `${name} songs`, tag: 'h2', meta: `${nSongs(od.songs.length)}${more ? ` · ${more}` : ''}` }), body: `<div class="rows">${od.songs.slice(0, SEARCH_OTHER_ROWS).map((x, i) => row(x, i, true)).join('')}</div>`, cls: 'csec', sec, label: `${name} songs` });
+    return box({ color: null, head: titleBand({ t: `${name} songs`, tag: 'h2', meta: `${nSongs(od.songs.length)}${more ? ` · ${more}` : ''}` }), body: `<div class="rows">${od.songs.slice(0, SEARCH_OTHER_ROWS).map((x, i) => songOf(x, i, true)).join('')}</div>`, cls: 'csec', sec, label: `${name} songs` });
   }).join('');
   // “query” → Artists → Albums → Songs (this language): title, Play → results → In <other language>
   $('screen').innerHTML = `<h1 class="qtitle">“${esc(S.q)}”</h1>
@@ -95,8 +94,8 @@ export function renderSearch() {
   const entries = [];
   let year = null;
   songs.forEach((s, i) => {
-    if (s.year !== year) { entries.push(`<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>`); year = s.year; }
-    entries.push(row(s, i));
+    if (s.year !== year) { entries.push(groupHead(s.year, { cls: 'line', first: year === null })); year = s.year; }
+    entries.push(songOf(s, i));
   });
   mountRows($('rows'), entries, `search|${S.lang}|${S.q}|songs`);
 }

@@ -15,10 +15,10 @@ import { WEB_DIR } from './page-files.ts';
 const STORED: Record<string, { px: number; colours: number }> = {
   'base.css': { px: 22, colours: 0 },
   'shell.css': { px: 90, colours: 0 },
-  'pages.css': { px: 248, colours: 0 },
-  'home-people.css': { px: 472, colours: 0 },
+  'pages.css': { px: 242, colours: 0 },
+  'home-people.css': { px: 470, colours: 0 },
   'phone.css': { px: 267, colours: 0 },
-  'player.css': { px: 333, colours: 0 },
+  'player.css': { px: 320, colours: 0 },
 };
 const EXEMPT = new Set(['tokens.css', 'sizes.css']);
 

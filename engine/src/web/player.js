@@ -9,6 +9,7 @@ import { M, motionClose, motionOpen, swipedAt } from './player-phone.js';
 import { closeMore, dropLayer, isPhone, portraitPlayer, pushLayer } from './layout.js';
 import { byKey, fkey, focusEl, focusPage, focusQuiet, keyNav } from './remote.js';
 import { ICON_HEART_FILL } from './ui/icons.js';
+import { groupHead, row } from './ui/row.js';
 
 export function start1() {
 
@@ -525,11 +526,12 @@ export function renderQueueList() {
   let year = null;
   const md = new Set(Q.items.map((s) => s.mood)).size > 1;
   $('lRows').innerHTML = Q.items.map((s, j) => {
-    const head = Q.grouped && s.year !== year ? `<div class="ghead line${year === null ? ' first' : ''}">${s.year}</div>` : '';
+    const head = Q.grouped && s.year !== year ? groupHead(s.year, { cls: 'line', first: year === null }) : '';
     year = s.year;
-    return `${head}<div class="row g-list${md ? ' md' : ''}${j < Q.index ? ' past' : ''}${j === Q.index ? ' on' : ''}${isFav(s) ? ' isfav' : ''}" data-qi="${j}" style="--c:${moodColor(s.mood)}"><span class="n num" style="text-align:right">${j + 1}</span>${thumb(s.videoId)}
-      <div class="tt"><button class="play" data-qi="${j}">${esc(s.song)}</button>${isPhone() ? filmYear(s) : `<div class="sub" style="font-size:12px">${esc(s.film)}</div>`}</div>
-      <div class="cr">${esc(credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw sec">${compact(s.views)}</span><span class="qfav" role="img" aria-label="Favorite">${ICON_HEART_FILL(18, 'currentColor')}</span></div>`;
+    return head + row({ grid: `g-list${md ? ' md' : ''}`, state: [j < Q.index && 'past', j === Q.index && 'on', isFav(s) && 'isfav'].filter(Boolean).join(' '), key: { qi: j },
+      color: moodColor(s.mood), lead: `<span class="n num" style="text-align:right">${j + 1}</span>`, pic: { video: s.videoId }, title: s.song, titleAttrs: `data-qi="${j}"`,
+      sub: isPhone() ? filmYear(s) : `<div class="sub" style="font-size:12px">${esc(s.film)}</div>`, credit: esc(credit(s)),
+      cells: [...(md ? [moodCell(s)] : []), { cls: 'vw sec', html: compact(s.views) }, `<span class="qfav" role="img" aria-label="Favorite">${ICON_HEART_FILL(18, 'currentColor')}</span>`] });
   }).join('');
 }
 let queueTouched = 0; // last time the user scrolled or tapped the portrait queue

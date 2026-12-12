@@ -1,11 +1,12 @@
-import { $, ACCENT, MOODC, PAGEC, compact, esc, initials, moodColor, thumb } from '../util.js';
+import { $, ACCENT, MOODC, PAGEC, compact, esc, initials, moodColor } from '../util.js';
 import { S, SECS, lang } from '../state.js';
 import { albumGains, markLabel, moveOf, nextToCross, recentClub, weeklyChart, windowChart } from '../core/charts.js';
-import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, playRow, setView, songCells, sticker, title } from '../lists.js';
-import { favBtn, isFav } from '../favorites.js';
+import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, inEra, mkView, moodKeys, moodName, moreBack, playRow, setView, songCells, sticker, title } from '../lists.js';
+import { isFav } from '../favorites.js';
 import { chip, chipRow, divider } from '../ui/chip.js';
 import { actionRow, box, titleBand } from '../ui/box.js';
-import { rowHead } from '../ui/row.js';
+import { groupHead, row, rowList } from '../ui/row.js';
+import { songRow } from '../songrow.js';
 
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
@@ -100,31 +101,25 @@ const mvBadge = (mv) => (mv ? `<span class="mv ${mv[0]}">${esc(mv[1])}</span>` :
 /** A Top 25 row once there is movement: place, movement, the song, its gain, weeks on the chart, best place. */
 function weekRow(d, s, i) {
   const m = d.meta.get(s.videoId), [main] = d.fig.get(s.videoId) ?? [''];
-  return `<div class="row chart g-week" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n rk2 num">${m.place}</span>${mvBadge(moveOf(m, d.moves))}${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div><span class="vw">${esc(main)}<span class="pw"> · ${m.weeks} wk${m.weeks === 1 ? '' : 's'}</span></span><span class="wk">${m.weeks}</span><span class="bst">${m.best ?? '—'}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`;
+  return songRow(s, i, { grid: 'chart g-week', lead: `<span class="n rk2 num">${m.place}</span>${mvBadge(moveOf(m, d.moves))}`,
+    cells: [{ cls: 'vw', html: `${esc(main)}<span class="pw"> · ${m.weeks} wk${m.weeks === 1 ? '' : 's'}</span>` }, { cls: 'wk', html: m.weeks }, { cls: 'bst', html: m.best ?? '—' }] });
 }
-const weekHead = (h) => `<div class="rhead g-week"><span>#</span><span></span><span></span><span>Song</span><span class="cr">Singers · Music</span><span style="text-align:right">${h}</span><span class="wk">Weeks</span><span class="bst">Best</span><span></span><span></span></div>`;
+const weekCells = (h) => [{ label: '#' }, {}, {}, { label: 'Song' }, { label: 'Singers · Music', cls: 'cr' }, { label: h, right: true }, { label: 'Weeks', cls: 'wk' }, { label: 'Best', cls: 'bst' }, {}, {}];
 /** A Milestones row: the badge (passed, next or 1B-club place), the song, its views or its way to the next milestone. */
 function mileRow(x, i) {
   const s = x.s, p = x.prog;
   const fig = p
     ? `<span class="vw mprog"><span>${compact(s.views)} → <b>${markLabel(p.mark)}</b></span><i style="--p:${Math.min(100, Math.floor(p.share * 100))}%"></i>${p.eta ? `<small>${esc(p.eta)}</small>` : ''}</span>`
     : `<span class="vw">${esc(x.fig[0])}${x.fig[1] ? `<span class="dim">${esc(x.fig[1])}</span>` : ''}</span>`;
-  return `<div class="row chart g-mile" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="mbadge ${x.badge[0]}">${esc(x.badge[1])}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div>${fig}
-    ${favBtn(s)}${moreBtn(i)}</div>`;
+  return songRow(s, i, { grid: 'chart g-mile', lead: `<span class="mbadge ${x.badge[0]}">${esc(x.badge[1])}</span>`, cells: [fig] });
 }
 /** A Top 10 albums row: place, movement, the album (opens it), its music, songs counted, this week's gain, weeks. */
 function albumWeekRow(x, moves) {
   const a = x.a, m = albumMusic(a);
-  return `<div class="row g-walb${moves ? '' : ' nomv'}" data-album="${esc(a.key)}"><span class="n rk2 num">${x.place}</span>${moves ? mvBadge(moveOf(x, true)) : ''}${thumb(a.songs[0].videoId)}
-    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button><div class="sub">${a.year} · ${x.n} song${x.n === 1 ? '' : 's'}${x.windowed && x.best ? ` · best #${x.best}` : ''}</div></div>
-    <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}</div><span class="vw">${esc(x.fig)}${moves ? `<span class="pw"> · ${x.weeks} wk${x.weeks === 1 ? '' : 's'}</span>` : ''}</span>${moves ? `<span class="wk">${x.weeks}</span>` : ''}</div>`;
+  return row({ grid: `g-walb${moves ? '' : ' nomv'}`, key: { album: a.key }, lead: `<span class="n rk2 num">${x.place}</span>${moves ? mvBadge(moveOf(x, true)) : ''}`,
+    pic: { video: a.songs[0].videoId }, title: a.film, titleAttrs: `data-album="${esc(a.key)}"`,
+    sub: `<div class="sub">${a.year} · ${x.n} song${x.n === 1 ? '' : 's'}${x.windowed && x.best ? ` · best #${x.best}` : ''}</div>`, credit: m ? esc(m) : '<span class="nomus">—</span>',
+    cells: [{ cls: 'vw', html: `${esc(x.fig)}${moves ? `<span class="pw"> · ${x.weeks} wk${x.weeks === 1 ? '' : 's'}</span>` : ''}` }, ...(moves ? [{ cls: 'wk', html: x.weeks }] : [])] });
 }
 /** Artists over some songs: songs and total views per artist in a role. */
 function tallyArtists(L, songs, role) {
@@ -138,15 +133,11 @@ function tallyArtists(L, songs, role) {
 function chartRow(d, s, i) {
   const tag = d.tags ? viewsTag(s.views) : '';
   const [main, dim] = d.fig.get(s.videoId) ?? [''];
-  return `<div class="row chart g-listen md${d.wide ? ' wide' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}${tag ? `<span class="tag n">${tag}</span>` : ''}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div>${moodCell(s)}<span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`;
+  return songRow(s, i, { grid: `chart g-listen md${d.wide ? ' wide' : ''}`, badge: tag ? `<span class="tag n">${tag}</span>` : '', mood: true,
+    cells: [{ cls: 'vw', html: `${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}` }] });
 }
-const chartHead = (d, head) => rowHead(`g-listen${d.wide ? ' wide' : ''} md`, songCells(true, undefined, head));
 const chartRows = (d, head) => (d.songs.length
-  ? `<div class="rows">${chartHead(d, head)}${d.songs.map((s, i) => chartRow(d, s, i)).join('')}</div>`
+  ? rowList(`g-listen${d.wide ? ' wide' : ''} md`, songCells(true, undefined, head), d.songs.map((s, i) => chartRow(d, s, i)).join(''))
   : '<div class="empty">No songs</div>');
 /** A playable section: its own view (Play, Shuffle, rows, ⋯) in one box: the section's name → its filters (`o.filters`)
  *  → Play row with grey extras (`o.extra`) → rows (dashboard-list-box.md §5). */
@@ -180,14 +171,14 @@ export function renderCharts(only = null, back = '') {
     name: 'Top 25 Songs', peek: 'trending', recipe: wr, extra: sc.top === 'q' ? qspan : span,
     head: sc.top === 'jumps' || wd.basis === 'week' ? 'This week' : wd.basis === 'q' ? 'Last 3 months' : 'Per day',
     filters: chipRow('Top 25', `${heart('w', sc.wfav, topR({}), anyCat)}${topChips}`),
-    body: wd.moves || wd.basis === 'q' ? (wd.songs.length ? `<div class="rows">${weekHead(wd.basis === 'q' ? 'Last 3 months' : 'This week')}${wd.songs.map((s, i) => weekRow(wd, s, i)).join('')}</div>` : '<div class="empty">No songs</div>') : undefined,
+    body: wd.moves || wd.basis === 'q' ? (wd.songs.length ? rowList('g-week', weekCells(wd.basis === 'q' ? 'Last 3 months' : 'This week'), wd.songs.map((s, i) => weekRow(wd, s, i)).join('')) : '<div class="empty">No songs</div>') : undefined,
   });
 
   // Top 10 Albums: This week · Last 3 months; rows open the album; no Play row, as on Albums.
   const ac = albumChart(L, sc.alb);
   const albChips = chipRow('Top 10', `${chip({ attrs: ['data-calb', 'week'], on: sc.alb !== 'q', label: 'This week' })}${chip({ attrs: ['data-calb', 'q'], on: sc.alb === 'q', label: 'Last 3 months' })}`);
   const aspan = ac.basis === 'q' ? qspan : span;
-  if (!only || only === 'albums') html += box({ color: PAGEC.albums, head: `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${actionRow({ meta: aspan })}`, body: ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${{ week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>', cls: 'csec', sec: 'albums', label: 'Top 10 Albums', peek: sticker('albums') });
+  if (!only || only === 'albums') html += box({ color: PAGEC.albums, head: `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${actionRow({ meta: aspan })}`, body: ac.rows.length ? rowList(`g-walb${ac.moves ? '' : ' nomv'}`, [{ label: '#' }, ...(ac.moves ? [{}] : []), {}, { label: 'Album' }, { label: 'Music', cls: 'cr' }, { label: { week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day', right: true }, ...(ac.moves ? [{ label: 'Weeks', cls: 'wk' }] : [])], ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')) : '<div class="empty">No albums</div>', cls: 'csec', sec: 'albums', label: 'Top 10 Albums', peek: sticker('albums') });
 
   if (only) { $('screen').innerHTML = html; return; }
   // Milestones: this week's crossings and the next to cross, or the Recent 1B club.
@@ -195,11 +186,11 @@ export function renderCharts(only = null, back = '') {
   if (sc.mile === 'club' && !club) sc.mile = 'week';
   const mr = rc('miles', { mile: sc.mile, ...favR(sc.mfav) }), md = chartData(L, mr);
   let last = null;
-  const mrows = md.rows.map((x, i) => { const h = x.group && x.group !== last ? `<div class="ghead${last === null ? ' first' : ''}">${esc(x.group)}</div>` : ''; last = x.group ?? last; return h + mileRow(x, i); }).join('');
+  const mrows = md.rows.map((x, i) => { const h = x.group && x.group !== last ? groupHead(esc(x.group), { first: last === null }) : ''; last = x.group ?? last; return h + mileRow(x, i); }).join('');
   html += chartSection('miles', md, {
     name: 'Milestones', peek: 'summit', recipe: mr,
     filters: chipRow('Milestones', `${heart('m', sc.mfav, rc('miles', { mile: sc.mile }), anyCat)}${chip({ attrs: ['data-cmile', 'week'], on: sc.mile !== 'club', label: 'This week' })}${club ? chip({ attrs: ['data-cmile', 'club'], on: sc.mile === 'club', label: 'Recent 1B club', count: club }) : ''}`),
-    body: md.rows.length ? `<div class="rows">${mrows}</div>` : '<div class="empty">No songs</div>',
+    body: md.rows.length ? rowList('g-mile', null, mrows) : '<div class="empty">No songs</div>',
   });
 
   // Year in songs left Charts (user, 2026-12-08); its top singer and music director left the Mixer too (2026-12-10).
@@ -211,10 +202,9 @@ export function renderCharts(only = null, back = '') {
   const aera = sc.win === '12m' ? `${from.slice(0, 4)}-${today.toISOString().slice(0, 4)}` : '';
   const arts = tallyArtists(L, win, sc.role).sort((a, b) => b.views - a.views).slice(0, CHART_ARTISTS);
   html += box({ color: null, head: `${titleBand({ t: 'Artists on top', tag: 'h2' })}
-    ${chipRow('Artists', `${chip({ attrs: ['data-crole', 'sung'], on: sc.role === 'sung', label: 'Singers' })}${chip({ attrs: ['data-crole', 'composed'], on: sc.role === 'composed', label: 'Music directors' })}${divider()}${chip({ attrs: ['data-cwin', 'all'], on: sc.win !== '12m', label: 'All years' })}${chip({ attrs: ['data-cwin', '12m'], on: sc.win === '12m', label: 'Last 12 months' })}`)}`, body: `${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
-      ${arts.map((a, i) => `<div class="row g-cart" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"><span class="n num">${i + 1}</span><span class="avatar sm">${esc(initials(a.name))}</span>
-        <div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>
-        <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}`, cls: 'csec', label: 'Artists on top' });
+    ${chipRow('Artists', `${chip({ attrs: ['data-crole', 'sung'], on: sc.role === 'sung', label: 'Singers' })}${chip({ attrs: ['data-crole', 'composed'], on: sc.role === 'composed', label: 'Music directors' })}${divider()}${chip({ attrs: ['data-cwin', 'all'], on: sc.win !== '12m', label: 'All years' })}${chip({ attrs: ['data-cwin', '12m'], on: sc.win === '12m', label: 'Last 12 months' })}`)}`, body: `${arts.length ? rowList('g-cart', [{ label: '#' }, {}, { label: sc.role === 'sung' ? 'Singer' : 'Music director' }, { label: 'Songs', right: true }, { label: 'Views', right: true }],
+      arts.map((a, i) => row({ grid: 'g-cart', key: { artist: a.id, role: sc.role }, attrs: `data-aera="${aera}"`, lead: i + 1, pic: { initials: initials(a.name) }, title: a.name,
+        titleAttrs: `data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"`, cells: [{ cls: 'sec num', right: true, html: `${a.songs} songs` }, { cls: 'vw', html: compact(a.views) }] })).join('')) : '<div class="empty">No credits</div>'}`, cls: 'csec', label: 'Artists on top' });
 
   // Mood through the years: share of Party / Romantic / Soulful in the mood playlists, per film year.
   const lists = Object.fromEntries(CHART_MOODS.map((m) => [m, L.lists.find((l) => l.key === m)?.songs ?? []]));

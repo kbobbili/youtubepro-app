@@ -274,7 +274,6 @@
     .myear { font-size: 10px; }
     .g-list.md { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px; gap: 10px; }
     .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 40px 44px; gap: 10px; }
-    .g-years { grid-template-columns: 40px 64px minmax(0, 2fr) minmax(0, 1.4fr) 96px 64px 40px 44px; gap: 10px; }
     .g-artists { grid-template-columns: 36px minmax(0, 2fr) 110px 110px; gap: 10px; }
     .g-albums { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 64px 72px; gap: 10px; }
     .cards { grid-template-columns: 1fr 1fr; }
@@ -291,7 +290,6 @@
   @media (max-width: 720px) {
     .cards { grid-template-columns: 1fr; }
     .g-search { grid-template-columns: 64px minmax(0, 1fr) 90px 56px 40px 44px; } .g-search .cr { display: none; }
-    .g-years { grid-template-columns: 36px 64px minmax(0, 1fr) 90px 56px 40px 44px; } .g-years .cr { display: none; }
     .stepper .sval { font-size: 28px; min-width: 90px; }
     .g-list { grid-template-columns: 28px 64px minmax(0, 1fr) 56px; } .g-list .cr { display: none; }
     .g-albums { grid-template-columns: 28px 64px minmax(0, 1fr) 56px 64px; } .g-albums .cr { display: none; }

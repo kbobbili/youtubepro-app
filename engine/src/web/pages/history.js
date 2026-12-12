@@ -1,12 +1,14 @@
-import { $, ACCENT, cap, esc, moodColor, thumb } from '../util.js';
+import { $, ACCENT, cap, esc, moodColor } from '../util.js';
 import { S } from '../state.js';
 import { dayKeyOf, historyDays, historyView, listenedLabel } from '../core/history.js';
 import { NATIVE } from '../router.js';
-import { credit, favFilter, filmYear, moodCell, moodKeys, moodName, moreBack, moreBtn, mountRows, playRow, setView, sticker, title } from '../lists.js';
-import { FAVC, LISTEN, favBtn, isFav } from '../favorites.js';
+import { favFilter, filmYear, moodKeys, moodName, moreBack, mountRows, playRow, setView, sticker, title } from '../lists.js';
+import { FAVC, LISTEN, isFav } from '../favorites.js';
 import { nSongs } from './home.js';
 import { chip, chipBand, chipRow, divider } from '../ui/chip.js';
 import { box, titleBand } from '../ui/box.js';
+import { groupHead } from '../ui/row.js';
+import { songRow } from '../songrow.js';
 
 
 /** History (listener-data.md §9, option A): the songs you heard in the last 7 local days, from any device. */
@@ -80,13 +82,11 @@ export function renderHistory() {
   const entries = [];
   v.groups.forEach((g, gi) => {
     const when = g.day === today ? 'Today' : g.day === yesterday ? `Yesterday<span class="hgdate"> · ${dayDate(new Date(g.start))}</span>` : dayDate(new Date(g.start));
-    entries.push(`<div class="ghead hgh${gi ? '' : ' first'}"><span>${when}</span><span class="hgm">${nPlays(g.rows.length)} · ${listenedLabel(g.heardS)}</span></div>`);
+    entries.push(groupHead(`<span>${when}</span><span class="hgm">${nPlays(g.rows.length)} · ${listenedLabel(g.heardS)}</span>`, { cls: 'hgh', first: !gi }));
     for (const r of g.rows) {
       const s = r.song, i = r.qi, at = clockOf(r.t);
-      entries.push(`<div class="row g-hist" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-        <span class="hht num">${esc(at)}</span>${thumb(s.videoId)}
-        <div class="tt"><button class="play" data-i="${i}" data-fk="hplay:${esc(r.play.playId)}">${esc(s.song)}</button>${filmYear(s)}<div class="sub hph">${esc(at)} · ${esc(s.film)}</div></div>
-        <div class="cr">${esc(credit(s))}</div>${moodCell(s)}<span class="hhx num">${r.times ? `×${r.times}` : ''}</span>${favBtn(s)}${moreBtn(i)}</div>`);
+      entries.push(songRow(s, i, { grid: 'g-hist', lead: `<span class="hht num">${esc(at)}</span>`, fk: `hplay:${r.play.playId}`, mood: true,
+        sub: `${filmYear(s)}<div class="sub hph">${esc(at)} · ${esc(s.film)}</div>`, cells: [{ cls: 'hhx num', html: r.times ? `×${r.times}` : '' }] }));
     }
   });
   mountRows($('rows'), entries, `history|${k}|${S.hday}|${sc.mood}|${sel.fav}|${sel.repeats}|${v.rows.length}`);

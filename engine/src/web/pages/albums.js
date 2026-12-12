@@ -1,4 +1,4 @@
-import { $, PAGEC, compact, esc, thumb, thumbUrl } from '../util.js';
+import { $, PAGEC, compact, esc, thumbUrl } from '../util.js';
 import { S, lang } from '../state.js';
 import { albumData, albumMusic, albumSong, credit, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, groupedRows, moodKeys, mountRows, narrowBar, pageTint, playRow, setView, songList, sticker, title } from '../lists.js';
 import { yearChips } from './mixer.js';
@@ -6,6 +6,7 @@ import { nSongs } from './home.js';
 import { ICON_L } from '../ui/icons.js';
 import { box, titleBand } from '../ui/box.js';
 import { songRow } from '../songrow.js';
+import { row, rowList } from '../ui/row.js';
 
 
 /** Albums (dashboard-albums.md): pick a film year; its albums, most viewed first. An album opens its page. */
@@ -23,12 +24,11 @@ export function renderAlbums() {
   // one box: the year or era → era chips, year chips (album counts) → rows; no Play row, no totals (user, 2026-12-08)
   $('screen').innerHTML = `<h1 class="vh">Albums</h1>
     ${box({ color: PAGEC.albums, head: `${titleBand({ t: title('Albums', S.aera ? eraLabel(L, S.aera) : String(S.ayear)), tag: 'h2' })}
-    ${yearChips(L, { era: S.aera, year: S.ayear, eraAttr: 'data-aera', yearAttr: 'data-ayear', n })}`, body: '<div class="rows"><div class="rhead g-albums"><span>#</span><span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div><div id="rows"></div></div>', peek: sticker('albums', 'top') })}`;
+    ${yearChips(L, { era: S.aera, year: S.ayear, eraAttr: 'data-aera', yearAttr: 'data-ayear', n })}`, body: rowList('g-albums', [{ label: '#' }, {}, { label: 'Album' }, { label: 'Music', cls: 'cr' }, { label: 'Songs', right: true }, { label: 'Views', right: true }], '', { host: 'rows' }), peek: sticker('albums', 'top') })}`;
   if (!list.length) { $('rows').innerHTML = '<div class="empty">No albums</div>'; return; }
   mountRows($('rows'), groupedRows(list, !!S.aera, (a, i) => { const m = albumMusic(a), n = `${a.songs.length} song${a.songs.length === 1 ? '' : 's'}`;
-    return `<div class="row g-albums" data-album="${esc(a.key)}"><span class="n num">${i + 1}</span>${thumb(a.songs[0].videoId)}
-    <div class="tt"><button class="play" data-album="${esc(a.key)}">${esc(a.film)}</button></div>
-    <div class="cr">${m ? esc(m) : '<span class="nomus">—</span>'}<span class="pn">${m ? ' · ' : ''}${n}</span></div><span class="vw num">${a.songs.length}</span><span class="vw">${compact(a.views)}</span></div>`; }), `albums|${S.lang}|${S.aera ?? S.ayear}`);
+    return row({ grid: 'g-albums', key: { album: a.key }, lead: i + 1, pic: { video: a.songs[0].videoId }, title: a.film, titleAttrs: `data-album="${esc(a.key)}"`,
+      credit: `${m ? esc(m) : '<span class="nomus">—</span>'}<span class="pn">${m ? ' · ' : ''}${n}</span>`, cells: [{ cls: 'vw num', html: a.songs.length }, { cls: 'vw', html: compact(a.views) }] }); }), `albums|${S.lang}|${S.aera ?? S.ayear}`);
 }
 export function renderAlbum() {
   const L = lang(), sc = S.sc.album;

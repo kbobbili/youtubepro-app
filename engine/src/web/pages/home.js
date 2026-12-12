@@ -1,15 +1,17 @@
-import { $, ACCENT, PAGEC, TAGC, TAGS, TAG_NAME, compact, esc, initials, moodColor, thumb, thumbUrl, yearSpan } from '../util.js';
+import { $, ACCENT, PAGEC, TAGC, TAGS, TAG_NAME, compact, esc, initials, moodColor, thumbUrl, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
 import { clearSearch, nav, navBack } from '../router.js';
-import { RECENT_MAX, RECENT_PAGE, albumMusic, byViews, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, playRow, recentOf, saveScope, setView, songList, sticker, stickerYears, tint, title, titleMood } from '../lists.js';
+import { RECENT_MAX, RECENT_PAGE, albumMusic, byViews, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, mountRows, narrowBar, playRow, recentOf, saveScope, setView, songList, sticker, stickerYears, tint, title, titleMood } from '../lists.js';
 import { searchOpen, setSearchOpen } from './search.js';
-import { FAVC, favBtn, favData, favMood } from '../favorites.js';
+import { FAVC, favData, favMood } from '../favorites.js';
 import { HOME_CHARTS, albumChart, renderCharts, weekChart } from './charts.js';
 import { isPhone } from '../layout.js';
 import { fkey, memo } from '../remote.js';
 import { ICON_HEART_FILL, ICON_L, ICON_PLAY, ICON_R } from '../ui/icons.js';
 import { chip, chipRow, divider } from '../ui/chip.js';
 import { box, titleBand } from '../ui/box.js';
+import { row, rowList } from '../ui/row.js';
+import { songRow } from '../songrow.js';
 
 
 // =====================================================================================================================
@@ -291,13 +293,9 @@ function renderFavorites(back) {
   const head = `${titleBand({ t: 'Favorites', color: FAVC, icon: ICON_HEART_FILL(28, FAVC) })}
     ${narrowBar(L, { moods: { sel: mood, attr: 'data-favmood', count, keys: moods } })}
     ${playRow(songs.length)}`;
-  $('screen').innerHTML = `${back}${box({ color: d.color, head: head, body: `<div class="rows"><div class="rhead g-favs"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>Added</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, peek: sticker('favorites', 'lift') })}`;
+  $('screen').innerHTML = `${back}${box({ color: d.color, head: head, body: rowList('g-favs', [{ label: '#' }, {}, { label: 'Song' }, { label: 'Singers · Music', cls: 'cr' }, { label: 'Added' }, { label: 'Views', right: true }, {}, {}], '', { host: 'rows' }), peek: sticker('favorites', 'lift') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">No favorites</div>`; return; }
-  mountRows($('rows'), songs.map((s, i) => `<div class="row g-favs" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div><span class="added">${esc(addedDay(s.addedAt))}</span><span class="vw">${compact(s.views)}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`), `favs|${L.language}|${mood}|${songs.length}`);
+  mountRows($('rows'), songs.map((s, i) => songRow(s, i, { grid: 'g-favs', cells: [{ cls: 'added', html: esc(addedDay(s.addedAt)) }, { cls: 'vw', html: compact(s.views) }] })), `favs|${L.language}|${mood}|${songs.length}`);
 }
 /** The Daily Mix (board HomeDailyMix): date and count, Play, Shuffle, the actual split, a source label on each row. */
 function renderMix(L, back) {
@@ -307,13 +305,9 @@ function renderMix(L, back) {
   const split = songs.length ? `<div class="splitbar" role="img" aria-label="${esc(parts.map((p) => `${m.counts[p]} ${name[p].toLowerCase()}`).join(', '))}">${parts.filter((p) => m.counts[p]).map((p) => `<span style="flex:${m.counts[p]} 1 0;background:${MIX_COLOR[p]}"></span>`).join('')}</div>
     <div class="splitlg">${parts.map((p) => `<span><i style="background:${MIX_COLOR[p]}"></i>${name[p]} · ${m.counts[p]}</span>`).join('')}</div>` : '';
   const head = `${titleBand({ t: 'Daily Mix', color: ACCENT, meta: m.date ? esc(mixDay(m.date)) : '' })}${split}${playRow(songs.length)}`;
-  $('screen').innerHTML = `${back}${box({ color: ACCENT, head: head, body: `<div class="rows"><div class="rhead g-mix"><span>#</span><span></span><span>Song</span><span class="cr">Singers · Music</span><span>From</span><span style="text-align:right">Views</span><span></span><span></span></div><div id="rows"></div></div>`, peek: sticker('mix', 'lift sun') })}`;
+  $('screen').innerHTML = `${back}${box({ color: ACCENT, head: head, body: rowList('g-mix', [{ label: '#' }, {}, { label: 'Song' }, { label: 'Singers · Music', cls: 'cr' }, { label: 'From' }, { label: 'Views', right: true }, {}, {}], '', { host: 'rows' }), peek: sticker('mix', 'lift sun') })}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No songs</div>'; return; }
-  mountRows($('rows'), songs.map((s, i) => `<div class="row g-mix" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div><span class="srcl s-${s.source}">${MIX_LABEL[s.source]}</span><span class="vw">${compact(s.views)}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`), `mix|${S.lang}|${m.date}`);
+  mountRows($('rows'), songs.map((s, i) => songRow(s, i, { grid: 'g-mix', cells: [{ cls: `srcl s-${s.source}`, html: MIX_LABEL[s.source] }, { cls: 'vw', html: compact(s.views) }] })), `mix|${S.lang}|${m.date}`);
 }
 /** Where Back returns when a page was opened from Home (Home itself, or the Home list it was opened from) or from
  *  Charts (an album from Top 10 albums, an artist from Artists on top). Elsewhere null: the page's own Back applies. */

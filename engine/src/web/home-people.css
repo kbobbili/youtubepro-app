@@ -142,7 +142,6 @@
   .chip.afav[aria-pressed=true] { background: var(--fav); border-color: var(--fav); color: var(--on-chip); }
   .linkbtn.afavm { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; padding: 0; min-height: 0; vertical-align: middle; }
   .linkbtn.afavm[aria-pressed=true] { color: var(--fav); }
-  body.phone .row:is(.g-mix, .g-favs) { grid-template-columns: var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row:is(.g-mix, .g-favs) :is(.srcl, .added) { display: none; }
 
   /* ---- History (listener-data.md §9, option A): the week strip, then the list box grouped by day ---- */
