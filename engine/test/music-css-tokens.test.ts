@@ -18,7 +18,7 @@ const STORED: Record<string, { px: number; colours: number }> = {
   'pages.css': { px: 179, colours: 0 },
   'home-people.css': { px: 402, colours: 0 },
   'phone.css': { px: 267, colours: 0 },
-  'narrow.css': { px: 66, colours: 0 },
+  'narrow.css': { px: 57, colours: 0 },
 };
 const EXEMPT = new Set(['tokens.css', 'sizes.css']);
 
