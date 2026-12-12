@@ -14,7 +14,7 @@ import { WEB_DIR } from './page-files.ts';
 // media-query widths (selectors and @media conditions are never read).
 const STORED: Record<string, { px: number; colours: number }> = {
   'base.css': { px: 22, colours: 0 },
-  'shell.css': { px: 52, colours: 0 },
+  'shell.css': { px: 28, colours: 0 },
   'pages.css': { px: 242, colours: 0 },
   'home-people.css': { px: 402, colours: 0 },
   'phone.css': { px: 267, colours: 0 },
