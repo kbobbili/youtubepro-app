@@ -112,13 +112,13 @@
   .peek .shine { fill: none; stroke: var(--shine); stroke-opacity: .35; stroke-width: 3; stroke-linecap: round; }
   /* The list box (dashboard-list-box.md §4): title band → chip rows → Play row, all in the tinted header. */
   .tband { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; min-width: 0; }
-  .tband :is(h1, h2) { margin: 0; font: 600 30px/1.2 var(--head); letter-spacing: 0; display: inline-flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+  .tband :is(h1, h2) { margin: 0; font: 600 var(--band-title)/1.2 var(--head); letter-spacing: 0; display: inline-flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
   .tband :is(h1, h2) svg { flex: none; }
   .tband .tmeta { color: var(--sec); font-size: 15px; }
   .tband.ident { align-items: center; gap: 18px; flex-wrap: nowrap; }
   .tband.ident .tbx { min-width: 0; }
-  .tband.ident :is(h1, h2) { font-size: 34px; line-height: 1.15; }
-  .tband .avatar { width: 72px; height: 72px; font-size: 24px; }
+  .tband.ident :is(h1, h2) { font-size: var(--band-title-id); line-height: 1.15; }
+  .tband .avatar { width: var(--avatar); height: var(--avatar); font-size: 24px; }
   .tband .role { font-size: 13px; color: var(--sec); text-transform: uppercase; letter-spacing: .06em; }
   .tband.ident .meta { color: var(--sec); font-size: 15px; }
   .actrow.prow { gap: 12px 20px; }

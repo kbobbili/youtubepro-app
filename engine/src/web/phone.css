@@ -53,10 +53,10 @@
   .mtx b { font-weight: 600; font-size: 16px; }
   .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Chips: one sideways-scrolling row each, no labels. */
-  body.phone .nrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: max(2px, calc((44px - var(--ph-chip)) / 2)) var(--pad); }
+  body.phone .nrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: max(2px, calc((44px - var(--chip-h)) / 2)) var(--pad); }
   body.phone .nrow::-webkit-scrollbar { display: none; }
   body.phone .nrow > * { flex: none; }
-  body.phone .chip { position: relative; min-height: var(--ph-chip); font-size: var(--ph-chip-t); }
+  body.phone .chip { position: relative; }
   /* Tap areas (dashboard-phone-compact.md §2.3): a chip or button drawn under 44 px is tapped at 44, centred on it. */
   /* Round controls get the same square box, so a tap on a corner of their 44 px square still lands on them. */
   body.phone :is(.chip, :is(.actrow, #sticky) .btn, .stepper.sm .sbtn, #mini :is(.circ, .fav), .plangs button, #pInfo .fav)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
@@ -100,14 +100,14 @@
   /* The list box's title band at phone width (dashboard-list-box.md §4): wraps (never "…"), meta on its own line; title,
      album picture and avatar sizes from PHONE SIZES. The Play row's extras wrap under the buttons. */
   body.phone .tband { flex-direction: column; align-items: flex-start; gap: 2px; }
-  body.phone .tband :is(h1, h2) { font-size: var(--ph-band); line-height: 1.2; gap: 10px; }
-  body.phone .tband :is(h1, h2) svg { width: calc(var(--ph-band) - 2px); height: calc(var(--ph-band) - 2px); }
+  body.phone .tband :is(h1, h2) { font-size: var(--band-title); line-height: 1.2; gap: 10px; } /* beats body.phone h1 (30) */
+  body.phone .tband :is(h1, h2) svg { width: calc(var(--band-title) - 2px); height: calc(var(--band-title) - 2px); }
   body.phone .tband .tmeta { font-size: 14px; }
+  body.phone .tband.ident :is(h1, h2) { font-size: var(--band-title-id); } /* the phone rule above outranks .tband.ident */
   body.phone .tband.ident { flex-direction: row; align-items: center; gap: 12px; }
-  body.phone .tband.ident :is(h1, h2) { font-size: var(--ph-band); }
   body.phone .tband.ident .meta { font-size: 14px; }
   body.phone .tband .athumb { width: var(--ph-band-th); height: calc(var(--ph-band-th) * 9 / 16); border-radius: 10px; }
-  body.phone .tband .avatar { width: var(--ph-avatar); height: var(--ph-avatar); font-size: calc(var(--ph-avatar) * .36); }
+  body.phone .tband .avatar { font-size: calc(var(--avatar) * .36); }
   body.phone .actrow.prow { flex-wrap: wrap; gap: 8px 12px; }
   body.phone .prow .pmeta { flex-basis: 100%; font-size: 14px; }
   body.phone .row .th { grid-area: th; width: var(--ph-th); height: calc(var(--ph-th) * 9 / 16); border-radius: 8px; }

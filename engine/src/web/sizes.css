@@ -58,11 +58,12 @@
     --ph-row-py: calc(8px - (8px - 5px) * var(--ph-k));                   /* song row padding, top and bottom: 8 → 5 */
     /* Box header */
     --ph-box-py: calc(14px - (14px - 12px) * var(--ph-k));                /* box header padding, top and bottom: 14 → 12 */
-    --ph-band: max(16px, calc(24px - (24px - 20px) * var(--ph-k)));       /* box title (title band): 24 → 20 */
+    --band-title: max(16px, calc(24px - (24px - 20px) * var(--ph-k)));    /* box title (title band): 24 → 20 */
+    --band-title-id: max(16px, calc(24px - (24px - 20px) * var(--ph-k))); /* box title beside a picture: 24 → 20 */
     --ph-band-th: max(80px, calc(112px - (112px - 96px) * var(--ph-k)));  /* album page picture width, 16:9: 112 → 96 */
-    --ph-avatar: calc(56px - (56px - 48px) * var(--ph-k));                /* artist page avatar: 56 → 48 */
-    --ph-chip: max(32px, calc(44px - (44px - 32px) * var(--ph-k)));       /* chips as drawn (tapped at 44): 44 → 32 */
-    --ph-chip-t: max(12px, calc(15px - (15px - 13px) * var(--ph-k)));     /* chip text: 15 → 13 */
+    --avatar: calc(56px - (56px - 48px) * var(--ph-k));                   /* artist page avatar: 56 → 48 */
+    --chip-h: max(32px, calc(44px - (44px - 32px) * var(--ph-k)));        /* chips as drawn (tapped at 44): 44 → 32 */
+    --chip-text: max(12px, calc(15px - (15px - 13px) * var(--ph-k)));     /* chip text: 15 → 13 */
     --ph-btn: max(32px, calc(48px - (48px - 38px) * var(--ph-k)));        /* Play, Shuffle as drawn (tapped at 44): 48 → 38 */
     --ph-btn-t: max(12px, calc(15px - (15px - 14px) * var(--ph-k)));      /* Play, Shuffle text: 15 → 14 */
     /* Player */

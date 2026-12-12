@@ -75,6 +75,12 @@
     /* Rows */
     --row-title: 16px;               /* song title */
     --row-sub: 14px;                 /* second line (film · year, credits) and views */
+    /* Box header */
+    --band-title: 30px;              /* box title (title band) */
+    --band-title-id: 34px;           /* box title beside a picture (artist, album) */
+    --avatar: 72px;                  /* artist page avatar */
+    --chip-h: 40px;                  /* chips as drawn, least height */
+    --chip-text: 15px;               /* chip text */
     /* Menus */
     --menu-row: 40px;                /* ⋯ menu rows, least height */
   }
