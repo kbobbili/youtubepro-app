@@ -340,9 +340,8 @@ stylesheets are served, and the page opens with no errors at laptop and phone si
   1920×1080 and 960×540: designed sizes, focus ring shown. The final tree still compared empty with 4d.
   Note for the check: the acceptance check's "B signs in" step replaces the saved `--session` device, so sign in again
   after it.
-- **Found, not caused by P4b:** on the laptop, Back from an album (or a Home tile's list) lands at the top of Albums
-  (or Home) in a scripted run; the phone keeps its place. The pre-P4b page files give the same result. To check by
-  hand (`dashboard-scroll-return.md`); it may be the script.
+- **Laptop scroll return:** a scripted run landed at the top after Back on the laptop (pre-P4b files too); the owner
+  checked it by hand on production and it works, so it was the script.
 - **Slice 6, docs:** `performance-optimizations.md` (P4b ✓, built note, §3 row), `dashboard-phone-compact.md` §3,
   ADR-029/031 notes and the TV marker in ADR-035, `kapps-platform.md` §6, and a "how to resize a screen" note at the
   top of `sizes.css`.
