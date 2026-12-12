@@ -17,7 +17,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P2 | Show the app at once, from the last catalog | The empty screen | ✓ 2026-12-11, in production; scope cut (`p2-instant-open.md`): identity in the page, stored catalog copy, frame timing; phone open 1.0–1.2 → 0.7 s |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
-| P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ○ |
+| P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ◐ slices in `p4b-tokens-sizes.md` |
 | P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ○ |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
 | P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |
@@ -33,7 +33,7 @@ measurements call for them.
   short shell (see P2). Doing P4a first avoids writing P2 twice. P2 needs only P4a, not P4b or P4c.
 - P4b and P4c come after P2: they change no loading code, and the empty-screen fix shouldn't wait for them.
 - P4b comes before P6, so the TV runs with its own size block and screen class from the first try. Its TV values
-  start as the web's and are tuned from what P6 shows.
+  start as what a TV draws today (the designed sizes) and are tuned from what P6 shows.
 - **Exception:** if the phone still sits blank for well over 3 s after P1, do P2 before P4a. The blank screen is the
   actual complaint.
 
@@ -388,23 +388,29 @@ empty-cache opens no slower (measured); `dashboard.html` is a short shell.
 
 #### P4b — Tokens and one size block per screen
 
-- **Tokens.** Every colour, font size, line height, gap, radius, shadow and animation timing becomes a named
-  variable in `tokens.css`. Today there are 44 variables used ~480 times, beside many fixed pixel values; P4b moves
-  the fixed values to tokens. Names describe the role (`--row-thumb-w`, `--text-title`), not the screen.
+- **Tokens.** Every CSS colour has one source in `tokens.css` (the JavaScript palette stays hex: the Recent API, the
+  page glow and the SVG hearts need hex values). A type, spacing,
+  radius and shadow scale is defined for new styles, and role tokens (`--row-thumb-w`, `--box-h2`) name the sizes the
+  phone block changes. Names describe the role, not the screen. Old fixed pixel values are not converted in P4b: a
+  check stops any file gaining more, and P4c converts them as it rebuilds each page (owner, 2026-12-11, after two
+  reviews).
 - **One size block per screen**, following the pattern ADR-029 and ADR-031 already proved:
   - `WEB SIZES` keeps its knob `--web-k` and its behaviour (content at 90%, players unchanged);
   - `PHONE SIZES` keeps its knob `--ph-k` and its floors (44 px tap areas, 14 px song titles);
-  - **`TV SIZES` is new**, with a knob `--tv-k`: 10-foot type and rows, overscan-safe margins, larger focus ring.
-    Its first values are the web's, then tuned from P6.
+  - **`TV SIZES` is new**: a zoom `--tv-k` on the page content like the web's. It starts at 1, what a TV draws
+    today (not the web's 90%). P6 tunes it and adds overscan margins and a larger focus ring from a real TV.
 - **The screen class is set in one place** (today `applyLayout` sets `phone`): exactly one of `body.web`,
-  `body.phone`, `body.tv`. **The TV is identified explicitly**: the WebView shell marks itself (its user agent or a
-  start parameter), and a `?screen=tv` override exists for testing in a desktop browser. "No fine pointer" stops being
-  the TV test, since phones have no fine pointer either.
+  `body.phone`, `body.tv`. **The TV is identified explicitly**: the WebView shell adds `KappsTV/1` to its user
+  agent, and a `?screen=tv` override exists for testing in a desktop browser. "No fine pointer" stops being a test
+  anywhere, since phones have no fine pointer either; tablets and touch laptops count as web (owner, 2026-12-11).
 - Layout rules that differ by screen (rail vs tabs, player arrangement) stay keyed on the screen class. Sizes come
   from the blocks, so a rule says *where* things go and the block says *how big*.
 
-**Exit:** no fixed pixel sizes left in component styles (a check script lists any); web and phone look unchanged
-(screenshots before and after at the standard sizes); `?screen=tv` draws the TV size block in a desktop browser.
+Details and slices: `p4b-tokens-sizes.md`.
+
+**Exit:** no colour literal in CSS outside `tokens.css` and no CSS file gains a fixed size (a check script); web and phone
+unchanged (computed styles and screenshots before and after each slice, at the standard sizes);
+`?screen=tv` draws the TV size block in a desktop browser.
 
 #### P4c — Shared components
 
@@ -412,7 +418,8 @@ empty-cache opens no slower (measured); `dashboard.html` is a short shell.
   pattern, HTML text with the shared `esc()` for every value) and, where needed, attach their behaviour. One module
   per component: box and box header, list row, tile and tile row, chip and chip row, player, rail and tabs, sheet
   and menu.
-- **Each component reads tokens only**, so it scales with the size blocks without its own phone or TV variants.
+- **Each component reads tokens only**, so it scales with the size blocks without its own phone or TV variants. The
+  fixed pixel values P4b left in old styles are converted here, page by page, as each is rebuilt.
 - **Focus is part of the component:** each focusable part carries what the D-pad code needs, so a Moviez poster row
   and a Muzic tile row move focus the same way with no extra code.
 - **Muzic's pages are rebuilt from them, one page at a time**, each checked before the next. No change in what the
@@ -436,7 +443,8 @@ Only what P0 or P6 points at:
 ### P6 — Check on the TV
 
 - Install the WebView shell (`kapps-platform.md` §6) pointed at Muzic and repeat P0's measurements on the TV.
-- Tune the `TV SIZES` block (P4b) on the real screen.
+- Tune the `TV SIZES` block (P4b) on the real screen: the zoom, overscan margins, a larger focus ring, and whether
+  the rail, mini bar and player grow.
 - Decide whether Muzic needs TV-specific arrangements beyond sizes (ADR-034, step 2) and whether P3 or P5 need more
   work for the TV.
 
