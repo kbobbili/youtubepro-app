@@ -1,6 +1,8 @@
 # P4c — Shared components: the work
 
-**Status:** proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
+**Status:** slices 0–3 built 2026-12-12 (box, chips, list rows; see Built at the end); the owner stopped P4c there
+the same day. Slices 4–8 (tiles, menu and sheet, `lists.js` tidy, player/rail styles, the TV token sweep) wait for
+Moviez: each is extracted when Moviez needs it. Proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
 `performance-optimizations.md` (§2 P4c); framework-free per ADR-035. Comes after P4b (tokens and size blocks, in
 production 2026-12-12); P6 (the TV) and Moviez build on it. Both reviews support the three recommendations in §9; the
 owner confirms them before slice 0.
@@ -467,3 +469,23 @@ and `dashboard-home.md` to the components that now draw them.
   (rules moved unchanged, literals swapped for equal tokens), not by rigged dev data (§7.1, §10).
 - `rowList()` needs an optional header and an id on the container itself (History, Search); `songsHead()` becomes a
   caller (§3.3).
+
+## Built (2026-12-12, slices 0–3)
+
+- **In `engine/src/web/ui/`:** `html.js` (esc, thumbUrl, thumb), `icons.js`, `chip.js` + `chip.css`, `box.js` + `box.css`
+  (box, titleBand, actionRow, peek), `row.js` + `row.css` (row, rowList, rowHead, groupHead, moreButton, avatar). Every
+  box, chip and list row on every page is drawn by them. Muzic's song row is `songRow()` in `songrow.js`, a small
+  module on util.js, state.js and ui/ only, so `music-ui.test.ts` builds a real row (one focus stop, keys in place,
+  heart and mood button out of the tab order, hostile titles escaped).
+- **Focus fix (3a′):** `fkey()` reads `data-album`, so focus stays on an album row across the 60-second poll. Not yet
+  checked by hand on a device.
+- **Proof, changed by the owner mid-way:** per-step captures (slices 0–2, 3a) became one capture for 3b–3g; nothing
+  changed on screen at the 7 viewports. The capture now runs every viewport at once, takes screenshots only with
+  `--shots`, waits for the player's synopsis, and ignores rows Health's live tables gain or lose.
+- **Found on the way:** `.row .rk2`'s 18 px white place lost to `.row .n`; it now writes what was drawn. Dead rules
+  removed: `.schead > h2` (and `--box-h2`), `.row .rk`, `.g-years`.
+- **Column tokens:** the song grid (`g-listen`) reads `--col-*` tokens with `-md`/`-sm` steps for the 1000 px and 720 px
+  blocks (a root override at those widths would have changed `.g-listen.wide`, which doesn't shrink at 1000 px). The
+  other grids (Charts, Albums, Artists, History, Favorites, Daily Mix, queue) keep their literals in their page files
+  until the TV token sweep.
+- **Not done:** slices 4–9 (above); the production restart, which needs the owner.
