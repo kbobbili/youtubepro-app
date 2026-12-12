@@ -1,6 +1,6 @@
 # P2 — Show the app at once: the work
 
-**Status:** approved 2026-12-11 (owner); slices 1 and 2 built 2026-12-11, not yet in production. Revised the same day after four rounds of review (Codex, Claude; §8),
+**Status:** approved 2026-12-11 (owner); slices 1 and 2 in production 2026-12-11 (phone open 0.7 s from the stored copy); slices 3–4 remain. Revised the same day after four rounds of review (Codex, Claude; §8),
 the last of which cut it back to what a family app needs. `performance-optimizations.md` §2 P2 points here.
 
 Parent plan: `performance-optimizations.md` (P2, §3). Rules it keeps: `sharing-phase-3-per-person.md` §6.2 (the person
@@ -341,6 +341,8 @@ invite awaits the clear before its reload. Speed card: `stored copy hit | miss |
   earlier checks.
 - **On the owner's phone (dev server over Funnel):** a reopen took **0.7 s**, `stored copy hit`, 20 KB downloaded; the
   open before it (no copy yet) 0.9 s with the 925 KB download. The copy wins the race over Funnel, as expected, and the
-  ≤ ~0.8 s exit is met on dev; production measurement follows the release.
+  ≤ ~0.8 s exit is met on dev.
+- **In production (2026-12-11, owner ran `pnpm music prod`):** a phone open from closed took **0.7 s**, `stored copy hit`,
+  33 KB downloaded (1.0–1.2 s earlier the same day). The repeat-open speed exit (§6) is met.
 - Tests: `engine/test/music-page-copy.test.ts`; full suite green (five timing tests failed once under load and passed
   alone).

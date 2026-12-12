@@ -14,7 +14,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 |---|---|---|---|
 | P0 | Measure a slow open, end to end | Knowing where the 10 s goes | ✓ 2026-12-11 |
 | P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
-| P2 | Show the app at once, from the last catalog | The empty screen | ◐ scope cut 2026-12-11 (`p2-instant-open.md`); slices 1–2 built (identity in the page, stored catalog copy), not yet in production |
+| P2 | Show the app at once, from the last catalog | The empty screen | ◐ scope cut 2026-12-11 (`p2-instant-open.md`); slices 1–2 in production 2026-12-11 (identity in the page, stored catalog copy): phone open 1.0–1.2 → 0.7 s; slice 3 (Home outline) next |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ○ |
@@ -466,6 +466,7 @@ Only what P0 or P6 points at:
 | 2026-12-11 | Owner's phone over Funnel, production after P4a | From closed, 3 opens | **1.4 s** first open after the release (page 0.4, script 0.6), then **1.1 s and 1.0 s** from the cache (page 0.2–0.3, script 0.3–0.4); me, state, wait 0.1 each, download 0.3, phone work ≤ 0.2. Was 2.2 s (page 1.3, script 1.4) |
 | 2026-12-11 | Owner's phone (Firefox, Android) over Funnel, dev server, storage bench (P2 slice 2 step 1) | Store and read back the 7.3 MB owner catalog | Cold read (description + catalog): **IndexedDB Blob 26 ms** (4 + 22), Cache API 97 ms (63 + 34), IndexedDB string 119 ms (23 + 96); warm 20 / 32 / 66 ms. Write 61–133 ms. Download of the same catalog 381–624 ms, parse 25–36 ms. Laptop (Edge): every option 17–28 ms. **Go, IndexedDB Blob** |
 | 2026-12-11 | Owner's phone over Funnel, dev server, P2 slices 1–2 | Two opens from closed | **0.7 s from the stored copy** (`stored copy hit`; page 0.3, script 0.4, me 0.0, state 0.1, stored 0.1 parse + derive, render and paint ≤ 0.05; 20 KB downloaded). The open before it, with no copy yet: 0.9 s (download 0.3 s, 925 KB), and it stored the copy. `/api/me` gone (me 0.0) |
+| 2026-12-11 | Owner's phone over Funnel, **production** after P2 slices 1–2 | From closed | **0.7 s**, `stored copy hit` (page 0.3, script 0.4, me 0.0, state 0.1, stored 0.1, paint 0.1; 33 KB downloaded). Same phone, production, earlier the same day: 1.0–1.2 s with the 925 KB download |
 
 **What the instruments show (P0):** the server log has one line per `/api/data` (`dashboard: /api/data owner full … · build: … · user: …`),
 each answer carries `Server-Timing`, and Health's **Speed · this device** card keeps the last 10 opens and returns
