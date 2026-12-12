@@ -6,6 +6,7 @@ ADR-001 to ADR-017 were written for SportsCenter and still govern the sports hal
 **Decision:** Build a purpose-built React Native TV app.  
 **Why:** The differentiated product is the lean-back discovery UX.  
 **Alternatives considered:** TiviMate (IPTV/EPG abstraction), Jellyfin (owned-library abstraction), Kodi (flexible but media-center UX), WebView (viable prototype, native TV preferred).
+**Partly superseded by ADR-034 (2026-12-11):** the TV app is first an Android TV WebView shell around Muzic and Moviez; a native app only if that fails.
 
 ## ADR-002 — Event-first, not YouTube-first
 Sports data determines what happened; YouTube supplies video after an event is selected.
@@ -31,6 +32,7 @@ Cricket, tennis, soccer, US leagues, and F1 have materially different rules; imp
 ## ADR-009 — No Shows/Movies/Live TV in V1
 The earlier “personal TV hub” idea is deferred. First prove a focused sports-highlight product.  
 **Partly superseded by ADR-018 (2026-12-04):** curated music videos are now in scope. Shows, movies and live TV stay out.
+**Partly superseded by ADR-034 (2026-12-11):** full-length films are in scope as Moviez. Shows and live TV stay out.
 
 ## ADR-010 — Catch Me Up is the primary action
 Quick/Standard/Everything queues support lean-back use; browsing is secondary.
@@ -78,8 +80,9 @@ Before heavy polish, validate eligible-event-to-playable-highlight coverage over
 
 **Update (user, 2026-12-10):** production's databases move into their own folder: `data/prod/mediacenter.db`, `data/prod/user.db` and their backups in `data/prod/backups` (the dev server's copy stays in `data/dev`). The files were moved with the server stopped and nothing else open, then checked (`quick_check` ok). Every entry point fails closed while a database is still at its old place in `data/`, so nothing creates an empty database in `data/prod`. Other files (`catalog.json`, `music-catalog.json`, `secrets/`, `state/`, `logs/`) stay where they were.
 
-**Update (user, 2026-12-11):** delivery through YouTube playlists ends; see ADR-033.
-**Still out of scope:** shows, movies, live TV, and general YouTube browsing.
+**Update (user, 2026-12-11):** delivery through YouTube playlists ends; see ADR-033. Full-length films come in as
+Moviez (ADR-034).
+**Still out of scope:** shows, live TV, and general YouTube browsing.
 
 ## ADR-019 — Music is catalog-first, not event-first
 **Decision (updated 2026-12-04 after the prototype):** Songs have no event feed, so music does not use the sports adapters. **TMDB** lists each year's films (with composer credits); **YouTube views** of official label videos are the only ranking signal, compared within a release year (the rolling last 12 months use views per day); **Claude** matches video titles to film and song, merges duplicate names and assigns one mood. Song lists per film come from **JioSaavn** album track lists, accepted only when the album's composer matches TMDB, with **Wikipedia** track listings as the fallback.
@@ -219,7 +222,7 @@ because the private network was the only lock.
 loopback address as the owner (Funnel traffic arrives from loopback). The page must not assume a secure context. The
 catalog poll is compressed and cached (`ETag`/`304`) before going public. Plan: `11-music/sharing-and-profiles.md`.
 
-## ADR-033 — No YouTube publishing; each half gets its own app
+## ADR-033 — No YouTube publishing; sports becomes a section of Muzic
 **Decision (user, 2026-12-11):** Nothing is published to YouTube any more. Music is already played in its own app
 (Muzic); sports will get one built the same way. YouTube stays a *source* (official channels, video IDs, the Data API
 for discovery and metadata checks) but is no longer where playlists are delivered. Partly supersedes ADR-018's delivery
@@ -234,6 +237,65 @@ in `data/secrets/`, and the existing playlists on the account (now frozen). The 
 while that code remains.
 **Consequences:** the YouTube write quota is no longer spent; sports on the TV via SmartTube stops updating until the
 sports app exists (owner accepted).
+**Amended (user, 2026-12-11, the same day):** no separate sports app. Sports becomes a **section of Muzic** that shows
+the recent highlight videos (the last 7) of the owner's favorite teams. Its design is open (see Open decisions).
+
+## ADR-034 — Moviez: full-length Indian films join Muzic's server as a second app
+**Decision (user, 2026-12-11):** Full-length Indian films on YouTube (Telugu and Hindi first) come into scope as
+**Moviez**, a second app built on Muzic's server. Partly supersedes ADR-009 and ADR-018: movies are in, shows and live
+TV stay out. Design: `kapps-platform.md`.
+
+- **One app, two paths.** One server process serves `/muzic/` and `/moviez/`; `/` opens the app used last (Muzic on a
+  first visit). Muzic moves from `/` to `/muzic/`. One home-screen install with a Muzic / Moviez switch, one sign-in,
+  one TV app. The API stays at `/api/` (movie endpoints under `/api/moviez/`). Existing installs are re-added (two
+  people use it today, both fine with it).
+- **Data.** Moviez has its own catalog database, `data/prod/moviez.db`, with its own migrations, weekly job, config
+  and lock, so it never blocks music's writer. People, devices and invites stay in `user.db`, and Moviez's listener
+  data (favorites, watch progress, plays) goes there too, per person. Films are keyed `(language, tmdb_id)`, the same
+  key music uses, so a song can link to its film and a film to its songs.
+- **Sources: any channel, checked automatically.** Unlike music (ADR-019, ADR-024), Moviez accepts any channel,
+  aggregators included, and there is no channel review. Discovery may use YouTube search. A video is shown only after
+  `videos.list` confirms it is: full length against the film's TMDB runtime, embeddable, available in the US, in the
+  film's original language (ADR-025's rule), and not a trailer, scene, jukebox or part. A search snippet is never shown
+  unchecked.
+- **Bad videos leave by themselves.** A signed-in person can remove a film's video from the player (corrupted, cut,
+  wrong film, wrong language, poor quality). A player error that means the video can't play (removed, private, embedding
+  off) removes it automatically. A removed video is hidden at once, never chosen again, and its film moves to the next
+  alternate that still passes the checks; with none left, the film is hidden and joins a **retry list**. The weekly run
+  re-reads the retry list and looks for a new upload within its budget; a film comes back when one passes.
+- **Seed.** The media-library project's `movies.json` (1,945 films, 1,617 people, TMDB-anchored, all found by search)
+  is imported once; every primary and alternate video is re-read with `videos.list` on import. Its research file is
+  archived, not imported. Its UI and code are not reused.
+- **TV.** The TV runs the same pages in an Android TV WebView shell (starting from media-library's shell), with a TV
+  layout mode per page where needed. A native app only if the WebView fails the go/no-go in
+  `12-tv-app/tv-version-updates.md` §7.3. Partly supersedes ADR-001.
+- **Order (user).** (1) Muzic performance (`11-music/performance-optimizations.md`); (2) move Muzic to `/muzic/` and
+  try it on the TV in the WebView shell; (3) Moviez for web and phone, a working product first; (4) a TV layout for
+  Moviez, and for Muzic if step 2 shows it needs one.
+
+**Why:** both apps want the same sign-in, look, player and TV shell, and two people use them; one server avoids moving
+accounts into a shared database and extracting packages (`kapps-platform.md` §5's old questions). Rights holders' own
+channels alone would leave too few films, so automatic checks plus easy removal take the place of channel review.
+**Consequences:** aggregator uploads disappear more often than official ones, so availability is re-checked weekly and
+alternates matter. Search costs 100 units a call; Moviez's weekly budget comes out of the one Google Cloud project's
+quota, after sports and music. Music's sourcing rules are unchanged. `pnpm music prod` restarts both apps. A bug in
+either can stop the shared server.
+
+## ADR-035 — The web app stays framework-free, structured into modules, tokens, size blocks and components
+**Decision (owner, 2026-12-11):** Muzic and Moviez keep plain HTML, CSS and JavaScript with no framework and no
+required build step: no React, shadcn or Tailwind. Instead the page is structured so it scales to every screen and both
+apps share it: native ES modules; one `tokens.css` for colours, type, spacing and motion; one size block per screen
+(`WEB SIZES`, `PHONE SIZES`, a new `TV SIZES`), each with one knob, selected by exactly one screen class
+(`body.web`/`body.phone`/`body.tv`) set in one place, the TV identified explicitly by the WebView shell; shared
+components (box, list row, tile, chip, player, rail/tabs) that read tokens only. Plan: phases P4a–P4c of
+`11-music/performance-optimizations.md`.
+**Why:** a framework would mean rewriting ~5,000 lines of tuned behaviour (D-pad focus, scroll return, the phone
+player, background play) and adds a build and a download, while the screen-size problem is a CSS problem a framework
+doesn't solve. shadcn targets mouse-and-keyboard websites and would replace Muzic's look. The existing size blocks
+(ADR-029, ADR-031) already prove the pattern.
+**Consequences:** new styles use tokens, never fixed pixels; new UI is built from the shared components; the TV is
+mostly a size block plus a few arrangements, not a second interface. If Moviez ever needs much more interactivity, a
+small no-build library (Preact with `htm`, or Lit) is weighed first, by a new ADR.
 
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
@@ -263,8 +325,12 @@ These are unresolved questions, not replacements for accepted ADRs or the curren
 - **Music dashboard: player polish and light theme — proposed 2026-12-06 (user accepted the recommendations); chunks 1 (cursor, volume with bar option A) and 2 (open/minimise motion) built 2026-12-07; chunk 3 (list follows) dropped for Go to list (a button on the column's Up next line and the bar's list name open the queue's page at the playing song), built 2026-12-07:** hand cursor over the whole docked video; volume (speaker and slider) on the laptop bottom bar and the docked/floating video, one shared level; open/minimise animation on web and phone (reduced motion: none); on the queue's own page the list follows the playing song at row 5 on each song change, stops when the user scrolls away, resumes on playing from the list; a light theme, dark by default, toggle at the bottom of the left menu. Built in four chunks (cursor + volume, animation, follow, light theme). Plan: `docs/11-music/dashboard-player-polish.md`.
 - **Music dashboard: install on the phones' home screens — built 2026-12-07 (user asked for the plan, revised after Codex's review, and said to build it the same day); device pass pending:** add a web app manifest (standalone, dark theme colour), icons drawn from the brand mark, iOS web-app tags and two static server routes, with no service worker, so the dashboard can open full screen from the home screen. Background play outranks the missing browser chrome: a full-screen app on iPhone likely runs outside Brave and loses background audio, and on Android it is unknown whether Firefox's add-on reaches app windows. The home-screen shortcut that opens a normal browser tab is proven on each phone before the build. After the build, a device pass picks the full-screen app or that shortcut for each phone. The app keeps the decided opening behaviour (since 2026-12-08: Home, or the page a link names, ADR-028) and the existing device-Back contract. Plan: `11-music/dashboard-install.md`.
 - **Stop publishing music to YouTube (raised by the user, 2026-12-06):** "my app replaces youtube for me": the dashboard becomes the only way music is played, and nothing more is published from it. Would change ADR-018 and the weekly run's publish step, free the quota playlist edits use, and leave the existing private playlists to go stale or be removed; the TV path (dashboard on the TV vs the TV app, `12-tv-app/plan.md`) needs a look first. New lists (the JioSaavn tags) are dashboard-only either way.
-- **Music playback in the TV app (future):** play music inside the TV client (YouTube embed) or keep handing it to SmartTube (ADR-018)? In-app playback cannot play videos whose label turned off embedding. Feature list and other open questions: `12-tv-app/plan.md`. **Direction (user, 2026-12-08):** WebView first: an Android TV app wrapping the web dashboard (in-app playback through the embed); a native React Native TV app only if the WebView fails the go/no-go in `12-tv-app/tv-version-updates.md` §7.3. Open: whether this sits beside ADR-001's sports client or becomes the shell sports joins.
+- **Music playback in the TV app (future):** play music inside the TV client (YouTube embed) or keep handing it to SmartTube (ADR-018)? In-app playback cannot play videos whose label turned off embedding. Feature list and other open questions: `12-tv-app/plan.md`. **Direction (user, 2026-12-08):** WebView first: an Android TV app wrapping the web dashboard (in-app playback through the embed); a native React Native TV app only if the WebView fails the go/no-go in `12-tv-app/tv-version-updates.md` §7.3. **Settled by ADR-034 (2026-12-11):** one WebView shell for Muzic (sports
+  section included) and Moviez, with a TV layout mode where needed.
 - **Telugu songs per year (music) — resolved 2026-12-05:** at most 50 a year (user, after the three-year prototype; config `languages.telugu.songsPerYear`). Hindi stays at 100. No minimum view count: thin early years keep their top 50 even when the last songs have under 500k views (user 2026-12-05, after the full backfill; `11-music/plan.md` §5.12).
+- **Sports section in Muzic (open, 2026-12-11):** the owner chose a sports section inside Muzic over a separate app (ADR-033, amended): the recent highlight videos (the last 7) of the favorite teams. To design: where it sits in Muzic, how it reads the sports state in `mediacenter.db`, and how the spoiler-free and 7-day guardrails apply. Backups need no change: `mediacenter.db` is already copied weekly (`docs/11-music/backups-plan.md` §1).
+- **More personal apps on one host — resolved 2026-12-11 (user):** Moviez is built as a second app on Muzic's server
+  (ADR-034); `kapps-platform.md` holds the design.
 - Per-sport event provider validation beyond NFL (ADR-016), including tennis rankings and cricket series context.
 - Exact YouTube playback integration in RN TV.
 - Exact retry intervals and confidence thresholds.
