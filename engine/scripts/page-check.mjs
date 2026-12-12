@@ -9,12 +9,22 @@
 //   PLAYWRIGHT_DIR=<dir> node engine/scripts/page-check.mjs --invite=<token> [--base http://localhost:4174] [--headed]
 // (`--invite=<token>` with the equals sign: a token can start with '-'.)
 // It drives the installed Edge (channel msedge), so no browser download is needed; --chrome <exe> picks another.
+//
+// Before/after capture (docs/11-music/p4b-tokens-sizes.md §7.1), for changes that must not move a pixel:
+//   --session=<file>      save the signed-in state after an --invite sign-in, or reuse it without a token (keep it in a
+//                         scratch folder: it holds a dev-server session cookie)
+//   --capture=<dir>       write computed styles (every element and its ::before / ::after) and a screenshot per viewport
+//                         and state; --tv adds the ?screen=tv viewports (no baseline to match)
+//   --compare=<A>,<B>     print every differing property and exit non-zero if any differ (no browser)
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-const { values } = parseArgs({ options: { base: { type: 'string', default: 'http://localhost:4174' }, invite: { type: 'string' }, headed: { type: 'boolean' }, chrome: { type: 'string' } } });
-if (!values.invite) { console.log('usage: node engine/scripts/page-check.mjs --invite <dev sign-in token> [--base URL]'); process.exit(2); }
+const { values } = parseArgs({ options: { base: { type: 'string', default: 'http://localhost:4174' }, invite: { type: 'string' }, headed: { type: 'boolean' }, chrome: { type: 'string' },
+  session: { type: 'string' }, capture: { type: 'string' }, compare: { type: 'string' }, tv: { type: 'boolean' } } });
+if (values.compare) process.exit(compareCaptures(...values.compare.split(',')));
+if (!values.invite && !(values.session && fs.existsSync(values.session))) { console.log('usage: node engine/scripts/page-check.mjs --invite=<dev sign-in token> [--session=<file>] [--base URL] [--capture=<dir> [--tv]] | --compare=<dirA>,<dirB>'); process.exit(2); }
 if (/:4173\b/.test(values.base)) { console.log('4173 is production: run the check against the dev server.'); process.exit(2); }
 const dir = process.env.PLAYWRIGHT_DIR;
 const { chromium } = dir ? createRequire(path.join(dir, 'package.json'))('playwright') : await import('playwright');
@@ -55,9 +65,9 @@ function watch(page, where, allow = () => false) {
 }
 const report = (where, w) => { for (const p of w.problems.splice(0)) fail(where, p); };
 
-// Sign in once, with the invite link; both sizes share the session.
+// Sign in once, with the invite link (or a saved session); both sizes share the session.
 let storageState;
-{
+if (values.invite) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(`${BASE}/i/${values.invite}`);
@@ -65,7 +75,10 @@ let storageState;
   storageState = await ctx.storageState();
   await ctx.close();
   if (!storageState.cookies.some((c) => /session/.test(c.name))) { console.log('Sign-in failed: no session cookie (is the token fresh and for this server?)'); process.exit(2); }
-}
+  if (values.session) fs.writeFileSync(values.session, JSON.stringify(storageState));
+} else storageState = JSON.parse(fs.readFileSync(values.session, 'utf8'));
+
+if (values.capture) { await capture(values.capture); await browser.close(); process.exit(failures.length ? 1 : 0); }
 
 for (const [size, opts] of Object.entries(SIZES)) {
   console.log(`\n${size} (${opts.viewport.width}×${opts.viewport.height})`);
@@ -327,3 +340,187 @@ await browser.close();
 if (notes.length) console.log(`\nnotes (outside this server, not failures):\n${[...new Set(notes)].slice(0, 10).map((n) => `  • ${n}`).join('\n')}`);
 console.log(failures.length ? `\nFAIL: ${failures.length} problem(s)` : '\nPASS');
 process.exit(failures.length ? 1 : 0);
+
+// ---- Before/after capture (p4b-tokens-sizes.md §7) ------------------------------------------------------------------
+// A steady capture: reduced motion, fonts loaded, thumbnails and the YouTube player blocked. Each viewport asserts its
+// body class first. Paths are built from ids, classes and the child index, so the same element matches across runs.
+function viewports() {
+  const touch = { deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+  const v = [
+    ['web-1440', { viewport: { width: 1440, height: 900 } }, ['web']],
+    ['web-1920', { viewport: { width: 1920, height: 1080 } }, ['web']],
+    ['web-900', { viewport: { width: 900, height: 800 } }, ['web']],
+    ['phone-390', { viewport: { width: 390, height: 844 }, ...touch }, ['phone']],
+    ['phone-land', { viewport: { width: 844, height: 390 }, ...touch }, ['phone', 'land']],
+  ];
+  if (values.tv) v.push(['tv-1920', { viewport: { width: 1920, height: 1080 } }, ['tv'], '?screen=tv'], ['tv-960', { viewport: { width: 960, height: 540 } }, ['tv'], '?screen=tv']);
+  return v;
+}
+function capturedProps() { return ['display', 'position', 'visibility', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height', 'top', 'right', 'bottom', 'left',
+  'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'white-space', 'text-decoration-line',
+  'color', 'background-color', 'background-image', 'background-size', 'background-position',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
+  'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+  'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius',
+  'box-shadow', 'text-shadow', 'outline-style', 'outline-width', 'outline-color', 'outline-offset', 'opacity', 'zoom', 'transform', 'filter', 'backdrop-filter',
+  'transition-property', 'transition-duration', 'transition-timing-function', 'transition-delay', 'animation-name', 'animation-duration',
+  'flex-direction', 'flex-wrap', 'flex-grow', 'flex-shrink', 'flex-basis', 'align-items', 'justify-content', 'gap', 'row-gap', 'column-gap',
+  'grid-template-columns', 'grid-template-rows', 'grid-auto-columns', 'grid-auto-rows', 'overflow-x', 'overflow-y', 'z-index', 'aspect-ratio', 'object-fit',
+  'fill', 'stroke', 'stroke-width', 'content', 'mask-image', 'caret-color', 'accent-color']; }
+
+/** Every element under body and its ::before / ::after: computed styles (deduplicated) and the box on screen. */
+function snapshot(props) {
+  const sigs = [], sigOf = new Map(), els = {};
+  const keep = (st) => { const v = props.map((p) => st.getPropertyValue(p)); const k = v.join('\u0001'); let i = sigOf.get(k); if (i === undefined) { i = sigs.length; sigs.push(v); sigOf.set(k, i); } return i; };
+  const seg = (e) => {
+    if (e.id) return `#${e.id}`;
+    const sib = e.parentElement ? [...e.parentElement.children].indexOf(e) : 0;
+    // The first class only: later ones are often states that come and go with timing (an artist bubble's "pop").
+    const cls = (e.getAttribute('class') ?? '').trim().split(/\s+/)[0];
+    return `${e.tagName.toLowerCase()}${cls ? '.' + cls : ''}:${sib}`;
+  };
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const walk = (e, path) => {
+    const p = e.id ? `#${e.id}` : path ? `${path} > ${seg(e)}` : seg(e);
+    const b = e.getBoundingClientRect();
+    els[p] = [keep(getComputedStyle(e)), `${r1(b.x)},${r1(b.y)},${r1(b.width)},${r1(b.height)}`, e.getAttribute('style') ?? ''];
+    for (const pe of ['::before', '::after']) { const st = getComputedStyle(e, pe); if (st.content && st.content !== 'none' && st.content !== 'normal') els[p + pe] = [keep(st), '', '']; }
+    for (const c of e.children) walk(c, p);
+  };
+  for (const c of document.body.children) walk(c, '');
+  const b = getComputedStyle(document.body);
+  els.body = [keep(b), '', ''];
+  return { sigs, els, place: document.body.dataset.place ?? '', hash: location.hash };
+}
+
+async function capture(out) {
+  fs.mkdirSync(out, { recursive: true });
+  const blocked = /^https:\/\/(i\.ytimg\.com|www\.youtube\.com|www\.youtube-nocookie\.com|i9\.ytimg\.com)\//;
+  const runOne = async ([name, opts, want, query = '']) => {
+    const ctx = await browser.newContext({ ...opts, storageState, reducedMotion: 'reduce' });
+    await ctx.route(blocked, (r) => r.abort());
+    const page = await ctx.newPage();
+    const w = watch(page, name, (u) => blocked.test(u) || /Failed to load resource/.test(u));
+    const states = {};
+    const settle = async () => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(700); };
+    const open = async (hash) => {
+      w.reset();
+      await page.goto('about:blank');
+      await page.goto(`${BASE}/${query}${hash}`);
+      if (!(await w.painted())) fail(name, `${hash || 'Home'}: never painted`);
+      await settle();
+    };
+    const take = async (state) => {
+      const cls = await page.evaluate(() => [...document.body.classList]);
+      const screens = ['web', 'phone', 'tv', 'land'].filter((c) => cls.includes(c));
+      // Before slice 1 there is no body.web: "web" there means "not phone".
+      const got = screens.length ? screens : cls.includes('phone') ? ['phone'] : ['web'];
+      if (want.join() !== got.join()) fail(name, `${state}: body class ${got.join('+')}, expected ${want.join('+')}`);
+      states[state] = await page.evaluate(snapshot, capturedProps());
+      await page.screenshot({ path: path.join(out, `${name}--${state}.png`) });
+    };
+    const PAGES_ALL = [['home', ''], ['mixer', '#/hindi/mixer/all/any'], ['search', '#/hindi/search'], ['albums', '#/hindi/albums'], ['artists', '#/hindi/artists'],
+      ['charts', '#/hindi/charts'], ['history', '#/hindi/history'], ['health', '#/hindi/health'], ['people', '#/hindi/people']];
+    let album = null, artist = null;
+    for (const [state, hash] of PAGES_ALL) {
+      await open(hash);
+      await take(`page-${state}`);
+      if (state === 'albums') album = await page.evaluate(() => document.querySelector('#screen [data-album]')?.dataset.album ?? null);
+      if (state === 'artists') artist = await page.evaluate(() => { const b = document.querySelector('#screen [data-artist]'); return b ? [b.dataset.role, b.dataset.artist] : null; });
+    }
+    if (album) { const i = album.indexOf('|'); await open(`#/hindi/album/${album.slice(0, i)}/${encodeURIComponent(album.slice(i + 1))}`); await take('page-album'); } else fail(name, 'no album to open');
+    if (artist) { await open(`#/hindi/artist/${artist[0]}/${encodeURIComponent(artist[1])}`); await take('page-artist'); } else fail(name, 'no artist to open');
+    // D-pad focus: a key press first, so the page shows rings as it does for the remote.
+    const focus = async (state, hash, sel) => {
+      await open(hash);
+      await page.keyboard.press('Shift');
+      const ok = await page.evaluate((sel) => { const el = document.querySelector(sel); if (!el) return false; el.focus({ focusVisible: true }); return true; }, sel);
+      if (!ok) { fail(name, `${state}: nothing matches ${sel}`); return; }
+      await page.waitForTimeout(300);
+      await take(state);
+    };
+    await focus('focus-row', '#/hindi/mixer/all/any', '#screen .row .play');
+    await focus('focus-chip', '#/hindi/mixer/all/any', '#screen .chip');
+    await focus('focus-button', '#/hindi/mixer/all/any', '#screen .acts button');
+    await focus('focus-tile', '', '#screen .hrow > *');
+    // The ⋯ menu on a song row.
+    await open('#/hindi/mixer/all/any');
+    // On the web the ⋯ shows on hover; on the phone a favourite row shows a heart instead, so take the first one shown.
+    if (!want.includes('phone')) await page.locator('#screen .row').first().hover();
+    const more = page.locator('#screen .row .more:visible').first();
+    if (await more.count()) { await more.click(); await page.waitForTimeout(500); await take('menu'); } else fail(name, 'menu: no ⋯ button');
+    // The open player: a song plays (minimised on the phone; its mini bar opens it).
+    await open('#/hindi/mixer/all/any');
+    await page.locator('#screen .row .play').first().click();
+    await page.waitForTimeout(700);
+    if (await page.evaluate(() => document.body.classList.contains('phone') && document.getElementById('player').classList.contains('off'))) { await page.locator('#mini').click(); await page.waitForTimeout(700); }
+    await take('player');
+    // The phone's More sheet.
+    if (want.includes('phone') && !want.includes('land')) {
+      await open('');
+      await page.locator('#tabs [data-tab=more]').click();
+      await page.waitForTimeout(500);
+      await take('more');
+    }
+    report(name, w);
+    fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify({ props: capturedProps(), states }));
+    console.log(`  ${name}: ${Object.keys(states).length} states`);
+    await ctx.close();
+  };
+  const all = viewports();
+  for (let i = 0; i < all.length; i += 3) await Promise.all(all.slice(i, i + 3).map(runOne));
+  console.log(failures.length ? `\nCAPTURE PROBLEMS: ${failures.length}` : `\ncaptured into ${out}`);
+}
+
+/** Equal, or the same apart from numbers less than 0.5 apart (text widths wobble by a tenth between runs, adding up along a row of chips). */
+function same(x, y) {
+  if (x === y) return true;
+  const num = /-?\d*\.?\d+(?:e-?\d+)?/g;
+  if (typeof x !== 'string' || typeof y !== 'string' || x.replace(num, '#') !== y.replace(num, '#')) return false;
+  const nx = x.match(num) ?? [], ny = y.match(num) ?? [];
+  return nx.every((n, i) => Math.abs(Number(n) - Number(ny[i])) < 0.5);
+}
+/** An artist bubble's float offset (--dl) comes from the clock, so it differs on every render. */
+function clockless(style) { return style.replace(/--dl:[^;]*;?/g, ''); }
+function compareCaptures(a, b) {
+  const GEOMETRY = ['width', 'height', 'top', 'right', 'bottom', 'left', 'grid-template-rows', 'grid-template-columns'];
+  if (!a || !b) { console.log('usage: --compare=<dirA>,<dirB>'); return 2; }
+  const lines = [], groups = new Map();
+  let n = 0;
+  const say = (l) => {
+    n++;
+    if (lines.length < 400) lines.push(l);
+    const g = l.split(' · ').slice(0, 2).join(' · ');
+    groups.set(g, (groups.get(g) ?? 0) + 1);
+  };
+  const files = fs.readdirSync(a).filter((f) => f.endsWith('.json'));
+  if (!files.length) { console.log(`no capture in ${a}`); return 2; }
+  for (const f of files) {
+    const vp = f.slice(0, -5);
+    if (!fs.existsSync(path.join(b, f))) { say(`${vp}: missing in ${b}`); continue; }
+    const A = JSON.parse(fs.readFileSync(path.join(a, f), 'utf8')), B = JSON.parse(fs.readFileSync(path.join(b, f), 'utf8'));
+    for (const [st, sa] of Object.entries(A.states)) {
+      const sb = B.states[st];
+      if (!sb) { say(`${vp} · ${st}: missing in ${b}`); continue; }
+      if (sa.hash !== sb.hash) say(`${vp} · ${st}: address ${sa.hash} → ${sb.hash}`);
+      for (const [p, ea] of Object.entries(sa.els)) {
+        const eb = sb.els[p];
+        if (!eb) { say(`${vp} · ${st} · ${p}: gone`); continue; }
+        const va = sa.sigs[ea[0]], vb = sb.sigs[eb[0]];
+        // Health shows live server data (each capture adds its own speed records), so its boxes grow between runs: there
+        // only the styles count, not the geometry.
+        const live = st === 'page-health';
+        A.props.forEach((prop, i) => { if (live && GEOMETRY.includes(prop)) return; if (!same(va[i], vb[B.props.indexOf(prop)])) say(`${vp} · ${st} · ${p} · ${prop}: ${va[i]} → ${vb[B.props.indexOf(prop)]}`); });
+        if (!live && !same(ea[1], eb[1])) say(`${vp} · ${st} · ${p} · box: ${ea[1]} → ${eb[1]}`);
+        if (clockless(ea[2]) !== clockless(eb[2])) say(`${vp} · ${st} · ${p} · style="": ${ea[2]} → ${eb[2]}`);
+      }
+      for (const p of Object.keys(sb.els)) if (!sa.els[p]) say(`${vp} · ${st} · ${p}: new`);
+    }
+  }
+  for (const l of lines) console.log(l);
+  if (n > lines.length) console.log(`… and ${n - lines.length} more`);
+  if (n) console.log(`\nby viewport and state:\n${[...groups].map(([g, c]) => `  ${String(c).padStart(5)}  ${g}`).join('\n')}`);
+  console.log(n ? `\nDIFFER: ${n} difference(s)` : `\nSAME: ${files.length} viewport(s), no difference`);
+  return n ? 1 : 0;
+}
