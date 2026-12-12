@@ -301,3 +301,33 @@ phone block now sets role tokens), ADR-029 and ADR-031 pointers, the TV marker i
   larger.
 - • **Two copies of some colours** (a CSS token and a JavaScript hex) remain, as today. Harmless until a light theme;
   §5.1 says how to join them then.
+
+## 13. Built
+
+**Slices 0–3 done (2026-12-12), one commit each (slice 3: one per CSS file); slices 4–6 remain.** Every diff was
+empty at all five web and phone viewports.
+
+- **Slice 0, capture:** `page-check.mjs --capture / --compare / --session` (§7.1). 17 states per web viewport, 18 on
+  the phone portrait (More sheet). Two clean captures match once the compare allows for three things that change
+  between runs by themselves: text widths (numbers less than 0.5 apart count as equal, since widths wobble by about a
+  tenth and add up along a row of chips), an artist bubble's float offset (`--dl`, set from the clock) and Health's
+  geometry (live server data; its styles are still compared). A one-step change to `--line` showed on every state.
+  Health tables can also gain or lose rows between runs (`tr:N gone`): that is data, not style.
+- **Slice 1, screen class:** `layout.js` sets one of `web`, `phone`, `tv` (`screenClass()`, `isTV()`). The TV is
+  fixed for the page's life (`KappsTV/1` in the user agent, or `?screen=tv` kept in session storage `mz-screen`;
+  `?screen=auto` clears it). WEB SIZES keys on `body.web`; TV SIZES is `--tv-k` (1) on `.wrap`. Checked at 1920×1080
+  with `?screen=tv`: strip paging lands on whole tiles at `--tv-k` 1 and 1.25, and D-pad focus stays on screen.
+- **Slice 2, check:** `engine/test/music-css-tokens.test.ts`; counts after slice 3: px 22 / 155 / 302 / 486 / 267 /
+  374 (base, shell, pages, home-people, phone, player), colours 0 everywhere. Scale tokens are in `tokens.css`.
+- **Slice 3, colours:** 72 distinct values became role tokens in `tokens.css` ("Colours by role"). Identical values
+  reuse an existing name (`--accent`, `--ok`, `--raised`, `--line`, `--this_year`). Where one value has several
+  roles there are several names (white: `--on-video`, `--knob`, `--shine`).
+- **Not caused by P4b:** `music-admin-view.test.ts` ("GET /api/admin/people/<id>/activity") times out on the commit
+  before P4b too. Three timing tests fail only when the whole suite runs in parallel.
+
+**To continue (slice 4):** Playwright in a scratch folder (`npm i --prefix <dir> playwright`). A session file comes
+from one `--invite=<token> --session=<file>` run (a dev owner token: `pnpm music dev --invite owner`, or
+`UserStore(...).people.inviteOwner('Dev owner')` on `data/dev/user.db` while the dev server runs). Then for each
+capture:
+`PLAYWRIGHT_DIR=<dir> node engine/scripts/page-check.mjs --session=<file> --capture=<dir>/<name>` (~2.5 min), and
+`node engine/scripts/page-check.mjs --compare=<before>,<after>`.
