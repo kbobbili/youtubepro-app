@@ -14,7 +14,10 @@
 //   --session=<file>      save the signed-in state after an --invite sign-in, or reuse it without a token (keep it in a
 //                         scratch folder: it holds a dev-server session cookie)
 //   --capture=<dir>       write computed styles (every element and its ::before / ::after) and a screenshot per viewport
-//                         and state; --tv adds the ?screen=tv viewports (no baseline to match)
+//                         and state, at five web and phone viewports and the two ?screen=tv ones (each step compares its
+//                         own before and after, so the TV has a baseline too; p4c-shared-components.md §7.1). States
+//                         that draw rows assert their rows (and Charts each row's grid class), so an empty list can't
+//                         pass as an empty diff
 //   --compare=<A>,<B>     print every differing property and exit non-zero if any differ (no browser)
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,9 +25,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({ options: { base: { type: 'string', default: 'http://localhost:4174' }, invite: { type: 'string' }, headed: { type: 'boolean' }, chrome: { type: 'string' },
-  session: { type: 'string' }, capture: { type: 'string' }, compare: { type: 'string' }, tv: { type: 'boolean' } } });
+  session: { type: 'string' }, capture: { type: 'string' }, compare: { type: 'string' } } });
 if (values.compare) process.exit(compareCaptures(...values.compare.split(',')));
-if (!values.invite && !(values.session && fs.existsSync(values.session))) { console.log('usage: node engine/scripts/page-check.mjs --invite=<dev sign-in token> [--session=<file>] [--base URL] [--capture=<dir> [--tv]] | --compare=<dirA>,<dirB>'); process.exit(2); }
+if (!values.invite && !(values.session && fs.existsSync(values.session))) { console.log('usage: node engine/scripts/page-check.mjs --invite=<dev sign-in token> [--session=<file>] [--base URL] [--capture=<dir>] | --compare=<dirA>,<dirB>'); process.exit(2); }
 if (/:4173\b/.test(values.base)) { console.log('4173 is production: run the check against the dev server.'); process.exit(2); }
 const dir = process.env.PLAYWRIGHT_DIR;
 const { chromium } = dir ? createRequire(path.join(dir, 'package.json'))('playwright') : await import('playwright');
@@ -37,6 +40,12 @@ const SIZES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { vi
 const PAGES = [['listen', '#/hindi/mixer/all/any'], ['search', '#/hindi/search'], ['albums', '#/hindi/albums'], ['artists', '#/hindi/artists'],
   ['charts', '#/hindi/charts'], ['history', '#/hindi/history'], ['health', '#/hindi/health'], ['people', '#/hindi/people']];
 const failures = [], notes = [];
+// Capture (p4c-shared-components.md §7.1):
+/** A query that matches artists, albums and songs on the dev catalog (page-search-results asserts all three). */
+const SEARCH_Q = 'dil';
+/** Charts' row variants, in pairs where the data picks one: Top 25 with movement or plain; Top 10 albums with or without. */
+const CHART_ROWS = [['.row.g-week', '.row.g-listen.chart'], ['.row.g-walb:not(.nomv)', '.row.g-walb.nomv'], ['.row.g-mile'], ['.row.g-cart']];
+const chartSeen = new Set();
 const fail = (where, what) => { failures.push(`${where}: ${what}`); console.log(`  ✗ ${what}`); };
 const ok = (what) => console.log(`  ✓ ${what}`);
 
@@ -352,8 +361,9 @@ function viewports() {
     ['web-900', { viewport: { width: 900, height: 800 } }, ['web']],
     ['phone-390', { viewport: { width: 390, height: 844 }, ...touch }, ['phone']],
     ['phone-land', { viewport: { width: 844, height: 390 }, ...touch }, ['phone', 'land']],
+    ['tv-1920', { viewport: { width: 1920, height: 1080 } }, ['tv'], '?screen=tv'],
+    ['tv-960', { viewport: { width: 960, height: 540 } }, ['tv'], '?screen=tv'],
   ];
-  if (values.tv) v.push(['tv-1920', { viewport: { width: 1920, height: 1080 } }, ['tv'], '?screen=tv'], ['tv-960', { viewport: { width: 960, height: 540 } }, ['tv'], '?screen=tv']);
   return v;
 }
 function capturedProps() { return ['display', 'position', 'visibility', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height', 'top', 'right', 'bottom', 'left',
@@ -422,15 +432,34 @@ async function capture(out) {
     };
     const PAGES_ALL = [['home', ''], ['mixer', '#/hindi/mixer/all/any'], ['search', '#/hindi/search'], ['albums', '#/hindi/albums'], ['artists', '#/hindi/artists'],
       ['charts', '#/hindi/charts'], ['history', '#/hindi/history'], ['health', '#/hindi/health'], ['people', '#/hindi/people']];
+    const rowsIn = (sel) => page.evaluate((sel) => document.querySelectorAll(sel).length, sel);
+    const needRows = async (state, sels) => { for (const sel of sels) if (!(await rowsIn(sel))) fail(name, `${state}: no rows match ${sel}`); };
+    // Charts draws one of two rows for Top 25 and for Top 10 albums, by the data (weekly movement or not): each state
+    // must draw one of each pair, and the run reports which (a variant no state reaches is proven by reading its diff).
+    const chartRows = async (state) => {
+      const got = await page.evaluate((pairs) => pairs.map((p) => p.filter((sel) => document.querySelector(`#screen ${sel}`))), CHART_ROWS);
+      got.forEach((g, i) => { if (!g.length) fail(name, `${state}: none of ${CHART_ROWS[i].join(', ')}`); else for (const sel of g) chartSeen.add(sel); });
+    };
     let album = null, artist = null;
     for (const [state, hash] of PAGES_ALL) {
       await open(hash);
+      if (state === 'charts') await chartRows('page-charts');
       await take(`page-${state}`);
       if (state === 'albums') album = await page.evaluate(() => document.querySelector('#screen [data-album]')?.dataset.album ?? null);
       if (state === 'artists') artist = await page.evaluate(() => { const b = document.querySelector('#screen [data-artist]'); return b ? [b.dataset.role, b.dataset.artist] : null; });
     }
     if (album) { const i = album.indexOf('|'); await open(`#/hindi/album/${album.slice(0, i)}/${encodeURIComponent(album.slice(i + 1))}`); await take('page-album'); } else fail(name, 'no album to open');
     if (artist) { await open(`#/hindi/artist/${artist[0]}/${encodeURIComponent(artist[1])}`); await take('page-artist'); } else fail(name, 'no artist to open');
+    // Rows the pages above don't draw (p4c-shared-components.md §7.1): each state asserts its rows first.
+    await open(`#/hindi/search/${encodeURIComponent(SEARCH_Q)}`);
+    await needRows('page-search-results', ['[data-sec="search:artists"] .row.g-artists', '[data-sec="search:albums"] .row.g-albums', '#rows .row.g-search']);
+    await take('page-search-results');
+    await open('#/hindi/favorites');
+    await needRows('page-favorites', ['#rows .row.g-favs']);
+    await take('page-favorites');
+    await open('#/hindi/daily-mix');
+    await needRows('page-mix', ['#rows .row.g-mix']);
+    await take('page-mix');
     // D-pad focus: a key press first, so the page shows rings as it does for the remote.
     const focus = async (state, hash, sel) => {
       await open(hash);
@@ -456,12 +485,29 @@ async function capture(out) {
     await page.waitForTimeout(700);
     if (await page.evaluate(() => document.body.classList.contains('phone') && document.getElementById('player').classList.contains('off'))) { await page.locator('#mini').click(); await page.waitForTimeout(700); }
     await take('player');
+    // Its list shown: the pulled-up playlist (web, TV, phone landscape); a portrait phone has the queue under the video.
+    // The web plays into the mini bar: open the player first.
+    if (await page.evaluate(() => document.getElementById('player').classList.contains('off'))) { await page.evaluate(() => document.getElementById('mExpand').click()); await page.waitForTimeout(700); }
+    await page.evaluate(() => document.getElementById('pChip').click());
+    await page.waitForTimeout(500);
+    if (!(await page.evaluate(() => [...document.querySelectorAll('#lRows .row.g-list')].some((r) => r.getClientRects().length)))) fail(name, 'player-queue: no queue rows shown');
+    await take('player-queue');
     // The phone's More sheet.
     if (want.includes('phone') && !want.includes('land')) {
       await open('');
       await page.locator('#tabs [data-tab=more]').click();
       await page.waitForTimeout(500);
       await take('more');
+    }
+    // Charts' other views, last: a chip choice is saved for the rest of the run.
+    for (const [state, sel] of [['charts-top-q', '[data-ctop="q"]'], ['charts-alb-q', '[data-calb="q"]'], ['charts-club', '[data-cmile="club"]']]) {
+      await open('#/hindi/charts');
+      const chip = page.locator(`#screen ${sel}`);
+      if (!(await chip.count())) { fail(name, `${state}: no ${sel} chip`); continue; }
+      await chip.click();
+      await page.waitForTimeout(500);
+      await chartRows(state);
+      await take(state);
     }
     report(name, w);
     fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify({ props: capturedProps(), states }));
@@ -470,6 +516,8 @@ async function capture(out) {
   };
   const all = viewports();
   for (let i = 0; i < all.length; i += 3) await Promise.all(all.slice(i, i + 3).map(runOne));
+  const unseen = CHART_ROWS.flat().filter((sel) => !chartSeen.has(sel));
+  console.log(`  Charts rows drawn: ${[...chartSeen].join(', ')}${unseen.length ? `; not reached on this data (prove by reading the diff): ${unseen.join(', ')}` : ''}`);
   console.log(failures.length ? `\nCAPTURE PROBLEMS: ${failures.length}` : `\ncaptured into ${out}`);
 }
 

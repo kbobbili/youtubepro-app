@@ -18,7 +18,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; in production 2026-12-12 |
-| P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ○ |
+| P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ◐ |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
 | P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |
 
@@ -433,6 +433,8 @@ before/after diff was empty at five web and phone viewports, and at `--ph-k: 0`;
   listener sees.
 - These modules are what Moviez imports (`kapps-platform.md` §3). Moviez-only parts (poster, film page) are added to
   the same set when Moviez needs them, following the same rules.
+
+Details and slices: `p4c-shared-components.md` (proposed 2026-12-12, revised after two reviews; three decisions for the owner in its §9).
 
 **Exit:** every Muzic page drawn from the shared components; journeys checked as in P4a; a short note in this file
 listing the components and their inputs, which Moviez starts from.
