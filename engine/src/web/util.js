@@ -15,7 +15,8 @@ export const TAGC = { dance: '#B48CFF', workout: '#FF5470', road_trip: '#35CDB0'
 export const $ = (id) => document.getElementById(id);
 export { esc, thumb, thumbUrl }; // ui/html.js (p4c-shared-components.md §2): every page's import stays as it was
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-export const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const VIEWS = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }); // one formatter: building one per row was the top cost of long lists (p5-lighter-drawing.md slice 1)
+export const compact = (n) => VIEWS.format(n);
 export const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 export const moodColor = (m) => MOODC[m] ?? ACCENT;
 export const initials = (name) => name.split(/[\s&+,\-–]+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();

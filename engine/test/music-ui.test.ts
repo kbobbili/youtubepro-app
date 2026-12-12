@@ -143,3 +143,10 @@ describe('ui/menu.js (§3.5: menu entries)', () => {
     expect(menuHead(HOSTILE, ['x'])).not.toContain('<img src=x');
   });
 });
+
+describe('util.js compact() (p5-lighter-drawing.md slice 1: one shared formatter, same output)', () => {
+  it('writes view counts as before', async () => {
+    const { compact } = await import('../src/web/util.js');
+    expect([999, 1234, 1_500_000, 2_100_000_000].map(compact)).toEqual(['999', '1.2K', '1.5M', '2.1B']);
+  });
+});
