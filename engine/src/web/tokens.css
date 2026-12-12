@@ -71,9 +71,29 @@
     --peek-w: 210px;                 /* peek stickers in box headers, wide (drawn 2:3 tall) */
     --bub-r: 110px;                  /* Artists: largest bubble's radius at most (artists.js reads it: keep a plain value) */
     --bub-gap: .35;                  /* Artists: space between bubbles, packing units (artists.js reads it) */
-    /* Rows */
+    /* Rows (ui/row.css): columns at full width, then at 1000 px and below (-md) and 720 px and below (-sm) */
     --row-title: 16px;               /* song title */
     --row-sub: 14px;                 /* second line (film · year, credits) and views */
+    --row-gap: 14px;                 /* between a row's columns */
+    --row-gap-md: 10px;
+    --row-r: 10px;                   /* row corners, and its focus ring */
+    --row-num: 14px;                 /* a row's place number */
+    --ghead-pt: 18px;                /* space above a group heading (a year, a day) */
+    --focus-ring: 3px;               /* a row's focus ring */
+    --col-n: 40px;                   /* place number */
+    --col-n-md: 32px;
+    --col-n-sm: 28px;
+    --col-th: 64px;                  /* thumbnail */
+    --col-mood: 110px;               /* mood */
+    --col-mood-md: 96px;
+    --col-mood-sm: 90px;
+    --col-views: 90px;               /* views */
+    --col-views-md: 64px;
+    --col-views-sm: 56px;
+    --col-wide: 170px;               /* a chart's wide figure, in place of views */
+    --col-wide-md: 150px;
+    --col-fav: 40px;                 /* heart */
+    --col-more: 44px;                /* ⋯, the 44 px tap area */
     /* Box (ui/box.css) */
     --box-r: 20px;                   /* box corners (the header's inner corners are 1 less) */
     --box-gap: 14px;                 /* between a box header's parts, and the title band's and action row's wrapped lines */

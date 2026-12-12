@@ -1,11 +1,11 @@
-import { $, PAGEC, compact, esc, moodColor, thumb, thumbUrl } from '../util.js';
+import { $, PAGEC, compact, esc, thumb, thumbUrl } from '../util.js';
 import { S, lang } from '../state.js';
-import { albumData, albumMusic, albumSong, credit, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, groupedRows, moodCell, moodKeys, moreBtn, mountRows, narrowBar, pageTint, playRow, setView, songsHead, sticker, title } from '../lists.js';
+import { albumData, albumMusic, albumSong, credit, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, groupedRows, moodKeys, mountRows, narrowBar, pageTint, playRow, setView, songList, sticker, title } from '../lists.js';
 import { yearChips } from './mixer.js';
-import { favBtn } from '../favorites.js';
 import { nSongs } from './home.js';
 import { ICON_L } from '../ui/icons.js';
 import { box, titleBand } from '../ui/box.js';
+import { songRow } from '../songrow.js';
 
 
 /** Albums (dashboard-albums.md): pick a film year; its albums, most viewed first. An album opens its page. */
@@ -43,11 +43,8 @@ export function renderAlbum() {
       sub: `${a.year}${m ? ` · Music: ${esc(m)}` : ''} · ${nSongs(a.songs.length)}` })}
     ${narrowBar(L, { lead: favFilter('data-ffav="album"', fav, favCount(d.songs), favCount(d.all) > 0),
       moods: { sel: sc.mood, count: (x) => favOnly(d.all, fav).filter((s) => x === 'all' || s.mood === x).length } })}
-    ${playRow(songs.length)}`, body: `<div class="rows">${songsHead(md, 'Singers')}<div id="rows"></div></div>`, peek: sticker('albums', 'lift') })}`;
+    ${playRow(songs.length)}`, body: songList(md, 'Singers'), peek: sticker('albums', 'lift') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
-  mountRows($('rows'), songs.map((s, i) => `<div class="row g-listen${md ? ' md' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n num">${i + 1}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(albumSong(s))}</button></div>
-    <div class="cr">${esc(s.singers.length ? s.singers.join(', ') : credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw">${compact(s.views)}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`), `album|${S.lang}|${a.key}|${sc.mood}|${fav}|${songs.length}`);
+  mountRows($('rows'), songs.map((s, i) => songRow(s, i, { grid: `g-listen${md ? ' md' : ''}`, mood: md, title: albumSong(s), sub: '', // the album page names the film once, above
+    credit: esc(s.singers.length ? s.singers.join(', ') : credit(s)) })), `album|${S.lang}|${a.key}|${sc.mood}|${fav}|${songs.length}`);
 }

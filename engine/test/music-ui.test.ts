@@ -5,6 +5,8 @@ import * as icons from '../src/web/ui/icons.js';
 // The shared components' focus markup (p4c-shared-components.md §4, §7.2): what the D-pad reads, which the before/after
 // capture can't see (attributes, not styles). Looks are proven by the capture, never here.
 
+/** The buttons a Tab or the D-pad can reach (not tabindex -1). */
+const focusable = (h: string) => [...h.matchAll(/<button\b[^>]*>/g)].filter((m) => !/tabindex="-1"/.test(m[0]));
 const HOSTILE = '<img src=x onerror="alert(1)"> & \'q\'';
 
 describe('ui/html.js', () => {
@@ -67,5 +69,46 @@ describe('ui/box.js (§4: a box\'s key and first stop)', () => {
     const { titleBand } = await import('../src/web/ui/box.js');
     expect(titleBand({ t: HOSTILE, meta: '<b>m</b>' })).toBe(`<div class="tband"><h1><span>${esc(HOSTILE)}</span></h1><span class="tmeta"><b>m</b></span></div>`);
     expect(titleBand({ t: 'Mixer', accent: { t: 'Romantic', c: '#F0719B' }, tag: 'h2' })).toContain('<span>Mixer · <span class="tmood" style="color:#F0719B">Romantic</span></span></h2>');
+  });
+});
+
+describe('ui/row.js (§4: one stop per row, its key in its place)', () => {
+  it('a row has exactly one focusable button, the .play; row keys on the row, data-fk on the .play', async () => {
+    const { row } = await import('../src/web/ui/row.js');
+    const h = row({ grid: 'g-albums', key: { album: '2015|A"b' }, title: 'A', titleAttrs: 'data-album="x"', more: 'data-more="0"' });
+    expect(focusable(h).map((m) => m[0])).toEqual(['<button class="play" data-album="x">']);
+    expect(h).toMatch(/^<div class="row g-albums" data-album="2015\|A&quot;b">/);
+    const f = row({ grid: 'g-artists', key: { artist: 'a1', role: 'sung', fk: 'sa:hindi:a1' }, title: 'N' });
+    expect(f).toMatch(/^<div class="row g-artists" data-artist="a1" data-role="sung">/);
+    expect(f).toContain('<button class="play" data-fk="sa:hindi:a1">');
+    expect(f.match(/data-fk/g)).toHaveLength(1);
+  });
+  it('the title is escaped; titleHtml only when passed', async () => {
+    const { row } = await import('../src/web/ui/row.js');
+    expect(row({ grid: 'g', key: { qi: 1 }, title: HOSTILE })).toContain(`>${esc(HOSTILE)}</button>`);
+    expect(row({ grid: 'g', key: { qi: 1 }, title: HOSTILE, titleHtml: 'a<mark>b</mark>' })).toContain('>a<mark>b</mark></button>');
+  });
+  it('a list writes its header cells and its chunk host', async () => {
+    const { rowList, groupHead } = await import('../src/web/ui/row.js');
+    expect(rowList('g-x', [{ label: '#' }, {}, { label: 'V<', right: true }], '', { host: 'rows' }))
+      .toBe('<div class="rows"><div class="rhead g-x"><span>#</span><span></span><span style="text-align:right">V&lt;</span></div><div id="rows"></div></div>');
+    expect(groupHead('2024', { cls: 'line', first: true })).toBe('<div class="ghead line first">2024</div>');
+  });
+});
+
+describe('songrow.js: the assembled Muzic song row', () => {
+  it('heart, mood button and ⋯ are out of the tab order: the row is one stop', async () => {
+    const mem = () => { const m = new Map(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v), removeItem: (k: string) => m.delete(k) }; };
+    Object.assign(globalThis, { localStorage: mem(), sessionStorage: mem() });
+    const { songRow } = await import('../src/web/songrow.js');
+    const { setME } = await import('../src/web/state.js');
+    setME({ id: 'o', role: 'owner' }); // the owner's mood cell is a button
+    const s = { videoId: 'v1', song: HOSTILE, film: 'F', year: 2024, mood: 'party', views: 1200, singers: ['S'], composers: ['C'], songKey: 'k1', lang: 'hindi' };
+    const h = songRow(s, 3, { mood: true, fk: 'hplay:9' });
+    expect(h).toMatch(/data-moodbtn/);
+    expect(h).toMatch(/class="fav"/);
+    expect(focusable(h).map((m) => m[0])).toEqual(['<button class="play" data-i="3" data-fk="hplay:9">']);
+    expect(h).toMatch(/^<div class="row g-listen" data-v="v1" data-i="3" style="--c:#F5A524">/);
+    expect(h).toContain(`>${esc(HOSTILE)}</button>`);
   });
 });

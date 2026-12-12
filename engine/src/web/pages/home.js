@@ -1,7 +1,7 @@
 import { $, ACCENT, PAGEC, TAGC, TAGS, TAG_NAME, compact, esc, initials, moodColor, thumb, thumbUrl, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
 import { clearSearch, nav, navBack } from '../router.js';
-import { RECENT_MAX, RECENT_PAGE, albumMusic, byViews, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, playRow, recentOf, saveScope, setView, songsHead, sticker, stickerYears, tint, title, titleMood } from '../lists.js';
+import { RECENT_MAX, RECENT_PAGE, albumMusic, byViews, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, playRow, recentOf, saveScope, setView, songList, sticker, stickerYears, tint, title, titleMood } from '../lists.js';
 import { searchOpen, setSearchOpen } from './search.js';
 import { FAVC, favBtn, favData, favMood } from '../favorites.js';
 import { HOME_CHARTS, albumChart, renderCharts, weekChart } from './charts.js';
@@ -253,7 +253,7 @@ function renderHomePage() {
   const rowKeys = [...moodKeys(L).map((m) => `${row}:${m}`), ...(tagKind ? TAGS.map((t) => `${tagKind}:${t}`) : [])];
   const heart = favFilter('data-ffav="home"', fav, favCount(d.songs), rowKeys.some((k) => favCount(homeData(L, k)?.songs ?? []) > 0));
   $('screen').innerHTML = `${back}${box({ color: md ? favTint(null, fav) : d.color, head: `${titleBand({ t: name, accent: picked, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${divider()}${tagChips}` : ''}`)}${playRow(songs.length)}`, body: // the years once, under the title (user, 2026-12-08)
-    `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, peek: row === 'new' ? sticker('newhits', 'lift') : row === 'all' ? sticker('alltime', 'lift') : row === 'mood' ? sticker('moods', 'lift') : '' })}`;
+    songList(md), peek: row === 'new' ? sticker('newhits', 'lift') : row === 'all' ? sticker('alltime', 'lift') : row === 'mood' ? sticker('moods', 'lift') : '' })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), songs.map((s, i) => listenRow(s, i, i + 1, md)), `home|${S.lang}|${h.key}|${fav}|${songs.length}`);
 }
@@ -269,7 +269,7 @@ function renderEraPage(L, back, h) {
   $('screen').innerHTML = `${back}${box({ color: favTint(tint(h.mood), fav), head: `${titleBand({ t: title('Eras', eraLabel(L, h.era)), accent: md ? null : titleMood(h.mood), meta: years > 1 ? `${years} years` : '' })}
     ${narrowBar(L, { lead: favFilter('data-ffav="era"', fav, favCount(d.songs), favCount(mixerData(L, 'all', h.era)?.songs ?? []) > 0),
       moods: { sel: h.mood, attr: 'data-eramood', count: (m) => favOnly(mixerData(L, m, h.era)?.songs ?? [], fav).length } })}
-    ${playRow(songs.length, songs.length > 1 ? 'newest year first' : '')}`, body: `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, peek: stickerYears(lo, hi) })}`;
+    ${playRow(songs.length, songs.length > 1 ? 'newest year first' : '')}`, body: songList(md), peek: stickerYears(lo, hi) })}`;
   if (!songs.length) { $('rows').innerHTML = '<div class="empty">No favorites</div>'; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, md)), `era|${S.lang}|${h.mood}|${h.era}|${fav}|${songs.length}`);
 }

@@ -1,4 +1,4 @@
-import { esc, thumbUrl } from './ui/html.js';
+import { esc, thumb, thumbUrl } from './ui/html.js';
 
 // =====================================================================================================================
 // Utilities and colours (the top of the old page's State section; state.js holds the state)
@@ -13,12 +13,11 @@ export const TAG_NAME = { dance: 'Dance', workout: 'Workout', road_trip: 'Road t
 export const TAGC = { dance: '#B48CFF', workout: '#FF5470', road_trip: '#35CDB0' };
 
 export const $ = (id) => document.getElementById(id);
-export { esc, thumbUrl }; // ui/html.js (p4c-shared-components.md §2): every page's import stays as it was
+export { esc, thumb, thumbUrl }; // ui/html.js (p4c-shared-components.md §2): every page's import stays as it was
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 export const compact = (n) => Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 export const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 export const moodColor = (m) => MOODC[m] ?? ACCENT;
 export const initials = (name) => name.split(/[\s&+,\-–]+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
-export const thumb = (v) => `<img class="th" loading="lazy" src="${thumbUrl(v)}" alt="">`;
 export const shuffled = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 export const yearSpan = (songs) => { if (!songs.length) return ''; const ys = songs.map((s) => s.year); const lo = Math.min(...ys), hi = Math.max(...ys); return lo === hi ? `${lo}` : `${lo}–${hi}`; };

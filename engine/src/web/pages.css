@@ -1,12 +1,4 @@
-  /* ---- Song rows (64×36 thumbnails, never tile grids) ---- */
-  .rows { display: flex; flex-direction: column; }
-  .row, .rhead { display: grid; gap: 14px; align-items: center; padding: 6px 12px; border-radius: 10px; position: relative; }
-  .rhead { padding: 0 12px 10px; border-radius: 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line); }
-  .g-listen { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 90px 40px 44px; }
-  .g-listen.wide { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 170px 40px 44px; }
-  /* .md: a Mood column before Views, on any list not already narrowed to one mood. */
-  .g-listen.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
-  .g-listen.wide.md { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 170px 40px 44px; }
+  /* ---- Song rows (64×36 thumbnails, never tile grids): the row, its list and the song grid are ui/row.css ---- */
   .row .vw .dim { color: var(--sec); }
   .g-search { grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
   .g-years { grid-template-columns: 48px 64px minmax(0, 2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
@@ -17,7 +9,7 @@
   .g-walb { grid-template-columns: 40px 56px 64px minmax(0, 2.2fr) minmax(0, 1.4fr) 120px 56px; }
   .g-walb.nomv { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.4fr) 120px; }
   .g-mile { grid-template-columns: 64px 64px minmax(0, 2fr) minmax(0, 1.4fr) 220px 40px 44px; }
-  .row .rk2 { font: 600 18px var(--head); color: var(--text); }
+  .row .rk2 { font: 600 var(--row-num) var(--head); color: var(--dim); } /* the place as drawn: .row .n's size and colour used to win over an 18 px white here */
   :is(.row, .rhead) :is(.wk, .bst) { text-align: right; font-size: 14px; color: var(--sec); font-variant-numeric: tabular-nums; }
   .rhead :is(.wk, .bst) { font-size: 13px; color: var(--dim); }
   .row .pw { display: none; }
@@ -47,20 +39,6 @@
     .g-walb { grid-template-columns: 28px 52px 64px minmax(0, 1fr) 110px; } .g-walb.nomv { grid-template-columns: 28px 64px minmax(0, 1fr) 110px; } .g-walb :is(.cr, .wk) { display: none; }
     .g-mile { grid-template-columns: 56px 64px minmax(0, 1fr) 170px 40px 44px; } .g-mile .cr { display: none; }
   }
-  .row { cursor: pointer; }
-  .row:hover { background: var(--row-hover); }
-  .row.on { background: var(--row-on); }
-  .row .n { color: var(--dim); font-size: 14px; }
-  .row .rk { font: 600 16px var(--head); }
-  .row .tt { min-width: 0; }
-  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: var(--row-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-  .row .play::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
-  .row .play:focus-visible { outline: 0; }
-  .row .play:focus-visible::after { outline: 3px solid var(--text); outline-offset: 1px; }
-  .row:focus-within { background: var(--row-on); }
-  .row.on .play { color: var(--c, var(--accent)); }
-  .row .sub, .row .cr { color: var(--sec); font-size: var(--row-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .vw { text-align: right; font-size: var(--row-sub); font-variant-numeric: tabular-nums; }
   .row .pl { font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   /* A song's mood is a button (mood-corrections-and-tag-moods.md A.1): it looks like the plain cell until hovered. */
   .moodb { background: none; border: 0; color: inherit; font: inherit; padding: 3px 8px; margin: -3px -8px; border-radius: 999px; cursor: pointer; justify-self: start; }
@@ -68,17 +46,10 @@
   .moodb:hover:not(:disabled), .moodb[aria-expanded="true"] { background: var(--sel); }
   .moodb:disabled { opacity: .55; cursor: default; }
   .moodb.ns { color: var(--warn); }
-  /* One focus stop per row: ⋯ shows on the focused or hovered row and opens with Right. */
-  .row .more { position: relative; z-index: 1; background: none; border: 0; color: var(--dim); min-height: 44px; min-width: 44px; visibility: hidden; }
-  .row:hover .more, .row:focus-within .more, .row .more[aria-expanded=true] { visibility: visible; }
-  .row .more:hover { color: var(--text); }
   .row .subflex { display: flex; align-items: center; min-width: 0; }
   .row .subflex .ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .row .tag { flex: none; font-size: 11px; color: var(--this_year); border: 1px solid var(--tag-line); border-radius: 4px; padding: 0 5px; margin-left: 6px; font-weight: 500; vertical-align: 1px; }
   .row mark { background: var(--mark); color: var(--text); border-radius: 3px; padding: 0 2px; }
-  .ghead { padding: 18px 12px 8px; font: 600 16px var(--head); color: var(--sec); }
-  .ghead.first { padding-top: 6px; }
-  .ghead.line { border-bottom: 1px solid var(--line); margin-bottom: 2px; }
   .sentinel { height: 1px; }
 
   /* ---- Narrowing bar (mood × years): chips and chip rows are ui/chip.css ---- */

@@ -1,15 +1,17 @@
-import { ACCENT, PAGEC, TAGC, TAG_NAME, cap, compact, esc, moodColor, shuffled, thumb } from './util.js';
-import { LS, S, SECS, V, isOwner, setSECS, setV } from './state.js';
+import { ACCENT, PAGEC, TAGC, TAG_NAME, esc, moodColor, shuffled } from './util.js';
+import { LS, S, SECS, V, setSECS, setV } from './state.js';
 import { RECENT_KEPT } from './core/listener.js';
 import { histColor, histLabel, histSel, historyData, plangsOf } from './pages/history.js';
-import { FAVC, LISTEN, favBtn, favData, isFav } from './favorites.js';
+import { FAVC, LISTEN, favData } from './favorites.js';
+import { credit, filmYear, isFav, moodCell, moodName, songRow } from './songrow.js';
+export { credit, filmYear, moodCell, moodName }; // songrow.js: every page's import stays as it was
 import { homeQueue } from './pages/home.js';
 import { chartData } from './pages/charts.js';
-import { moodBusy, moodK, moodNotSaved } from './menu.js';
 import { markPlaying, startQueue } from './player.js';
 import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_MORE, ICON_PLAY, ICON_SHUF } from './ui/icons.js';
 import { chip, chipRows, stepper } from './ui/chip.js';
 import { actionRow, peek } from './ui/box.js';
+import { rowList } from './ui/row.js';
 
 export const pageTint = (mood, fav, page) => favTint(tint(mood), fav) ?? page;
 
@@ -49,30 +51,13 @@ export function mountRows(host, entries, key) {
 /** Render the next chunk now: of the list `el` (a row) is in, or with no `el` of the first list on the page that has
  *  rows left. False when there is nothing more to render. */
 export const mountMore = (el) => (el ? mounts.find((m) => m.host.contains(el))?.more() ?? false : mounts.some((m) => m.more()));
-export const credit = (s) => {
-  const sung = s.singers.join(', '), music = s.composers.join(', ');
-  return sung && music ? `${sung} · ${music}` : sung || (music ? `Music: ${music}` : '—');
-};
 export function hl(text) {
   const t = esc(text);
   if (!S.q) return t;
   const q = esc(S.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return t.replace(new RegExp(q, 'gi'), (m) => `<mark>${m}</mark>`);
 }
-/** A song's mood: dot and name, as on Years and Search. Hidden on phones. A button that opens the mood menu (A.1); a
- *  mouse target like the heart (the remote and phones use ⋯ → Mood). */
-export const moodCell = (s) => (s.songKey && isOwner()
-  ? `<button class="pl moodb${moodNotSaved(s) ? ' ns' : ''}" data-moodbtn data-mk="${esc(moodK(s))}" tabindex="-1" aria-haspopup="menu" aria-label="Mood: ${esc(moodName(s.mood))}"${moodBusy(s) ? ' disabled' : ''}><span class="dot" style="background:${moodColor(s.mood)}"></span><span class="mt">${esc(moodNotSaved(s) ? 'Not saved' : moodName(s.mood))}</span></button>`
-  : `<span class="pl"><span class="dot" style="background:${moodColor(s.mood)}"></span>${esc(moodName(s.mood))}</span>`);
-export function listenRow(s, i, n, md) {
-  return `<div class="row g-listen${md ? ' md' : ''}" data-i="${i}" data-v="${esc(s.videoId)}" style="--c:${moodColor(s.mood)}">
-    <span class="n num">${n}</span>${thumb(s.videoId)}
-    <div class="tt"><button class="play" data-i="${i}">${esc(s.song)}</button>${filmYear(s)}</div>
-    <div class="cr">${esc(credit(s))}</div>${md ? moodCell(s) : ''}<span class="vw">${compact(s.views)}</span>
-    ${favBtn(s)}${moreBtn(i)}</div>`;
-}
-/** Film · year: the film name takes the ellipsis, the year always shows (dashboard-mobile.md §3.3). */
-export const filmYear = (s) => `<div class="sub subflex"><span class="ell">${esc(s.film)}</span><span class="yr">&nbsp;· ${s.year}</span></div>`;
+export const listenRow = (s, i, n, md) => songRow(s, i, { lead: n, mood: md, grid: `g-listen${md ? ' md' : ''}` });
 export const moreBtn = (i) => `<button class="more" data-more="${i}" tabindex="-1" aria-label="More" aria-haspopup="menu">${ICON_MORE}</button>`;
 // ---- Scope: mood × years × artist, one narrowing bar on every song list (dashboard-redesign.md §9) ----
 export const SC0 = { listen: { era: 'all', fav: false }, album: { mood: 'all', fav: false }, artist: { mood: 'all', era: 'all' }, search: { mood: 'all', era: 'all' }, history: { mood: 'all', fav: false, repeats: false },
@@ -112,7 +97,6 @@ export function eraLabel(L, era) {
 }
 /** An artist's film years in a role: "2006–2026". */
 export const yearsOf = (a, role) => { const f = a[`${role}First`], l = a[`${role}Last`]; return f === l ? `${f}` : `${f}–${l}`; };
-export const moodName = (m) => (m === 'this_year' ? 'This Year' : cap(m));
 
 // ---- The lists every screen and "Recent" play: one builder per way in ----
 /** The Mixer (dashboard-mixer.md): a mood or all moods × years, all years or the last 12 months.
@@ -330,7 +314,10 @@ export const sticker = (kind, at = '', ...a) => peek(PEEK[kind](...a), at);
 export const stickerYears = (lo, hi) => sticker('years', '', hi, lo === hi ? hi - 1 : lo);
 /** A mood's colour for a card header; "All moods" has none. */
 export const tint = (m) => (m && m !== 'all' ? moodColor(m) : null);
-export const songsHead = (md, cr = 'Singers · Music') => `<div class="rhead g-listen${md ? ' md' : ''}"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span>${md ? '<span class="mh">Mood</span>' : ''}<span style="text-align:right">Views</span><span></span><span></span></div>`;
+/** A song list's columns: #, picture, Song, credit (`cr`), Mood (`md`), Views (or `views`), heart, ⋯. */
+export const songCells = (md, cr = 'Singers · Music', views = 'Views') => [{ label: '#' }, {}, { label: 'Song' }, { label: cr, cls: 'cr' }, ...(md ? [{ label: 'Mood', cls: 'mh' }] : []), { label: views, right: true }, {}, {}];
+/** A song list whose rows load in chunks (mountRows) into its #rows. */
+export const songList = (md, cr) => rowList(`g-listen${md ? ' md' : ''}`, songCells(md, cr), '', { host: 'rows' });
 /** Rows with a year heading wherever the year changes (playlist order), or plain (most viewed). */
 export function groupedRows(songs, grouped, row) {
   const out = [];

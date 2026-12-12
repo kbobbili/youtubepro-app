@@ -25,7 +25,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values } = parseArgs({ options: { base: { type: 'string', default: 'http://localhost:4174' }, invite: { type: 'string' }, headed: { type: 'boolean' }, chrome: { type: 'string' },
-  session: { type: 'string' }, capture: { type: 'string' }, compare: { type: 'string' } } });
+  session: { type: 'string' }, capture: { type: 'string' }, compare: { type: 'string' }, shots: { type: 'boolean' } } });
 if (values.compare) process.exit(compareCaptures(...values.compare.split(',')));
 if (!values.invite && !(values.session && fs.existsSync(values.session))) { console.log('usage: node engine/scripts/page-check.mjs --invite=<dev sign-in token> [--session=<file>] [--base URL] [--capture=<dir>] | --compare=<dirA>,<dirB>'); process.exit(2); }
 if (/:4173\b/.test(values.base)) { console.log('4173 is production: run the check against the dev server.'); process.exit(2); }
@@ -428,7 +428,7 @@ async function capture(out) {
       const got = screens.length ? screens : cls.includes('phone') ? ['phone'] : ['web'];
       if (want.join() !== got.join()) fail(name, `${state}: body class ${got.join('+')}, expected ${want.join('+')}`);
       states[state] = await page.evaluate(snapshot, capturedProps());
-      await page.screenshot({ path: path.join(out, `${name}--${state}.png`) });
+      if (values.shots) await page.screenshot({ path: path.join(out, `${name}--${state}.png`) }); // pictures only on request: the compare never reads them
     };
     const PAGES_ALL = [['home', ''], ['mixer', '#/hindi/mixer/all/any'], ['search', '#/hindi/search'], ['albums', '#/hindi/albums'], ['artists', '#/hindi/artists'],
       ['charts', '#/hindi/charts'], ['history', '#/hindi/history'], ['health', '#/hindi/health'], ['people', '#/hindi/people']];
@@ -484,6 +484,8 @@ async function capture(out) {
     await page.locator('#screen .row .play').first().click();
     await page.waitForTimeout(700);
     if (await page.evaluate(() => document.body.classList.contains('phone') && document.getElementById('player').classList.contains('off'))) { await page.locator('#mini').click(); await page.waitForTimeout(700); }
+    // The film's synopsis arrives on its own (/api/film); with every viewport at once it can come after the settle time.
+    await page.waitForFunction(() => document.getElementById('sOverview')?.textContent, null, { timeout: 5000 }).catch(() => {});
     await take('player');
     // Its list shown: the pulled-up playlist (web, TV, phone landscape); a portrait phone has the queue under the video.
     // The web plays into the mini bar: open the player first.
@@ -515,7 +517,7 @@ async function capture(out) {
     await ctx.close();
   };
   const all = viewports();
-  for (let i = 0; i < all.length; i += 3) await Promise.all(all.slice(i, i + 3).map(runOne));
+  await Promise.all(all.map(runOne)); // every viewport at once: the compare reads styles and boxes, not timings
   const unseen = CHART_ROWS.flat().filter((sel) => !chartSeen.has(sel));
   console.log(`  Charts rows drawn: ${[...chartSeen].join(', ')}${unseen.length ? `; not reached on this data (prove by reading the diff): ${unseen.join(', ')}` : ''}`);
   console.log(failures.length ? `\nCAPTURE PROBLEMS: ${failures.length}` : `\ncaptured into ${out}`);

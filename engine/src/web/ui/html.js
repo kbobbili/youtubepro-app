@@ -7,3 +7,5 @@
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** A YouTube video's thumbnail (mqdefault, 320 × 180). */
 export const thumbUrl = (v) => `https://i.ytimg.com/vi/${encodeURIComponent(v)}/mqdefault.jpg`;
+/** The thumbnail as a row's picture (64 × 36, loaded as it scrolls into view). */
+export const thumb = (v) => `<img class="th" loading="lazy" src="${thumbUrl(v)}" alt="">`;

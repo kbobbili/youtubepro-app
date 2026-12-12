@@ -8,6 +8,7 @@ import { isFav } from './favorites.js';
 import { renderNow } from './player.js';
 import { dropLayer, isPhone, layers, pushLayer } from './layout.js';
 import { focusEl } from './remote.js';
+import { MOODNS, MOODW, moodBusy, moodK, moodNotSaved } from './songrow.js';
 import { ICON_CHECK } from './ui/icons.js';
 
 
@@ -41,11 +42,7 @@ function showMenu(btn) {
 
 // ---- Mood corrections (mood-corrections-and-tag-moods.md A): a song's mood is changed from its mood, ⋯ → Mood or Now
 // playing. Nothing changes before the server confirms; one write per song at a time; a failure shows "Not saved". ----
-const MOODW = new Set(); // songs with a write in flight: their mood controls are disabled
-const MOODNS = new Map(); // songs whose last write failed → when: "Not saved" on their controls for a few seconds
-export const moodK = (s) => `${s.lang}\n${s.songKey}`;
-export const moodBusy = (s) => !!s?.songKey && MOODW.has(moodK(s));
-export const moodNotSaved = (s) => !!s?.songKey && MOODNS.has(moodK(s));
+export { moodBusy, moodK, moodNotSaved }; // songrow.js holds them with the sets below, for the rows' mood cells
 function moodMenuHtml(s) {
   const L = S.data?.languages.find((l) => l.language === s.lang);
   const busy = moodBusy(s) ? ' disabled' : '';

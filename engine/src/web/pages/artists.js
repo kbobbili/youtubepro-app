@@ -1,6 +1,6 @@
 import { $, PAGEC, esc, initials, moodColor, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
-import { artistData, artistMoodOk, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, playRow, setView, songsHead, sticker, yearsOf } from '../lists.js';
+import { artistData, artistMoodOk, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, playRow, setView, songList, sticker, yearsOf } from '../lists.js';
 import { FAVC } from '../favorites.js';
 import { nSongs } from './home.js';
 import { isPhone } from '../layout.js';
@@ -130,7 +130,7 @@ export function renderArtist() {
       eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
     })}
     ${playRow(songs.length)}`, body: // the chosen years show on their chip, the artist's span under the name (user, 2026-12-08)
-      `<div class="rows">${songsHead(sc.mood === 'all')}<div id="rows"></div></div>`, peek: sticker(role === 'sung' ? 'singer' : 'composer', 'lift') })}`;
+      songList(sc.mood === 'all'), peek: sticker(role === 'sung' ? 'singer' : 'composer', 'lift') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, sc.mood === 'all')), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}|${fav}|${songs.length}`);
 }

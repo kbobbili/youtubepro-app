@@ -1,6 +1,6 @@
 import { $, moodColor } from '../util.js';
 import { S, lang } from '../state.js';
-import { LAST12, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, groupedRows, listenRow, mixerData, mixerKey, moodKeys, moodName, mountRows, narrowBar, playRow, saveScope, setView, songsHead, sticker, title, titleMood } from '../lists.js';
+import { LAST12, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, groupedRows, listenRow, mixerData, mixerKey, moodKeys, moodName, mountRows, narrowBar, playRow, saveScope, setView, songList, sticker, title, titleMood } from '../lists.js';
 import { chip, chipRow, chipRows } from '../ui/chip.js';
 import { box, titleBand } from '../ui/box.js';
 
@@ -25,7 +25,7 @@ export function renderListen() {
   $('screen').innerHTML = `${box({ color: color, head: `${titleBand({ t: title('Mixer', yrs), accent: titleMood(mood) })}
     ${chipRow('Mood', favFilter('data-ffav="listen"', fav, favCount(d.songs), any) + moodChips)}
     ${narrowBar(L, { eras: { sel: sc.era, last12: true, years: true, count: (e) => favOnly(mixerData(L, mood, e)?.songs ?? [], fav).length } })}
-    ${playRow(songs.length)}`, body: `<div class="rows">${songsHead(d.allMoods)}<div id="rows"></div></div>`, peek: sticker('mixer') })}`;
+    ${playRow(songs.length)}`, body: songList(d.allMoods), peek: sticker('mixer') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, d.allMoods)), `listen|${S.lang}|${mood}|${sc.era}|${fav}|${songs.length}`);
 }

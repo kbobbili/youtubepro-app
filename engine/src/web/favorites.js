@@ -1,4 +1,4 @@
-import { $, esc, moodColor } from './util.js';
+import { $, moodColor } from './util.js';
 import { FAV, Q, S } from './state.js';
 import { makeListener } from './core/listener.js';
 import { makePlayCounter } from './core/listen.js';
@@ -8,7 +8,8 @@ import { moodName, title } from './lists.js';
 import { langPart } from './pages/history.js';
 import { RM_MQ, toast } from './player.js';
 import { signedOut } from './signin.js';
-import { ICON_HEART, ICON_HEART_FILL } from './ui/icons.js';
+import { ICON_HEART_FILL } from './ui/icons.js';
+import { favBtn, favLabel, isFav } from './songrow.js';
 
 
 // =====================================================================================================================
@@ -103,12 +104,7 @@ export function syncFavs() {
   FAV.clear();
   for (const L of S.data?.languages ?? []) FAV.set(L.language, LISTEN.favorites(L.language));
 }
-export const isFav = (s) => !!s?.songKey && !!FAV.get(s.lang)?.has(s.songKey);
-const favLabel = (on) => (on ? 'Remove from favorites' : 'Add to favorites');
-/** A row's heart: a mouse target (the remote and phones use ⋯). */
-export const favBtn = (s) => (s.songKey
-  ? `<button class="fav" data-fav="${esc(s.songKey)}" data-flang="${esc(s.lang)}" tabindex="-1" aria-pressed="${isFav(s)}" aria-label="${favLabel(isFav(s))}">${ICON_HEART()}</button>`
-  : '<span></span>');
+export { favBtn, isFav }; // songrow.js: the row's heart
 /** The song a heart stands for: the playing song (player surfaces, `data-cur`) or the row's. */
 export function favSong(el) {
   if (el.dataset.cur !== undefined) return Q.items[Q.index];

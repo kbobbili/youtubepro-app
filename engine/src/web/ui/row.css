@@ -1,0 +1,44 @@
+  /* The list row (p4c-shared-components.md §3.3, ui/row.js): its list and column header, the row as one focus stop
+     (its .play button's ::after covers the row), ⋯ shown on the hovered or focused row, group headings, and the song
+     grid (g-listen). Base rules only, tokens only; loaded before shell.css, phone rules stay in phone.css, other grids
+     in their page's file. */
+  .rows { display: flex; flex-direction: column; }
+  .row, .rhead { display: grid; gap: var(--row-gap); align-items: center; padding: var(--space-3) var(--space-6); border-radius: var(--row-r); position: relative; }
+  .rhead { padding: 0 var(--space-6) var(--space-5); border-radius: 0; font-size: var(--text-md); color: var(--dim); border-bottom: 1px solid var(--line); }
+  .g-listen { grid-template-columns: var(--col-n) var(--col-th) minmax(0, 2.2fr) minmax(0, 1.6fr) var(--col-views) var(--col-fav) var(--col-more); }
+  .g-listen.wide { grid-template-columns: var(--col-n) var(--col-th) minmax(0, 2.2fr) minmax(0, 1.6fr) var(--col-wide) var(--col-fav) var(--col-more); }
+  /* .md: a Mood column before Views, on any list not already narrowed to one mood. */
+  .g-listen.md { grid-template-columns: var(--col-n) var(--col-th) minmax(0, 2.2fr) minmax(0, 1.6fr) var(--col-mood) var(--col-views) var(--col-fav) var(--col-more); }
+  .g-listen.wide.md { grid-template-columns: var(--col-n) var(--col-th) minmax(0, 2.2fr) minmax(0, 1.6fr) var(--col-mood) var(--col-wide) var(--col-fav) var(--col-more); }
+  .row { cursor: pointer; }
+  .row:hover { background: var(--row-hover); }
+  .row.on { background: var(--row-on); }
+  .row .n { color: var(--dim); font-size: var(--row-num); }
+  .row .tt { min-width: 0; }
+  .row .play { all: unset; display: block; width: 100%; box-sizing: border-box; font-weight: 600; font-size: var(--row-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .row .play::after { content: ""; position: absolute; inset: 0; border-radius: var(--row-r); }
+  .row .play:focus-visible { outline: 0; }
+  .row .play:focus-visible::after { outline: var(--focus-ring) solid var(--text); outline-offset: 1px; }
+  .row:focus-within { background: var(--row-on); }
+  .row.on .play { color: var(--c, var(--accent)); }
+  .row .sub, .row .cr { color: var(--sec); font-size: var(--row-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .vw { text-align: right; font-size: var(--row-sub); font-variant-numeric: tabular-nums; }
+  /* One focus stop per row: ⋯ shows on the focused or hovered row and opens with Right. */
+  .row .more { position: relative; z-index: 1; background: none; border: 0; color: var(--dim); min-height: var(--col-more); min-width: var(--col-more); visibility: hidden; }
+  .row:hover .more, .row:focus-within .more, .row .more[aria-expanded=true] { visibility: visible; }
+  .row .more:hover { color: var(--text); }
+  .ghead { padding: var(--ghead-pt) var(--space-6) var(--space-4); font: 600 var(--text-lg) var(--head); color: var(--sec); }
+  .ghead.first { padding-top: var(--space-3); }
+  .ghead.line { border-bottom: 1px solid var(--line); margin-bottom: var(--space-1); }
+  @media (max-width: 1000px) {
+    .g-listen { grid-template-columns: var(--col-n-md) var(--col-th) minmax(0, 2fr) minmax(0, 1.4fr) var(--col-views-md) var(--col-fav) var(--col-more); gap: var(--row-gap-md); }
+    .g-listen.md { grid-template-columns: var(--col-n-md) var(--col-th) minmax(0, 2fr) minmax(0, 1.4fr) var(--col-mood-md) var(--col-views-md) var(--col-fav) var(--col-more); }
+    .g-listen.wide.md { grid-template-columns: var(--col-n-md) var(--col-th) minmax(0, 2fr) minmax(0, 1.4fr) var(--col-mood-md) var(--col-wide-md) var(--col-fav) var(--col-more); gap: var(--row-gap-md); }
+  }
+  @media (max-width: 720px) {
+    .g-listen { grid-template-columns: var(--col-n-sm) var(--col-th) minmax(0, 1fr) var(--col-views-sm) var(--col-fav) var(--col-more); } .g-listen .cr { display: none; }
+    .g-listen.wide { grid-template-columns: var(--col-n-sm) var(--col-th) minmax(0, 1fr) var(--col-wide-md) var(--col-fav) var(--col-more); }
+    .g-listen.md { grid-template-columns: var(--col-n-sm) var(--col-th) minmax(0, 1fr) var(--col-mood-sm) var(--col-views-sm) var(--col-fav) var(--col-more); }
+    /* The wide chart figure leaves no room for Mood here: the song name keeps it. */
+    .g-listen.wide.md { grid-template-columns: var(--col-n-sm) var(--col-th) minmax(0, 1fr) var(--col-wide-md) var(--col-fav) var(--col-more); } .g-listen.wide.md > :is(.pl, .mh) { display: none; }
+  }

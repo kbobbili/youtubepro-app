@@ -1,10 +1,11 @@
 import { $, ACCENT, MOODC, PAGEC, compact, esc, initials, moodColor, thumb } from '../util.js';
 import { S, SECS, lang } from '../state.js';
 import { albumGains, markLabel, moveOf, nextToCross, recentClub, weeklyChart, windowChart } from '../core/charts.js';
-import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, playRow, setView, songsHead, sticker, title } from '../lists.js';
+import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, playRow, setView, songCells, sticker, title } from '../lists.js';
 import { favBtn, isFav } from '../favorites.js';
 import { chip, chipRow, divider } from '../ui/chip.js';
 import { actionRow, box, titleBand } from '../ui/box.js';
+import { rowHead } from '../ui/row.js';
 
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
@@ -143,7 +144,7 @@ function chartRow(d, s, i) {
     <div class="cr">${esc(credit(s))}</div>${moodCell(s)}<span class="vw">${esc(main)}${dim ? `<span class="dim">${esc(dim)}</span>` : ''}</span>
     ${favBtn(s)}${moreBtn(i)}</div>`;
 }
-const chartHead = (d, head) => songsHead(true).replace('rhead g-listen', `rhead g-listen${d.wide ? ' wide' : ''}`).replace('>Views<', `>${esc(head)}<`);
+const chartHead = (d, head) => rowHead(`g-listen${d.wide ? ' wide' : ''} md`, songCells(true, undefined, head));
 const chartRows = (d, head) => (d.songs.length
   ? `<div class="rows">${chartHead(d, head)}${d.songs.map((s, i) => chartRow(d, s, i)).join('')}</div>`
   : '<div class="empty">No songs</div>');
