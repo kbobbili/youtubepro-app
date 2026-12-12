@@ -20,7 +20,7 @@
   .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
   .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
   .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
-  .plangs button[aria-pressed=true] { background: var(--text); color: #111216; }
+  .plangs button[aria-pressed=true] { background: var(--text); color: var(--on-chip); }
   body.phone .plangs button { min-height: var(--ph-btn); } /* drawn like Play (tapped at 44): the pill fits the 52 px bar */
   /* Search: only on the Search tab and while searching (user, 2026-12-08); 16 px text so iPhone Safari does not zoom on focus. */
   body.phone .sline { display: flex; align-items: center; gap: 4px; }
@@ -41,14 +41,14 @@
   #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
   #tabs:has([aria-expanded=true]) [aria-current=page]:not([aria-expanded=true]) { color: var(--sec); font-weight: 500; }
   /* More: a bottom sheet above the tabs (and the mini bar); the page behind is inert. */
-  #moreScrim { position: fixed; inset: 0; z-index: 44; background: rgba(5,6,8,.62); }
+  #moreScrim { position: fixed; inset: 0; z-index: 44; background: var(--sheet-scrim); }
   #moreSheet { position: fixed; left: 0; right: 0; bottom: var(--tabs-h); z-index: 45; background: var(--raised); border: 1px solid var(--line2); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 8px max(8px, env(safe-area-inset-right)) 12px max(8px, env(safe-area-inset-left)); touch-action: none; }
   body.has-mini #moreSheet { bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 16px); border-radius: 20px; border-bottom: 1px solid var(--line2); margin: 0 8px; }
   #moreSheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 0 auto 8px; }
   .mitem { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: var(--text); text-align: left; }
   .mitem:hover { background: var(--sel); }
   body.phone .mitem { min-height: var(--ph-sheet-row); }
-  .mic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #23252D; display: flex; align-items: center; justify-content: center; }
+  .mic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--line); display: flex; align-items: center; justify-content: center; }
   .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .mtx b { font-weight: 600; font-size: 16px; }
   .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -90,7 +90,7 @@
   body.phone .oback { width: 36px; height: 36px; }
   body.phone .oback::after { content: ""; position: absolute; inset: -4px; } /* 44 px to the thumb */
   #fback { position: fixed; z-index: 21; top: calc(env(safe-area-inset-top, 0px) + 10px); left: max(10px, env(safe-area-inset-left)); }
-  #fback .oback { background: color-mix(in srgb, var(--raised) 90%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0, 0, 0, .55); }
+  #fback .oback { background: color-mix(in srgb, var(--raised) 90%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px var(--shadow-deep); }
   body:not(.phone) #fback, #sticky:not([hidden]) ~ #fback { display: none; }
   /* Song rows: a 16:9 thumbnail (--ph-th), two lines (song; film · year, credits or the chart figure), ⋯. No number, no views. */
   body.phone .rhead { display: none; }
@@ -159,7 +159,7 @@
   body.phone .card .chd { padding: 12px 14px; border-radius: 17px 17px 0 0; }
   body.phone .card .cb { padding: 14px; }
   /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
-  body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; min-height: var(--ph-mini); padding: 0 6px 0 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
+  body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; min-height: var(--ph-mini); padding: 0 6px 0 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px var(--shadow); cursor: pointer; }
   body.phone #mini { display: flex; }
   body.phone #mini:hover { background: var(--raised); }
   body.phone #mini .mleft { flex: 1; gap: 10px; }
@@ -183,25 +183,25 @@
   body.phone #pVideo, body.phone #pTop, body.phone #pBottom { touch-action: none; }
   body.phone #pTop { z-index: 3; } /* above #pBottom, whose layer covers the whole video */
   body.phone .ic-back { display: none; } body.phone .ic-min { display: block; }
-  body.phone #pBack { background: transparent; color: #fff; }
+  body.phone #pBack { background: transparent; color: var(--on-video); }
   /* Controls appear only after a tap (dashboard-player.md §3.4–3.5): the video dims, Previous / Pause / Next sit in its
      middle, the times above a 6 px scrubber along its bottom. Hidden, only the 3 px line (#pLine) stays. No volume. */
   body.phone :is(.dhead, .dtime, .dright, .dsep, .swrap) { display: none; }
   body.phone .dzones { display: contents; }
   body.phone .ptrans { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); justify-content: center; gap: 40px; pointer-events: none; }
-  body.phone #pBottom .ptrans .circ { pointer-events: auto; width: var(--ph-p-btn); height: var(--ph-p-btn); background: transparent; color: #fff; }
+  body.phone #pBottom .ptrans .circ { pointer-events: auto; width: var(--ph-p-btn); height: var(--ph-p-btn); background: transparent; color: var(--on-video); }
   body.phone #pBottom .ptrans .circ.solid { width: var(--ph-p-play); height: var(--ph-p-play); background: var(--text); color: var(--bg); }
   body.phone #pBottom .ptrans svg { width: var(--ph-p-icon); height: var(--ph-p-icon); }
   body.phone .pscrub { position: absolute; left: 14px; right: 14px; bottom: 0; pointer-events: none; }
-  body.phone .pscrub > .time { display: block; position: absolute; bottom: 30px; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; }
-  body.phone .pscrub > [data-t=cur] { left: 0; font-weight: 600; } body.phone .pscrub > [data-t=dur] { right: 0; color: #D6D8DD; }
+  body.phone .pscrub > .time { display: block; position: absolute; bottom: 30px; font-size: 13px; color: var(--on-video); font-variant-numeric: tabular-nums; }
+  body.phone .pscrub > [data-t=cur] { left: 0; font-weight: 600; } body.phone .pscrub > [data-t=dur] { right: 0; color: var(--on-video-dim); }
   body.phone .scrub { margin: 0; pointer-events: auto; }
   /* Portrait: video edge to edge under the safe area; controls on the video; details and the queue below. */
   /* The portrait background is its own layer (#pBg), so drag to minimise can fade it without fading the video. */
   body.phone:not(.land) #player { background: transparent; }
   #pBg { display: none; }
   body.phone:not(.land) #pBg { display: block; position: absolute; inset: 0; background: var(--bg); }
-  body.phone:not(.land) #pBg::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--vt); background: #000; }
+  body.phone:not(.land) #pBg::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--vt); background: var(--video-bg); }
   /* Drag to minimise (dashboard-phone-drag.md): while moving, the controls and their dim are gone and take no taps;
      the player shows even when closed, and its video and title stay grabbable. */
   body.phone #mini, body.phone:not(.land) #pInfo { touch-action: none; }
@@ -212,12 +212,12 @@
   body.phone #player.idle :is(#pTop, #pBottom) * { pointer-events: none; }
   body.phone #player.moving :is(.lhead, #lRows) { pointer-events: none; }
   body.phone #player.moving.off :is(#pShield, #pInfo) { pointer-events: auto; }
-  body.phone:not(.land) #pVideo { top: var(--vt); height: var(--vh); transition: none; background: #000; }
+  body.phone:not(.land) #pVideo { top: var(--vt); height: var(--vh); transition: none; background: var(--video-bg); }
   body.phone:not(.land) #pTop { top: var(--vt); padding: 6px; background: none; align-items: center; }
   body.phone:not(.land) #pTop .ptxt { display: none; }
-  body.phone.can-fs #pFs { display: inline-flex; background: transparent; color: #fff; }
+  body.phone.can-fs #pFs { display: inline-flex; background: transparent; color: var(--on-video); }
   body.phone:not(.land) #pFs { margin-left: auto; }
-  body.phone:not(.land) #pBottom { top: var(--vt); bottom: auto; height: var(--vh); padding: 0; background: rgba(0,0,0,.5); z-index: 2; } /* above the details panel, so the scrubber knob is not cut */
+  body.phone:not(.land) #pBottom { top: var(--vt); bottom: auto; height: var(--vh); padding: 0; background: var(--video-bar-strong); z-index: 2; } /* above the details panel, so the scrubber knob is not cut */
   body.phone:not(.land) #pList { top: calc(var(--vt) + var(--vh)); transform: none; transition: none; border-radius: 0; border-top: 0; }
   body.phone:not(.land) #pInfo { display: flex; align-items: flex-start; gap: 8px; padding: 16px var(--ph-pad) 14px; border-bottom: 1px solid var(--line); }
   #pInfo .itx { flex: 1; min-width: 0; }
@@ -254,20 +254,20 @@
      top, the transport in its middle, the times and scrubber along its bottom; all over the video box only. */
   body.phone.land #player { --lw: min(100vw, calc(100dvh * 16 / 9)); --lx: calc((100vw - var(--lw)) / 2); }
   body.phone.land #pVideo, body.phone.land #player.list #pVideo { inset: 0; margin: auto; width: var(--lw); height: min(100dvh, calc(100vw * 9 / 16)); transition: none; }
-  body.phone.land #pTop { left: max(var(--lx), env(safe-area-inset-left, 0px)); right: max(var(--lx), env(safe-area-inset-right, 0px)); padding: 10px 8px 40px; align-items: flex-start; gap: 8px; background: linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,0)); }
+  body.phone.land #pTop { left: max(var(--lx), env(safe-area-inset-left, 0px)); right: max(var(--lx), env(safe-area-inset-right, 0px)); padding: 10px 8px 40px; align-items: flex-start; gap: 8px; background: linear-gradient(var(--video-fade-top-land), var(--video-fade-0)); }
   body.phone.land #pTop .ptxt { display: block; padding-top: 3px; }
   body.phone.land #pTitle { font: 700 19px/1.15 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.phone.land #pSub { font-size: 13px; color: #D6D8DD; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone.land #pSub { font-size: 13px; color: var(--on-video-dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* The queue chip keeps opening the queue over the video; its colour is the queue's (--lc, §4.2), 44 px tall. */
   body.phone.land #pChipTop { display: inline-flex; min-height: 44px; padding: 0 12px 0 14px; gap: 8px; font-size: 13px; max-width: 42%; border-color: color-mix(in srgb, var(--lc) 45%, transparent); }
   body.phone.land #pChipTop .dot { width: 8px; height: 8px; background: var(--lc); }
-  body.phone.land #pBottom { inset: 0; left: var(--lx); right: var(--lx); padding: 0; background: rgba(0,0,0,.45); }
+  body.phone.land #pBottom { inset: 0; left: var(--lx); right: var(--lx); padding: 0; background: var(--video-bar); }
   body.phone.land .ptrans { gap: 64px; }
   body.phone.land #pBottom .ptrans .circ { width: 56px; height: 56px; }
   body.phone.land #pBottom .ptrans .circ.solid { width: 68px; height: 68px; }
   body.phone.land #pBottom .ptrans svg { width: 28px; height: 28px; }
   body.phone.land .pscrub { left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); } /* the knob stays on screen */
-  body.phone.land #pList { top: 0; bottom: 0; left: auto; right: 0; width: min(380px, 48vw); border-radius: 16px 0 0 16px; border-top: 0; border-left: 1px solid var(--line2); background: rgba(14,15,19,.95); transform: translateX(105%); }
+  body.phone.land #pList { top: 0; bottom: 0; left: auto; right: 0; width: min(380px, 48vw); border-radius: 16px 0 0 16px; border-top: 0; border-left: 1px solid var(--line2); background: var(--list-glass); transform: translateX(105%); }
   body.phone.land #player.list #pList { transform: none; }
   body.phone.land #pList { z-index: 3; }
   body.phone.land #player.list #pTop { right: min(380px, 48vw); }
@@ -289,7 +289,7 @@
   .fav.busy { opacity: .6; }
   .row .fav { position: relative; z-index: 1; }
   #mini .fav { width: 40px; height: 40px; }
-  .dhead .fav { width: 48px; height: 48px; color: #C9CCD3; }
+  .dhead .fav { width: 48px; height: 48px; color: var(--text-soft); }
   .dhead .fav svg { width: 24px; height: 24px; }
   #side .shead { display: flex; align-items: flex-start; gap: 8px; }
   #side .shead > div { flex: 1; min-width: 0; }
@@ -332,11 +332,11 @@
   body:not([data-place="health"]) #homeBg { display: block; }
   body:not([data-place="health"]) .wrap { position: relative; }
   /* No lines here, so the glow itself carries the page: stronger and wider than Home's (user: "too light"). */
-  body:not(.home-root) #homeBg > div { --wa: 22%; background: radial-gradient(75% 90% at 12% -15%, color-mix(in srgb, var(--wash, #FF7A59) var(--wa), transparent), transparent 72%), radial-gradient(50% 70% at 95% 0%, color-mix(in srgb, var(--wash, #FF7A59) 8%, transparent), transparent 70%); }
+  body:not(.home-root) #homeBg > div { --wa: 22%; background: radial-gradient(75% 90% at 12% -15%, color-mix(in srgb, var(--wash, var(--accent)) var(--wa), transparent), transparent 72%), radial-gradient(50% 70% at 95% 0%, color-mix(in srgb, var(--wash, var(--accent)) 8%, transparent), transparent 70%); }
   body:not(.home-root) #homeBg svg { display: none; }
   #homeBg > div { position: absolute; left: 0; right: 0; top: 0; height: 560px; overflow: hidden; pointer-events: none;
-    background: radial-gradient(60% 80% at 10% -10%, color-mix(in srgb, var(--wash, #FF7A59) var(--wa, 9%), transparent), transparent 70%), radial-gradient(45% 70% at 95% 0%, rgba(240, 113, 155, .05), transparent 70%);
-    -webkit-mask-image: linear-gradient(#000, rgba(0, 0, 0, .6) 45%, transparent 92%); mask-image: linear-gradient(#000, rgba(0, 0, 0, .6) 45%, transparent 92%); }
+    background: radial-gradient(60% 80% at 10% -10%, color-mix(in srgb, var(--wash, var(--accent)) var(--wa, 9%), transparent), transparent 70%), radial-gradient(45% 70% at 95% 0%, var(--wash-pink), transparent 70%);
+    -webkit-mask-image: linear-gradient(var(--mask-on), var(--mask-mid) 45%, transparent 92%); mask-image: linear-gradient(var(--mask-on), var(--mask-mid) 45%, transparent 92%); }
   #homeBg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   body.phone #homeBg > div { height: 420px; }
 
@@ -345,7 +345,7 @@
   .topbar .search { flex: 1; min-width: 0; max-width: 640px; }
   .tlangs { margin-left: auto; display: inline-flex; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 4px; gap: 4px; flex: none; }
   .tlangs button { border: 0; border-radius: 9px; padding: 0 16px; min-height: 40px; background: transparent; color: var(--sec); font-weight: 600; font-size: 15px; }
-  .tlangs button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
+  .tlangs button[aria-pressed=true] { background: var(--surface-hi); color: var(--text); }
   .tlangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .tlangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
   body.phone .topbar { display: contents; }
   body.phone .tlangs { display: none; }
