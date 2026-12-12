@@ -13,7 +13,7 @@ import { WEB_DIR } from './page-files.ts';
 // rgba(), hsl(), hsla(), white, black). Not counted: percentages, em, fr, viewport units, env(safe-area-*), and the
 // media-query widths (selectors and @media conditions are never read).
 const STORED: Record<string, { px: number; colours: number }> = {
-  'base.css': { px: 22, colours: 4 },
+  'base.css': { px: 22, colours: 0 },
   'shell.css': { px: 155, colours: 7 },
   'pages.css': { px: 302, colours: 20 },
   'home-people.css': { px: 486, colours: 38 },

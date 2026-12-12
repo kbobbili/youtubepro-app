@@ -9,6 +9,40 @@
     --neutral: #8A8F9C;
   }
 
+  /* Colours by role (p4b-tokens-sizes.md §5.1): every colour in the page's CSS lives here, named for what it does. Two
+     names may share a value (the knob and text on the video are both white); close values stay separate. The
+     JavaScript palette (MOODC, ACCENT, PAGEC, TAGC, FAVC …) stays hex in the modules: the Recent API, the page glow and
+     the SVG hearts need real hex values. */
+  :root {
+    /* Brand: the "z" badge's gradient */
+    --brand-1: #FFC48F; --brand-2: #FA6E4E; --brand-3: #C93F55;
+    /* Text and surfaces beyond the base set */
+    --text-soft: #C9CCD3; --meta-dim: #9EA3AD; --strip-cap: #D5D8DE; --on-chip: #111216; --on-badge: #14100F;
+    --surface-hi: #2C2F38; --surface-btn: #1F2229; --row-hover: #191B21; --row-on: #1E2027; --mini-hover: #1C1F27;
+    --scroll-thumb: #3A3E49; --scroll-thumb-hover: #5A5F6D;
+    /* Marks, badges and chips */
+    --mark: rgba(255,122,89,.25); --milestone: #4FD1D9; --up: #5FE3A6; --tag-line: #3C4A1E; --fav: #FF9DB8;
+    --src-new-line: #3C4B24; --src-new-bg: #1A2014; --src-fav-line: #5A2A3A; --src-fav-bg: #22131A;
+    --src-alltime: #E6C08A; --src-alltime-line: #4A3A22; --src-alltime-bg: #201A10;
+    /* People, the sign-in dialog and danger */
+    --ppl-tag-line: #3A3D46; --invite: #F5C26B; --danger: #FF8A80; --danger-line: #5A2A2A; --on-danger: #FFD9D4;
+    --dialog: #17191F; --field: #0F1014; --btn-off-bg: #3A2A26; --btn-off-text: #8A6E66;
+    /* Scrims and shadows */
+    --scrim: rgba(0,0,0,.45); --sheet-scrim: rgba(5,6,8,.62); --dialog-scrim: rgba(6, 7, 10, .66); --list-glass: rgba(14,15,19,.95);
+    --shadow-soft: rgba(0,0,0,.4); --shadow: rgba(0,0,0,.45); --shadow-mid: rgba(0,0,0,.5); --shadow-deep: rgba(0,0,0,.55);
+    --pic-shadow: rgb(0 0 0 / .45); --pic-shadow-deep: rgb(0 0 0 / .6); --on-pic-sub: #DADCE1;
+    /* Home background wash and its fade-out mask */
+    --wash-pink: rgba(240, 113, 155, .05); --mask-on: #000; --mask-mid: rgba(0, 0, 0, .6);
+    /* The player: the video's backdrop, what sits on it, and the light glass controls */
+    --video-bg: #000; --on-video: #fff; --on-video-dim: #D6D8DD; --knob: #fff; --shine: #fff;
+    --video-btn: rgba(0,0,0,.35); --video-bar: rgba(0,0,0,.45); --video-bar-strong: rgba(0,0,0,.5); --video-msg: rgba(0,0,0,.82);
+    --video-fade-0: rgba(0,0,0,0); --video-fade-top: rgba(0,0,0,.55); --video-fade-top-land: rgba(0,0,0,.4); --video-fade-mid: rgba(0,0,0,.6); --video-fade-end: rgba(0,0,0,.92);
+    --side-fade-top: rgba(18,19,24,.2); --side-fade-end: rgba(18,19,24,.8);
+    --glass-faint: rgba(255,255,255,.07); --glass-line: rgba(255,255,255,.08); --glass-soft: rgba(255,255,255,.1); --glass: rgba(255,255,255,.12);
+    --glass-hover: rgba(255,255,255,.18); --glass-line2: rgba(255,255,255,.2); --track: rgba(255,255,255,.22); --vol-track: rgba(255,255,255,.25);
+    --track-buf: rgba(255,255,255,.28); --pip-prog: rgba(255,255,255,.3);
+  }
+
   /* Scale for new styles (p4b-tokens-sizes.md §2): today's most used values. Old rules keep their literals until P4c
      rebuilds each page from components; new rules read these (the token check, music-css-tokens.test.ts, stops any
      CSS file gaining a literal). Designed sizes: the web and TV blocks zoom the page content, the phone block sets role
