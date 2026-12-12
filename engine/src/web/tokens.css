@@ -9,3 +9,14 @@
     --neutral: #8A8F9C;
   }
 
+  /* Scale for new styles (p4b-tokens-sizes.md §2): today's most used values. Old rules keep their literals until P4c
+     rebuilds each page from components; new rules read these (the token check, music-css-tokens.test.ts, stops any
+     CSS file gaining a literal). Designed sizes: the web and TV blocks zoom the page content, the phone block sets role
+     sizes, so nothing here is scaled twice. */
+  :root {
+    --text-xs: 11px; --text-sm: 12px; --text-md: 13px; --text-base: 14px; --text-lg: 16px;
+    --space-1: 2px; --space-2: 4px; --space-3: 6px; --space-4: 8px; --space-5: 10px; --space-6: 12px; --space-7: 16px; --space-8: 24px;
+    --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-pill: 999px;
+    --shadow-1: 0 8px 24px rgba(0,0,0,.45); --shadow-2: 0 12px 32px rgba(0,0,0,.55);
+  }
+
