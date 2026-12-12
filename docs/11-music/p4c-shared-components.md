@@ -1,7 +1,7 @@
 # P4c — Shared components: the work
 
 **Status:** slices 0–9 built 2026-12-12 on `muzic-perf-p4c` (see Built at the end); the end capture compared clean
-apart from capture timing and live Health data. **Not yet in production:** the restart waits for the owner. The note
+apart from capture timing and live Health data. **In production 2026-12-12** (owner approved the restart). The note
 Moviez starts from is §14. Proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
 `performance-optimizations.md` (§2 P4c); framework-free per ADR-035. Comes after P4b (tokens and size blocks, in
 production 2026-12-12); P6 (the TV) and Moviez build on it. Both reviews support the three recommendations in §9; the
@@ -543,8 +543,10 @@ and `dashboard-home.md` to the components that now draw them.
   ⋯ menu on Right and Back with focus back on the row, TV focus on screen along a row, phone More: opens, page
   inert, Back and a scrim tap close it). Also fixed on the way: a Search test still read slice 3b's old markup, a
   scratch test left in slice 3a, and History's and Search's list containers now come from `rowList()` (same markup).
-- **Not done:** the production restart (owner); a phone and laptop look on production and the 0.7 s open measured;
-  the by-hand checks of §7.4 (focus staying on an album row across a poll, laptop scroll return, strip paging at
+- **Production (2026-12-12, owner approved):** restarted; the new files are served (the old `player.css` is gone) and
+  the page opens signed out at laptop and phone sizes with no errors (about 0.5 s on the laptop itself).
+- **Not done:** a signed-in look on a real phone and laptop and the 0.7 s phone open measured there (owner); the
+  by-hand checks of §7.4 (focus staying on an album row across a poll, laptop scroll return, strip paging at
   `--tv-k: 1.25`).
 
 ## 14. The note Moviez starts from (§8)
