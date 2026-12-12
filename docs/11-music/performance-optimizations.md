@@ -19,7 +19,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; in production 2026-12-12 |
 | P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ✓ 2026-12-12 on branch (`p4c-shared-components.md` Built, §14 for Moviez); nothing changed on screen; in production 2026-12-12 |
-| P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
+| P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ✓ 2026-12-12 on branch `muzic-perf-p5` (`p5-lighter-drawing.md` Built); starting a song from the longest list and a quiet refresh no longer freeze the page; production restart waits for the owner |
 | P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |
 
 P1 and P2 are the main fix for the empty screen. P4a–P4c are needed for Moviez whatever the measurements say. P3 and
@@ -456,6 +456,16 @@ Only what P0 or P6 points at:
 
 **Exit:** no frame over 50 ms in the traces that were slow.
 
+**Plan and result:** `p5-lighter-drawing.md`. The measurements (its §2) pointed at three causes, not at windowing,
+thumbnails or effects (those wait for P6): a number formatter built per view count, the queue list drawn whole, and
+every minute's poll redrawing the page. Its exit (no frame over 200 ms at 4× on the two worst paths) replaced the 50 ms
+above, which 4× CPU slowdown can't meet on any redraw.
+
+**Built (2026-12-12):** `compact()` keeps one formatter; the queue list draws in chunks (to the playing song + 100, at
+least 200 rows, then 200 more as it scrolls); a poll redraws only when what it brought changed (ADR-036); starting a
+queue no longer redraws the page (Recent redraws Home's root on its own), and a closed player's queue isn't scrolled
+(opening it scrolls it).
+
 ### P6 — Check on the TV
 
 - Install the WebView shell (`kapps-platform.md` §6) pointed at Muzic and repeat P0's measurements on the TV.
@@ -491,6 +501,9 @@ Only what P0 or P6 points at:
 | 2026-12-11 | Owner's phone (Firefox, Android) over Funnel, dev server, storage bench (P2 slice 2 step 1) | Store and read back the 7.3 MB owner catalog | Cold read (description + catalog): **IndexedDB Blob 26 ms** (4 + 22), Cache API 97 ms (63 + 34), IndexedDB string 119 ms (23 + 96); warm 20 / 32 / 66 ms. Write 61–133 ms. Download of the same catalog 381–624 ms, parse 25–36 ms. Laptop (Edge): every option 17–28 ms. **Go, IndexedDB Blob** |
 | 2026-12-11 | Owner's phone over Funnel, dev server, P2 slices 1–2 | Two opens from closed | **0.7 s from the stored copy** (`stored copy hit`; page 0.3, script 0.4, me 0.0, state 0.1, stored 0.1 parse + derive, render and paint ≤ 0.05; 20 KB downloaded). The open before it, with no copy yet: 0.9 s (download 0.3 s, 925 KB), and it stored the copy. `/api/me` gone (me 0.0) |
 | 2026-12-12 | Laptop, dev server, Edge (P4b browser check) | Opens after P4b | Phone size: Home painted 436 ms, reopened 262 ms; stored-copy reopen 497 ms. CSS only, no speed change expected |
+| 2026-12-12 | Laptop, dev server, Edge at phone size, base vs P5 (2 runs each; long frames over 50 ms) | Start a song near the top of the longest list (2,223 songs), player already created | 1×: 355–379 ms → **none**. 4×: worst frame 1.7–2.1 s → **0.16–0.20 s** |
+| 2026-12-12 | Same | A quiet refresh (nothing changed) | 4×, worst frame per poll: ~450 ms → **0–90 ms** (a refresh right after a song start redraws, correctly: Recent changed). 1× with 990 rows shown: 175–185 ms → none |
+| 2026-12-12 | Same | Open the longest list; scroll one chunk | 4× open, total long frames 1.2–1.5 s → 0.2–0.6 s; scroll 1.4 s → 0.2 s per chunk |
 | 2026-12-11 | Owner's phone over Funnel, **production** after P2 slices 1–2 | From closed | **0.7 s**, `stored copy hit` (page 0.3, script 0.4, me 0.0, state 0.1, stored 0.1, paint 0.1; 33 KB downloaded). Same phone, production, earlier the same day: 1.0–1.2 s with the 925 KB download |
 
 **What the instruments show (P0):** the server log has one line per `/api/data` (`dashboard: /api/data owner full … · build: … · user: …`),

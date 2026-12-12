@@ -338,6 +338,11 @@ for two things:
 - **Pages from before this change:** `/api/data` keeps its contract (full, or `same` against `?have=`) from the current
   generation: the same `etag`, no build; a full answer splices the person's fields into the stored JSON and compresses
   off the main thread. Removed one release after the server log shows no `/api/data` calls for a week.
+- **Redraw on a poll (2026-12-12, P5 slice 3, `11-music/p5-lighter-drawing.md`):** a successful poll always applies
+  the personal data, but redraws the page only when the catalog `etag`, the personal data (`person` + `user`) or the
+  day (the server's UTC day of `generatedAt`, and the device's local day) changed. Health and People, which show live
+  per-minute data, redraw on every poll. **Consequence for new pages:** anything on screen that changes with the clock
+  alone must be covered by the day compare or join that exception; it no longer refreshes once a minute by itself.
 **Why:** the build (0.5–0.9 s warm, several seconds with cold caches or throttling) ran synchronously in every
 `/api/data`, polls included, and blocked every other request meanwhile. It was 70–95% of a phone open (§3 of the plan).
 The catalog can't be cached as one answer because it was mixed with per-person fields.
