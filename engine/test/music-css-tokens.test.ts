@@ -16,7 +16,7 @@ const STORED: Record<string, { px: number; colours: number }> = {
   'base.css': { px: 22, colours: 0 },
   'shell.css': { px: 155, colours: 0 },
   'pages.css': { px: 302, colours: 0 },
-  'home-people.css': { px: 486, colours: 38 },
+  'home-people.css': { px: 486, colours: 0 },
   'phone.css': { px: 267, colours: 28 },
   'player.css': { px: 374, colours: 52 },
 };
