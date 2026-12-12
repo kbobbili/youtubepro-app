@@ -1,7 +1,6 @@
 import { $, ACCENT, MOODC, TAGC, compact, esc, fmtT, moodColor, thumb, thumbUrl, yearSpan } from './util.js';
 import { LS, ME, P, Q, S, SECS, V, isOwner, lang, vidIndex } from './state.js';
 import { queueKeyOf } from './core/person.js';
-import { renderBrowse } from './router.js';
 import { albumKey, credit, filmYear, moodCell, moodName, remember } from './lists.js';
 import { COUNTER, LISTEN, favBtn, isFav, paintHearts } from './favorites.js';
 import { closeMenu, moodBusy, moodK, moodNotSaved } from './menu.js';
@@ -148,8 +147,8 @@ export function startQueue(list, i, o) {
   renderQueueList();
   playAt(Q.index, true);
   // Every screen plays in place: the full player opens only on request (phones: a tap on the mini bar; audio first,
-  // user 2026-12-08). An open player stays open.
-  if (o.recipe) renderBrowse(true); // Recent gains this queue
+  // user 2026-12-08). An open player stays open. Recent gaining this queue redraws Home's root only, through
+  // LISTEN.startRecent's own redraw request (favorites.js): no page draw here (p5-lighter-drawing.md slice 4).
 }
 /** `wake`: show the video controls (not for a pick from the portrait queue, dashboard-mobile.md §3.6). */
 export function playAt(i, autoplay = true, wake = true) {
@@ -420,9 +419,10 @@ export function renderNow() {
   const i = Q.index;
   P.sOff = null; // the strip goes back to one song before the playing one
   renderStrip();
+  queueDrawTo(i + 101); // Next, auto-advance or a pick past the drawn part: its row exists before the list follows it
   document.querySelectorAll('#lRows .row').forEach((r) => { const j = Number(r.dataset.qi); r.classList.toggle('on', j === i); r.classList.toggle('past', j < i); });
   // The portrait queue follows the playing song unless the user moved it in the last ~10 s (dashboard-mobile.md §3.6).
-  if (P.list || (portraitPlayer() && Date.now() - queueTouched > 10_000)) scrollListToCurrent();
+  if (P.open && (P.list || (portraitPlayer() && Date.now() - queueTouched > 10_000))) scrollListToCurrent(); // a closed player: openPlayer scrolls it on open
   markPlaying();
   renderSide();
 }
@@ -520,19 +520,43 @@ export function pageStrip(by, focusQi) {
   P.sOff = stripStart(); // clamped
   renderStrip(focusQi);
 }
+// ---- The queue list draws in chunks (p5-lighter-drawing.md slice 2): from the top to the playing song + 100 (at least
+// 200 rows), then 200 more as it scrolls near its end. Rows are built only when drawn; the loader lives with #lRows and
+// is replaced only by the next renderQueueList(), never by page draws or polls. A row not drawn yet is built with the
+// state of that moment (playing, past, favorite), so the class updates elsewhere can skip it. ----
+const QL = { shown: 0, year: null, md: false, obs: null, sentinel: null };
+function queueRow(s, j) {
+  const head = Q.grouped && s.year !== QL.year ? groupHead(s.year, { cls: 'line', first: QL.year === null }) : '';
+  QL.year = s.year;
+  return head + row({ grid: `g-list${QL.md ? ' md' : ''}`, state: [j < Q.index && 'past', j === Q.index && 'on', isFav(s) && 'isfav'].filter(Boolean).join(' '), key: { qi: j },
+    color: moodColor(s.mood), lead: `<span class="n num" style="text-align:right">${j + 1}</span>`, pic: { video: s.videoId }, title: s.song, titleAttrs: `data-qi="${j}"`,
+    sub: isPhone() ? filmYear(s) : `<div class="sub" style="font-size:12px">${esc(s.film)}</div>`, credit: esc(credit(s)),
+    cells: [...(QL.md ? [moodCell(s)] : []), { cls: 'vw sec', html: compact(s.views) }, `<span class="qfav" role="img" aria-label="Favorite">${ICON_HEART_FILL(18, 'currentColor')}</span>`] });
+}
+/** Draw the queue list's rows up to (not including) index `to`. False when they are already drawn. */
+function queueDrawTo(to) {
+  const end = Math.min(Q.items.length, to);
+  if (end <= QL.shown) return false;
+  if (!QL.obs) {
+    QL.sentinel = document.createElement('div');
+    QL.sentinel.className = 'sentinel';
+    QL.obs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) queueDrawTo(QL.shown + 200); }, { root: $('lRows'), rootMargin: '1200px' });
+    QL.obs.observe(QL.sentinel); // kept across removals: it fires again each time the sentinel comes back into reach
+  }
+  let html = '';
+  for (let j = QL.shown; j < end; j++) html += queueRow(Q.items[j], j);
+  QL.sentinel.remove();
+  $('lRows').insertAdjacentHTML('beforeend', html);
+  QL.shown = end;
+  if (end < Q.items.length) $('lRows').appendChild(QL.sentinel);
+  return true;
+}
 export function renderQueueList() {
   $('lTitle').textContent = Q.label;
   $('lMeta').textContent = Q.grouped && Q.items.length > 1 && yearSpan(Q.items).includes('–') ? `${Q.items.length} songs · ${yearSpan(Q.items)}` : `${Q.items.length} songs`;
-  let year = null;
-  const md = new Set(Q.items.map((s) => s.mood)).size > 1;
-  $('lRows').innerHTML = Q.items.map((s, j) => {
-    const head = Q.grouped && s.year !== year ? groupHead(s.year, { cls: 'line', first: year === null }) : '';
-    year = s.year;
-    return head + row({ grid: `g-list${md ? ' md' : ''}`, state: [j < Q.index && 'past', j === Q.index && 'on', isFav(s) && 'isfav'].filter(Boolean).join(' '), key: { qi: j },
-      color: moodColor(s.mood), lead: `<span class="n num" style="text-align:right">${j + 1}</span>`, pic: { video: s.videoId }, title: s.song, titleAttrs: `data-qi="${j}"`,
-      sub: isPhone() ? filmYear(s) : `<div class="sub" style="font-size:12px">${esc(s.film)}</div>`, credit: esc(credit(s)),
-      cells: [...(md ? [moodCell(s)] : []), { cls: 'vw sec', html: compact(s.views) }, `<span class="qfav" role="img" aria-label="Favorite">${ICON_HEART_FILL(18, 'currentColor')}</span>`] });
-  }).join('');
+  Object.assign(QL, { shown: 0, year: null, md: new Set(Q.items.map((s) => s.mood)).size > 1 });
+  $('lRows').replaceChildren();
+  queueDrawTo(Math.max(200, Q.index + 101));
 }
 let queueTouched = 0; // last time the user scrolled or tapped the portrait queue
 export function showMini(on) {
