@@ -1,0 +1,354 @@
+  /* ---- Phones (dashboard-mobile.md): body.phone below 600 px wide, or a phone turned sideways (body.land). ----
+     Set from script (applyLayout) so CSS and script agree. Desktop, the 800 px layout and the remote flow never see it. */
+  :root { --tabs-h: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .pbar, #tabs, #pChipTop, #pFs, #pInfo, #lPos, .ic-min, .ic-x, .shic { display: none; }
+  .sline { display: contents; }
+  .row .subflex .yr { flex: none; white-space: nowrap; }
+  body.phone { --pad: var(--ph-pad); --tabs-h: calc(var(--ph-tabs) + env(safe-area-inset-bottom, 0px)); }
+  html.lock, html.lock body { overflow: hidden; overscroll-behavior: none; }
+  body.phone #app, body.phone #main { min-height: 100vh; min-height: 100dvh; }
+  body.phone #rail, body.phone #scrim { display: none !important; }
+  body.phone #main, body.phone.rail-open #main { margin-left: 0; padding-bottom: calc(var(--tabs-h) + 8px); }
+  body.phone.has-mini #main { padding-bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 20px); }
+  body.phone .wrap { padding: 0 max(var(--pad), env(safe-area-inset-right)) 16px max(var(--pad), env(safe-area-inset-left)); gap: 16px; }
+  body.phone #err { margin: 12px 16px 0; }
+  body.phone h1 { font-size: 30px; }
+  body.phone .phead .t { min-width: 0; }
+  /* Top bar: brand and हि / తె; scrolls away with the page. */
+  body.phone .pbar { display: flex; align-items: center; gap: 10px; min-height: var(--ph-bar); padding-top: env(safe-area-inset-top, 0px); }
+  .pname { font: 700 30px var(--head); letter-spacing: .015em; white-space: nowrap; } /* 37 px tile, 30 px name */
+  .plangs { margin-left: auto; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+  .plangs button { width: 48px; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--sec); font-weight: 600; font-size: 17px; line-height: 1; }
+  .plangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .plangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
+  .plangs button[aria-pressed=true] { background: var(--text); color: #111216; }
+  body.phone .plangs button { min-height: var(--ph-btn); } /* drawn like Play (tapped at 44): the pill fits the 52 px bar */
+  /* Search: only on the Search tab and while searching (user, 2026-12-08); 16 px text so iPhone Safari does not zoom on focus. */
+  body.phone .sline { display: flex; align-items: center; gap: 4px; }
+  body.phone:not([data-place=search]) .sline { display: none; }
+  body.phone .sline .search { flex: 1; min-width: 0; }
+  /* While searching, the ‹ and the field stay at the top as the page scrolls (it is the page's title bar; no slim bar here). */
+  body.phone[data-place=search] .sline { position: sticky; top: 0; z-index: 20; margin: 0 calc(-1 * var(--pad)); padding: calc(env(safe-area-inset-top, 0px) + 8px) var(--pad) 8px; background: var(--bg); }
+  body.phone #qBack { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-width: 0; min-height: 0; margin-right: 6px; padding: 0; border-radius: 999px; border: 1px solid var(--line2); background: var(--raised); color: var(--text); } /* the round ‹ of the box titles */
+  body.phone #qBack[hidden] { display: none; }
+  body.phone #qBack::after { content: ""; position: absolute; inset: -4px; }
+  body.phone .search input { font-size: 16px; }
+  body.phone .search kbd { display: none; }
+  /* Tabs: Home, Mixer, Search, Albums, More (Artists, Charts, History in More; Health and People too, for the owner only). */
+  body.phone #tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 47; height: var(--tabs-h); padding: 4px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background: var(--rail); border-top: 1px solid var(--line); }
+  #tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px; background: transparent; border: 0; color: var(--sec); font: 500 12px var(--body); }
+  body.phone #tabs button { height: max(44px, calc(var(--ph-tabs) - 8px)); font-size: 11px; } /* tab names: a short label, fixed at 11 */
+  body.phone #tabs svg { width: var(--ph-tab-icon); height: var(--ph-tab-icon); }
+  #tabs button[aria-current=page], #tabs button[aria-expanded=true] { color: var(--accent); font-weight: 600; }
+  #tabs:has([aria-expanded=true]) [aria-current=page]:not([aria-expanded=true]) { color: var(--sec); font-weight: 500; }
+  /* More: a bottom sheet above the tabs (and the mini bar); the page behind is inert. */
+  #moreScrim { position: fixed; inset: 0; z-index: 44; background: rgba(5,6,8,.62); }
+  #moreSheet { position: fixed; left: 0; right: 0; bottom: var(--tabs-h); z-index: 45; background: var(--raised); border: 1px solid var(--line2); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 8px max(8px, env(safe-area-inset-right)) 12px max(8px, env(safe-area-inset-left)); touch-action: none; }
+  body.has-mini #moreSheet { bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 16px); border-radius: 20px; border-bottom: 1px solid var(--line2); margin: 0 8px; }
+  #moreSheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line2); margin: 0 auto 8px; }
+  .mitem { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 12px; border-radius: 12px; border: 0; background: transparent; color: var(--text); text-align: left; }
+  .mitem:hover { background: var(--sel); }
+  body.phone .mitem { min-height: var(--ph-sheet-row); }
+  .mic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #23252D; display: flex; align-items: center; justify-content: center; }
+  .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .mtx b { font-weight: 600; font-size: 16px; }
+  .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Chips: one sideways-scrolling row each, no labels. */
+  body.phone .nrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: max(2px, calc((44px - var(--ph-chip)) / 2)) var(--pad); }
+  body.phone .nrow::-webkit-scrollbar { display: none; }
+  body.phone .nrow > * { flex: none; }
+  body.phone .chip { position: relative; min-height: var(--ph-chip); font-size: var(--ph-chip-t); }
+  /* Tap areas (dashboard-phone-compact.md §2.3): a chip or button drawn under 44 px is tapped at 44, centred on it. */
+  /* Round controls get the same square box, so a tap on a corner of their 44 px square still lands on them. */
+  body.phone :is(.chip, :is(.actrow, #sticky) .btn, .stepper.sm .sbtn, #mini :is(.circ, .fav), .plangs button, #pInfo .fav)::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  body.phone :is(.stepper.sm .sbtn, #mini :is(.circ, .fav), .plangs button, #pInfo .fav) { position: relative; }
+  /* Containers sit 12 px from the screen edge; rows and chip rows reach the card's edges (--pad is its inset). */
+  body.phone .selcard { margin: 0 -4px; border-radius: 18px; }
+  body.phone .schead { --pad: 12px; padding: var(--ph-box-py) 12px; gap: 12px; border-radius: 17px 17px 0 0; }
+  body.phone .scbody { --pad: 12px; padding: 4px 12px 8px; }
+  body.phone .selcard.plain .scbody { padding: 10px 8px; }
+  body.phone .schead > h2 { font-size: var(--ph-h2); }
+  body.phone .peek { width: var(--ph-peek); border-top-right-radius: 17px; }
+  body.phone .peek svg { right: -10px; bottom: -20px; width: var(--ph-peek); height: calc(var(--ph-peek) * 2 / 3); }
+  /* Action row: title and count, Shuffle as an icon, Play N. */
+  body.phone .actrow { flex-wrap: nowrap; gap: 10px; }
+  body.phone .actrow .acts { flex: none; gap: 8px; }
+  body.phone :is(.actrow, #sticky) .btn { position: relative; min-height: var(--ph-btn); padding: 0 18px; font-size: var(--ph-btn-t); gap: 8px; }
+  body.phone :is(.actrow, #sticky) .shuf { order: -1; width: var(--ph-btn); padding: 0; justify-content: center; }
+  body.phone :is(.actrow, #sticky) .shuf .slbl { display: none; }
+  body.phone .shic { display: block; }
+  #sticky { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background: var(--bg); border-bottom: 1px solid var(--line); }
+  #sticky .at { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #sticky b { font: 600 16px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sticky small { font-size: 12px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sticky .acts { display: flex; gap: 8px; flex: none; }
+  /* Back in the box title (hoistBack): a round ‹ before the title; on phones a copy floats top-left once it scrolls away. */
+  .tbrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tbrow > .tband { flex: 1; min-width: 0; }
+  .oback { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 999px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--c, var(--neutral)) 14%, var(--raised)); color: var(--text); }
+  .oback:hover { background: color-mix(in srgb, var(--c, var(--neutral)) 24%, var(--raised)); }
+  .nrow > .oback { align-self: center; }
+  body.phone .oback { width: 36px; height: 36px; }
+  body.phone .oback::after { content: ""; position: absolute; inset: -4px; } /* 44 px to the thumb */
+  #fback { position: fixed; z-index: 21; top: calc(env(safe-area-inset-top, 0px) + 10px); left: max(10px, env(safe-area-inset-left)); }
+  #fback .oback { background: color-mix(in srgb, var(--raised) 90%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0, 0, 0, .55); }
+  body:not(.phone) #fback, #sticky:not([hidden]) ~ #fback { display: none; }
+  /* Song rows: a 16:9 thumbnail (--ph-th), two lines (song; film · year, credits or the chart figure), ⋯. No number, no views. */
+  body.phone .rhead { display: none; }
+  body.phone .row:is(.g-listen, .g-search, .g-years, .g-list) { grid-template-columns: var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "th tt more" "th cr more"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-list { grid-template-columns: var(--ph-th) minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; margin: 0; }
+  body.phone .row.g-albums { grid-template-columns: var(--ph-th) minmax(0, 1fr); grid-template-areas: "th tt" "th cr"; column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-albums .pn { display: inline; } body.phone .row.g-albums .nomus { display: none; }
+  /* The list box's title band at phone width (dashboard-list-box.md §4): wraps (never "…"), meta on its own line; title,
+     album picture and avatar sizes from PHONE SIZES. The Play row's extras wrap under the buttons. */
+  body.phone .tband { flex-direction: column; align-items: flex-start; gap: 2px; }
+  body.phone .tband :is(h1, h2) { font-size: var(--ph-band); line-height: 1.2; gap: 10px; }
+  body.phone .tband :is(h1, h2) svg { width: calc(var(--ph-band) - 2px); height: calc(var(--ph-band) - 2px); }
+  body.phone .tband .tmeta { font-size: 14px; }
+  body.phone .tband.ident { flex-direction: row; align-items: center; gap: 12px; }
+  body.phone .tband.ident :is(h1, h2) { font-size: var(--ph-band); }
+  body.phone .tband.ident .meta { font-size: 14px; }
+  body.phone .tband .athumb { width: var(--ph-band-th); height: calc(var(--ph-band-th) * 9 / 16); border-radius: 10px; }
+  body.phone .tband .avatar { width: var(--ph-avatar); height: var(--ph-avatar); font-size: calc(var(--ph-avatar) * .36); }
+  body.phone .actrow.prow { flex-wrap: wrap; gap: 8px 12px; }
+  body.phone .prow .pmeta { flex-basis: 100%; font-size: 14px; }
+  body.phone .row .th { grid-area: th; width: var(--ph-th); height: calc(var(--ph-th) * 9 / 16); border-radius: 8px; }
+  body.phone .row .tt { grid-area: tt; align-self: end; }
+  body.phone .row .cr { grid-area: cr; align-self: start; display: block; color: var(--dim); }
+  body.phone .row .more { grid-area: more; visibility: visible; margin-right: -12px; }
+  body.phone .row :is(.n, .rk, .vw, .pl) { display: none; }
+
+  body.phone .row.chart .cr { display: none; }
+  body.phone .row.chart .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
+  body.phone .row .play { font-size: var(--ph-row-t); }
+  body.phone .row .play::after { border-radius: 0; }
+  body.phone .row :is(.sub, .cr, .vw) { font-size: var(--ph-row-s); }
+  body.phone .ghead { padding: 14px 0 6px; }
+  body.phone .row.g-artists { grid-template-columns: 36px minmax(0, 1fr) auto; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row:is(.g-artists, .g-cart) > * { grid-area: auto; align-self: center; } /* the song rows' named areas (th, tt, cr, more) are not theirs */
+  body.phone .g-artists > :nth-child(n+4) { display: none; }
+  body.phone .row.g-cart { grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 10px; padding: var(--ph-row-py) 0; }
+  body.phone .g-cart > :nth-child(4) { display: none; }
+  body.phone .row.g-cart :is(.n, .vw) { display: block; } /* Artists on top keeps its rank and views */
+  /* Charts' weekly rows (charts-weekly.md §4): the place over its movement left of the picture; the figure on line two. */
+  body.phone .row:is(.g-week, .g-walb, .g-mile) { column-gap: 12px; row-gap: 0; padding: var(--ph-row-py) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-week { grid-template-columns: 40px var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "n th tt more" "mv th cr more"; }
+  body.phone .row.g-walb { grid-template-columns: 40px var(--ph-th) minmax(0, 1fr); grid-template-areas: "n th tt" "mv th cr"; }
+  body.phone .row.g-walb.nomv { grid-template-areas: "n th tt" "n th cr"; }
+  body.phone .row.g-mile { grid-template-columns: 56px var(--ph-th) minmax(0, 1fr) 44px; grid-template-areas: "bd th tt more" "bd th cr more"; }
+  body.phone .row:is(.g-week, .g-walb) .n { display: block; grid-area: n; align-self: end; justify-self: center; }
+  body.phone .row.g-walb.nomv .n { align-self: center; }
+  body.phone .row:is(.g-week, .g-walb) .mv { grid-area: mv; align-self: start; justify-self: center; margin-top: 3px; min-width: 38px; height: 20px; padding: 0 5px; font-size: 11px; }
+  body.phone .row:is(.g-week, .g-walb) .mv:is(.new, .back) { font-size: 11px; padding: 0 4px; } /* short labels: never under 11 (§2.4) */
+  body.phone .row :is(.wk, .bst) { display: none; }
+  body.phone .row .pw { display: inline; }
+  body.phone .row.g-walb .cr { display: none; }
+  body.phone .row.g-walb .vw { display: block; grid-area: cr; align-self: start; text-align: left; color: var(--sec); }
+  body.phone .row.g-mile .mbadge { grid-area: bd; align-self: center; min-width: 48px; height: 26px; font-size: 13px; }
+  body.phone .row.g-mile .mbadge.place { justify-content: center; }
+  body.phone .row.g-mile .mprog { gap: 4px; padding-top: 2px; }
+  body.phone .row.g-mile .mprog i { width: 100%; }
+  body.phone #menu { max-width: calc(100vw - 16px); z-index: 55; }
+  body.phone #menu button { min-height: var(--ph-menu-row); }
+  #menu .mhd { padding: 8px 12px 10px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
+  #menu .mhd b { font-weight: 600; font-size: 15px; }
+  #menu .mhd span { font-size: 13px; color: var(--sec); }
+  /* Charts, Health: one column. */
+  body.phone .hbar { grid-template-columns: 110px minmax(0, 1fr) 56px; }
+  body.phone :is(.card, .lrows) { margin: 0; }
+  body.phone .card { margin: 0 -4px; border-radius: 18px; }
+  body.phone .card .chd { padding: 12px 14px; border-radius: 17px 17px 0 0; }
+  body.phone .card .cb { padding: 14px; }
+  /* Mini bar: a floating card above the tabs; a 2 px progress line on its top edge. Tap opens the player. */
+  body.phone #mini { position: fixed; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + 8px); z-index: 47; margin: 0; min-height: var(--ph-mini); padding: 0 6px 0 8px; gap: 10px; flex-wrap: nowrap; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; }
+  body.phone #mini { display: flex; }
+  body.phone #mini:hover { background: var(--raised); }
+  body.phone #mini .mleft { flex: 1; gap: 10px; }
+  body.phone #mini :is(.mmid, .mright) { display: contents; }
+  body.phone #mini .mctl { gap: 10px; }
+  body.phone #mini #mPip { display: none; }
+  body.phone #mini .th { width: var(--ph-mini-th); height: calc(var(--ph-mini-th) * 9 / 16); }
+  body.phone #mini .fav { width: 44px; height: 44px; } /* a 44 px tap area */
+  body.phone #mini .mtxt { min-width: 0; }
+  body.phone #mini :is([data-act=prev], #mExpand) { display: none; }
+  body.phone #mini .mprog { position: absolute; left: 0; right: 0; top: 0; min-width: 0; height: 2px; gap: 0; order: 0; flex-basis: auto; }
+  body.phone #mini .mprog [data-t] { display: none; }
+  body.phone #mini .prog { height: 2px; border-radius: 0; pointer-events: none; }
+  body.phone #mini .prog .fill { border-radius: 0; }
+  body.phone #toast { bottom: calc(var(--tabs-h) + var(--mini-h, 64px) + 28px); max-width: calc(100vw - 32px); }
+  body.phone .prog::before { inset: -20px 0; }
+
+  /* ---- Phone player. The video box is always exactly 16:9: #ytHost's 64 px overscan then hides YouTube's overlays
+     without cutting the picture (dashboard-mobile.md §3.6). ---- */
+  body.phone #player { --vt: env(safe-area-inset-top, 0px); --vh: calc(100vw * 9 / 16); }
+  body.phone #pVideo, body.phone #pTop, body.phone #pBottom { touch-action: none; }
+  body.phone #pTop { z-index: 3; } /* above #pBottom, whose layer covers the whole video */
+  body.phone .ic-back { display: none; } body.phone .ic-min { display: block; }
+  body.phone #pBack { background: transparent; color: #fff; }
+  /* Controls appear only after a tap (dashboard-player.md §3.4–3.5): the video dims, Previous / Pause / Next sit in its
+     middle, the times above a 6 px scrubber along its bottom. Hidden, only the 3 px line (#pLine) stays. No volume. */
+  body.phone :is(.dhead, .dtime, .dright, .dsep, .swrap) { display: none; }
+  body.phone .dzones { display: contents; }
+  body.phone .ptrans { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); justify-content: center; gap: 40px; pointer-events: none; }
+  body.phone #pBottom .ptrans .circ { pointer-events: auto; width: var(--ph-p-btn); height: var(--ph-p-btn); background: transparent; color: #fff; }
+  body.phone #pBottom .ptrans .circ.solid { width: var(--ph-p-play); height: var(--ph-p-play); background: var(--text); color: var(--bg); }
+  body.phone #pBottom .ptrans svg { width: var(--ph-p-icon); height: var(--ph-p-icon); }
+  body.phone .pscrub { position: absolute; left: 14px; right: 14px; bottom: 0; pointer-events: none; }
+  body.phone .pscrub > .time { display: block; position: absolute; bottom: 30px; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; }
+  body.phone .pscrub > [data-t=cur] { left: 0; font-weight: 600; } body.phone .pscrub > [data-t=dur] { right: 0; color: #D6D8DD; }
+  body.phone .scrub { margin: 0; pointer-events: auto; }
+  /* Portrait: video edge to edge under the safe area; controls on the video; details and the queue below. */
+  /* The portrait background is its own layer (#pBg), so drag to minimise can fade it without fading the video. */
+  body.phone:not(.land) #player { background: transparent; }
+  #pBg { display: none; }
+  body.phone:not(.land) #pBg { display: block; position: absolute; inset: 0; background: var(--bg); }
+  body.phone:not(.land) #pBg::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--vt); background: #000; }
+  /* Drag to minimise (dashboard-phone-drag.md): while moving, the controls and their dim are gone and take no taps;
+     the player shows even when closed, and its video and title stay grabbable. */
+  body.phone #mini, body.phone:not(.land) #pInfo { touch-action: none; }
+  body.phone #player.off.moving { visibility: visible; }
+  body.phone #player.moving :is(#pTop, #pBottom) { opacity: 0 !important; pointer-events: none !important; }
+  body.phone #player.moving :is(#pTop, #pBottom) * { pointer-events: none !important; }
+  /* Hidden controls take no taps: the centre Pause and Previous / Next (pointer-events: auto above) were still live. */
+  body.phone #player.idle :is(#pTop, #pBottom) * { pointer-events: none; }
+  body.phone #player.moving :is(.lhead, #lRows) { pointer-events: none; }
+  body.phone #player.moving.off :is(#pShield, #pInfo) { pointer-events: auto; }
+  body.phone:not(.land) #pVideo { top: var(--vt); height: var(--vh); transition: none; background: #000; }
+  body.phone:not(.land) #pTop { top: var(--vt); padding: 6px; background: none; align-items: center; }
+  body.phone:not(.land) #pTop .ptxt { display: none; }
+  body.phone.can-fs #pFs { display: inline-flex; background: transparent; color: #fff; }
+  body.phone:not(.land) #pFs { margin-left: auto; }
+  body.phone:not(.land) #pBottom { top: var(--vt); bottom: auto; height: var(--vh); padding: 0; background: rgba(0,0,0,.5); z-index: 2; } /* above the details panel, so the scrubber knob is not cut */
+  body.phone:not(.land) #pList { top: calc(var(--vt) + var(--vh)); transform: none; transition: none; border-radius: 0; border-top: 0; }
+  body.phone:not(.land) #pInfo { display: flex; align-items: flex-start; gap: 8px; padding: 16px var(--ph-pad) 14px; border-bottom: 1px solid var(--line); }
+  #pInfo .itx { flex: 1; min-width: 0; }
+  #pInfo h2 { margin: 0; font: 700 22px/1.2 var(--head); letter-spacing: -.01em; }
+  #iSub { margin-top: 4px; font-size: 14px; color: var(--sec); line-height: 1.4; }
+  body.phone #pInfo h2 { font-size: var(--ph-p-title); }
+  body.phone #iSub { font-size: var(--ph-p-sub); }
+  #iMore { flex: none; width: 44px; height: 44px; margin-right: -10px; background: transparent; border: 0; color: var(--sec); }
+  /* The list chip (dashboard-phone-compact.md §4.1): the queue's name under the song, in the queue's colour (--lc, set
+     from its recipe; it keeps its colour from song to song). A tap is Go to list. Drawn smaller, tapped at 44 px. */
+  #player, #side { --lc: var(--neutral); }
+  :is(#pInfo, #side) .ichip { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; margin-top: 10px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lc) 45%, transparent); background: color-mix(in srgb, var(--lc) 14%, transparent); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.2; }
+  :is(#pInfo, #side) .ichip::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  :is(#pInfo, #side) .ichip .dot { background: var(--lc); }
+  :is(#pInfo, #side) .ichip .iqn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(#pInfo, #side) .ichip svg { flex: none; color: var(--sec); }
+  :is(#pInfo, #side) .ichip.plain { border-color: transparent; background: none; padding: 0; color: var(--sec); font-weight: 500; }
+  :is(#pInfo, #side) .ichip.plain::after { content: none; }
+  .lup { display: none; }
+  body.phone:not(.land) .lhead :is(#lTitle, [data-qdot]) { display: none; }
+  body.phone:not(.land) .lhead .lup { display: block; margin: 0; font: 600 var(--ph-upnext) var(--body); }
+  body.phone .lhead { display: flex; padding: 10px var(--ph-pad) 4px; gap: 8px; flex-wrap: nowrap; }
+  body.phone :is(.lleft, .ltrans) { display: contents; }
+  body.phone .lhead > .grow { display: block; }
+  body.phone .lhead h2 { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  body.phone .lhead :is([data-act], #lMeta) { display: none; }
+  body.phone #lPos { display: inline; font-size: 13px; white-space: nowrap; }
+  body.phone:not(.land) #lClose { display: none; }
+  body.phone .lrows { margin: 0; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); background: transparent; border: 0; border-radius: 0; }
+  body.phone #lRows .row { padding: var(--ph-row-py) var(--ph-pad); }
+  body.phone #lRows .row.past { opacity: .5; }
+  body.phone #lRows .ghead { padding: 14px var(--ph-pad) 6px; border: 0; margin: 0; }
+  /* Landscape: the video fills the height (pillarboxed); after a tap ⌄, title and credits and the queue chip across its
+     top, the transport in its middle, the times and scrubber along its bottom; all over the video box only. */
+  body.phone.land #player { --lw: min(100vw, calc(100dvh * 16 / 9)); --lx: calc((100vw - var(--lw)) / 2); }
+  body.phone.land #pVideo, body.phone.land #player.list #pVideo { inset: 0; margin: auto; width: var(--lw); height: min(100dvh, calc(100vw * 9 / 16)); transition: none; }
+  body.phone.land #pTop { left: max(var(--lx), env(safe-area-inset-left, 0px)); right: max(var(--lx), env(safe-area-inset-right, 0px)); padding: 10px 8px 40px; align-items: flex-start; gap: 8px; background: linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,0)); }
+  body.phone.land #pTop .ptxt { display: block; padding-top: 3px; }
+  body.phone.land #pTitle { font: 700 19px/1.15 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.phone.land #pSub { font-size: 13px; color: #D6D8DD; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The queue chip keeps opening the queue over the video; its colour is the queue's (--lc, §4.2), 44 px tall. */
+  body.phone.land #pChipTop { display: inline-flex; min-height: 44px; padding: 0 12px 0 14px; gap: 8px; font-size: 13px; max-width: 42%; border-color: color-mix(in srgb, var(--lc) 45%, transparent); }
+  body.phone.land #pChipTop .dot { width: 8px; height: 8px; background: var(--lc); }
+  body.phone.land #pBottom { inset: 0; left: var(--lx); right: var(--lx); padding: 0; background: rgba(0,0,0,.45); }
+  body.phone.land .ptrans { gap: 64px; }
+  body.phone.land #pBottom .ptrans .circ { width: 56px; height: 56px; }
+  body.phone.land #pBottom .ptrans .circ.solid { width: 68px; height: 68px; }
+  body.phone.land #pBottom .ptrans svg { width: 28px; height: 28px; }
+  body.phone.land .pscrub { left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); } /* the knob stays on screen */
+  body.phone.land #pList { top: 0; bottom: 0; left: auto; right: 0; width: min(380px, 48vw); border-radius: 16px 0 0 16px; border-top: 0; border-left: 1px solid var(--line2); background: rgba(14,15,19,.95); transform: translateX(105%); }
+  body.phone.land #player.list #pList { transform: none; }
+  body.phone.land #pList { z-index: 3; }
+  body.phone.land #player.list #pTop { right: min(380px, 48vw); }
+  body.phone.land #player.list :is(#pChipTop, #pFs) { display: none; }
+  body.phone.land #lClose { order: 9; background: transparent; }
+  body.phone.land #lClose .ic-down { display: none; } body.phone.land #lClose .ic-x { display: block; }
+  body.phone.land #lRows .row { grid-template-columns: 112px minmax(0, 1fr); grid-template-areas: "th tt"; }
+  body.phone.land #lRows .row .th { width: 112px; height: 63px; }
+  body.phone.land #lRows .row .cr { display: none; }
+  body.phone.land #lRows .row.on .th { outline: 2px solid var(--c); outline-offset: 0; }
+
+  /* ---- Favorites (dashboard-home.md §6): a heart on every song row and player surface. On rows it is a mouse target
+     only (tabindex -1): the remote reaches it through ⋯, which keeps one focus stop per row. Phones use ⋯ too. ---- */
+  .fav { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: var(--dim); flex: none; padding: 0; }
+  .fav svg { fill: none; }
+  .fav:hover { color: var(--text); }
+  .fav[aria-pressed=true] { color: var(--accent); }
+  .fav[aria-pressed=true] svg { fill: currentColor; }
+  .fav.busy { opacity: .6; }
+  .row .fav { position: relative; z-index: 1; }
+  #mini .fav { width: 40px; height: 40px; }
+  .dhead .fav { width: 48px; height: 48px; color: #C9CCD3; }
+  .dhead .fav svg { width: 24px; height: 24px; }
+  #side .shead { display: flex; align-items: flex-start; gap: 8px; }
+  #side .shead > div { flex: 1; min-width: 0; }
+  body.phone .row .fav { display: none; }
+  /* Phones (dashboard-mobile.md §3.9): a favorite row shows a read-only heart where ⋯ sits. A tap falls through to the
+     row (it plays); press and hold opens the menu. The Favorites page keeps ⋯, as every row there is a favorite. The
+     player's queue rows have no ⋯: a favorite gets a narrow heart column, the other rows keep their full width. */
+  body.phone .row:not(.g-favs) .fav[aria-pressed=true] { display: inline-flex; grid-area: more; align-self: center; width: 44px; height: 44px; margin-right: -12px; pointer-events: none; }
+  body.phone .row:not(.g-favs) .fav[aria-pressed=true] + .more { display: none; }
+  .qfav { display: none; color: var(--accent); }
+  body.phone #lRows .row.isfav { grid-template-columns: var(--ph-th) minmax(0, 1fr) 24px; grid-template-areas: "th tt qf" "th cr qf"; }
+  body.phone.land #lRows .row.isfav { grid-template-columns: 112px minmax(0, 1fr) 24px; grid-template-areas: "th tt qf"; }
+  body.phone #lRows .row.isfav .qfav { display: flex; grid-area: qf; align-self: center; justify-content: center; }
+  body.phone .row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  body.phone .row img { -webkit-user-drag: none; }
+  body.phone .row.holding { background: var(--sel); transition: background .15s .12s; } /* the delay keeps a scroll's touch from flashing rows */
+  #pInfo .fav { width: 44px; height: 44px; color: var(--sec); }
+  #pInfo .fav svg { width: 24px; height: 24px; }
+  #pInfo .fav[aria-pressed=true] { color: var(--accent); }
+  /* Adding a favorite: the heart pops and four small hearts bubble up from it (fixed to the viewport, so a list that
+     redraws under them does not cut them short). Off under reduced motion. */
+  .fav.pop { animation: favpop 420ms cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes favpop { 35% { transform: scale(1.32); } 65% { transform: scale(.92); } }
+  .hburst { position: fixed; z-index: 1000; width: 0; height: 0; pointer-events: none; }
+  .hburst i { position: absolute; left: 0; top: 0; display: block; animation: hrise 900ms cubic-bezier(.2, .7, .3, 1) both; }
+  .hburst svg { display: block; width: 100%; height: 100%; }
+  @keyframes hrise {
+    0% { opacity: 0; transform: translate(0, 0) scale(.3); }
+    15% { opacity: 1; transform: translate(calc(var(--dx) * .25), -16px) scale(1); }
+    55% { transform: translate(calc(var(--dx) * -.35), calc(var(--dy) * .55)) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.75); }
+  }
+  @media (prefers-reduced-motion: reduce) { .fav.pop { animation: none; } .hburst { display: none; } }
+  /* The top-of-page glow: a warm wash fading out before the second row, on every page but Health; on a mood list it
+     takes the list's colour (--wash, set by renderBrowse and setView). Home itself adds uneven contour lines from the
+     top-right corner, drawn once by drawHomeBg(); other pages show a fainter glow and no lines. It paints under the page
+     because .wrap, positioned too and later in the document, paints over it (a negative z-index would fall under body's
+     background). */
+  #homeBg { position: relative; height: 0; display: none; }
+  body:not([data-place="health"]) #homeBg { display: block; }
+  body:not([data-place="health"]) .wrap { position: relative; }
+  /* No lines here, so the glow itself carries the page: stronger and wider than Home's (user: "too light"). */
+  body:not(.home-root) #homeBg > div { --wa: 22%; background: radial-gradient(75% 90% at 12% -15%, color-mix(in srgb, var(--wash, #FF7A59) var(--wa), transparent), transparent 72%), radial-gradient(50% 70% at 95% 0%, color-mix(in srgb, var(--wash, #FF7A59) 8%, transparent), transparent 70%); }
+  body:not(.home-root) #homeBg svg { display: none; }
+  #homeBg > div { position: absolute; left: 0; right: 0; top: 0; height: 560px; overflow: hidden; pointer-events: none;
+    background: radial-gradient(60% 80% at 10% -10%, color-mix(in srgb, var(--wash, #FF7A59) var(--wa, 9%), transparent), transparent 70%), radial-gradient(45% 70% at 95% 0%, rgba(240, 113, 155, .05), transparent 70%);
+    -webkit-mask-image: linear-gradient(#000, rgba(0, 0, 0, .6) 45%, transparent 92%); mask-image: linear-gradient(#000, rgba(0, 0, 0, .6) 45%, transparent 92%); }
+  #homeBg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body.phone #homeBg > div { height: 420px; }
+
+  /* ---- Top bar (web): search, then the language switch in the right corner (dashboard-home.md §9) ---- */
+  .topbar { display: flex; align-items: center; gap: 16px; }
+  .topbar .search { flex: 1; min-width: 0; max-width: 640px; }
+  .tlangs { margin-left: auto; display: inline-flex; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 4px; gap: 4px; flex: none; }
+  .tlangs button { border: 0; border-radius: 9px; padding: 0 16px; min-height: 40px; background: transparent; color: var(--sec); font-weight: 600; font-size: 15px; }
+  .tlangs button[aria-pressed=true] { background: #2C2F38; color: var(--text); }
+  .tlangs .gl-hindi { font-family: 'Noto Sans Devanagari', sans-serif; } .tlangs .gl-telugu { font-family: 'Noto Sans Telugu', sans-serif; }
+  body.phone .topbar { display: contents; }
+  body.phone .tlangs { display: none; }
+  /* History and Favorites span languages (language chips under the title): the global switch steps aside there. */
+  body.personal .tlangs, body.personal .plangs { visibility: hidden; }
+

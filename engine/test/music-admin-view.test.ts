@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { coreModule, pageSyntaxErrors, pageText } from './page-files.ts';
 import { loadMusicConfig } from '../src/music/config.ts';
 import { serveDashboard } from '../src/music/dashboard.ts';
 import { DAY_MS, PeopleError } from '../src/music/people.ts';
@@ -285,28 +286,25 @@ describe('admin server (§4)', () => {
   });
 });
 
-// Slice 2: the People row's numbers (§5.1), run from the page's history-core block (no DOM), in a time zone with
+// Slice 2: the People row's numbers (§5.1), run from the page's core/history.js module (no DOM), in a time zone with
 // daylight saving, as the History tests.
 describe('People row: This week and Last played (§5.1)', () => {
-  const PAGE = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', 'src', 'music', 'dashboard.html'), 'utf8');
+  const PAGE = pageText();
   type Ref = { language: string; songKey: string; videoId: string; playedAt: string };
   type Song = { songKey: string; videoId: string; song: string };
-  const load = () => {
-    const block = /\/\* history-core:begin[^\n]*\n([\s\S]*?)\/\* history-core:end \*\//.exec(PAGE)![1];
-    return new Function(`${block}\nreturn { peopleWeek, historyView };`)() as {
+  const load = () => coreModule<{
       peopleWeek: (a: { recent: Ref[]; last: Ref[] } | undefined, now: number, songOf: (p: Ref) => Song | null) => { days: number[]; total: number; last: Song | null };
       historyView: (plays: unknown[], now: number, songOf: (p: Ref) => Song | null, sel: unknown) => { total: { plays: number } };
-    };
-  };
+  }>('history');
   const TZ0 = process.env.TZ;
   afterEach(() => { process.env.TZ = TZ0; });
   const catalog: Song[] = [{ songKey: '1|a', videoId: 'va', song: 'Kesariya' }, { songKey: '1|b', videoId: 'vb', song: 'Tum Hi Ho' }];
   const songOf = (p: Ref) => (p.language === 'hindi' && (catalog.find((s) => s.songKey === p.songKey) ?? catalog.find((s) => s.videoId === p.videoId))) || null;
   const ref = (songKey: string, playedAt: Date, videoId = 'gone', language = 'hindi'): Ref => ({ language, songKey, videoId, playedAt: playedAt.toISOString() });
 
-  it('counts 7 local days, oldest first, leaves out songs gone from the catalog, and matches History\'s count for the same week', () => {
+  it('counts 7 local days, oldest first, leaves out songs gone from the catalog, and matches History\'s count for the same week', async () => {
     process.env.TZ = 'America/New_York';
-    const { peopleWeek, historyView } = load();
+    const { peopleWeek, historyView } = await load();
     const now = new Date(2026, 10, 3, 9, 0).getTime(); // Tue 3 Nov 2026, two days after the DST change
     const recent = [
       ref('1|a', new Date(2026, 10, 3, 0, 5)), // today, just after midnight
@@ -324,8 +322,8 @@ describe('People row: This week and Last played (§5.1)', () => {
     expect(h.total.plays).toBe(w.total);
   });
 
-  it('Last played is the newest play whose song is still in the catalog, or null; no activity counts zero', () => {
-    const { peopleWeek } = load();
+  it('Last played is the newest play whose song is still in the catalog, or null; no activity counts zero', async () => {
+    const { peopleWeek } = await load();
     const now = Date.now();
     const last = [ref('1|gone', new Date(now - 60_000)), ref('1|b', new Date(now - 120_000)), ref('1|a', new Date(now - 180_000))];
     expect(peopleWeek({ recent: [], last }, now, songOf).last?.song).toBe('Tum Hi Ho');
@@ -345,8 +343,6 @@ describe('People row: This week and Last played (§5.1)', () => {
   });
 
   it('the page script still compiles (a duplicate declaration stops the whole page)', () => {
-    const scripts = [...PAGE.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-    expect(scripts.length).toBeGreaterThan(0);
-    for (const js of scripts) expect(() => new Function(js)).not.toThrow();
+    expect(pageSyntaxErrors()).toEqual([]);
   });
 });

@@ -1,16 +1,13 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { coreModule } from './page-files.ts';
 
-// The History page's numbers (listener-data.md §9, §9.1), run on their own: the block between the history-core markers
-// in dashboard.html. "Last 7 days" is local calendar days, so these run in a time zone with daylight saving.
+// The History page's numbers (listener-data.md §9, §9.1), run on their own: the page's core/history.js module
+// (p4a-module-split.md §7). "Last 7 days" is local calendar days, so these run in a time zone with daylight saving.
 
 const TZ0 = process.env.TZ;
 process.env.TZ = 'America/New_York'; // DST 2026: starts Sun 8 Mar, ends Sun 1 Nov
 afterAll(() => { process.env.TZ = TZ0; });
 
-const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 type Song = { songKey: string; videoId: string; mood: string; song: string };
 type Play = { playId: string; songKey: string; videoId: string; playedAt: string; heardS: number; language?: string };
 type Sel = { day: string | null; mood: string; fav: boolean; repeats: boolean; isFav: (s: Song) => boolean; lang?: string };
@@ -25,17 +22,12 @@ type View = {
   langs: Record<string, number>;
   heardS: number;
 };
-const core = (() => {
-  const html = fs.readFileSync(PAGE, 'utf8');
-  const block = /\/\* history-core:begin[^\n]*\n([\s\S]*?)\/\* history-core:end \*\//.exec(html)?.[1];
-  if (!block) throw new Error('history-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { historyDays, historyView, listenedLabel, dayKeyOf };`)() as {
+const core = await coreModule<{
     historyDays: (now: number) => { key: string; start: number; end: number }[];
     historyView: (plays: Play[], now: number, songOf: (p: Play) => Song | null, sel: Sel) => View;
     listenedLabel: (s: number) => string;
     dayKeyOf: (t: number) => string;
-  };
-})();
+  }>('history');
 
 /** Local wall-clock time in the test's time zone. */
 const at = (y: number, mo: number, d: number, h = 12, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();

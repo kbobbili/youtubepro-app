@@ -1,15 +1,12 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { coreModule } from './page-files.ts';
 import { checkPlaysWrite, MAX_PLAYS_BODY } from '../src/music/dashboard.ts';
 import { recipeKey, UserStore, type PersonData } from '../src/music/user-store.ts';
 import { personOf } from './music-auth-helpers.ts';
 
-// The page's listener layer (listener-data.md §5), run on its own: the block between the listener-core markers in
-// dashboard.html, against a real UserStore standing in for the server.
+// The page's listener layer (listener-data.md §5), run on its own: the page's core/listener.js module
+// (p4a-module-split.md §7), against a real UserStore standing in for the server.
 
-const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 type Res = { status: number; body?: unknown };
 type Send = (path: string, method: string, body: Record<string, unknown>, keepalive?: boolean) => Promise<Res>;
 type Play = { playId: string; language: string; tmdbId: number; songKey: string; videoId: string; playedAt: string; heardS: number };
@@ -32,13 +29,7 @@ type Layer = {
   reopenTab(): void;
   pending(): { recent: [string, number][]; favorites: number; acked: number; retryMs: number; plays: number; playsRetryMs: number; halted: boolean };
 };
-const core = (): { makeListener: (o: unknown) => Layer; recipeKeyOf: (r: unknown) => string } => {
-  const html = fs.readFileSync(PAGE, 'utf8');
-  const block = /\/\* listener-core:begin[^\n]*\n([\s\S]*?)\/\* listener-core:end \*\//.exec(html)?.[1];
-  if (!block) throw new Error('listener-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { makeListener, recipeKeyOf };`)() as ReturnType<typeof core>;
-};
-const { makeListener, recipeKeyOf } = core();
+const { makeListener, recipeKeyOf } = await coreModule<{ makeListener: (o: unknown) => Layer; recipeKeyOf: (r: unknown) => string }>('listener');
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
 /** The server: a UserStore behind the same routes, with a switch for the network and a hold for slow replies. */

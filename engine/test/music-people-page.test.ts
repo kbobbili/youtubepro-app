@@ -1,12 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { pageCss, pageText } from './page-files.ts';
 
 // The People page (sharing-phase-2-login.md §7.3) is the owner's: its entries start hidden and only the owner sees
 // them; a listener sent to #/people lands on Home. The server refuses /api/admin/* anyway (music-auth.test.ts).
 
-const PAGE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html'), 'utf8');
+const PAGE = pageText();
 
 describe('People page entries (§7.3)', () => {
   it('the rail and More entries start hidden and follow the owner role', () => {
@@ -52,7 +50,7 @@ describe('People page classes stay its own', () => {
     expect(PAGE).toContain(':scope > .tbrow > .ppl-end, :scope > .ppl-end');
   });
   it('only the action row rules select .prow', () => {
-    const styles = [...PAGE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]!).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    const styles = pageCss().replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = styles.split('}').map((chunk) => { const parts = chunk.split('{'); return parts.length > 1 ? parts[parts.length - 2]! : ''; })
       .flatMap((sel) => sel.split(',')).map((s) => s.trim().replace(/\s+/g, ' ')).filter((s) => /\.prow(?![\w-])/.test(s));
     expect(new Set(selectors)).toEqual(new Set(['.actrow.prow', '.prow .pmeta', 'body.phone .actrow.prow', 'body.phone .prow .pmeta']));

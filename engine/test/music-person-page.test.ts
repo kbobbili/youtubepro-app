@@ -1,19 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { coreModule, pageText } from './page-files.ts';
 
-// docs/11-music/sharing-phase-3-per-person.md §6 and §9 "Page logic": the page's person-core and listener-core blocks,
-// run on their own (no DOM), against an in-memory localStorage shared by the tabs of one browser.
+// docs/11-music/sharing-phase-3-per-person.md §6 and §9 "Page logic": the page's core/person.js and core/listener.js
+// modules, run on their own (no DOM), against an in-memory localStorage shared by the tabs of one browser.
 
-const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 const block = (html: string, name: string) => {
   const b = new RegExp(`/\\* ${name}:begin[^\\n]*\\n([\\s\\S]*?)/\\* ${name}:end \\*/`).exec(html)?.[1];
   if (!b) throw new Error(`${name} block not found`);
   return b;
 };
-const html = fs.readFileSync(PAGE, 'utf8');
 type Res = { status: number; body?: unknown };
 type Play = { playId: string; person?: string | null; language: string; tmdbId: number; songKey: string; videoId: string; playedAt: string; heardS: number };
 type Layer = {
@@ -22,10 +18,10 @@ type Layer = {
   setFavorite(l: string, fav: Record<string, unknown>, on: boolean): Promise<boolean>; startRecent(recipe: Record<string, unknown>, label: string, color: string): void;
   pending(): { plays: number; recent: [string, number][]; halted: boolean };
 };
-const { makeListener } = new Function(`${block(html, 'listener-core')}\nreturn { makeListener };`)() as { makeListener: (o: unknown) => Layer };
-const person = new Function(`${block(html, 'person-core')}\nreturn { moveLegacyQueue, queueKeyOf, personReload, PERSON_RELOAD_MS, LEGACY_QUEUE };`)() as {
+const { makeListener } = await coreModule<{ makeListener: (o: unknown) => Layer }>('listener');
+const person = await coreModule<{
   moveLegacyQueue(store: unknown, ownerId: string): void; queueKeyOf(id: string): string; personReload(last: number, now: number): 'reload' | 'stuck'; PERSON_RELOAD_MS: number; LEGACY_QUEUE: string;
-};
+}>('person');
 // Today's page, before Phase 3 (the last commit before it): its adoption code must not reach the new keys.
 const old = spawnSync('git', ['show', 'bfc59f3:engine/src/music/dashboard.html'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const oldListener = old.status === 0 ? (new Function(`${block(old.stdout, 'listener-core')}\nreturn makeListener;`)() as (o: unknown) => Layer) : null;
@@ -259,6 +255,7 @@ describe('page: the saved queue (§6.2, third review §15.11)', () => {
     expect(store.getItem(person.LEGACY_QUEUE)).toBeNull();
   });
 
+  const html = pageText();
   it("the page wires it as planned: the person before storage, the queue key per person, every /api/state answer checked before anything is applied or the catalog asked for (P1)", () => {
     const load = html.slice(html.indexOf('async function load('), html.indexOf('const LOAD_QUIET_MS'));
     const at = (s: string) => { const i = load.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i; };

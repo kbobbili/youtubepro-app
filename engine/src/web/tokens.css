@@ -1,0 +1,11 @@
+  /* Design: docs/11-music/dashboard-redesign.md §3, the remote (D-pad) layout in dashboard-remote.md, and the
+     "Music catalog dashboard redesign" canvas (row "Remote (D-pad)"). Type, brand and the choose panel / selection card
+     grouping: dashboard-look.md. */
+  :root {
+    --bg: #0E0F13; --panel: #16181E; --raised: #1A1C22; --rail: #121318; --sel: #22252D; --line: #23252D; --line2: #2A2D36;
+    --text: #ECEDEF; --sec: #A3A7B2; --dim: #7D8290; --accent: #FF7A59; --on-accent: #1A0E0A; --link: #FF9B80;
+    --ok: #3FCF8E; --warn: #F5A524; --this_year: #A6D84A; --party: #F5A524; --romantic: #F0719B; --soulful: #5DB7F0;
+    --head: 'Space Grotesk', Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif; --body: Figtree, 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, -apple-system, "Segoe UI", sans-serif;
+    --neutral: #8A8F9C;
+  }
+

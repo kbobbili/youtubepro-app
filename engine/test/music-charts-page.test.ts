@@ -1,20 +1,13 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { coreModule } from './page-files.ts';
 
-// The Charts page's weekly charts and milestones (charts-weekly.md §3), run on their own: the block between the
-// charts-core markers in dashboard.html.
+// The Charts page's weekly charts and milestones (charts-weekly.md §3), run on their own: the page's
+// core/charts.js module (p4a-module-split.md §7).
 
-const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 type Item = { id: string; gains: (number | null)[] };
 type Row = { id: string; place: number; gain: number; last: number | null; weeks: number; best: number };
 type Song = { videoId: string; views: number };
-const core = (() => {
-  const html = fs.readFileSync(PAGE, 'utf8');
-  const block = /\/\* charts-core:begin[^\n]*\n([\s\S]*?)\/\* charts-core:end \*\//.exec(html)?.[1];
-  if (!block) throw new Error('charts-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { weeklyChart, windowChart, recentClub, moveOf, albumGains, nextMilestone, markLabel, etaText, nextToCross };`)() as {
+const core = await coreModule<{
     weeklyChart: (items: Item[], size: number) => { rows: Row[]; moves: boolean };
     windowChart: (items: Item[], size: number) => { rows: (Omit<Row, 'best'> & { best: number | null })[]; moves: boolean };
     recentClub: (songs: (Song & { releaseDate?: string })[], joined: { videoId: string; on: string }[]) => { s: Song; on: string | null }[];
@@ -24,8 +17,7 @@ const core = (() => {
     markLabel: (m: number) => string;
     etaText: (remaining: number, gain: number | undefined) => string;
     nextToCross: (songs: Song[], gains: Record<string, (number | null)[]>, n: number) => { s: Song; mark: number; share: number; eta: string }[];
-  };
-})();
+}>('charts');
 
 describe('weekly chart: places, movement, weeks on the chart, best place', () => {
   it('ranks this week by gain; ties by id; only items with a gain this week; capped at size', () => {

@@ -1,13 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { pageText } from './page-files.ts';
 
 // Search's Artists and Albums boxes, the per-list row loaders, Back to the results, the Mixer header and the open
 // player's wheel (dashboard-fixes-2026-12-10.md). The page script is checked as source: its behaviour was verified in
 // a browser on the dev server.
 
-const PAGE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html'), 'utf8');
+const PAGE = pageText();
 const between = (a: string, b: string) => {
   const i = PAGE.indexOf(a), j = PAGE.indexOf(b, i);
   expect(i).toBeGreaterThan(-1);
@@ -45,7 +43,7 @@ describe('search results (F4/F5)', () => {
     expect(PAGE).toContain('const homeFrom = () => (S.q ? searchFrom() :');
     const back = between('function backHome() {', '\n}\n');
     expect(back).toContain('if (f?.search)');
-    expect(back).toContain('searchOpen = { ...o.open };');
+    expect(back).toContain('setSearchOpen({ ...o.open });'); // search.js owns searchOpen (p4a-module-split.md §5 setters)
     expect(back).toContain("memo.set('search', o.fk)");
   });
 

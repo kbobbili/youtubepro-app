@@ -1,0 +1,66 @@
+  /* ==== WEB SIZES: edit here (ADR-031) ================================================================
+     Laptops and desktops with a mouse (not phones, not the TV): the page content (search bar, language switch, tiles,
+     boxes, lists, chips) draws at --web-k of its designed size; 0.9 is 10% smaller, 1 is the original. Its widest
+     extent stays 1240 on screen, so the space it frees fits more tiles and rows. Not on the knob: the rail, the mini
+     bar, the side player, the full player, the ⋯ menu and toasts (they sit outside the page content). ==== */
+  @media (hover: hover) and (pointer: fine) {
+    body:not(.phone) { --web-k: 0.9; }
+    body:not(.phone) .wrap { zoom: var(--web-k); max-width: calc(1240px / var(--web-k)); }
+  }
+
+  /* ==== PHONE SIZES: edit here (dashboard-phone-compact.md §3) ==========================================================
+     Every phone size lives in this block (body.phone only: laptops, desktops and the TV keep their own). Edit a line,
+     save, reload the page: no rebuild, no restart.
+     --ph-k slides every size between today's look (0) and the approved compact size (1): 0.5 is halfway back, 1.2
+     smaller still. Each line reads "today - (today - compact) * k"; change either number to retune that size on the
+     knob. Floors (max(...)) hold at any setting: song titles 14, other running text 12, thumbnails 80 wide, controls
+     drawn no smaller than 32.
+     One size off the knob: give it a plain value, e.g. --ph-tile: 140px;
+     Fixed, never on the knob: tap areas (44 px, extended past smaller drawn chips and buttons), the search box text
+     (16 px), short labels (11 px: tab names, chart and milestone badges), the 16:9 video, hairlines, radii. ==== */
+  body.phone {
+    --ph-k: 1;
+    /* Shell */
+    --ph-pad: calc(16px - (16px - 14px) * var(--ph-k));                    /* page side padding: today 16, compact 14 */
+    --ph-bar: max(44px, calc(68px - (68px - 52px) * var(--ph-k)));        /* top bar (brand, language): 68 → 52 */
+    --ph-tabs: max(44px, calc(56px - (56px - 50px) * var(--ph-k)));       /* bottom tabs, above the safe area: 56 → 50 */
+    --ph-tab-icon: calc(22px - (22px - 20px) * var(--ph-k));              /* tab icons: 22 → 20 (labels fixed at 11) */
+    --ph-mini: max(46px, calc(64px - (64px - 54px) * var(--ph-k)));       /* mini bar height: 64 → 54 */
+    --ph-mini-th: max(48px, calc(64px - (64px - 56px) * var(--ph-k)));    /* mini bar thumbnail width, 16:9: 64 → 56 */
+    --ph-menu-row: max(44px, calc(48px - (48px - 44px) * var(--ph-k)));   /* ⋯ menu rows: 48 → 44 */
+    --ph-sheet-row: max(44px, calc(60px - (60px - 48px) * var(--ph-k)));  /* More sheet rows: 60 → 48 */
+    /* Home */
+    --ph-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));         /* Home section headings: 22 → 18 */
+    --ph-home-gap: calc(26px - (26px - 18px) * var(--ph-k));              /* gap between Home sections: 26 → 18 */
+    --ph-tile: calc(150px - (150px - 132px) * var(--ph-k));               /* Home tiles, square: 150 → 132 */
+    --ph-tile-t: max(14px, calc(21px - (21px - 17px) * var(--ph-k)));     /* tile title: 21 → 17 (Eras tiles 5 more) */
+    --ph-tile-c: max(12px, calc(13px - (13px - 12px) * var(--ph-k)));     /* tile count line: 13 → 12 */
+    --ph-recent: calc(56px - (56px - 46px) * var(--ph-k));                /* Recent cards, tall: 56 → 46 */
+    --ph-recent-t: max(12px, calc(14px - (14px - 12.5px) * var(--ph-k))); /* Recent card text: 14 → 12.5 */
+    --ph-artist: calc(96px - (96px - 80px) * var(--ph-k));                /* Home artist circles: 96 → 80 */
+    --ph-peek: calc(130px - (130px - 112px) * var(--ph-k));               /* peek stickers in box headers, wide: 130 → 112 */
+    --ph-bub-r: calc(110px - (110px - 96px) * var(--ph-k));               /* Artists: largest bubble's radius at most: 110 → 96 */
+    --ph-bub-gap: .35;                                                     /* Artists: space between bubbles (packing units) */
+    /* Rows */
+    --ph-th: max(80px, calc(96px - (96px - 80px) * var(--ph-k)));         /* song row thumbnail width, 16:9: 96 → 80 */
+    --ph-th-hist: max(80px, calc(88px - (88px - 80px) * var(--ph-k)));    /* History row thumbnail width: 88 → 80 */
+    --ph-row-t: max(14px, calc(16px - (16px - 14px) * var(--ph-k)));      /* song title: 16 → 14 */
+    --ph-row-s: max(12px, calc(14px - (14px - 12px) * var(--ph-k)));      /* second line (film · year, credits): 14 → 12 */
+    --ph-row-py: calc(8px - (8px - 5px) * var(--ph-k));                   /* song row padding, top and bottom: 8 → 5 */
+    /* Box header */
+    --ph-box-py: calc(14px - (14px - 12px) * var(--ph-k));                /* box header padding, top and bottom: 14 → 12 */
+    --ph-band: max(16px, calc(24px - (24px - 20px) * var(--ph-k)));       /* box title (title band): 24 → 20 */
+    --ph-band-th: max(80px, calc(112px - (112px - 96px) * var(--ph-k)));  /* album page picture width, 16:9: 112 → 96 */
+    --ph-avatar: calc(56px - (56px - 48px) * var(--ph-k));                /* artist page avatar: 56 → 48 */
+    --ph-chip: max(32px, calc(44px - (44px - 32px) * var(--ph-k)));       /* chips as drawn (tapped at 44): 44 → 32 */
+    --ph-chip-t: max(12px, calc(15px - (15px - 13px) * var(--ph-k)));     /* chip text: 15 → 13 */
+    --ph-btn: max(32px, calc(48px - (48px - 38px) * var(--ph-k)));        /* Play, Shuffle as drawn (tapped at 44): 48 → 38 */
+    --ph-btn-t: max(12px, calc(15px - (15px - 14px) * var(--ph-k)));      /* Play, Shuffle text: 15 → 14 */
+    /* Player */
+    --ph-p-title: max(14px, calc(22px - (22px - 17px) * var(--ph-k)));    /* song title under the video: 22 → 17 */
+    --ph-p-sub: max(12px, calc(14px - (14px - 12.5px) * var(--ph-k)));    /* credits under it: 14 → 12.5 */
+    --ph-p-btn: max(44px, calc(52px - (52px - 44px) * var(--ph-k)));      /* Previous, Next (portrait): 52 → 44 */
+    --ph-p-play: max(44px, calc(64px - (64px - 54px) * var(--ph-k)));     /* Play / Pause (portrait): 64 → 54 */
+    --ph-p-icon: calc(26px - (26px - 22px) * var(--ph-k));                /* transport icons (portrait): 26 → 22 */
+    --ph-upnext: max(12px, calc(14px - (14px - 13px) * var(--ph-k)));     /* "Up next" heading: 14 → 13 */
+  }

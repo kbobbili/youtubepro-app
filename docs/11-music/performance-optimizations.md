@@ -16,7 +16,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
 | P2 | Show the app at once, from the last catalog | The empty screen | ○ |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
-| P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ○ |
+| P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ○ |
 | P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ○ |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
@@ -355,14 +355,30 @@ pages           Muzic pages · Moviez pages                        ← assemble 
   Public like the page itself, since none of them hold data.
 - **Production serves every file as it was at start,** the same rule as the page today (`pageAtStart`). Otherwise an
   edit during a run would mix old and new files in one open.
-- Optionally, versioned file names with long caching, so a phone stops downloading the page on every open (today
-  `no-store` sends ~150 KB each time). The HTML itself stays `no-store`, which P2's identity needs anyway.
+- **Versioned files with long caching** (decided in the split proposal): every file is served under
+  `/assets/<page version>/`, one version for the whole set, cached for a year, so a phone stops downloading the page on
+  every open (today `no-store` sends ~150 KB each time). The HTML shell stays `no-store`, which P2's identity needs
+  anyway. **The shell preloads every module** (`modulepreload`), so the import chain costs one parallel round, not a
+  round trip per level.
+- **Start-up keeps today's order:** `main.js` replays the original top-level statements in file order, as numbered
+  steps that modules export; a declaration that depends on run time (`keyNav` after `applyLayout()`) becomes a step.
+  Import loops are allowed, but top-level initialisers read only their own module, `util.js` and `state.js`.
+- **A release during an open recovers by itself:** an old version's files are 404, so the shell's inline handler
+  reloads once (guarded) and then shows a Reload button; previous releases' files are not kept (owner, 2026-12-11).
 - The security policy already allows same-origin scripts and styles (`'self'`), so it needs no change.
-- **Tests:** 12 test files read `dashboard.html` directly for markers. Point them at the new files, or at a helper
-  that reads them all.
+- **Tests:** 12 test files read `dashboard.html` directly for markers. Core tests import the core modules; the rest
+  use a helper that reads all files. A module guard checks identifiers, imports and the loop rule.
+- **Browser acceptance check** through the real served module graph (desktop and phone size): no page error, console
+  error or failed request; Home painted; every page opened once; the release-mid-open recovery seen. Run with
+  Playwright as a tool against the dev server, not added as a project dependency (owner, 2026-12-11).
 - Check afterwards: D-pad paths (`dashboard-remote.md`), phone journeys, the player, sign-in, scroll return.
+- **Measure both opens** on the phone through Funnel: cached (expected 0.2–0.5 s faster than 2.2 s) and empty cache
+  (no slower than 2.2 s, within ~0.2 s).
 
-**Exit:** same behaviour in every journey checked; `dashboard.html` is a short shell.
+Details, module list and order of work: `p4a-module-split.md`.
+
+**Exit:** same behaviour in every journey checked; the browser acceptance check passes; cached opens faster and
+empty-cache opens no slower (measured); `dashboard.html` is a short shell.
 
 #### P4b — Tokens and one size block per screen
 
@@ -440,6 +456,8 @@ Only what P0 or P6 points at:
 | 2026-12-11 | Laptop, dev server on production's catalog (curl) | Requests after P1 | `/api/state` 6–7 ms (one 24); `/api/catalog` 4–6 ms (925 KB br, 1.1 MB gzip); `/api/data` same 10 ms, full 160 ms (compressed off the main thread) |
 | 2026-12-11 | Production after `pnpm music prod` (server log) | First requests after P1 | Catalog built at start in 1.8 s (main thread 25 ms); an old page's `/api/data` poll got `same` from it (the etag carried over); a new page's open: `/api/state` 14 ms, `/api/catalog` 1 ms |
 | 2026-12-11 | Owner's phone over Funnel, production after P1 | From closed | **2.2 s** (was 3.1): page 1.3, script 1.4, me 0.1, state 0.1, wait 0.1, download 0.3, derive 0.1, render 0.1, paint 0.1. The server's share is gone; the page fetch through Funnel is now most of it |
+| 2026-12-11 | Laptop, dev server, Edge (the P4a browser check), 3 runs | Opens after P4a | Home painted 553–697 ms cold, 292–497 ms reopened from the cache; script starts at 203–263 ms; the shell is 5.5 KB Brotli (was ~150 KB). Not comparable with the phone rows: no Funnel |
+| 2026-12-11 | Owner's phone over Funnel, production after P4a | From closed, 3 opens | **1.4 s** first open after the release (page 0.4, script 0.6), then **1.1 s and 1.0 s** from the cache (page 0.2–0.3, script 0.3–0.4); me, state, wait 0.1 each, download 0.3, phone work ≤ 0.2. Was 2.2 s (page 1.3, script 1.4) |
 
 **What the instruments show (P0):** the server log has one line per `/api/data` (`dashboard: /api/data owner full … · build: … · user: …`),
 each answer carries `Server-Timing`, and Health's **Speed · this device** card keeps the last 10 opens and returns
@@ -470,6 +488,8 @@ quadruple the build.
 - **Where a cold open's 3.1 s goes now:** ~1.3 s getting the page through Funnel (connection, then the `no-store`
   page; 0.3 s when the connection is already warm), ~1.1 s for `/api/data`, ~0.3 s downloading it, ≤ 0.2 s on the
   phone. P1 removes most of the 1.1 s. P4's cached, versioned files are the lever on the page's share.
+
+**After P4a (2026-12-11):** a phone open from closed is 1.0–1.1 s, and 1.4 s on the first open after a release. The page and its files no longer cross Funnel on every open (page + script 2.7 s → 0.5–0.7 s). Repeat opens already meet P2's "under ~1.5 s" exit; what P2 still adds is the frame at once on a first open, identity in the page (no `/api/me` round trip) and no wait for the network before Home.
 - No 10 s open was reproduced. Cold file caches (§3, 4 s builds) plus BelowNormal priority are the likely cause.
 
 ## 4. Not worth doing

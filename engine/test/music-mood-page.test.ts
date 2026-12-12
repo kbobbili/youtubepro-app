@@ -1,7 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { coreModule } from './page-files.ts';
 import { loadMusicConfig } from '../src/music/config.ts';
 import { dashboardData, type DashboardData, type DashLanguage } from '../src/music/dashboard.ts';
 import type { RankedSong } from '../src/music/rank.ts';
@@ -9,18 +7,12 @@ import { saveRanking } from '../src/music/store.ts';
 import { Store } from '../src/store.ts';
 import { UserStore } from '../src/music/user-store.ts';
 
-// The page's mood-correction core (mood-corrections-and-tag-moods.md A.6), run on its own: the block between the
-// mood-core markers in dashboard.html, against /api/data as the server builds it.
+// The page's mood-correction core (mood-corrections-and-tag-moods.md A.6), run on its own: the page's
+// core/mood.js module (p4a-module-split.md §7), against /api/data as the server builds it.
 
-const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 type Gate = { begin(): number; current(n: number): boolean; written(): void };
 type Move = (d: DashboardData, lang: string, key: string, vid: string, mood: string, corrected: boolean) => boolean;
-const core = (): { loadGate: Gate; moveMood: Move } => {
-  const html = fs.readFileSync(PAGE, 'utf8');
-  const block = /\/\* mood-core:begin[^\n]*\n([\s\S]*?)\/\* mood-core:end \*\//.exec(html)?.[1];
-  if (!block) throw new Error('mood-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { loadGate, moveMood };`)() as { loadGate: Gate; moveMood: Move };
-};
+const core = await coreModule<{ loadGate: Gate; moveMood: Move }>('mood');
 
 const NOW = '2026-12-05T20:00:00.000Z';
 const cfg = loadMusicConfig();
@@ -56,7 +48,7 @@ const tiles = (L: DashLanguage, mood: string) => {
 
 describe('page: a saved correction moves the song at once (A.6)', () => {
   it('a Romantic song corrected to Soulful leaves the Romantic lists and joins the Soulful ones; counts and All-time top 50 follow; the server agrees', () => {
-    const { moveMood } = core();
+    const { moveMood } = core;
     const d = payload(), L = telugu(d);
     // 2023's most viewed song, Romantic: once moved it enters Soulful's All-time top 50.
     const before = { r: tiles(L, 'romantic'), s: tiles(L, 'soulful') };
@@ -89,7 +81,7 @@ describe('page: a saved correction moves the song at once (A.6)', () => {
   });
 
   it('a New hit (Ganga Theme, Bhogi) moves from New hits × Romantic to × Soulful and stays in This Year', () => {
-    const { moveMood } = core();
+    const { moveMood } = core;
     const d = payload(), L = telugu(d);
     expect(tiles(L, 'romantic').newHits).toEqual(['vganga']);
     moveMood(d, 'telugu', '501|ganga theme', 'vganga', 'soulful', true);
@@ -103,7 +95,7 @@ describe('page: a saved correction moves the song at once (A.6)', () => {
   });
 
   it('a poll begun before the write and answering after it is dropped; one begun after applies', () => {
-    const { loadGate } = core();
+    const { loadGate } = core;
     const poll = loadGate.begin(); // the one-minute refresh, in flight (it read the old mood)
     loadGate.written(); // the correction is saved
     expect(loadGate.current(poll)).toBe(false); // its answer would put the old mood back: dropped

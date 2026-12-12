@@ -1,16 +1,14 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { coreModule, pageSyntaxErrors, pageText } from './page-files.ts';
 
 // docs/11-music/sharing-phase-6-admin-view.md slices 3-4: a person's page (Listening §5.3, History §5.4, Favorites
-// §5.5). The counting runs from the page's history-core block on its own (no DOM), in a time zone with daylight saving.
+// §5.5). The counting runs from the page's core/history.js module on its own (no DOM), in a time zone with daylight saving.
 
 const TZ0 = process.env.TZ;
 process.env.TZ = 'America/New_York'; // DST 2026: starts Sun 8 Mar, ends Sun 1 Nov
 afterAll(() => { process.env.TZ = TZ0; });
 
-const PAGE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html'), 'utf8');
+const PAGE = pageText();
 
 type Song = { lang: string; songKey: string; videoId: string; song: string; mood: string; artists: { id: string; name: string }[] };
 type Play = { language: string; songKey: string; videoId: string; playedAt: string; heardS: number; deviceId: string | null; playId?: string };
@@ -23,21 +21,17 @@ type Listening = {
 };
 type Week = { week: number; days: { key: string; start: number; n: number }[]; total: number; sel: string | null; groups: { day: string; rows: (Matched & { day: string })[] }[]; older: boolean; newer: boolean };
 
-const core = (() => {
-  const block = /\/\* history-core:begin[^\n]*\n([\s\S]*?)\/\* history-core:end \*\//.exec(PAGE)?.[1];
-  if (!block) throw new Error('history-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { adminMatch, adminFavorites, adminListening, adminWeek, sharePct, historyView, peopleWeek, heardClock, localDays };`)() as {
-    adminMatch: (plays: Play[], songOf: (p: Play) => Song | null) => Matched[];
-    adminFavorites: (f: Fav[], songOf: (p: Fav) => Song | null) => { fav: Fav; song: Song }[];
-    adminListening: (m: Matched[], now: number, range: number, o: { artistsOf: (s: Song) => { id: string; name: string }[] }) => Listening;
-    adminWeek: (m: Matched[], now: number, week: number, day: string | null) => Week;
-    sharePct: (v: Record<string, number>) => { key: string; value: number; pct: number }[];
-    historyView: (plays: unknown[], now: number, songOf: (p: Play) => Song | null, sel: unknown) => { total: { plays: number }; days: { moods: Record<string, number> }[] };
-    peopleWeek: (a: { recent: Play[]; last: Play[] }, now: number, songOf: (p: Play) => Song | null) => { total: number };
-    heardClock: (s: number) => string;
-    localDays: (now: number, n: number) => { key: string; start: number; end: number }[];
-  };
-})();
+const core = await coreModule<{
+  adminMatch: (plays: Play[], songOf: (p: Play) => Song | null) => Matched[];
+  adminFavorites: (f: Fav[], songOf: (p: Fav) => Song | null) => { fav: Fav; song: Song }[];
+  adminListening: (m: Matched[], now: number, range: number, o: { artistsOf: (s: Song) => { id: string; name: string }[] }) => Listening;
+  adminWeek: (m: Matched[], now: number, week: number, day: string | null) => Week;
+  sharePct: (v: Record<string, number>) => { key: string; value: number; pct: number }[];
+  historyView: (plays: unknown[], now: number, songOf: (p: Play) => Song | null, sel: unknown) => { total: { plays: number }; days: { moods: Record<string, number> }[] };
+  peopleWeek: (a: { recent: Play[]; last: Play[] }, now: number, songOf: (p: Play) => Song | null) => { total: number };
+  heardClock: (s: number) => string;
+  localDays: (now: number, n: number) => { key: string; start: number; end: number }[];
+}>('history');
 
 const at = (y: number, mo: number, d: number, h = 12, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
 const ARIJIT = { id: 'a1', name: 'Arijit Singh' }, PRITAM = { id: 'a2', name: 'Pritam' }, SID = { id: 't1', name: 'Sid Sriram' };
@@ -222,7 +216,6 @@ describe('the person page in the page script', () => {
   });
 
   it('the page script still compiles', () => {
-    const scripts = [...PAGE.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map((x) => x[1]!);
-    for (const js of scripts) expect(() => new Function(js)).not.toThrow();
+    expect(pageSyntaxErrors()).toEqual([]);
   });
 });

@@ -1,12 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { coreModule } from './page-files.ts';
 
-// The page's play counter (listener-data.md §6), run on its own: the block between the listen-core markers in
-// dashboard.html, driven with a fake clock the way the page drives it from the YouTube player.
+// The page's play counter (listener-data.md §6), run on its own: the page's core/listen.js module
+// (p4a-module-split.md §7), driven with a fake clock the way the page drives it from the YouTube player.
 
-const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'music', 'dashboard.html');
 type Song = { lang: string; tmdbId: number; songKey: string; videoId: string };
 type Play = { playId: string; language: string; tmdbId: number; songKey: string; videoId: string; playedAt: string; heardS: number };
 type Counter = {
@@ -17,12 +14,7 @@ type Counter = {
   snapshot(): void;
   current(): { playId: string; qi: number; heardS: number; counted: boolean; open: boolean } | null;
 };
-const { makePlayCounter } = (() => {
-  const html = fs.readFileSync(PAGE, 'utf8');
-  const block = /\/\* listen-core:begin[^\n]*\n([\s\S]*?)\/\* listen-core:end \*\//.exec(html)?.[1];
-  if (!block) throw new Error('listen-core block not found in dashboard.html');
-  return new Function(`${block}\nreturn { makePlayCounter };`)() as { makePlayCounter: (o: unknown) => Counter };
-})();
+const { makePlayCounter } = await coreModule<{ makePlayCounter: (o: unknown) => Counter }>('listen');
 
 const T0 = Date.parse('2026-12-07T10:00:00Z');
 const song = (i: number): Song => ({ lang: 'hindi', tmdbId: 100 + i, songKey: `${100 + i}|song ${i}`, videoId: `vid${String(i).padStart(8, '0')}` });

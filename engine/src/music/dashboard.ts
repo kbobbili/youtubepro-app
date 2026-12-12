@@ -556,6 +556,21 @@ function mirrorHealth(store: Store, cfg: MusicConfig): DashboardData['health']['
 
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dashboard.html');
 const ICONS = path.join(path.dirname(fileURLToPath(import.meta.url)), 'icons');
+const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
+
+// ---- The page's files (p4a-module-split.md): the shell (dashboard.html) and these, under /assets/<page version>/ ----
+
+/** The stylesheets, in cascade order (§3): the shell links them in this order. */
+export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'shell.css', 'pages.css', 'player.css', 'phone.css', 'home-people.css'] as const;
+/** The modules (§4); main.js starts the page. Each is preloaded from the shell, so the import graph downloads in one round. */
+export const PAGE_MODULES = [
+  'util.js', 'state.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
+  'data.js', 'router.js', 'lists.js', 'pages/mixer.js', 'pages/search.js', 'pages/history.js', 'pages/albums.js', 'favorites.js',
+  'pages/home.js', 'pages/artists.js', 'pages/charts.js', 'pages/health.js', 'menu.js', 'player.js', 'player-phone.js', 'events.js',
+  'layout.js', 'remote.js', 'pages/people.js', 'signin.js', 'main.js',
+] as const;
+/** Only these names are served from /assets/; the URL never names a path on disk (§1 Security). */
+export const PAGE_FILES: readonly string[] = [...PAGE_CSS, ...PAGE_MODULES];
 
 // ---- Home-screen install (dashboard-install.md §3): the manifest and icons, read-only and the same for everyone ----
 
@@ -911,7 +926,8 @@ export function openUserStore(file: string, backupDir: string | null, log: (line
 // ---- Fit for a public link (sharing-and-profiles.md §5) ------------------------------------------------------------
 
 /**
- * Sent with every answer (§5.3). Scripts and styles stay inline (one-file page), so the policy's value is in naming the
+ * Sent with every answer (§5.3). Scripts and styles come from this server ('self', /assets/) or inline (the shell's recovery
+ * handler, style attributes), so the policy's value is in naming the
  * only outside hosts: the YouTube player, its thumbnails and Google Fonts. The referrer policy is the browser default,
  * stated: the YouTube embed refuses to play without the page's origin as referrer.
  */
@@ -967,14 +983,44 @@ export function catalogTag(data: DashboardData): string {
   return createHash('sha256').update(JSON.stringify({ ...data, generatedAt: '' })).digest('base64url').slice(0, 22);
 }
 
-/** Where the page names its own version; the server writes it in when serving (P1's page-version reload). */
+/** Where the shell names its version (in every asset address); the server writes it in when serving. */
 const PAGE_VERSION_MARK = '__MZ_PAGE_VERSION__';
-/** The page as served and its version: a hash of its file (any edit is a new version), written in where the page
- *  names it. A page without the mark (tests) is served as it is. */
-export function versionedPage(file: Buffer): { body: Buffer; version: string } {
-  const version = createHash('sha256').update(file).digest('base64url').slice(0, 12);
-  const i = file.indexOf(PAGE_VERSION_MARK);
-  return { body: i < 0 ? file : Buffer.concat([file.subarray(0, i), Buffer.from(version), file.subarray(i + PAGE_VERSION_MARK.length)]), version };
+/** Where the shell's stylesheet and module preload links go, written from PAGE_FILES. */
+const ASSETS_MARK = '<!--mz:assets-->';
+/** One served file of the set, compressed up front in production (§1: once at start). */
+interface PageFile { type: string; raw: Buffer; br?: Buffer; gzip?: Buffer }
+/** The page as served (p4a-module-split.md §1, §6): the shell with its version and links written in, and the files under
+ *  /assets/<version>/. The version is a hash over every file, the shell included: any edit makes every address new. */
+export interface PageSet { body: Buffer; version: string; files: ReadonlyMap<string, PageFile> }
+const typeOf = (name: string) => (name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8');
+/** The shell as served and its version. A shell without the marks (tests) is served as it is. */
+export function versionedPage(shell: Buffer, files: ReadonlyMap<string, Buffer> = new Map()): { body: Buffer; version: string } {
+  const h = createHash('sha256').update(shell);
+  for (const [name, b] of files) h.update(`\0${name}\0`).update(b);
+  const version = h.digest('base64url').slice(0, 12);
+  const links = [...PAGE_CSS.map((n) => `<link rel="stylesheet" href="/assets/${version}/${n}">`),
+    ...PAGE_MODULES.map((n) => `<link rel="modulepreload" href="/assets/${version}/${n}">`)].join('\n');
+  const text = shell.toString('utf8');
+  if (!text.includes(PAGE_VERSION_MARK) && !text.includes(ASSETS_MARK)) return { body: shell, version };
+  return { body: Buffer.from(text.replace(ASSETS_MARK, links).replaceAll(PAGE_VERSION_MARK, version)), version };
+}
+/** Read the shell and every listed file; `compress` (production) compresses each file once, here. */
+export function readPageSet(shellFile: string, webDir: string, compress: boolean): PageSet {
+  const raw = new Map(PAGE_FILES.map((n) => [n, fs.readFileSync(path.join(webDir, n))] as const));
+  const { body, version } = versionedPage(fs.readFileSync(shellFile), raw);
+  const files = new Map([...raw].map(([n, b]) => [n, {
+    type: typeOf(n), raw: b,
+    ...(compress ? {
+      br: zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: b.length } }),
+      gzip: zlib.gzipSync(b, { level: 9 }),
+    } : {}),
+  }] as const));
+  return { body, version, files };
+}
+/** `/assets/<version>/<name>`: the version and the listed name, or null for any other path. */
+export function assetPath(pathname: string): { version: string; name: string } | null {
+  const m = /^\/assets\/([A-Za-z0-9_-]{12})\/((?:core\/|pages\/)?[a-z0-9-]+\.(?:js|css))$/.exec(pathname);
+  return m && PAGE_FILES.includes(m[2]!) ? { version: m[1]!, name: m[2]! } : null;
 }
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
 
@@ -1006,8 +1052,10 @@ export function serveDashboard(o: {
   /** Production: serve the page as it was when the server started, so page edits go live only with `pnpm music prod`
    *  (owner, 2026-12-09). Off (dev, tests): the file is read on every load, and a reload shows an edit. */
   pageAtStart?: boolean;
-  /** The page file (tests); default dashboard.html beside this module. */
+  /** The page shell (tests); default dashboard.html beside this module. */
   pageFile?: string;
+  /** The page's files (tests); default engine/src/web. */
+  webDir?: string;
   /** Config files whose change rebuilds the catalog (performance-optimizations.md P1); none in tests. */
   configFiles?: string[];
   /** Tests: every catalog build takes this long (P1's concurrency tests). */
@@ -1017,9 +1065,11 @@ export function serveDashboard(o: {
 }): http.Server {
   const cookie = o.cookieName ?? COOKIE;
   const pageFile = o.pageFile ?? PAGE;
-  const pageCopy = o.pageAtStart ? versionedPage(fs.readFileSync(pageFile)) : null;
-  /** The page as served, with its version written in; production keeps the copy from the start. */
-  const page = () => pageCopy ?? versionedPage(fs.readFileSync(pageFile));
+  const webDir = o.webDir ?? WEB;
+  const pageCopy = o.pageAtStart ? readPageSet(pageFile, webDir, true) : null;
+  /** The page as served, shell and files, with its version written in; production keeps the copy from the start, dev and
+   *  tests read the files on every request, so a reload shows an edit (p4a-module-split.md §1). */
+  const page = () => pageCopy ?? readPageSet(pageFile, webDir, false);
   const overview = filmOverviews(o.tmdb, o.log);
   const clock = o.now ?? (() => new Date());
   const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
@@ -1140,6 +1190,19 @@ export function serveDashboard(o: {
           ...(out.encoding ? { 'content-encoding': out.encoding } : {}),
         });
         res.end(out.body);
+      } else if (url.pathname.startsWith('/assets/')) {
+        // The page's files (p4a-module-split.md §6): a listed name at the current version, cached for a year; anything
+        // else, an old version included, is 404 (the shell then reloads once by itself).
+        const a = assetPath(url.pathname), set = a ? page() : null, f = a && set && a.version === set.version ? set.files.get(a.name) : undefined;
+        if (!f) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end('not found'); return; }
+        const enc = f.raw.length < COMPRESS_MIN_BYTES ? null : pickEncoding(req.headers['accept-encoding']);
+        const body = enc === 'br' ? f.br ?? zlib.brotliCompressSync(f.raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+          : enc === 'gzip' ? f.gzip ?? zlib.gzipSync(f.raw, { level: 6 }) : f.raw;
+        res.writeHead(200, {
+          'content-type': f.type, 'cache-control': 'public, max-age=31536000, immutable', vary: 'Accept-Encoding',
+          ...(enc ? { 'content-encoding': enc } : {}),
+        });
+        res.end(body);
       } else if (installAsset(url.pathname)) {
         const a = installAsset(url.pathname)!;
         res.writeHead(200, { 'content-type': a.type, 'cache-control': a.cache });
