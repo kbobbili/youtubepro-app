@@ -107,7 +107,12 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     load.failSince = 0;
     $('err').hidden = true;
     if (!S.lang || !d.languages.some((l) => l.language === S.lang)) S.lang = d.languages[0]?.language;
-    renderBrowse(true);
+    // A refresh that changes nothing on screen skips the redraw (p5-lighter-drawing.md slice 3): same catalog, same
+    // personal data, same day (Charts reads the server's UTC day, History and Favorites the local one). The answer's
+    // clock and Health's server line are left out; Health and People (live per-minute data) always redraw.
+    const seen = `${st.etag}|${st.generatedAt.slice(0, 10)}|${new Date().toDateString()}|${JSON.stringify([st.person, st.user])}`;
+    if (cat || seen !== load.seen || S.place === 'health' || S.place === 'people') renderBrowse(true);
+    load.seen = seen;
     pf.step('render');
     if (copyState) pf.note('copy', copyState);
     pf.done(!cat || copyState === 'hit');
