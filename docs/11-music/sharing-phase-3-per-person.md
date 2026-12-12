@@ -1,8 +1,8 @@
 # Muzic Phase 3: per-person data
 
 Build plan, 2026-12-09; revised the same day after three review rounds (§15). Status: **slices 1–4 built 2026-12-09
-(approved by the owner asking for it to be built) and checked on the dev server; the production deploy (§10) and the
-owner's real-device check remain.** Build notes: §16. Parent plan: `sharing-and-profiles.md`
+(approved by the owner asking for it to be built); live in production with the restarts that followed (checked
+2026-12-12: plays are kept per person, a listener is signed in).** Build notes: §16. Parent plan: `sharing-and-profiles.md`
 (§7 is this phase). Previous phase: `sharing-phase-2-login.md`. Decision: ADR-032 in `docs/07-decisions.md`.
 Listener data as it stands today: `listener-data.md`.
 

@@ -2,9 +2,10 @@
 
 **Status:** approved by the owner (2026-12-12), with the decisions in §10. Builds the "minimal WebView wrapper" step of
 `tv-version-updates.md` §8 and the shell in `kapps-platform.md` §6 (ADR-034: WebView first, a native app only if it
-fails). Runs alongside P4b (`docs/11-music/p4b-tokens-sizes.md`) and touches none of its files. P6 of
-`performance-optimizations.md` (the TV check and the go/no-go) needs this shell. Revised 2026-12-12 after two reviews
-(§12).
+fails). Runs alongside P4b (`docs/11-music/p4b-tokens-sizes.md`) and touches none of its files. The TV
+check and go/no-go (formerly P6 of `performance-optimizations.md`, moved here 2026-12-12) needs this shell, and runs
+after Muzic moves to `/muzic/` (`kapps-paths.md`); the shell starts at `/`, which forwards. Revised 2026-12-12 after two review
+rounds (§12).
 
 **Goal:** a small Android TV app, **KAPZ**, that opens Muzic full screen on the Google TV and passes the remote's keys to the
 page. It holds **no app logic**: the page owns focus, layout, playback, sign-in and Back's meaning. When this plan
@@ -64,9 +65,9 @@ on a real TV:
 - **Origin from local config, not git:** the Funnel address goes in `apps/tv/local.properties` (gitignored) as
   `kapps.appOrigin=https://…ts.net`; the build fails with a clear message if it's missing. The shell treats exactly
   that origin (scheme, host, port) as the app; any other main-frame link opens in an outside app.
-- **One origin for the emulator and the TV: production through Funnel** (on since before this plan, for 4173 and,
-  on port 8443, the dev server). The dev server stays P4b's: an emulator playing songs there would change its History
-  between a capture's "before" and "after". Production use has normal listener-data effects (plays, History, Recent
+- **One origin for the emulator and the TV: production through Funnel** (port 443 → 4173; public by the owner's
+  decision in §10). The shell never uses port 8443. The dev server stays P4b's: an emulator playing songs there
+  would change its History between a capture's "before" and "after". Production use has normal listener-data effects (plays, History, Recent
   under the owner's profile), the same as the owner's phone.
 - **Debug builds only** for now, sideloaded with `adb install -r`. They turn on WebView remote debugging, so
   `chrome://inspect` on the laptop sees the TV's page: console, user agent, viewport, and Health's Speed card. A store
@@ -78,11 +79,13 @@ TV pairing (ADR-032 Phase 5) isn't built: only its table exists, with no endpoin
 with a remote isn't realistic, and the WebView has no address bar. So for the owner's TV and the emulator:
 
 - **The shell opens a link handed to it at launch, if it is on the app's origin:**
-  `adb shell am start -n com.kapps.tv/.MainActivity -d "https://…ts.net/i/<token>"` loads that address instead of the
-  start page. Any other origin is ignored and the start page loads. There is no intent filter for web links, so only
+  `adb shell am start -S -n com.kapps.tv/.MainActivity -d "https://…ts.net/i/<token>"` loads that address instead of
+  the start page. `-S` stops a running copy first, so the link always arrives as a fresh launch; the shell reads it in
+  `onCreate` only and doesn't handle `onNewIntent`. Any other origin is ignored and the start page loads. There is no intent filter for web links, so only
   an explicit launch reaches it.
-- **The token is an owner sign-in link** (People → add a device, or `pnpm music invite --owner`), which adds the TV
-  as one of the owner's devices. The page's existing invite flow does the rest; the session cookie is first-party
+- **The token is an owner sign-in link** (People → add a device, or `pnpm music invite --owner "<name>"`, which
+  makes a new link for the existing owner and never a second owner), so the TV becomes one of the owner's devices.
+  The page signs in on its own: `/i/<token>` is redeemed and the page reloads signed in, with no button to reach. The page's existing invite flow does the rest; the session cookie is first-party
   and `Secure` over https, so it is kept.
 - **Phase 5 (a 6-digit code typed on the TV) stays the family's way in,** built later as page and server work in its
   own plan; this shell needs no change for it.
@@ -134,12 +137,16 @@ page to tell the shell it is at Home.
   so the screen shows only when `request.isForMainFrame`. A failed thumbnail or YouTube resource is left to the page
   and the player. The page keeps its own handling for a server that answers with an error.
 - **Background: an explicit pause.** `WebView.onPause()` only suspends processing on a best-effort basis; it doesn't
-  promise to stop playback. So when the app goes to the background (Home, another app), the shell first dispatches a
-  `MediaPause` key (which `remote.js` handles: it pauses if playing), then calls `onPause()`; on return it calls
-  `onResume()` and leaves playback paused, so the remote's play key resumes it.
-- ⚠ **Screensaver while music plays** is unknown. If the TV's ambient screen stops playback, the simple fix is keeping
-  the screen on while the app is in front, but that also keeps an idle Home screen lit all evening; keeping it on
-  only while playing would need a bridge, which this plan rules out. Checked in §8; the owner decides then.
+  promise to stop playback. So when the app goes to the background (Home, another app, the screensaver), the shell
+  dispatches a `MediaPause` key (`remote.js` pauses only if something plays, so it is safe to send every time) and
+  calls `WebView.onPause()` from that script's completion callback: `evaluateJavascript` is asynchronous, and this
+  keeps the pause ahead of the suspend. On return it calls `onResume()` and leaves playback paused, so the remote's
+  play key resumes it.
+- ⚠ **Screensaver while music plays** is unknown. The screensaver usually takes the Activity to the background, and
+  then the shell's own pause (above) stops the music, as intended for Home. So the real question is whether **the
+  screen stays on while a song plays** (the WebView may hold it on during video). If it doesn't, the simple fix is
+  keeping the screen on while the app is in front, but that also keeps an idle Home screen lit all evening; keeping
+  it on only while playing would need a bridge, which this plan rules out. Checked in §8; the owner decides then.
 
 ## 7. Work, in slices
 
@@ -148,9 +155,9 @@ page to tell the shell it is at Home.
 | 1 | Project: Gradle files, manifest (launcher, banner, `configChanges`, landscape), origin from `local.properties`, one Activity with a full-screen WebView and the settings in §6; the `KappsTV/1` user agent set before the first load; the launch link of §3.1 | `gradlew assembleDebug` builds; the TV emulator opens production's sign-in page, then signs in with an owner link passed at launch |
 | 2 | Keys and Back: the back callback and `GoBack` dispatch, full-screen video exit, `MediaPause` before `onPause()`; immersive mode | In the emulator, signed in: Back closes the ⋯ menu, the player and a list, and does nothing at Home; a playing song stops when Home is pressed |
 | 3 | "Can't reach KAPZ" screen with Retry, main frame only | A build pointed at a dead origin shows it, and Retry loads once it answers; on production, a blocked thumbnail host (or a failed image) does **not** show it |
-| 4 | On the TV: `adb connect`, install, sign in with an owner link passed at launch (§3.1), `chrome://inspect` check of the user agent and viewport | Signed in on the TV; the user agent ends with `KappsTV/1`; `body.tv` set; viewport recorded |
+| 4 | On the TV: `adb connect`, install, sign in with an owner link passed at launch (§3.1), `chrome://inspect` check of the user agent and viewport | Signed in on the TV; the user agent ends with `KappsTV/1`; viewport recorded; `body.tv` set **if** P4b slice 1 is in production by then, else recorded as pending (§9) |
 | 5 | Device checklist (`tv-version-updates.md` §9) | Results written into §9 there; failures listed for P6 |
-| 6 | Docs | `apps/tv/README.md` (build, install, update, the rules in §2), `kapps-platform.md` §6, `tv-version-updates.md` §8, a decision entry in `docs/07-decisions.md` (app id, Back policy, user-agent contract, the launch link); in `sharing-and-profiles.md` §3, mark Phase 4 as on and note that Phase 5 is still to build |
+| 6 | Docs | `apps/tv/README.md` (build, install, update, the rules in §2), `kapps-platform.md` §6, `tv-version-updates.md` §8, a decision entry in `docs/07-decisions.md` (app id, Back policy, user-agent contract, the launch link); in `sharing-and-profiles.md` §3, mark Phase 4 as on for production only (no family invited until Phase 3 is live; dev stays tailnet-only, §10) and note that Phase 5 is still to build |
 
 **Depends on:** slices 1–3 need only the emulator, production on Funnel and an owner sign-in link. Slices 4–5 also
 need the TV in developer mode with network debugging on (`adb connect <tv-ip>:5555`); media-library's notes list a
@@ -166,7 +173,8 @@ The §9 checklist of `tv-version-updates.md`, plus what the shell itself must pr
 - Play → Home → silence; reopen → still paused, and the remote's play key and the page's controls work.
 - Full-screen video opens, fills the panel (the media-library defect), and Back leaves it.
 - The sign-in survives force-stopping the app and reopening it.
-- Screensaver during a long song: does playback continue?
+- A long song with no key presses: does the screen stay on until it ends? If the screensaver starts, the music stops
+  by the shell's design (§6); the question is only whether the screen keeps it from starting.
 - The viewport and `devicePixelRatio` the page reports, and Health's Speed card for one open.
 
 The 30-minute playback run, smoothness and legibility from the sofa are P6's go/no-go (§7.3), after P4b.
@@ -189,6 +197,13 @@ The 30-minute playback run, smoothness and legibility from the sofa are P6's go/
 - **Back never exits the app** (§4); leaving is the remote's Home button.
 - **Application id `com.kapps.tv`** (permanent) and **label "KAPZ"** (§3): the app will hold both Muzic and Moviez,
   so the launcher name is the family's, not one app's.
+- **Funnel: production public, dev not.** Production (443 → 4173) stays on Funnel, which the TV needs; it is low risk
+  (sign-in required, nobody invited until Phase 3 is live). Dev (8443 → 4174) comes off Funnel: it has no use in
+  public and breaks the rule "never run anything untrusted on any port of the kapps hostname" (cookies go by host,
+  not port). This replaces the 2026-12-10 rule "Muzic goes on Funnel only after Phase 3 is live", which the found
+  state had already overtaken. **Applied 2026-12-12:** `tailscale funnel --https=8443 off` removed 8443 from the
+  tailnet too, so `tailscale serve --bg --https=8443 4174` put it back; `tailscale serve status` shows 443 on Funnel and
+  8443 tailnet only.
 
 ## 11. Risks
 
@@ -217,3 +232,16 @@ Two agents reviewed the plan against the code and Android's documentation; each 
 - **The emulator needs an origin and a sign-in** → production plus the launch link (§3, §3.1, slice 1).
 - **Committed debug keystore** → dropped (§2): one laptop builds everything.
 - **Screensaver fix's trade-off** and **third-party cookies** → §6, §8.
+
+Round 2 (two more agents):
+
+- **Funnel on for production and dev without a recorded decision** → owner decided: production stays public, dev
+  comes off Funnel (§10); slice 6 records it.
+- **`--owner` needs a name** → `pnpm music invite --owner "<name>"` (§3.1).
+- **The pause could lose a race with `onPause()`** → `onPause()` runs from the pause script's completion callback (§6).
+- **The screensaver likely backgrounds the app, so the shell's pause stops the music** → the check is now "does the
+  screen stay on while a song plays" (§6, §8).
+- **A second launch link goes to `onNewIntent`** → `am start -S` always launches fresh (§3.1); no `onNewIntent` code.
+- **Slice 4 needed `body.tv` before P4b is in production** → conditional, recorded as pending if not live (slice 4).
+- Confirmed against the code: the invite redeems with no click, `MediaPause` is safe when nothing plays, and the Back
+  design matches how `remote.js` listens.

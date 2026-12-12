@@ -1,7 +1,8 @@
 # Muzic performance: the plan
 
-**Status:** plan approved for work 2026-12-11 (owner); revised the same day after three reviews checked it against
-the server and page code. Step 1 of ADR-034's order: Muzic gets faster and its page gets split before
+**Status:** **closed 2026-12-12 at P5** (owner). P3 wasn't needed (a phone open is 0.7 s); the TV check (P6) moved to
+the TV plan, after Muzic moves to `/muzic/` (`kapps-paths.md`). Plan approved for work 2026-12-11 (owner); revised the
+same day after three reviews checked it against the server and page code. Step 1 of ADR-034's order: Muzic gets faster and its page gets split before
 Moviez is built on it. The page stays framework-free (ADR-035): the split also gives both apps shared tokens, one
 size block per screen (web, phone, TV) and shared components. Trigger: on the owner's phone, opening Muzic sometimes shows an empty screen for close to 10
 seconds.
@@ -15,12 +16,12 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P0 | Measure a slow open, end to end | Knowing where the 10 s goes | ✓ 2026-12-11 |
 | P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
 | P2 | Show the app at once, from the last catalog | The empty screen | ✓ 2026-12-11, in production; scope cut (`p2-instant-open.md`): identity in the page, stored catalog copy, frame timing; phone open 1.0–1.2 → 0.7 s |
-| P3 | Send less catalog | Download and parse on phones and the TV | ○ |
+| P3 | Send less catalog | Download and parse on phones and the TV | Not needed (2026-12-12): parse ≤ 0.04 s on the phone, and repeat opens read the stored copy. Revisit only if the TV check shows it |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; in production 2026-12-12 |
 | P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ✓ 2026-12-12 on branch (`p4c-shared-components.md` Built, §14 for Moviez); nothing changed on screen; in production 2026-12-12 |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ✓ 2026-12-12 on branch `muzic-perf-p5` (`p5-lighter-drawing.md` Built); starting a song from the longest list and a quiet refresh no longer freeze the page; production restart waits for the owner |
-| P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |
+| P6 | Check on the TV (WebView shell) | The TV feel | Moved 2026-12-12 to `12-tv-app/` (owner): runs after the move to `/muzic/` (`kapps-paths.md`), so the TV is checked once, at the final address |
 
 P1 and P2 are the main fix for the empty screen. P4a–P4c are needed for Moviez whatever the measurements say. P3 and
 P5 happen only as far as P0 and P6 show they're needed.
@@ -467,6 +468,10 @@ queue no longer redraws the page (Recent redraws Home's root on its own), and a 
 (opening it scrolls it).
 
 ### P6 — Check on the TV
+
+> **Moved 2026-12-12 (owner).** The TV check is not speed work: its real question is the WebView go/no-go
+> (`12-tv-app/tv-version-updates.md` §7.3). It runs in the TV plan, after the shell is built and Muzic is at
+> `/muzic/` (`kapps-paths.md`). The list below is kept as its starting checklist.
 
 - Install the WebView shell (`kapps-platform.md` §6) pointed at Muzic and repeat P0's measurements on the TV.
 - Tune the `TV SIZES` block (P4b) on the real screen: the zoom, overscan margins, a larger focus ring, and whether

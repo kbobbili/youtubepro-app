@@ -1,7 +1,7 @@
 # Muzic: sharing, profiles and an always-on server
 
-Plan, 2026-12-09. Status: **Phases 0–2 done and live 2026-12-09 (Phase 2 switched on for the owner only); Phase 3
-built 2026-12-09 (`sharing-phase-3-per-person.md`), awaiting its production deploy; Phases 4–6 not built.** Phase-by-phase status: §3. Decision record: ADR-032 in `docs/07-decisions.md`.
+Plan, 2026-12-09. Status (checked against production 2026-12-12): **Phases 0–3 live; Phase 4 on (production on
+Funnel, one listener invited); Phase 6 slices 1–4 live; Phase 5 (TV pairing) not built.** Phase-by-phase status: §3. Decision record: ADR-032 in `docs/07-decisions.md`.
 Related: `dashboard-home.md` §6 (favorites, the write checks), `listener-data.md` (Recent, plays, History),
 `dashboard-install.md` (installing as an app), `charts-health.md` (Health).
 
@@ -62,15 +62,15 @@ certificate logs, so scanners will find it within days.
 | 0 | Always-on server (start-up service, restarts, logs) | — | ✓ **Done** 2026-12-09 (§4); dev and production split the same day: `pnpm music prod` / `pnpm music dev` |
 | 1 | Make the page fit for a public link (data size, IDs, headers) | — | ✓ **Done** 2026-12-09 (§5) |
 | 2 | People and login (invite links, sessions, owner role, sign-in screen) | — | ✓ **Done and live** 2026-12-09 for the owner's devices only (`sharing-phase-2-login.md`); the People page is built |
-| 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 | ◐ **Built** 2026-12-09 and checked on the dev server (`sharing-phase-3-per-person.md`); production deploy (its §10) and the owner's device check remain |
-| 4 | Turn on Funnel; invite family | 0, 1, 2, 3 | ○ Not started; the laptop is already renamed in Tailscale (`kapps`, 2026-12-09) |
-| 5 | TV pairing code (with next week's TV WebView) | 2, 4 | ○ Not started (TV work, week of 2026-12-14) |
-| 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ◐ Slices 1–4 built 2026-12-09 and checked on the dev server (`sharing-phase-6-admin-view.md`); removed people (slice 5), docs (slice 6) and production deploy remain |
+| 3 | Per-person data (favorites, Recent, plays, Daily Mix per person) | 2 | ✓ **Live**: deployed with the production restarts after 2026-12-09 (`sharing-phase-3-per-person.md`); production's plays are kept per person (checked 2026-12-12) |
+| 4 | Turn on Funnel; invite family | 0, 1, 2, 3 | ◐ **On**: production (443 → 4173) is on Funnel and one listener is invited; dev (8443 → 4174) is tailnet only (taken off Funnel 2026-12-12, `12-tv-app/webview-shell.md` §10). More invites are the owner's call |
+| 5 | TV pairing code | 2, 4 | ○ **Not built**: only the `pair_codes` table and its housekeeping exist, no endpoints or screens. The TV check doesn't need it (the shell signs in with an owner link, `12-tv-app/webview-shell.md` §3.1); it is needed when someone else's TV joins |
+| 6 | Admin view: each person's usage, History and favorites | 3 (data is collected from Phase 3 on) | ◐ Slices 1–4 **live** (`sharing-phase-6-admin-view.md`); removed people (slice 5) and its docs (slice 6) remain |
 | ~~Later~~ | ~~Health and People leave the menus~~ | | **Dropped** (owner, 2026-12-09): both stay in the rail (after a divider below History) and in More, for the owner only |
 
-Phases 0–3 are built and tested on localhost and over the `tailscale serve` link (production
-`https://<machine>.<tailnet>.ts.net`, dev on port 8443 of the same name). Nothing is public until Phase 4, and nobody
-but the owner is invited until Phase 3 is live.
+Production is public through Funnel at `https://<machine>.<tailnet>.ts.net`; dev stays on port 8443 of the same
+name, tailnet only. Browsers send cookies by host, not port, so nothing untrusted ever runs on any port of this
+hostname.
 
 ## 4. Phase 0: always-on server
 

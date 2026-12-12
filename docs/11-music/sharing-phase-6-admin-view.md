@@ -1,7 +1,7 @@
 # Muzic Phase 6: the admin view (People grows up)
 
 Build plan, 2026-12-09; revised the same day with the owner's answers (§11) and after two agent reviews (§13).
-Status: **approved in outline; slices 1–4 built 2026-12-09** (store and server; People list; a person's Listening, History and Favorites tabs), checked on the dev server; not yet on production. Parent plan: `sharing-and-profiles.md` (§10 is this phase). Previous phases: `sharing-phase-2-login.md`
+Status: **approved in outline; slices 1–4 built 2026-12-09** (store and server; People list; a person's Listening, History and Favorites tabs), live in production with the restarts that followed; removed people (slice 5) and docs (slice 6) remain. Parent plan: `sharing-and-profiles.md` (§10 is this phase). Previous phases: `sharing-phase-2-login.md`
 (People page, devices, invites), `sharing-phase-3-per-person.md` (per-person data, which this page reads). Decision:
 ADR-032 in `docs/07-decisions.md`. History as it stands: `listener-data.md` §9.
 
