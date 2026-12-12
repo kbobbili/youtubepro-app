@@ -30,8 +30,9 @@ describe('search results (F4/F5)', () => {
   });
 
   it('keys each row by type, language and id, so the same id in two languages stays apart', () => {
-    expect(fn).toContain('data-fk="sa:${esc(a.lang)}:${esc(a.id)}"');
-    expect(fn).toContain('data-fk="sb:${esc(a.lang)}:${esc(a.key)}"');
+    // The key goes on the row's .play button as data-fk, escaped by ui/row.js (music-ui.test.ts checks the placement).
+    expect(fn).toContain('fk: `sa:${a.lang}:${a.id}`');
+    expect(fn).toContain('fk: `sb:${a.lang}:${a.key}`');
   });
 
   it('keeps Show all outside S.sc.search, so opening a result cannot reset it; a new query or language starts collapsed', () => {
