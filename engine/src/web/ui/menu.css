@@ -1,0 +1,12 @@
+  /* The menu (p4c-shared-components.md §3.5, ui/menu.js): one per page (#menu in the shell), placed beside the button
+     that opened it; entries with a grey line above, or a choice led by a dot and ticked. Base rules only, tokens only;
+     loaded before shell.css, its phone rules stay in phone.css. */
+  #menu { position: fixed; z-index: 40; background: var(--raised); border: 1px solid var(--line2); border-radius: var(--radius-lg); padding: var(--space-3); min-width: var(--menu-w); box-shadow: var(--menu-shadow); display: flex; flex-direction: column; }
+  #menu button { background: none; border: 0; text-align: left; padding: var(--space-4) var(--space-6); min-height: var(--menu-row); border-radius: var(--radius-md); color: var(--text); display: flex; flex-direction: column; }
+  #menu button:hover, #menu button:focus-visible { background: var(--sel); }
+  #menu small { color: var(--dim); font-size: var(--text-sm); }
+  #menu button.mi { flex-direction: row; align-items: center; gap: var(--space-5); }
+  #menu button.mi .dot { width: var(--menu-dot); height: var(--menu-dot); border-radius: 50%; flex: none; }
+  #menu button.mi .ck { margin-left: auto; color: var(--sec); }
+  #menu button:disabled { opacity: .55; }
+  #menu .mns { padding: var(--space-3) var(--space-6); color: var(--warn); font-size: var(--text-md); }

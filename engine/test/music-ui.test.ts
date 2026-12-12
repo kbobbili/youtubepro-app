@@ -131,3 +131,15 @@ describe('ui/tile.js (§4: a tile is one stop, a row of tiles one band)', () => 
     expect(tileRow('c5', [])).toBe('');
   });
 });
+
+describe('ui/menu.js (§3.5: menu entries)', () => {
+  it('writes menu items, radio choices with aria-checked, disabled entries, and escapes text', async () => {
+    const { menuItem, menuHead } = await import('../src/web/ui/menu.js');
+    expect(menuItem({ attrs: 'data-x="1"', small: 'Album', label: HOSTILE })).toBe(`<button role="menuitem" data-x="1"><small>Album</small>${esc(HOSTILE)}</button>`);
+    const r = menuItem({ attrs: 'data-setmood="a"', label: 'A', checked: true, dot: '#fff', disabled: true });
+    expect(r).toMatch(/^<button class="mi" role="menuitemradio" aria-checked="true" data-setmood="a" disabled>/);
+    expect(r).toContain('class="ck"');
+    expect(menuItem({ attrs: 'data-setmood="b"', label: 'B', checked: false, dot: '#fff' })).not.toMatch(/class="ck"|disabled/);
+    expect(menuHead(HOSTILE, ['x'])).not.toContain('<img src=x');
+  });
+});

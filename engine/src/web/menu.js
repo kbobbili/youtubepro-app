@@ -9,7 +9,7 @@ import { renderNow } from './player.js';
 import { dropLayer, isPhone, layers, pushLayer } from './layout.js';
 import { focusEl } from './remote.js';
 import { MOODNS, MOODW, moodBusy, moodK, moodNotSaved } from './songrow.js';
-import { ICON_CHECK } from './ui/icons.js';
+import { menuHead, menuItem, menuNote, placeMenu } from './ui/menu.js';
 
 
 // ---- Row "more" menu: the song's artists and its year ----
@@ -26,18 +26,15 @@ export function openMenu(btn, s) {
   const m = $('menu');
   menuFrom = btn;
   btn.setAttribute('aria-expanded', 'true');
-  const head = isPhone() ? `<div class="mhd" role="presentation"><b>${esc(s.song)}</b><span>${esc(s.film)} · ${s.year}</span><span>${esc(credit(s))}</span></div>` : '';
-  m.innerHTML = head + items.map(([attr, role, name]) => `<button role="menuitem" ${attr}><small>${esc(role)}</small>${esc(name)}</button>`).join('');
+  const head = isPhone() ? menuHead(s.song, [`${s.film} · ${s.year}`, credit(s)]) : '';
+  m.innerHTML = head + items.map(([attrs, small, label]) => menuItem({ attrs, small, label })).join('');
   showMenu(btn);
   m.querySelector('button')?.focus();
 }
 function showMenu(btn) {
   const m = $('menu');
   if (!layers.includes('menu')) pushLayer('menu');
-  m.hidden = false;
-  const r = btn.getBoundingClientRect();
-  m.style.top = `${Math.max(8, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8))}px`;
-  m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+  placeMenu(m, btn);
 }
 
 // ---- Mood corrections (mood-corrections-and-tag-moods.md A): a song's mood is changed from its mood, ⋯ → Mood or Now
@@ -45,11 +42,11 @@ function showMenu(btn) {
 export { moodBusy, moodK, moodNotSaved }; // songrow.js holds them with the sets below, for the rows' mood cells
 function moodMenuHtml(s) {
   const L = S.data?.languages.find((l) => l.language === s.lang);
-  const busy = moodBusy(s) ? ' disabled' : '';
-  const head = isPhone() ? `<div class="mhd" role="presentation"><b>${esc(s.song)}</b><span>${esc(s.film)} · ${s.year}</span></div>` : '';
-  const items = (L ? moodKeys(L) : []).map((m) => `<button class="mi" role="menuitemradio" aria-checked="${s.mood === m}" data-setmood="${esc(m)}"${busy}><span class="dot" style="background:${moodColor(m)}"></span>${esc(moodName(m))}${s.mood === m ? ICON_CHECK : ''}</button>`);
-  if (s.corrected) items.push(`<button class="mi" role="menuitem" data-setmood="claude"${busy}>${esc(`Claude's choice (${moodName(s.claudeMood)})`)}</button>`);
-  return head + (moodNotSaved(s) ? '<div class="mns" role="status">Not saved</div>' : '') + items.join('');
+  const busy = moodBusy(s);
+  const head = isPhone() ? menuHead(s.song, [`${s.film} · ${s.year}`]) : '';
+  const items = (L ? moodKeys(L) : []).map((m) => menuItem({ attrs: `data-setmood="${esc(m)}"`, label: moodName(m), checked: s.mood === m, dot: moodColor(m), disabled: busy }));
+  if (s.corrected) items.push(menuItem({ attrs: 'data-setmood="claude"', label: `Claude's choice (${moodName(s.claudeMood)})`, disabled: busy }));
+  return head + (moodNotSaved(s) ? menuNote('Not saved') : '') + items.join('');
 }
 /** The mood menu, at `btn`: from a row's mood, Now playing's mood, or in place of the ⋯ menu (its Mood entry). */
 export function openMoodMenu(btn, s) {

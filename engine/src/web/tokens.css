@@ -159,4 +159,7 @@
     --range-r: 14px;                 /* From – to box corners */
     /* Menus */
     --menu-row: 40px;                /* ⋯ menu rows, least height */
+    --menu-w: 200px;                 /* menu, least width */
+    --menu-shadow: 0 10px 40px var(--shadow-mid); /* the menu's shadow */
+    --menu-dot: 9px;                 /* the dot before a choice */
   }

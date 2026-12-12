@@ -7,6 +7,7 @@ import { closeMenu } from './menu.js';
 import { closeList, closePlayer, openPlayer, renderNow, renderQueueList, renderSide, scrollListToCurrent } from './player.js';
 import { M, mRest } from './player-phone.js';
 import { focusables, keyNav } from './remote.js';
+import { closeSheet, openSheet, wireSheet } from './ui/menu.js';
 
 /** Video preview (laptop): on unless turned off; the choice is remembered. */
 function setPip(on) {
@@ -35,8 +36,7 @@ document.addEventListener('fullscreenchange', () => {
 export function openMore() {
   if (!$('moreSheet').hidden) return;
   closeMenu();
-  $('moreSheet').hidden = false; $('moreScrim').hidden = false;
-  $('app').inert = true; // the page, the tabs and the mini bar stay visible but take no taps and are not announced
+  openSheet($('moreSheet'), $('moreScrim'), $('app')); // the page, the tabs and the mini bar stay visible but take no taps and are not announced
   $('tabs').querySelector('[data-tab=more]').setAttribute('aria-expanded', 'true');
   document.documentElement.classList.add('lock');
   pushLayer('more');
@@ -44,22 +44,15 @@ export function openMore() {
 }
 export function closeMore(refocus = true) {
   if ($('moreSheet').hidden) return;
-  $('moreSheet').hidden = true; $('moreScrim').hidden = true;
-  $('app').inert = false;
+  closeSheet($('moreSheet'), $('moreScrim'), $('app'));
   $('tabs').querySelector('[data-tab=more]').setAttribute('aria-expanded', 'false');
   if (!P.open) document.documentElement.classList.remove('lock');
   dropLayer('more');
   if (refocus) $('tabs').querySelector('[data-tab=more]').focus({ preventScroll: true, focusVisible: keyNav });
 }
 export function start3() {
-$('moreScrim').addEventListener('click', () => closeMore(true));
-// Focus stays inside the open sheet.
-$('moreSheet').addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab') return;
-  const b = focusables($('moreSheet')), i = b.indexOf(document.activeElement);
-  e.preventDefault();
-  b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length]?.focus();
-});
+// A scrim tap closes the sheet; Tab keeps focus inside it.
+wireSheet($('moreSheet'), $('moreScrim'), focusables, () => closeMore(true));
 }
 
 // ---- Back on phones (dashboard-mobile.md §3.2): each open layer is one history entry; the device Back closes the top
