@@ -1,7 +1,6 @@
 # kapps paths: Muzic at `/muzic/`, an empty Moviez at `/moviez/`
 
-**Status:** approved and built 2026-12-12; checked on the dev server (§8). Not yet released: `pnpm music prod` when the
-owner says so. This is step 2a of ADR-034's order (`kapps-platform.md` §7):
+**Status:** approved and built 2026-12-12; checked on the dev server (§8); in production 2026-12-12. This is step 2a of ADR-034's order (`kapps-platform.md` §7):
 the two paths come before the TV try, so the TV is checked once, against the final URLs. Design: `kapps-platform.md` §1–§2.
 Nothing in Muzic's pages or behaviour changes apart from its address.
 
@@ -98,7 +97,8 @@ open from the home-screen icon (as after any release), the stored copy after tha
 
 - ⚠ **A page already open across the release** reloads into the new version at a quiet moment, as today. At `/`, that
   reload gets the forward page and lands in Muzic: one extra hop, once.
-- • The TV shell starts at `/` and allows the whole origin, so it needs no change for the new paths.
+- • The TV shell allows the whole origin and starts at `/muzic/`, not `/`: the Moviez frame has no remote handling yet
+  (`12-tv-app/webview-shell.md` §3).
 
 ## 7. Reviews (2026-12-12)
 

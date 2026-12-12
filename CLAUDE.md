@@ -16,7 +16,7 @@ Both are one app on one server, with one sign-in and one install; nothing is pub
 - `docs/05-architecture.md`
 - `docs/07-decisions.md`
 
-As relevant: `docs/06-data-model.md`, `docs/08-validation-plan.md`, `docs/09-roadmap.md`.
+As relevant: `docs/06-data-model.md`, `docs/08-validation-plan.md`, `docs/09-roadmap.md`. Where the work stands: `docs/milestones.md`.
 
 Use `docs/10-sport-integrations/` when working on a sport, `docs/11-music/` when working on music, and
 `docs/13-moviez/` for Moviez, and `docs/kapps-platform.md` for anything the two apps share.
@@ -59,6 +59,7 @@ This is a family app on one laptop. Build and plan the simplest design that keep
 - Rare paths (other tabs' timing, restore, unusual failures) need correct behaviour, not prevention machinery; a manual
   fix with Claude is acceptable.
 - When reviewing plans or code, propose removals as readily as additions.
+- For execution, treat the slices as implementation order, **not separate test gates**.
 
 ## Keep documentation aligned
 Update the relevant specification when product or architecture decisions change; record durable decisions in `docs/07-decisions.md`. Keep unresolved proposals in its open-decisions section until resolved, preserve existing work from other agents, and keep this file concise.
