@@ -1,5 +1,8 @@
 # Music dashboard: one list box on every song page — plan
 
+**Drawn by (P4c, 2026-12-12):** the box is `ui/box.js` + `ui/box.css`, its chips `ui/chip.js`, its rows `ui/row.js`
+(`p4c-shared-components.md` §14).
+
 Status: **built 2026-12-07; amended and built 2026-12-08** (the pickers move into the box, §5.4). The user picked option B on the canvas,
 approved the phone boards (long album names may wrap) and then the rest of the app (§5.1). Builds on `dashboard-look.md` §3.3–3.4 (the selection card), `dashboard-home.md`
 (Home's pages), `dashboard-years.md`, `dashboard-albums.md` and `charts-health.md` §3. Data, ordering, queues, recipes,

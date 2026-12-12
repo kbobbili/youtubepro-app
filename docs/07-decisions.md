@@ -301,7 +301,9 @@ mostly a size block plus a few arrangements, not a second interface. If Moviez e
 small no-build library (Preact with `htm`, or Lit) is weighed first, by a new ADR.
 **Built so far (2026-12-12):** P4a (modules) and P4b (tokens and size blocks). The TV marker is decided: the WebView
 shell appends `KappsTV/1` to its user agent and `layout.js` then sets `body.tv` for the page's life (`?screen=tv` does
-the same in a desktop browser, `?screen=auto` clears it). P4c (shared components) is next.
+the same in a desktop browser, `?screen=auto` clears it). P4c (shared components, 2026-12-12): `engine/src/web/ui/`
+draws every box, chip, list row, tile and menu; the player and rail share their look only. Their inputs, focus
+markup and tokens: `11-music/p4c-shared-components.md` §14.
 
 ## ADR-036 — Muzic's data: the catalog built in a worker, served apart from the person (`/api/state` + `/api/catalog`)
 **Decision (2026-12-11, P1 of `11-music/performance-optimizations.md`):** the server builds the catalog in a

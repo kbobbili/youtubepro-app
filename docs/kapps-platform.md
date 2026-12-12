@@ -55,7 +55,9 @@ https://kapps.tail1bc450.ts.net/api/…     → one API (movie endpoints under /
 | Pipeline patterns | TMDB anchoring, `videos.list` re-verification, Claude matching, budgets, locks |
 
 The shared front-end code (look, player, sign-in, layout shell) is pulled out of `dashboard.html` during the
-performance work, before Moviez starts, so Moviez is built on it from the first line.
+performance work, before Moviez starts, so Moviez is built on it from the first line. **Built (P4c, 2026-12-12):** the
+components live in `engine/src/web/ui/`; their inputs, focus markup and tokens are listed in
+`11-music/p4c-shared-components.md` §14 ("The note Moviez starts from").
 
 ## 4. What stays per app
 

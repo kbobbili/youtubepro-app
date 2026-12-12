@@ -104,6 +104,10 @@ Rules on every page:
 ### 4.3 Focus memory, initial focus, Back
 - Remember the last focused control per screen key (place + scope); restore it after `renderBrowse()` and after the
   60 s poll redraws.
+- A row is found again by its key (`fkey()` in `remote.js`): `data-fk` on its focused button first, else `data-v`,
+  `data-album`, `data-artist` or `data-qi` on the row. `data-album` was added in P4c (slice 3a′): before it, every
+  album row shared one key and focus jumped to the first album after a poll. The shared components write these keys
+  (`p4c-shared-components.md` §4).
 - Initial focus per page as in §3. Back behaviour as in §3.
 
 ### 4.4 Collapsible menu

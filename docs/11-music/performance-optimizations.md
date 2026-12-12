@@ -18,7 +18,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; in production 2026-12-12 |
-| P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ◐ 2026-12-12: slices 0–3 built (box, chips, list rows); slice 4 (tiles) next, one proof at the end (`p4c-shared-components.md` §0.1, Built) |
+| P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ✓ 2026-12-12 on branch (`p4c-shared-components.md` Built, §14 for Moviez); nothing changed on screen; production restart pending (owner) |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
 | P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |
 
@@ -429,15 +429,22 @@ before/after diff was empty at five web and phone viewports, and at `--ph-k: 0`;
   fixed pixel values P4b left in old styles are converted here, page by page, as each is rebuilt.
 - **Focus is part of the component:** each focusable part carries what the D-pad code needs, so a Moviez poster row
   and a Muzic tile row move focus the same way with no extra code.
-- **Muzic's pages are rebuilt from them, one page at a time**, each checked before the next. No change in what the
+- **Muzic's pages are rebuilt from them, one component at a time** (each component switched on every page at once,
+  so there are never two versions side by side; `p4c-shared-components.md` §9 decision 2). No change in what the
   listener sees.
+- **The player and the rail/tabs share their look, not their code** (§9 decision 1): one instance each in the shell,
+  driven by id; their code is split when Moviez's watching is designed.
 - These modules are what Moviez imports (`kapps-platform.md` §3). Moviez-only parts (poster, film page) are added to
   the same set when Moviez needs them, following the same rules.
 
 Details and slices: `p4c-shared-components.md` (proposed 2026-12-12, revised after two reviews; three decisions for the owner in its §9).
 
-**Exit:** every Muzic page drawn from the shared components; journeys checked as in P4a; a short note in this file
-listing the components and their inputs, which Moviez starts from.
+**Exit:** every Muzic page drawn from the shared components; journeys checked as in P4a; a short note listing the
+components and their inputs, which Moviez starts from (`p4c-shared-components.md` §14).
+
+**Built (2026-12-12):** `engine/src/web/ui/` holds html, icons, box, chip, row, tile and menu (modules and
+stylesheets) plus the player's and rail's stylesheets; every component file reads tokens only. Fixed sizes in the
+page's CSS: 1,577 → 771 (Health and People left as decided).
 
 ### P5 — Lighter drawing where measured
 

@@ -1,5 +1,8 @@
 # Music dashboard: Home
 
+**Drawn by (P4c, 2026-12-12):** tiles, round tiles, cards, sections and the scroll arrows are `ui/tile.js` +
+`ui/tile.css`; how many tiles each row shows stays in `home-people.css` (`p4c-shared-components.md` §14).
+
 Status: **approved for build, 2026-12-06** (user, after reviews by Claude and Codex). The defaults for §10 are in §10.
 No engine, playlist, weekly-run or YouTube quota change. The dashboard server gains its first writes, for favorites
 (§6.3), in a store of its own; the optional artist photo source is §7.3.

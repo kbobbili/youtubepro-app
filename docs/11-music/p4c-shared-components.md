@@ -1,8 +1,8 @@
 # P4c — Shared components: the work
 
-**Status:** slices 0–3 built 2026-12-12 (box, chips, list rows; see Built at the end). **How the rest is done
-changed the same day (§0.1): no capture per step, one full proof at the end of the whole plan.** Next: slice 4
-(tiles), in a new session from §0. Proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
+**Status:** slices 0–9 built 2026-12-12 on `muzic-perf-p4c` (see Built at the end); the end capture compared clean
+apart from capture timing and live Health data. **Not yet in production:** the restart waits for the owner. The note
+Moviez starts from is §14. Proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
 `performance-optimizations.md` (§2 P4c); framework-free per ADR-035. Comes after P4b (tokens and size blocks, in
 production 2026-12-12); P6 (the TV) and Moviez build on it. Both reviews support the three recommendations in §9; the
 owner confirms them before slice 0.
@@ -493,7 +493,7 @@ and `dashboard-home.md` to the components that now draw them.
 - `rowList()` needs an optional header and an id on the container itself (History, Search); `songsHead()` becomes a
   caller (§3.3).
 
-## Built (2026-12-12, slices 0–3)
+## Built (2026-12-12, slices 0–9)
 
 - **In `engine/src/web/ui/`:** `html.js` (esc, thumbUrl, thumb), `icons.js`, `chip.js` + `chip.css`, `box.js` + `box.css`
   (box, titleBand, actionRow, peek), `row.js` + `row.css` (row, rowList, rowHead, groupHead, moreButton, avatar). Every
@@ -511,4 +511,63 @@ and `dashboard-home.md` to the components that now draw them.
   blocks (a root override at those widths would have changed `.g-listen.wide`, which doesn't shrink at 1000 px). The
   other grids (Charts, Albums, Artists, History, Favorites, Daily Mix, queue) keep their literals in their page files
   until the TV token sweep.
-- **Not done yet:** slices 4–9; the production restart, which needs the owner.
+- **Slice 4, tiles:** `ui/tile.js` (tile in three layouts: picture, framed, stack; circle, card, section, tileRow,
+  circleRow, cardPages, wire, pageRow, zoomOf, scroller) + `ui/tile.css`. `events.js` and `remote.js` page rows and
+  read the zoom through it. Later-rule check: no rule in shell, pages, player or phone CSS competes for a tile's
+  properties (`.big`'s font in pages.css applies as before). Home's row counts, the shared band and every phone rule
+  stay in `home-people.css`.
+- **Slice 5, menu and sheet:** `ui/menu.js` (menuItem, menuHead, menuNote, placeMenu, openSheet, closeSheet,
+  wireSheet) + `ui/menu.css` (the `#menu` rules, id selectors, so moving them earlier changes no winner). `menu.js`
+  keeps which entries a song gets; `layout.js` keeps the More sheet's history layer and the player-aware scroll
+  unlock; `remote.js` unchanged.
+- **Slice 6, `lists.js`:** left as it is: no clean seam. The chunked row loader keeps per-page state and calls
+  Muzic's `markPlaying`; it moves to `ui/` if Moviez needs it (§14).
+- **Slice 7, player and rail:** the rail's rules moved from `shell.css` to `ui/nav.css` (just before shell.css; only
+  ui/ files sit between). ⚠ `player.css` turned out to hold page rules too (its narrow-window block sets Search,
+  Albums, Artists and Charts grids), so only its player rules became `ui/player.css`, **kept at player.css's place
+  in the cascade** (after pages.css) rather than before shell.css as §5.1 says: same winners, no checking of
+  class-only rules against pages.css needed. The narrow-window block stays in that slot as `narrow.css`. Literals
+  became scale steps where one fits, else role tokens (`--pl-*` named element + property, `--rail-*`, `--place-*`,
+  `--brand-*`, `--nowp-*`): about 135 new names, as decision 3 implies for component files.
+- **Slice 8, TV-shown pages:** in `shell.css`, `pages.css`, `narrow.css`, `phone.css` and `home-people.css`, literals
+  became scale steps where the value matches (spacing, text sizes, radii); no new role tokens on pages. Health and
+  People untouched. One commit per file.
+- **Counts:** px 22 / 28 / 179 / 340 / 145 / 57 (base, shell, pages, home-people, phone, narrow), every `ui/` file 0;
+  1,577 after P4b → 771.
+- **Slice 9, proof:** one "before" capture of the slice 3 commit and one "after" at all 7 viewports: identical except
+  (1) phone landscape's queue: the "before" run caught the panel's 0.25 s slide 18 px from its end (its rule and
+  transition are unchanged; the rows only carry that offset), and (2) Health, where one status card went from OK to a
+  warning between runs (live data). A second "after" matched the first exactly. Two Charts variants (`g-week`,
+  `g-walb` with moves) aren't on the dev data; their rules didn't move in slices 4–9. Full engine suite green (787
+  passed); browser acceptance check passes; scripted journeys pass (Home D-pad and Back, a row's › arrow paging, the
+  ⋯ menu on Right and Back with focus back on the row, TV focus on screen along a row, phone More: opens, page
+  inert, Back and a scrim tap close it). Also fixed on the way: a Search test still read slice 3b's old markup, a
+  scratch test left in slice 3a, and History's and Search's list containers now come from `rowList()` (same markup).
+- **Not done:** the production restart (owner); a phone and laptop look on production and the 0.7 s open measured;
+  the by-hand checks of §7.4 (focus staying on an album row across a poll, laptop scroll return, strip paging at
+  `--tv-k: 1.25`).
+
+## 14. The note Moviez starts from (§8)
+
+Every component is a function from plain data to HTML text, in `engine/src/web/ui/`, importing only `ui/`. Values go
+through `esc()` unless the input says HTML; behaviour stays in the app's delegated click handler, keyed on the `attrs`
+the caller passes. Each stylesheet reads tokens only (`tokens.css`; the phone's values in PHONE SIZES, `sizes.css`).
+
+| Component | Inputs | Focus markup it writes (§4) | Tokens it reads |
+|---|---|---|---|
+| `html.js` | `esc(s)`, `thumbUrl(v)`, `thumb(v)` | — | — |
+| `icons.js` | `ICON_MORE`, `ICON_PLAY`, `ICON_SHUF`, `ICON_CHECK`, `ICON_L(n)`, `ICON_R(n)`, `ICON_HEART(n)`, `ICON_HEART_FILL(n, c)`, `HEART_PATH` | `aria-hidden` on every icon | — |
+| `box.js` | `box({ color, head, body, peek, plain, cls, sec, label })`; `titleBand({ t, tag, color, icon, meta, accent })` or an identity `({ pic, role, t, sub, wide })`; `actionRow({ primary, secondary, meta })`; `peek(svg, at)` | `data-sec` on the box; the action row is a band (`data-band`), its primary button `data-entry` | `--box-*`, `--band-*`, `--act-*`, `--peek-*`, `--avatar*` |
+| `chip.js` | `chip({ attrs, on, label, count, dot, icon, aria, dashed, open, disabled, cls })`; `chipBand`, `chipRows`, `chipRow`; `divider()`; `stepper({ label, value, prev, next, prevLabel, nextLabel, fk, small })` | `aria-pressed`; `disabled` (skipped); a chip row is a band; stepper ends `data-fk="<fk>-prev/next"` | `--chip-*`, `--step-*`, `--range-*` |
+| `row.js` | `row({ grid, key, attrs, state, color, lead, pic, title \| titleHtml, badge, titleAttrs, sub, credit, cells, fav, more })`; `rowList(grid, headCells, body, { id, host })`; `rowHead`; `groupHead(html, { cls, first })`; `moreButton(attrs)`; `avatar(initials, ring)` | one focusable `.play` per row; `key` on the row (`v`, `album`, `artist`+`role`, `qi`) or `data-fk` on `.play`; ⋯ is `tabindex="-1"` | `--row-*`, `--col-*`, `--ghead-pt`, `--focus-ring` |
+| `tile.js` | `tile({ size, attrs, color, label, pic, title, icon, lines })`, `framed` (picture above the text) or `stack` (pictures leaning in a corner, with `tag`); `circle({ attrs, color, label, initials, name, line })`; `card({ attrs, color, label, pics, one, title, line })`; `section(name, meta, body)`; `tileRow(cls, tiles)`, `circleRow`, `cardPages(cards, per)`; `wire(root)`, `pageRow(sec, dir, zoomRoot)`, `zoomOf(el)`, `scroller(sec)` | each tile one button; every row of tiles a band; scroll arrows `tabindex="-1"` | `--tile-*`, `--card-*`, `--circle-r`, `--home-h2`, `--recent-*`, `--artist-circle` |
+| `menu.js` | `menuItem({ attrs, label, small, checked, dot, disabled })`, `menuHead(title, lines)`, `menuNote(text)`; `placeMenu(menu, btn)`; `openSheet(sheet, scrim, behind)`, `closeSheet(…)`, `wireSheet(sheet, scrim, focusables, onClose)` | `role="menuitem"` / `menuitemradio` + `aria-checked`; `inert` on what is behind a sheet; Tab kept inside it | `--menu-*` |
+| `player.css`, `nav.css` | styles only (decision 1): the player, mini bar, preview, Now playing column and the rail stay one instance each in the shell, driven by id from Muzic's code | — | `--pl-*`, `--rail-*`, `--place-*`, `--brand-*`, `--nowp-*` |
+
+- **Still Muzic's:** page-level navigation (each page's first focus, Home's band jumps, Back, the phone's history
+  layers) in `remote.js` and `layout.js` (§6); the song row (`songrow.js`), its heart and mood cell; the sticker
+  drawings; the chunked row loader (`mountRows` in `lists.js`), which keeps per-page state and calls Muzic's
+  `markPlaying`. If Moviez has lists long enough to need it, it moves to `ui/` then, with that call as an argument.
+- **Reserved for Moviez, not built (§8):** the tile's `poster` shape and a film page's identity band.
+- **Muzic-specific class names stay** (`htile`, `hrow`, `selcard`, `g-*`): renaming them is a markup change the capture
+  would show, for no gain. Moviez uses the same names.
