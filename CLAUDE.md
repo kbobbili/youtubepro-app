@@ -52,5 +52,13 @@ Both:
 - The web app stays framework-free (ADR-035): ES modules, tokens and per-screen size blocks (web, phone, TV); new styles use tokens, not fixed pixels; new UI uses the shared components.
 - Treat exact retry timings, vendor choices, and rights mappings as hypotheses/configuration until validated.
 
+## Keep it simple
+This is a family app on one laptop. Build and plan the simplest design that keeps the guarantees above.
+- Add a mechanism (flag, counter, state, race, extra test) only for a failure nothing in the design already catches.
+  Before adding one, ask which existing check covers it, and say so if one does.
+- Rare paths (other tabs' timing, restore, unusual failures) need correct behaviour, not prevention machinery; a manual
+  fix with Claude is acceptable.
+- When reviewing plans or code, propose removals as readily as additions.
+
 ## Keep documentation aligned
 Update the relevant specification when product or architecture decisions change; record durable decisions in `docs/07-decisions.md`. Keep unresolved proposals in its open-decisions section until resolved, preserve existing work from other agents, and keep this file concise.
