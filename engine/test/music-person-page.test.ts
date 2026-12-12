@@ -260,7 +260,7 @@ describe('page: the saved queue (§6.2, third review §15.11)', () => {
   });
 
   it("the page wires it as planned: the person before storage, the queue key per person, every /api/data answer checked", () => {
-    const load = html.slice(html.indexOf('async function load()'), html.indexOf('const LOAD_QUIET_MS'));
+    const load = html.slice(html.indexOf('async function load('), html.indexOf('const LOAD_QUIET_MS'));
     const at = (s: string) => { const i = load.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i; };
     expect(at('LISTEN.setPerson(ME.id')).toBeLessThan(at("fetch(have ? `/api/data"));
     expect(at("if (ME.role === 'owner') moveLegacyQueue(localStorage, ME.id)")).toBeLessThan(at('restoreQueue()'));

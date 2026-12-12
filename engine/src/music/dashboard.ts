@@ -378,27 +378,47 @@ function languageHealth(store: Store, cfg: MusicConfig, language: string, ranked
  * the listener's corrections matched to them and returns them; they are applied to every song array sent. Absent (tests,
  * no user.db): no corrections, Health shows none.
  */
-export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { dailyBudgetUnits: number; corrections?: (language: string, playable: PlayableSong[]) => MoodCorrection[] }): DashboardData {
+/** Milliseconds per named step, summed over repeats (performance-optimizations.md P0). */
+export type Timings = Map<string, number>;
+
+/** Runs `fn`, adding its time to `name` in `t`; with no `t`, just runs it. */
+export function timed<T>(t: Timings | undefined, name: string, fn: () => T): T {
+  if (!t) return fn();
+  const start = performance.now();
+  try {
+    return fn();
+  } finally {
+    t.set(name, (t.get(name) ?? 0) + performance.now() - start);
+  }
+}
+
+/** "a 12, b 3" from timings, largest first; steps under 1 ms left out. */
+export function formatTimings(t: Timings): string {
+  return [...t].filter(([, ms]) => ms >= 1).sort((a, b) => b[1] - a[1]).map(([k, ms]) => `${k} ${Math.round(ms)}`).join(', ');
+}
+
+export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { dailyBudgetUnits: number; corrections?: (language: string, playable: PlayableSong[]) => MoodCorrection[]; timings?: Timings }): DashboardData {
+  const tm = <T>(name: string, fn: () => T): T => timed(o.timings, name, fn);
   const first = cfg.ranking.songsPerYear[0]!.from;
   const thisYear = Number(now.slice(0, 4));
   const perYear = (y: number, language: string) => songsForYear(cfg, y, language);
   const today = now.slice(0, 10);
   const home = homeRanges(Number(localDay(new Date(now)).slice(0, 4)), first); // the server's local year, as the Daily Mix day
-  const cycleAll = latestCycle(store);
+  const cycleAll = tm('cycle', () => latestCycle(store));
   const cycle = freshCycle(cycleAll, now);
-  const tagRefresh = tagRefreshRows(store);
+  const tagRefresh = tm('tags', () => tagRefreshRows(store));
 
   const languages = Object.keys(cfg.languages).map((language): DashLanguage => {
-    const complete = latestCompleteRankings<RankedSong>(store, language);
+    const complete = tm('rankings', () => latestCompleteRankings<RankedSong>(store, language));
     const completeByYear = new Map(complete.map((r) => [r.year, r]));
     // Browse what the catalog uses; else the incomplete one.
-    const shownByYear = new Map(shownRankings<RankedSong>(store, language, first, thisYear).map((y) => [y.year, y]));
-    const credits = creditsIndex(store, language, [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? []));
+    const shownByYear = tm('rankings', () => new Map(shownRankings<RankedSong>(store, language, first, thisYear).map((y) => [y.year, y])));
+    const credits = tm('credits', () => creditsIndex(store, language, [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? [])));
     // Mood corrections: reconciled against the playable songs first (as favorites are), then applied everywhere below.
     const shownSongsAll = [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? []);
-    const correctionList = o.corrections ? o.corrections(language, shownSongsAll.map((s) => ({ tmdbId: s.tmdbId, songKey: s.key, videoId: s.videoId }))) : null;
+    const correctionList = tm('corrections', () => o.corrections ? o.corrections(language, shownSongsAll.map((s) => ({ tmdbId: s.tmdbId, songKey: s.key, videoId: s.videoId }))) : null);
     const fixes = moodCorrections(correctionList ?? []);
-    const cur = currentViews(store, [...new Set([...shownByYear.values()].flatMap((y) => y.shown?.songs.map((s) => s.videoId) ?? []))]);
+    const cur = tm('views', () => currentViews(store, [...new Set([...shownByYear.values()].flatMap((y) => y.shown?.songs.map((s) => s.videoId) ?? []))]));
     const artists: Record<string, DashArtist> = {};
     const coverage = { songs: 0, withSingers: 0, withComposers: 0, kept: 0, keptWithSingers: 0, keptWithComposers: 0 };
     const credit = (a: { id: string; name: string }, year: number, role: 'sung' | 'composed', kept: boolean) => {
@@ -409,7 +429,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       x.lastYear = Math.max(x.lastYear, year);
     };
     const years: DashYear[] = [];
-    for (let year = thisYear; year >= first; year--) {
+    tm('songs', () => { for (let year = thisYear; year >= first; year--) {
       const { latest, shown } = shownByYear.get(year)!;
       const used = completeByYear.get(year);
       const topN = perYear(year, language);
@@ -440,52 +460,58 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
           };
         }),
       });
-    }
-    const built = buildCatalog({
-      now, collections: cfg.collections.filter((c) => c.language === language), moods: cfg.moods, songsPerYear: perYear,
-      thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
-      rankings: complete.map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
-      corrections: { [language]: fixes },
+    } });
+    const catalog = tm('catalog', () => {
+      const built = buildCatalog({
+        now, collections: cfg.collections.filter((c) => c.language === language), moods: cfg.moods, songsPerYear: perYear,
+        thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
+        rankings: complete.map((r) => ({ language, year: r.year, version: r.version, createdAt: r.createdAt, songs: r.songs })),
+        corrections: { [language]: fixes },
+      });
+      // Membership comes from the snapshots (built above); only the shown counts are current.
+      return { ...built, collections: built.collections.map((c) => ({ ...c, songs: c.songs.map((s) => ({ ...s, views: overlaid(cur, s.videoId, s.views, completeByYear.get(s.year)?.createdAt) })) })) };
     });
-    // Membership comes from the snapshots (built above); only the shown counts are current.
-    const catalog = { ...built, collections: built.collections.map((c) => ({ ...c, songs: c.songs.map((s) => ({ ...s, views: overlaid(cur, s.videoId, s.views, completeByYear.get(s.year)?.createdAt) })) })) };
     const songsPerYear = (cfg.languages[language]?.songsPerYear ?? cfg.ranking.songsPerYear).map((x) => ({ from: x.from, songs: x.songs }));
     const inCatalog = new Set(catalog.collections.flatMap((c) => c.songs.map((s) => s.videoId)));
     const ranked = [...new Set(complete.flatMap((r) => r.songs.map((s) => s.videoId)))];
     // Shown songs in page order (newest year first, ranking order), straight from the rankings: before the view overlay.
     const shownSongs: NewAlbumSong[] = [...shownByYear].flatMap(([year, y]) => (y.shown?.songs ?? []).map((s) => ({ ...s, year })));
-    const history = viewHistory(store, new Set([...inCatalog, ...shownSongs.map((s) => s.videoId)]), now);
+    const history = tm('history', () => viewHistory(store, new Set([...inCatalog, ...shownSongs.map((s) => s.videoId)]), now));
     const thisYearSongs = catalog.collections.find((c) => c.kind === 'this_year')?.songs ?? [];
-    const hits = newHits(thisYearSongs, history, cycle, now);
-    // The whole This Year list in New hits order: songs with a weekly gain first, by gain; the rest by views per day.
-    const byGain = newHits(thisYearSongs, history, cycle, now, Infinity).songs.map((x) => x.videoId);
-    const newHitsOrder = [...new Set([...byGain, ...newHits(thisYearSongs, new Map(), null, now, Infinity).songs.map((x) => x.videoId)])];
-    const trend = trending(history, inCatalog, cycle);
+    const { hits, newHitsOrder, trend, weeks } = tm('charts', () => {
+      const hits = newHits(thisYearSongs, history, cycle, now);
+      // The whole This Year list in New hits order: songs with a weekly gain first, by gain; the rest by views per day.
+      const byGain = newHits(thisYearSongs, history, cycle, now, Infinity).songs.map((x) => x.videoId);
+      const newHitsOrder = [...new Set([...byGain, ...newHits(thisYearSongs, new Map(), null, now, Infinity).songs.map((x) => x.videoId)])];
+      return { hits, newHitsOrder, trend: trending(history, inCatalog, cycle), weeks: weekGains(history, history.keys(), cycle) };
+    });
     const shownAll = shownSongsAll;
     const shownKeys = { keys: new Set(shownAll.map((s) => s.key)), videos: new Set(shownAll.map((s) => s.videoId)) };
-    const tagged = languageTags(store, cfg, language, shownKeys, tagRefresh, now);
+    const tagged = tm('tags', () => languageTags(store, cfg, language, shownKeys, tagRefresh, now));
     const read = cycleAll ? [...inCatalog].filter((id) => history.get(id)?.some((r) => r.checkedOn === cycleAll)).length : 0;
+    const albums = tm('albums', () => newAlbums(shownSongs, history, cycle, now).map((a) => a.key));
+    const health = tm('health', () => languageHealth(store, cfg, language, ranked, inCatalog, {
+      cycle: cycleAll, fresh: cycle !== null, read, of: inCatalog.size, trending: trend?.songs.length ?? 0, newHits: hits.basis === 'week' ? hits.songs.length : 0, newHitsBasis: hits.basis,
+    }, tagged.health, correctionList ? correctionsHealth(correctionList, shownAll, cfg.moods) : null));
     return {
       language, years, collections: catalog.collections, artists, songsPerYear, coverage,
       newHits: hits,
       trending: trend,
       newHitsOrder,
-      weeks: weekGains(history, history.keys(), cycle),
+      weeks,
       home,
-      newAlbums: newAlbums(shownSongs, history, cycle, now).map((a) => a.key),
+      newAlbums: albums,
       tags: tagged.tags,
-      health: languageHealth(store, cfg, language, ranked, inCatalog, {
-        cycle: cycleAll, fresh: cycle !== null, read, of: inCatalog.size, trending: trend?.songs.length ?? 0, newHits: hits.basis === 'week' ? hits.songs.length : 0, newHitsBasis: hits.basis,
-      }, tagged.health, correctionList ? correctionsHealth(correctionList, shownAll, cfg.moods) : null),
+      health,
     };
   });
 
-  for (const p of cfg.dashboard.previewLanguages) if (!(p in cfg.languages)) languages.push(previewLanguage(cfg, p, now, home));
+  tm('preview', () => { for (const p of cfg.dashboard.previewLanguages) if (!(p in cfg.languages)) languages.push(previewLanguage(cfg, p, now, home)); });
 
   const day = quotaDay(now);
   const reserve = sportsReserveAt(cfg, now);
   const override = cfg.budget.sportsReserveOverride;
-  return {
+  return tm('summary', () => ({
     generatedAt: now, thisYear: { minViewsPerDay: cfg.ranking.thisYearMinViewsPerDay, minAgeDays: cfg.ranking.thisYearMinAgeDays, size: cfg.ranking.thisYearSize },
     moods: cfg.moods,
     languages,
@@ -495,7 +521,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
       day, used: unitsUsedOn(store, day).total, limit: o.dailyBudgetUnits - reserve, budget: o.dailyBudgetUnits, reserve,
       reserveUntil: override && now < override.until ? override.until : null,
     },
-  };
+  }));
 }
 
 /** Music runs started in the last `PROBLEM_DAYS` days whose status is not `ok` (unfinished: no status), newest first. */
@@ -628,25 +654,28 @@ export function mixPools(L: DashLanguage, favorites: Omit<Favorite, 'language'>[
  * their devices, read the stored copy, even after the weekly run changes the catalog that day. Throws for an unknown or
  * removed person.
  */
-export function userData(user: UserStore, personId: string, data: DashboardData, today: string, random?: () => number): Record<string, DashUser> {
+export function userData(user: UserStore, personId: string, data: DashboardData, today: string, random?: () => number, timings?: Timings): Record<string, DashUser> {
+  const tm = <T>(name: string, fn: () => T): T => timed(timings, name, fn);
   const out: Record<string, DashUser> = {};
   const playsSince = new Date(Date.parse(data.generatedAt) - PLAYS_SENT_DAYS * 86_400_000).toISOString();
   const mine = user.of(personId);
   for (const L of data.languages) {
-    const playable = L.years.flatMap((y) => y.songs.map((s) => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId })));
-    user.reconcileAll(L.language, playable);
-    const favorites = mine.favorites(L.language).map(({ language: _l, ...f }) => f);
-    let mix = mine.dailyMix(L.language, today);
+    const playable = tm('playable', () => L.years.flatMap((y) => y.songs.map((s) => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId }))));
+    tm('reconcile', () => user.reconcileAll(L.language, playable));
+    const favorites = tm('reads', () => mine.favorites(L.language).map(({ language: _l, ...f }) => f));
+    let mix = tm('reads', () => mine.dailyMix(L.language, today));
     if (!mix) {
-      const yesterday = new Set((mine.dailyMix(L.language, addDays(today, -1)) ?? []).map((e) => e.songKey));
-      const made = makeDailyMix({ ...mixPools(L, favorites), yesterday, random });
-      mix = made.length ? mine.saveDailyMix(L.language, today, made).entries : null;
+      mix = tm('mix', () => {
+        const yesterday = new Set((mine.dailyMix(L.language, addDays(today, -1)) ?? []).map((e) => e.songKey));
+        const made = makeDailyMix({ ...mixPools(L, favorites), yesterday, random });
+        return made.length ? mine.saveDailyMix(L.language, today, made).entries : null;
+      });
     }
-    out[L.language] = {
+    out[L.language] = tm('reads', () => ({
       favorites, dailyMix: mix ? { date: today, songs: mix.map(({ position: _p, ...e }) => e) } : null,
       recent: mine.recent(L.language).map(({ language: _l, ...r }) => r),
       plays: mine.plays(L.language, playsSince).map(({ language: _l, ...p }) => p),
-    };
+    }));
   }
   return out;
 }
@@ -972,10 +1001,14 @@ export function serveDashboard(o: {
   const daily = setInterval(housekeep, 86_400_000);
   daily.unref();
   const origins = allowedOrigins(o.port, [o.tailscaleOrigin]);
-  const send = (res: http.ServerResponse, status: number, body: unknown) => {
-    const out = encodeBody(JSON.stringify(body), res.req?.headers['accept-encoding']);
-    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...(out.encoding ? { 'content-encoding': out.encoding } : {}) });
+  /** With `t`, the JSON and compression times are added to it (P0) and every step goes out as Server-Timing. */
+  const send = (res: http.ServerResponse, status: number, body: unknown, t?: Timings) => {
+    const json = timed(t, 'json', () => JSON.stringify(body));
+    const out = timed(t, 'compress', () => encodeBody(json, res.req?.headers['accept-encoding']));
+    const timing = t ? { 'server-timing': [...t].map(([k, ms]) => `${k};dur=${ms.toFixed(1)}`).join(', ') } : {};
+    res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...timing, ...(out.encoding ? { 'content-encoding': out.encoding } : {}) });
     res.end(out.body);
+    return { raw: Buffer.byteLength(json), sent: out.body.length, encoding: out.encoding };
   };
   /** A write that failed before or while being stored: 413 for an oversized body, else 500; logged either way. */
   const writeFailed = (res: http.ServerResponse, what: string) => (err: Error) => {
@@ -1031,18 +1064,22 @@ export function serveDashboard(o: {
         res.writeHead(200, { 'content-type': a.type, 'cache-control': a.cache });
         res.end(a.body());
       } else if (url.pathname === '/api/data') {
+        // Where an answer's time goes (performance-optimizations.md P0): the top steps go out as Server-Timing, so the
+        // page can show them beside its own; the build's and listener data's sections go to the log.
+        const t0 = performance.now();
+        const top: Timings = new Map(), build: Timings = new Map(), mine: Timings = new Map();
         const store = new Store(o.dbFile);
         try {
           // Built against the start of the hour, so the catalog (views per day ticks every second) keeps one version an
           // hour and polls between can skip it (sharing-and-profiles.md §5.1); the clock it reports is the real one.
           const real = Date.now();
-          const data = dashboardData(store, o.cfg(), new Date(real - (real % 3_600_000)).toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits, corrections });
+          const data = timed(top, 'build', () => dashboardData(store, o.cfg(), new Date(real - (real % 3_600_000)).toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits, corrections, timings: build }));
           data.generatedAt = new Date(real).toISOString();
           for (const L of data.languages) for (const y of L.years) for (const s of y.songs) claudeMoods.set(`${L.language}|${s.songKey}`, s.claudeMood);
           let users: Record<string, DashUser> = {};
           if (user) {
             try {
-              users = userData(user, me!.person.id, data, localDay());
+              users = timed(top, 'user', () => userData(user, me!.person.id, data, localDay(), undefined, mine));
             } catch (err) {
               o.log(`dashboard: user data failed (${(err as Error).message})`);
             }
@@ -1052,16 +1089,24 @@ export function serveDashboard(o: {
           const person = me!.person.id;
           // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1). A listener gets no Health
           // data (phase 2 §6.1), and the version is of what each role is sent, so the two never match each other.
-          if (me!.person.role === 'owner') {
-            const etag = catalogTag(data), base = o.server?.() ?? null;
+          const owner = me!.person.role === 'owner';
+          let same: boolean, sent: ReturnType<typeof send>;
+          if (owner) {
+            const etag = timed(top, 'tag', () => catalogTag(data)), base = o.server?.() ?? null;
             const server = base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null;
-            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, person, user: users });
-            else send(res, 200, { ...data, etag, server, person, user: users });
+            same = url.searchParams.get('have') === etag;
+            sent = same ? send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, person, user: users }, top)
+              : send(res, 200, { ...data, etag, server, person, user: users }, top);
           } else {
-            const view = listenerView(data), etag = catalogTag(view as DashboardData);
-            if (url.searchParams.get('have') === etag) send(res, 200, { same: true, etag, generatedAt: data.generatedAt, person, user: users });
-            else send(res, 200, { ...view, etag, person, user: users });
+            const view = timed(top, 'view', () => listenerView(data)), etag = timed(top, 'tag', () => catalogTag(view as DashboardData));
+            same = url.searchParams.get('have') === etag;
+            sent = same ? send(res, 200, { same: true, etag, generatedAt: data.generatedAt, person, user: users }, top)
+              : send(res, 200, { ...view, etag, person, user: users }, top);
           }
+          const kb = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.round(n / 1000)} KB`;
+          o.log(`dashboard: /api/data ${owner ? 'owner' : 'listener'} ${same ? 'same' : 'full'} ${Math.round(performance.now() - t0)} ms (${formatTimings(top)})`
+            + ` · build: ${formatTimings(build)} · user: ${formatTimings(mine) || '-'}`
+            + ` · ${kb(sent.raw)}${sent.encoding ? ` → ${kb(sent.sent)} ${sent.encoding}` : ''}`);
         } finally {
           store.close();
         }

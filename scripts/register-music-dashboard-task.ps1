@@ -22,7 +22,14 @@ $watchdog = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
 
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
   -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) `
-  -ExecutionTimeLimit (New-TimeSpan -Hours 0)   # 0 = no limit
+  -ExecutionTimeLimit (New-TimeSpan -Hours 0) -Priority 4
+# ExecutionTimeLimit 0 = no limit. Priority 4 = normal: Task Scheduler's default 7 runs the server below normal, which
+# measured ~3x slower (docs/11-music/performance-optimizations.md §3).
+# Windows also throttles windowless task-started processes onto efficiency cores whatever their priority. Exempt Node
+# once, as admin, and again after every Node upgrade (the path names the version):
+#   powercfg /powerthrottling disable /path "$env:LOCALAPPDATA\Volta\tools\image\node\<version>\node.exe"
+# (<version> as in `node --version` without the v, e.g. 24.19.0.)
+# Health's Speed card shows the server build; ~2.5 s+ instead of ~1 s means the exemption is missing.
 
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
 

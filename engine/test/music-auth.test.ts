@@ -332,6 +332,22 @@ describe('owner rules (slice 4)', () => {
     } finally { await s.close(); }
   });
 
+  it('every /api/data answer carries Server-Timing and logs its steps, full and same (performance P0)', async () => {
+    const s = await startServer();
+    try {
+      const full = await fetch(`${s.base}/api/data`, { headers: { cookie: s.cookie } });
+      const steps = (full.headers.get('server-timing') ?? '').split(', ').map((x) => x.split(';')[0]);
+      for (const k of ['build', 'user', 'tag', 'json', 'compress']) expect(steps).toContain(k);
+      expect(full.headers.get('server-timing')).toMatch(/^build;dur=\d+\.\d/);
+      const { etag } = await full.json() as { etag: string };
+      const same = await fetch(`${s.base}/api/data?have=${etag}`, { headers: { cookie: s.cookie } });
+      expect(same.headers.get('server-timing')).toContain('build;dur=');
+      const lines = s.logs.filter((l) => l.startsWith('dashboard: /api/data '));
+      expect(lines[0]).toMatch(/^dashboard: \/api\/data owner full \d+ ms \(.*\) · build: .* · user: .* · \d+ KB/);
+      expect(lines[1]).toMatch(/^dashboard: \/api\/data owner same \d+ ms/);
+    } finally { await s.close(); }
+  });
+
   it('a listener gets 403 on mood corrections and every admin route; the owner does not', async () => {
     const s = await startServer();
     try {

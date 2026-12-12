@@ -1655,6 +1655,7 @@
 <script src="https://www.youtube.com/iframe_api" async></script>
 <script>
 'use strict';
+performance.mark('mz:script'); // P0: when the page's script starts (performance-optimizations.md)
 // =====================================================================================================================
 // State
 // =====================================================================================================================
@@ -1723,8 +1724,8 @@ const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="current
 // =====================================================================================================================
 /** Requests take seconds and can overlap (a slow poll): only the newest one may update the screens. A saved mood
  *  correction also advances the counter, so a load started before it cannot put the old mood back (A.6). */
-async function load() {
-  const seq = loadGate.begin(), listenToken = LISTEN.beginLoad();
+async function load(kind = load.done ? 'poll' : 'open') {
+  const seq = loadGate.begin(), listenToken = LISTEN.beginLoad(), pf = PERF.begin(kind);
   try {
     // The catalog comes only when ours is out of date (sharing-and-profiles.md §5.1): `have` names our copy, and a
     // matching answer carries just the clock, Health's server line and the listener's data.
@@ -1737,13 +1738,18 @@ async function load() {
       ME = (await m.json()).person;
       LISTEN.setPerson(ME.id, ME.role === 'owner');
       if (ME.role === 'owner') moveLegacyQueue(localStorage, ME.id);
+      pf.step('me');
     }
     if (personChanged.on) return;
     const have = S.data?.etag;
     const r = await fetch(have ? `/api/data?have=${encodeURIComponent(have)}` : '/api/data', { cache: 'no-store' });
     if (r.status === 401) { signedOut(); return; }
     if (!r.ok) throw new Error(await r.text());
-    let d = await r.json();
+    pf.step('wait');
+    const text = await r.text();
+    pf.step('download');
+    let d = JSON.parse(text);
+    pf.step('parse');
     if (!loadGate.current(seq)) return;
     // Every answer names whose data it is; another person's is never applied (the browser changed person, §6.2).
     if (d.person !== ME.id) { personChanged(); return; }
@@ -1756,6 +1762,7 @@ async function load() {
     } else {
       derive(d);
       S.data = d;
+      pf.step('derive');
     }
     LISTEN.applyLoad(d.user, d.languages.map((L) => L.language), listenToken); // also sends what is waiting
     syncFavs();
@@ -1764,6 +1771,8 @@ async function load() {
     $('err').hidden = true;
     if (!S.lang || !d.languages.some((l) => l.language === S.lang)) S.lang = d.languages[0]?.language;
     renderBrowse(true);
+    pf.step('render');
+    pf.done(!!d.same);
     if (!load.done) { load.done = true; restoreQueue(); }
   } catch (e) {
     if (!loadGate.current(seq)) return;
@@ -1791,8 +1800,47 @@ function loadOnReturn() {
   LISTEN.resume(); // listener writes that waited (listener-data.md §5.4)
   if (load.okAt && Date.now() - load.okAt < POLL_MS) return;
   if (navigator.onLine === false) return; // the 'online' event refreshes
-  load.retry = setTimeout(() => load(), 1500);
+  load.retry = setTimeout(() => load('return'), 1500);
 }
+/**
+ * Where an open's time goes (performance-optimizations.md P0). Opens and returns to the page are timed step by step;
+ * background polls are not. Each record joins the browser's own timings for the page and /api/data, and the server's
+ * steps (Server-Timing). The last few stay on this device for Health's Speed card, and go to the console.
+ */
+const PERF = {
+  KEY: 'mc.perf', KEEP: 10,
+  begin(kind) {
+    const t0 = performance.now(), steps = {};
+    let last = t0;
+    // Thumbnails fill the browser's timing buffer (250 entries) within minutes; start each timed load with room.
+    if (kind !== 'poll') performance.clearResourceTimings();
+    return {
+      step(name) { const n = performance.now(); steps[name] = Math.round(n - last); last = n; },
+      // The first frame after drawing: two animation frames later the screen has been painted.
+      done(same) {
+        if (kind === 'poll') return;
+        requestAnimationFrame(() => requestAnimationFrame(() => { steps.paint = Math.round(performance.now() - last); PERF.save(kind, same, t0, steps); }));
+      },
+    };
+  },
+  save(kind, same, t0, steps) {
+    const ms = (x) => Math.round(x);
+    const rec = { at: new Date().toISOString(), kind, same, total: ms(performance.now() - t0), steps };
+    if (kind === 'open') {
+      rec.sinceStart = ms(performance.now()); // from the tap (navigation start) to Home painted
+      const nav = performance.getEntriesByType('navigation')[0], script = performance.getEntriesByName('mz:script')[0];
+      if (nav) rec.page = { connect: ms(nav.connectEnd - nav.startTime), firstByte: ms(nav.responseStart - nav.startTime), downloaded: ms(nav.responseEnd - nav.startTime), script: script ? ms(script.startTime) : null, ready: ms(nav.domInteractive - nav.startTime), kb: ms((nav.transferSize || 0) / 1000) };
+    }
+    const res = performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/data')).pop();
+    if (res) {
+      rec.data = { server: ms(res.responseStart - res.requestStart), download: ms(res.responseEnd - res.responseStart), kb: ms((res.transferSize || res.encodedBodySize) / 1000), mb: Math.round(res.decodedBodySize / 1e5) / 10 };
+      rec.server = Object.fromEntries((res.serverTiming ?? []).map((x) => [x.name, ms(x.duration)]));
+    }
+    console.info('Muzic speed', JSON.stringify(rec));
+    try { localStorage.setItem(PERF.KEY, JSON.stringify([rec, ...PERF.list()].slice(0, PERF.KEEP))); } catch { /* storage full or off */ }
+  },
+  list() { try { return JSON.parse(localStorage.getItem(PERF.KEY) ?? '[]'); } catch { return []; } },
+};
 /** One song shape for every screen and the queue. Playlist songs carry no credits: joined from the year songs by video ID. */
 function norm(d, L, s, year) {
   const names = (ids) => (ids ?? []).map((id) => L.artists[id]?.name).filter(Boolean);
@@ -4553,6 +4601,21 @@ function renderHealth() {
       ${kv('Backup pushed', bk?.lastPushedAt ? esc(fmtStart(bk.lastPushedAt)) : 'Never')}
       ${bk?.error ? kv('Last backup error', esc(bk.error)) : ''}
       ${kv('Failed sign-ins today', failed.toLocaleString('en'))}`)]);
+  }
+
+  // This device's last opens (performance-optimizations.md P0): amber when the newest open took over 3 s.
+  const runs = PERF.list();
+  if (runs.length) {
+    const sec = (n) => `${(n / 1000).toFixed(1)} s`;
+    const parts = (r) => [
+      ...(r.page ? [`page ${sec(r.page.downloaded)}`, `script ${sec(r.page.script ?? r.page.ready)}`] : []),
+      ...Object.entries(r.steps).map(([k, v]) => `${k} ${sec(v)}`),
+      ...(r.server ? [`server ${Object.entries(r.server).map(([k, v]) => `${k} ${v}`).join(' ')}`] : []),
+      ...(r.data ? [`${r.data.kb.toLocaleString('en')} KB → ${r.data.mb} MB`] : []),
+    ].join(' · ');
+    const slow = runs[0].kind === 'open' && runs[0].sinceStart > 3000;
+    cards.push([slow, card('Speed · this device', slow, `<div class="big">${sec(runs[0].sinceStart ?? runs[0].total)} <small>${runs[0].kind === 'open' ? 'open' : 'back'}</small></div>
+      ${runs.map((r) => kv(`${fmtStart(r.at)} · ${r.kind === 'open' ? 'Open' : 'Back'}${r.same ? ' · same' : ''} · ${sec(r.sinceStart ?? r.total)}`, esc(parts(r)))).join('')}`)]);
   }
 
   const amber = cards.filter(([a]) => a).length;
