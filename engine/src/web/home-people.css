@@ -1,7 +1,7 @@
   /* ---- Home (dashboard-home.md §4, boards HomeWeb / HomeMobile): rows of tiles. Large tiles live on Home only;
      every list a tile opens keeps the small-thumbnail rows. --c is the tile colour; its tint and border mix it into
      the background like the selection cards. ---- */
-  .home { display: flex; flex-direction: column; gap: var(--home-gap); padding-bottom: 8px; }
+  .home { display: flex; flex-direction: column; gap: var(--home-gap); padding-bottom: var(--space-4); }
   /* How many tiles each Home row shows (ui/tile.css draws them). */
   .hrow.c5 { --n: 5; }
   .hrow.c6 { --n: 6; --g: 16px; }
@@ -20,28 +20,28 @@
   @media (max-width: 1000px) { .hband { display: flex; flex-direction: column; gap: 40px; } .hband > .hsect:last-child { border-left: 0; padding-left: 0; } }
   @media (max-width: 1000px) { .htile .tl { font-size: 24px; } .htile.big { height: 210px; } .hrow, .hrow.c6 { --g: 14px; } .hrow.c5 { --n: 3; } }
   /* Phones: every row scrolls sideways; square tiles (--ph-tile). */
-  body.phone .hsh .m { font-size: 14px; }
-  body.phone .hrow, body.phone .harts { scroll-snap-type: none; display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad); scroll-padding: var(--pad); }
+  body.phone .hsh .m { font-size: var(--text-base); }
+  body.phone .hrow, body.phone .harts { scroll-snap-type: none; display: flex; gap: var(--space-6); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: var(--space-1) var(--pad); scroll-padding: var(--pad); }
   body.phone .hrow::-webkit-scrollbar { display: none; }
-  body.phone .htile { flex: none; width: var(--ph-tile); height: var(--ph-tile); padding: 14px; border-radius: 16px; gap: 2px; }
-  body.phone .htile .tl { font-size: var(--tile-title); gap: 6px; } /* beats the ≤1000 px media rule (24) */
+  body.phone .htile { flex: none; width: var(--ph-tile); height: var(--ph-tile); padding: 14px; border-radius: 16px; gap: var(--space-1); }
+  body.phone .htile .tl { font-size: var(--tile-title); gap: var(--space-3); } /* beats the ≤1000 px media rule (24) */
   body.phone .htile .tl svg { width: 18px; height: 18px; }
   body.phone .htile.pic { padding: 0; }
-  body.phone .htile .tx { gap: 2px; }
-  body.phone .htile.pic .tx { padding: 0 12px 12px 14px; }
+  body.phone .htile .tx { gap: var(--space-1); }
+  body.phone .htile.pic .tx { padding: 0 var(--space-6) var(--space-6) 14px; }
   body.phone .htile.era .tl { font-size: var(--era-title); } /* the phone .tl rule above outranks .htile.era .tl */
   /* Phones: square tiles like the other rows; the thumbnail takes what the three text lines leave. */
-  body.phone .htile.alb { height: var(--ph-tile); padding: 10px 10px 12px; }
-  body.phone .htile.alb .th { flex: 1 1 0; height: auto; min-height: 0; padding-top: 0; border-radius: 8px; margin-bottom: 6px; }
-  body.phone .htile.alb .tl { font-size: 16px; }
-  body.phone .htile.alb .tc { font-size: 12px; }
+  body.phone .htile.alb { height: var(--ph-tile); padding: var(--space-5) var(--space-5) var(--space-6); }
+  body.phone .htile.alb .th { flex: 1 1 0; height: auto; min-height: 0; padding-top: 0; border-radius: var(--radius-md); margin-bottom: var(--space-3); }
+  body.phone .htile.alb .tl { font-size: var(--text-lg); }
+  body.phone .htile.alb .tc { font-size: var(--text-sm); }
   body.phone .htile.era .st img { width: 72px; height: 40px; }
-  body.phone .hart .n { font-size: 14px; } body.phone .hart .k { font-size: 12px; }
+  body.phone .hart .n { font-size: var(--text-base); } body.phone .hart .k { font-size: var(--text-sm); }
   /* Phones: Made for you, then Recent as a 2 × 2 grid of short cards (board HomeRecentMobile). */
   body.phone .hband { display: flex; flex-direction: column; gap: var(--home-gap); }
   body.phone .hband > .hsect:last-child { border-left: 0; padding-left: 0; }
-  body.phone .rgrid { gap: 8px; }
-  body.phone .rcard { padding: 0 10px 0 0; gap: 10px; border-radius: 10px; overflow: hidden; }
+  body.phone .rgrid { gap: var(--space-4); }
+  body.phone .rcard { padding: 0 var(--space-5) 0 0; gap: var(--space-5); border-radius: 10px; overflow: hidden; }
   body.phone .rcard .rth { border-radius: 0; }
   body.phone .rcard .rp, body.phone .rcard .rtx span { display: none; }
   body.phone .rcard .rtx b { font: 600 var(--ph-recent-t)/1.2 var(--body); letter-spacing: 0; color: var(--text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -50,60 +50,60 @@
   .g-mix { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 130px 90px 40px 44px; }
   .g-favs { grid-template-columns: 40px 64px minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 90px 40px 44px; }
   @media (max-width: 1000px) {
-    .g-mix { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 120px 64px 40px 44px; gap: 10px; }
-    .g-favs { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 90px 64px 40px 44px; gap: 10px; }
+    .g-mix { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 120px 64px 40px 44px; gap: var(--space-5); }
+    .g-favs { grid-template-columns: 32px 64px minmax(0, 2fr) minmax(0, 1.4fr) 90px 64px 40px 44px; gap: var(--space-5); }
   }
   @media (max-width: 720px) {
     .g-mix { grid-template-columns: 28px 64px minmax(0, 1fr) 120px 40px 44px; } .g-mix :is(.cr, .vw) { display: none; }
     .g-favs { grid-template-columns: 28px 64px minmax(0, 1fr) 90px 40px 44px; } .g-favs :is(.cr, .vw) { display: none; }
   }
-  .srcl { justify-self: start; display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+  .srcl { justify-self: start; display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; font-size: var(--text-md); font-weight: 600; border: 1px solid; white-space: nowrap; }
   .srcl.s-new { color: var(--this_year); border-color: var(--src-new-line); background: var(--src-new-bg); }
   .srcl.s-favorite { color: var(--fav); border-color: var(--src-fav-line); background: var(--src-fav-bg); }
   .srcl.s-all_time { color: var(--src-alltime); border-color: var(--src-alltime-line); background: var(--src-alltime-bg); }
-  .row .added { color: var(--sec); font-size: 14px; white-space: nowrap; }
+  .row .added { color: var(--sec); font-size: var(--text-base); white-space: nowrap; }
   .splitbar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 3px; max-width: 720px; }
-  .splitlg { display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 15px; color: var(--text-soft); }
-  .splitlg > span { display: inline-flex; align-items: center; gap: 8px; }
+  .splitlg { display: flex; gap: var(--space-4) 22px; flex-wrap: wrap; font-size: 15px; color: var(--text-soft); }
+  .splitlg > span { display: inline-flex; align-items: center; gap: var(--space-4); }
   .splitlg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
   .chip.afav[aria-pressed=true] { background: var(--fav); border-color: var(--fav); color: var(--on-chip); }
-  .linkbtn.afavm { display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; padding: 0; min-height: 0; vertical-align: middle; }
+  .linkbtn.afavm { display: inline-flex; align-items: center; gap: var(--space-2); font: inherit; color: inherit; padding: 0; min-height: 0; vertical-align: middle; }
   .linkbtn.afavm[aria-pressed=true] { color: var(--fav); }
   body.phone .row:is(.g-mix, .g-favs) :is(.srcl, .added) { display: none; }
 
   /* ---- History (listener-data.md §9, option A): the week strip, then the list box grouped by day ---- */
   /* A More page's title row (Artists, Charts, History): on phones a back arrow leads to the tab page it was opened from. */
-  .pghead { display: flex; align-items: center; gap: 6px; }
+  .pghead { display: flex; align-items: center; gap: var(--space-3); }
   body:not(.phone) .pghead { display: contents; } /* nothing in it shows: no empty row */
   body:not(.phone) .hback, .pghead .htot { display: none; } /* body: outranks .linkbtn.plain's display */
-  .hwk { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; align-items: end; }
-  .hwd { border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 14px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 44px; min-width: 0; }
+  .hwk { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-6); align-items: end; }
+  .hwd { border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 14px; padding: var(--space-6) var(--space-3); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); min-height: 44px; min-width: 0; }
   .hwd:not(:disabled):not([aria-pressed=true]):hover { background: var(--raised); }
   .hwd[aria-pressed=true] { border-color: var(--accent); background: var(--sel); }
   .hwd.none { opacity: .5; }
   .hwd:disabled { cursor: default; }
-  .hwd .hwmin { font-size: 13px; color: var(--sec); white-space: nowrap; }
+  .hwd .hwmin { font-size: var(--text-md); color: var(--sec); white-space: nowrap; }
   /* Height = time listened (the busiest day fills it), stacked by mood from the bottom. */
-  .hwb { width: 28px; height: 88px; display: flex; flex-direction: column-reverse; gap: 2px; }
+  .hwb { width: 28px; height: 88px; display: flex; flex-direction: column-reverse; gap: var(--space-1); }
   .hwb i { display: block; flex: none; border-radius: 3px; min-height: 3px; }
-  .hwd .hwn { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .hwd .hwn { font-size: var(--text-base); font-weight: 600; white-space: nowrap; }
   .hwn .hws { display: none; }
-  .hwd .hwdt { font-size: 12px; color: var(--dim); white-space: nowrap; }
-  .hwd.hwall { align-items: flex-start; justify-content: flex-end; text-align: left; padding: 12px 14px; height: 100%; box-sizing: border-box; gap: 2px; }
+  .hwd .hwdt { font-size: var(--text-sm); color: var(--dim); white-space: nowrap; }
+  .hwd.hwall { align-items: flex-start; justify-content: flex-end; text-align: left; padding: var(--space-6) 14px; height: 100%; box-sizing: border-box; gap: var(--space-1); }
   .hwall .hwtot { font: 700 24px var(--head); white-space: nowrap; }
-  .hwall .hwpl { font-size: 14px; color: var(--sec); white-space: nowrap; }
-  .hwall .hwn { margin-top: 10px; }
+  .hwall .hwpl { font-size: var(--text-base); color: var(--sec); white-space: nowrap; }
+  .hwall .hwn { margin-top: var(--space-5); }
   .g-hist { grid-template-columns: 72px 96px minmax(0, 2fr) minmax(0, 1.5fr) 110px 40px 40px 44px; }
-  .row.g-hist .th { width: 96px; height: 54px; border-radius: 8px; }
-  .row .hht { color: var(--dim); font-size: 14px; white-space: nowrap; }
-  .row .hhx { color: var(--sec); font-size: 13px; text-align: right; }
+  .row.g-hist .th { width: 96px; height: 54px; border-radius: var(--radius-md); }
+  .row .hht { color: var(--dim); font-size: var(--text-base); white-space: nowrap; }
+  .row .hhx { color: var(--sec); font-size: var(--text-md); text-align: right; }
   .row .hph { display: none; }
-  .ghead.hgh { display: flex; align-items: baseline; gap: 10px; color: var(--text); font-size: 17px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
-  .ghead.hgh.first { padding-top: 8px; }
-  .hgh .hgm { font: 400 14px var(--body); color: var(--dim); }
+  .ghead.hgh { display: flex; align-items: baseline; gap: var(--space-5); color: var(--text); font-size: 17px; border-bottom: 1px solid var(--line); margin-bottom: var(--space-1); }
+  .ghead.hgh.first { padding-top: var(--space-4); }
+  .hgh .hgm { font: 400 var(--text-base) var(--body); color: var(--dim); }
   @media (max-width: 1000px) {
-    .hwk { gap: 6px; }
-    .g-hist { grid-template-columns: 64px 80px minmax(0, 2fr) minmax(0, 1.4fr) 96px 36px 40px 44px; gap: 10px; }
+    .hwk { gap: var(--space-3); }
+    .g-hist { grid-template-columns: 64px 80px minmax(0, 2fr) minmax(0, 1.4fr) 96px 36px 40px 44px; gap: var(--space-5); }
     .row.g-hist .th { width: 80px; height: 45px; }
   }
   @media (max-width: 720px) {
@@ -111,20 +111,20 @@
     .row.g-hist .th { width: 64px; height: 36px; border-radius: 6px; }
   }
   body.phone .hback { display: inline-flex; }
-  body.phone .pghead .htot { display: block; margin-left: auto; color: var(--sec); font-size: 14px; white-space: nowrap; }
-  body.phone .hwk { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  body.phone .pghead .htot { display: block; margin-left: auto; color: var(--sec); font-size: var(--text-base); white-space: nowrap; }
+  body.phone .hwk { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
   body.phone .hwall, body.phone .hwd :is(.hwmin, .hwdt), body.phone .hwn .hwl { display: none; }
   body.phone .hwn .hws { display: inline; }
-  body.phone .hwd { padding: 4px 0; gap: 6px; border-radius: 10px; }
-  body.phone .hwd .hwn { font-size: 12px; }
+  body.phone .hwd { padding: var(--space-2) 0; gap: var(--space-3); border-radius: 10px; }
+  body.phone .hwd .hwn { font-size: var(--text-sm); }
   body.phone .hwb { width: 18px; height: 56px; }
   body.phone .hwb i { border-radius: 2px; }
-  body.phone .row.g-hist { grid-template-columns: var(--ph-th-hist) minmax(0, 1fr) 44px; grid-template-areas: "th tt more"; column-gap: 12px; row-gap: 0; padding: max(2px, calc(var(--ph-row-py) - 1px)) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
+  body.phone .row.g-hist { grid-template-columns: var(--ph-th-hist) minmax(0, 1fr) 44px; grid-template-areas: "th tt more"; column-gap: var(--space-6); row-gap: 0; padding: max(var(--space-1), calc(var(--ph-row-py) - 1px)) var(--pad); margin: 0 calc(-1 * var(--pad)); border-radius: 0; }
   body.phone .row.g-hist .th { width: var(--ph-th-hist); height: calc(var(--ph-th-hist) * 9 / 16); }
   body.phone .row.g-hist :is(.hht, .cr, .hhx, .tt > .subflex) { display: none; }
   body.phone .row.g-hist .tt { align-self: center; }
   body.phone .row.g-hist .hph { display: block; }
-  body.phone .ghead.hgh { font-size: 14px; color: var(--sec); border: 0; margin: 0; }
+  body.phone .ghead.hgh { font-size: var(--text-base); color: var(--sec); border: 0; margin: 0; }
   body.phone .hgh :is(.hgm, .hgdate) { display: none; }
   /* People (sharing-phase-2-login.md §7.3, canvas "Muzic: People page"): the neutral list box; rows of people, a
      person's devices, and one dialog for invites and confirms (a modal on wide screens, a bottom sheet on phones). */
@@ -295,11 +295,11 @@
   body.phone #pDlg .ppl-acts > * { flex: 1; justify-content: center; min-height: 52px; }
   /* Signed out (sharing-phase-2-login.md §7.1): badge, name and one line, on Home's glow; nothing else of the app. */
   body.signed-out > :not(#gate) { display: none !important; }
-  #gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: radial-gradient(75% 60% at 15% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%), radial-gradient(50% 50% at 95% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--bg); }
+  #gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--space-8); background: radial-gradient(75% 60% at 15% -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 72%), radial-gradient(50% 50% at 95% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%), var(--bg); }
   #gate[hidden] { display: none; }
   #gate .gbox { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
   #gate .pname { font-size: 40px; }
-  #gate p { margin: 6px 0 0; color: var(--sec); font-size: 16px; min-height: 1.4em; }
-  #gate .gspin { width: 22px; height: 22px; margin-top: 6px; border-radius: 50%; border: 2.5px solid var(--line2); border-top-color: var(--accent); animation: gspin .8s linear infinite; }
+  #gate p { margin: var(--space-3) 0 0; color: var(--sec); font-size: var(--text-lg); min-height: 1.4em; }
+  #gate .gspin { width: 22px; height: 22px; margin-top: var(--space-3); border-radius: 50%; border: 2.5px solid var(--line2); border-top-color: var(--accent); animation: gspin .8s linear infinite; }
   #gate .gspin[hidden] { display: none; }
   @keyframes gspin { to { transform: rotate(360deg); } }
