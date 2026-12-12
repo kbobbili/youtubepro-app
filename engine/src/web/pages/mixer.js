@@ -1,7 +1,8 @@
 import { $, moodColor } from '../util.js';
 import { S, lang } from '../state.js';
-import { LAST12, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, groupedRows, listenRow, mixerData, mixerKey, moodKeys, moodName, mountRows, narrowBar, peek, playRow, saveScope, selCard, setView, songsHead, title, titleBand, titleMood } from '../lists.js';
+import { LAST12, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, groupedRows, listenRow, mixerData, mixerKey, moodKeys, moodName, mountRows, narrowBar, playRow, saveScope, setView, songsHead, sticker, title, titleMood } from '../lists.js';
 import { chip, chipRow, chipRows } from '../ui/chip.js';
+import { box, titleBand } from '../ui/box.js';
 
 
 // ---- Mixer (dashboard-mixer.md, dashboard-list-box.md §5.4): one box titled "Mixer · <years> · <mood>": ♥ + mood chips,
@@ -15,17 +16,16 @@ export function renderListen() {
   // A mood with nothing in the chosen years stays pressable: it opens on all years (the click handler).
   const moodChips = ['all', ...moodKeys(L)].map((m) => chip({ attrs: ['data-listen', m], on: m === mood, label: m === 'all' ? 'All moods' : moodName(m), count: favOnly(mixerData(L, m, sc.era)?.songs ?? [], fav).length, dot: m === 'all' ? null : moodColor(m), disabled: false })).join('');
   const d = mixerData(L, mood, sc.era);
-  if (!d) { $('screen').innerHTML = `${selCard(null, titleBand({ t: 'Mixer' }), '<div class="empty">No playlists</div>')}`; return; }
+  if (!d) { $('screen').innerHTML = `${box({ color: null, head: titleBand({ t: 'Mixer' }), body: '<div class="empty">No playlists</div>' })}`; return; }
   const songs = favOnly(d.songs, fav), color = favTint(d.color, fav);
   setView({ list: songs, label: favName(d.title, fav), color: color ?? moodColor('all'), grouped: d.grouped, recipe: { kind: 'listen', lang: S.lang, mood, era: sc.era, ...favR(fav) } });
   const any = favCount(mixerData(L, mood, 'all')?.songs ?? []) + favCount(mixerData(L, mood, LAST12)?.songs ?? []) > 0;
   // one box: "Mixer · 2023 · Romantic" → ♥ + mood chips → eras → the open era's years → Play → list
   const yrs = sc.era === LAST12 ? 'Last 12 months' : eraLabel(L, sc.era);
-  $('screen').innerHTML = `${selCard(color, `${titleBand({ t: title('Mixer', yrs), mood: titleMood(mood) })}
+  $('screen').innerHTML = `${box({ color: color, head: `${titleBand({ t: title('Mixer', yrs), accent: titleMood(mood) })}
     ${chipRow('Mood', favFilter('data-ffav="listen"', fav, favCount(d.songs), any) + moodChips)}
     ${narrowBar(L, { eras: { sel: sc.era, last12: true, years: true, count: (e) => favOnly(mixerData(L, mood, e)?.songs ?? [], fav).length } })}
-    ${playRow(songs.length)}`,
-    `<div class="rows">${songsHead(d.allMoods)}<div id="rows"></div></div>`, { peek: peek('mixer') })}`;
+    ${playRow(songs.length)}`, body: `<div class="rows">${songsHead(d.allMoods)}<div id="rows"></div></div>`, peek: sticker('mixer') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, d.allMoods)), `listen|${S.lang}|${mood}|${sc.era}|${fav}|${songs.length}`);
 }

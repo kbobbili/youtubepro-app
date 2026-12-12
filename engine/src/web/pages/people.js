@@ -3,7 +3,7 @@ import { ME, PTABS, S, setME } from '../state.js';
 import { adminFavorites, adminListening, adminMatch, adminWeek, dayKeyOf, heardClock, listenedLabel, peopleWeek } from '../core/history.js';
 import { POLL_MS } from '../data.js';
 import { GLYPH, go, nav, navBack, renderBrowse } from '../router.js';
-import { albumKey, moodName, moreBack, selCard, titleBand } from '../lists.js';
+import { albumKey, moodName, moreBack } from '../lists.js';
 import { MON, WDAY, clockOf, dayDate, dayOfKey } from './history.js';
 import { nSongs } from './home.js';
 import { startQueue, toast } from '../player.js';
@@ -11,6 +11,7 @@ import { isPhone } from '../layout.js';
 import { signedOut } from '../signin.js';
 import { ICON_L } from '../ui/icons.js';
 import { chip } from '../ui/chip.js';
+import { box, titleBand } from '../ui/box.js';
 
 
 
@@ -130,7 +131,7 @@ export function renderPeople() {
   }).join('');
   const head = `${titleBand({ t: 'People' })}<button class="btn ppl-end" data-pinvite>${ICON_PLUS}Invite</button>`; // hoistBack puts both on the title row
   const body = `<div class="ppl-row ppl-list ppl-head"><span></span><span>Name</span><span>This week</span><span>Last played</span><span>Last seen</span><span></span></div>${rows}`;
-  $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">People</h1></div>${selCard(null, head, body, { attrs: ' aria-label="People"' })}`;
+  $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">People</h1></div>${box({ color: null, head: head, body: body, label: 'People' })}`;
 }
 // ---- A person's page (sharing-phase-6-admin-view.md §5.2–5.5): Listening · History · Favorites · Devices. Their
 // activity comes from GET /api/admin/people/<id>/activity when the page opens, kept per person for one poll interval;
@@ -256,7 +257,7 @@ function renderPerson(p) {
   else body = personDevices(p);
   const head = `${titleBand({ t: p.name, icon: personAvatar(p) })}${newLink}
     <div class="ppl-tabrow"><div class="ppl-tabs" role="group" aria-label="${esc(p.name)}" data-band>${tabs}</div>${right ? `<div class="ppl-tright" role="group" aria-label="${tab === 'history' ? 'Week' : 'Range'}" data-band>${right}</div>` : ''}</div>`;
-  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="people" aria-label="Back to People">${ICON_L(16)}People</button></div>${selCard(null, head, `<div class="ppl-pbody ppl-t-${tab}">${body}</div>`, { attrs: ` aria-label="${esc(p.name)}"` })}`;
+  $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="people" aria-label="Back to People">${ICON_L(16)}People</button></div>${box({ color: null, head: head, body: `<div class="ppl-pbody ppl-t-${tab}">${body}</div>`, label: p.name })}`;
 }
 
 // ---- The dialog: invite (name → link), a new link, and the Remove-person confirm ----

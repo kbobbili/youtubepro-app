@@ -45,7 +45,6 @@
     --ph-sheet-row: max(44px, calc(60px - (60px - 48px) * var(--ph-k)));  /* More sheet rows: 60 → 48 */
     /* Home */
     --home-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));       /* Home section headings: 22 → 18 */
-    --box-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));        /* box headings: 22 → 18 */
     --home-gap: calc(26px - (26px - 18px) * var(--ph-k));                 /* gap between Home sections: 26 → 18 */
     --ph-tile: calc(150px - (150px - 132px) * var(--ph-k));               /* Home tiles, square: 150 → 132 */
     --tile-title: max(14px, calc(21px - (21px - 17px) * var(--ph-k)));    /* tile title: 21 → 17 */

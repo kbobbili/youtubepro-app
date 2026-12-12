@@ -9,6 +9,7 @@ import { moodBusy, moodK, moodNotSaved } from './menu.js';
 import { markPlaying, startQueue } from './player.js';
 import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_MORE, ICON_PLAY, ICON_SHUF } from './ui/icons.js';
 import { chip, chipRows, stepper } from './ui/chip.js';
+import { actionRow, peek } from './ui/box.js';
 
 export const pageTint = (mood, fav, page) => favTint(tint(mood), fav) ?? page;
 
@@ -282,24 +283,13 @@ export function narrowBar(L, o) {
   if (o.extra && rows.length) rows[rows.length - 1][1] += `<span class="grow"></span>${o.extra}`;
   return chipRows(rows);
 }
-/** The list box's first band (dashboard-list-box.md §4): the list's name, with short meta beside it (under it on phones);
- *  or an identity (`pic`: the album picture or artist avatar, `role`, `sub` under the name). `icon` leads the name,
- *  `color` paints it. `meta` and `sub` are HTML. `mood` ({ t, c }): the "Place · year · mood" titles end in the mood's
- *  name, in its colour (dashboard-phone-compact.md §4.4). */
-export function titleBand(o) {
-  const tag = o.tag ?? 'h1';
-  if (o.pic) return `<div class="tband ident${o.alb ? ' alb' : ''}">${o.pic}<div class="tbx"><div class="role">${esc(o.role)}</div><${tag}>${esc(o.t)}</${tag}><div class="meta">${o.sub ?? ''}</div></div></div>`;
-  const mw = o.mood?.t ? `${o.t ? ' · ' : ''}<span class="tmood" style="color:${o.mood.c}">${esc(o.mood.t)}</span>` : '';
-  return `<div class="tband"><${tag}${o.color ? ` style="color:${o.color}"` : ''}>${o.icon ?? ''}<span>${esc(o.t)}${mw}</span></${tag}>${o.meta ? `<span class="tmeta">${o.meta}</span>` : ''}</div>`;
-}
 /** A box title's mood part: a mood or JioSaavn tag key → its name and colour; "all" (Any mood) → none. */
 export const titleMood = (m) => (!m || m === 'all' ? null : TAG_NAME[m] ? { t: TAG_NAME[m], c: TAGC[m] } : { t: moodName(m), c: moodColor(m) });
 /** The Play row (§3.2, option B): Play N, Shuffle, then grey facts neither says (a year span; never an obvious order). No title,
  *  and the song count is never repeated: Play N gives it. `extra` is HTML. */
-export function playRow(n, extra = '', shuffle = true) {
-  const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? `<button class="btn ghost shuf" data-act="shuffle" aria-label="Shuffle">${ICON_SHUF}<span class="slbl">Shuffle</span></button>` : ''}</div>` : '';
-  return btns || extra ? `<div class="actrow prow" data-band>${btns}${extra ? `<span class="pmeta">${extra}</span>` : ''}</div>` : '';
-}
+export const playRow = (n, extra = '', shuffle = true) => actionRow({ meta: extra,
+  primary: n ? { label: `Play ${n}`, icon: ICON_PLAY, attrs: 'data-act="play-all"' } : null,
+  secondary: shuffle ? { label: 'Shuffle', icon: ICON_SHUF, attrs: 'data-act="shuffle"', cls: 'shuf' } : null });
 /** The ♥ filter (first on the Artist page, now on every song list but Favorites and the Daily Mix): only the list's
  *  favorites. It leads the box's first chip row, shows once the page has a favorite (`any`) or while on, and counts the
  *  favorites the other chips select (`n`: Play N once pressed). `attr` says whose it is. */
@@ -314,12 +304,6 @@ export const favName = (t, fav) => (fav ? title(t, 'Favorites') : t);
 export const favR = (fav) => (fav ? { fav: true } : {});
 /** A list's colour with the ♥ filter: Favorites pink where the list would otherwise be neutral (Any mood), as on Artist. */
 export const favTint = (c, fav) => c ?? (fav ? FAVC : null);
-/** The selection card (dashboard-look.md §3.3): narrowing chips, title and Play in a header tinted with `color` (null:
- *  neutral), the rows below. `o.plain` drops the header; `o.cls` / `o.attrs` decorate the section. */
-export function selCard(color, head, body, o = {}) {
-  const cls = `selcard${color ? '' : ' neutral'}${o.plain ? ' plain' : ''}${o.cls ? ` ${o.cls}` : ''}`;
-  return `<section class="${cls}"${color ? ` style="--c:${color}"` : ''}${o.attrs ?? ''}><div class="schead">${o.peek ?? ''}${head}</div><div class="scbody">${body}</div></section>`;
-}
 /** Peek stickers (dashboard-peek-art.md, "Box header peek art" canvas, B · Sticker): one picture per box, drawn in
  *  currentColor (the header's --c) so it follows the page or mood colour, whatever those colours become. */
 const PEEK = {
@@ -338,12 +322,12 @@ const PEEK = {
   summit: () => '<path d="M8 160 60 92 84 118 138 44 206 160Z" fill="currentColor" fill-opacity=".24"/><path d="M138 44 120 70l10-4 8 10 9-9 9 5z" fill="currentColor" fill-opacity=".45"/><path d="M30 154Q70 140 92 124T138 50" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><path d="M138 46V8" stroke="currentColor" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/><path d="M139 9h34l-9 10 9 10h-34z" fill="currentColor" fill-opacity=".6"/>',
   mix: () => '<circle cx="140" cy="128" r="56" fill="currentColor" fill-opacity=".32"/><path d="M140 60V36M92 80 76 64M188 80l16-16M81 94l-19-11" stroke="currentColor" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>',
 };
-export const peek = (kind, ...a) => peekAt('', kind, ...a);
-/** `at` 'top': hangs from the top-right corner instead, for a header whose chip rows reach the bottom-right (Albums);
- *  'lift': bottom-right but raised, so more of it shows (Album page, Home tile pages).  */
-export const peekAt = (at, kind, ...a) => `<div class="peek${at ? ` ${at}` : ''}" aria-hidden="true"><svg viewBox="0 0 210 140">${PEEK[kind](...a)}</svg></div>`;
+/** A box header's sticker (ui/box.js peek): `at` 'top' hangs it from the top-right corner, for a header whose chip rows
+ *  reach the bottom-right (Albums); 'lift' raises it so more shows (Album page, Home tile pages); 'half' (History) and
+ *  'sun' (Daily Mix) are this app's own placements. `a`: the drawing's inputs. */
+export const sticker = (kind, at = '', ...a) => peek(PEEK[kind](...a), at);
 /** Years and Era: the year (or an era's last year) big, the one before (or the era's first year) in outline behind. */
-export const peekYears = (lo, hi) => peek('years', hi, lo === hi ? hi - 1 : lo);
+export const stickerYears = (lo, hi) => sticker('years', '', hi, lo === hi ? hi - 1 : lo);
 /** A mood's colour for a card header; "All moods" has none. */
 export const tint = (m) => (m && m !== 'all' ? moodColor(m) : null);
 export const songsHead = (md, cr = 'Singers · Music') => `<div class="rhead g-listen${md ? ' md' : ''}"><span>#</span><span></span><span>Song</span><span class="cr">${cr}</span>${md ? '<span class="mh">Mood</span>' : ''}<span style="text-align:right">Views</span><span></span><span></span></div>`;

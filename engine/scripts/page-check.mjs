@@ -552,18 +552,18 @@ function compareCaptures(a, b) {
       const sb = B.states[st];
       if (!sb) { say(`${vp} · ${st}: missing in ${b}`); continue; }
       if (sa.hash !== sb.hash) say(`${vp} · ${st}: address ${sa.hash} → ${sb.hash}`);
+      // Health shows live server data (each capture adds its own speed records), so its boxes grow and its tables gain or
+      // lose rows between runs: there only the styles of what both runs show count, not the geometry.
+      const live = st === 'page-health';
       for (const [p, ea] of Object.entries(sa.els)) {
         const eb = sb.els[p];
-        if (!eb) { say(`${vp} · ${st} · ${p}: gone`); continue; }
+        if (!eb) { if (!live) say(`${vp} · ${st} · ${p}: gone`); continue; }
         const va = sa.sigs[ea[0]], vb = sb.sigs[eb[0]];
-        // Health shows live server data (each capture adds its own speed records), so its boxes grow between runs: there
-        // only the styles count, not the geometry.
-        const live = st === 'page-health';
         A.props.forEach((prop, i) => { if (live && GEOMETRY.includes(prop)) return; if (!same(va[i], vb[B.props.indexOf(prop)])) say(`${vp} · ${st} · ${p} · ${prop}: ${va[i]} → ${vb[B.props.indexOf(prop)]}`); });
         if (!live && !same(ea[1], eb[1])) say(`${vp} · ${st} · ${p} · box: ${ea[1]} → ${eb[1]}`);
         if (clockless(ea[2]) !== clockless(eb[2])) say(`${vp} · ${st} · ${p} · style="": ${ea[2]} → ${eb[2]}`);
       }
-      for (const p of Object.keys(sb.els)) if (!sa.els[p]) say(`${vp} · ${st} · ${p}: new`);
+      if (!live) for (const p of Object.keys(sb.els)) if (!sa.els[p]) say(`${vp} · ${st} · ${p}: new`);
     }
   }
   for (const l of lines) console.log(l);

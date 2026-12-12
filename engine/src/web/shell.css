@@ -70,28 +70,8 @@
   .phead .t { flex: 1; min-width: 240px; }
   .phead .meta { color: var(--sec); font-size: 15px; margin-top: 4px; }
   .empty { color: var(--sec); padding: 28px 12px; }
-  /* Action row: the scoped title on the left, then Play and Shuffle right after it; directly above the first row. */
-  .actrow { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .actrow .acts { display: flex; gap: 12px; }
-  .actrow .btn { min-height: 52px; font-size: 16px; padding: 0 26px; gap: 10px; }
-  .actrow .btn.ghost { padding: 0 22px; }
 
-  /* ---- Containers (dashboard-look.md §3.3, dashboard-list-box.md): one selection card per list, its header taking the
-     colour of what it holds (--c; neutral when it holds no colour). ---- */
-  .selcard { --c: var(--neutral); display: flex; flex-direction: column; min-width: 0; background: var(--rail); border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: 20px; }
-  .schead { display: flex; flex-direction: column; gap: 14px; padding: 18px 22px; background: color-mix(in srgb, var(--c) 10%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: 19px 19px 0 0; }
-  .selcard.plain .schead { display: none; }
-  .scbody { padding: 10px 10px 12px; min-width: 0; }
-  .selcard.plain .scbody { padding: 16px; }
-  .schead .narrow, .schead .actrow { padding: 0; border: 0; }
-  .schead > h2 { margin: 0; font: 600 var(--box-h2)/1.2 var(--head); }
-  /* Peek stickers (dashboard-peek-art.md): a picture in the header's colour (--c), rising from its bottom-right edge
-     behind the content. Drawn in currentColor, so a new page or mood colour carries over by itself. */
-  .schead { position: relative; isolation: isolate; }
-  .peek { position: absolute; top: 0; right: 0; bottom: 0; width: var(--peek-w); overflow: hidden; border-top-right-radius: 19px; z-index: -1; pointer-events: none; color: var(--c); }
-  .peek svg { position: absolute; right: -12px; bottom: -30px; width: var(--peek-w); height: calc(var(--peek-w) * 2 / 3); }
-  .peek.top svg { top: -70px; right: -36px; bottom: auto; overflow: visible; } /* the drawing runs past its box; the header still clips it */
-  .peek.lift svg { bottom: -12px; } /* Album page: more of the CD shows */
+  /* ---- Containers: the box and its header are ui/box.css. Muzic's own sticker placements and drawing details: ---- */
   body.phone .peek.lift svg { bottom: -10px; }
   .peek.half svg { bottom: -21px; } /* History: between the default and lift */
   body.phone .peek.half svg { bottom: -15px; }
@@ -99,19 +79,6 @@
   body.phone .peek.top svg { top: -42px; right: -22px; }
   .peek .hole { fill: var(--bg); fill-opacity: .8; }
   .peek .shine { fill: none; stroke: var(--shine); stroke-opacity: .35; stroke-width: 3; stroke-linecap: round; }
-  /* The list box (dashboard-list-box.md §4): title band → chip rows → Play row, all in the tinted header. */
-  .tband { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; min-width: 0; }
-  .tband :is(h1, h2) { margin: 0; font: 600 var(--band-title)/1.2 var(--head); letter-spacing: 0; display: inline-flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
-  .tband :is(h1, h2) svg { flex: none; }
-  .tband .tmeta { color: var(--sec); font-size: 15px; }
-  .tband.ident { align-items: center; gap: 18px; flex-wrap: nowrap; }
-  .tband.ident .tbx { min-width: 0; }
-  .tband.ident :is(h1, h2) { font-size: var(--band-title-id); line-height: 1.15; }
-  .tband .avatar { width: var(--avatar); height: var(--avatar); font-size: 24px; }
-  .tband .role { font-size: 13px; color: var(--sec); text-transform: uppercase; letter-spacing: .06em; }
-  .tband.ident .meta { color: var(--sec); font-size: 15px; }
-  .actrow.prow { gap: 12px 20px; }
-  .prow .pmeta { color: var(--sec); font-size: 15px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; }
   .mkey { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; color: var(--text-soft); }
   .mkey > span { display: inline-flex; align-items: center; gap: 8px; }
   /* Search's Artists and Albums boxes: "Show all N" under the first 5 rows (dashboard-fixes-2026-12-10.md F4/F5). */

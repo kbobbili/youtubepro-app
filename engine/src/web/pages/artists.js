@@ -1,11 +1,12 @@
 import { $, PAGEC, esc, initials, moodColor, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
-import { artistData, artistMoodOk, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, titleBand, yearsOf } from '../lists.js';
+import { artistData, artistMoodOk, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, playRow, setView, songsHead, sticker, yearsOf } from '../lists.js';
 import { FAVC } from '../favorites.js';
 import { nSongs } from './home.js';
 import { isPhone } from '../layout.js';
 import { ICON_HEART_FILL, ICON_L } from '../ui/icons.js';
 import { chip, chipRow } from '../ui/chip.js';
+import { box, titleBand } from '../ui/box.js';
 
 
 // ---- Artists (dashboard-artists.md): the top artists as drifting bubbles (size = catalog songs, ring = mood mix), then
@@ -94,8 +95,7 @@ export function renderArtists() {
   const top = all.slice(0, BUB_N()), rest = all.slice(top.length), mix = artistMoods(L, role);
   // One box: the role chips with counts → bubbles → rows for the rest; no Play row (dashboard-list-box.md §5.1)
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">Artists</h1></div>
-    ${selCard(PAGEC.artists, chipRow('Role', `${chip({ attrs: ['data-arole', 'sung'], on: role === 'sung', label: 'Singers', count: n('sung') })}${chip({ attrs: ['data-arole', 'composed'], on: role === 'composed', label: 'Music directors', count: n('composed') })}`),
-      `${top.length ? '<div class="bubs" id="bubs" role="group" aria-label="Top artists"></div>' : ''}${rest.length ? '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>Songs</span><span>Years</span></div><div id="rows"></div></div>' : ''}`)}`;
+    ${box({ color: PAGEC.artists, head: chipRow('Role', `${chip({ attrs: ['data-arole', 'sung'], on: role === 'sung', label: 'Singers', count: n('sung') })}${chip({ attrs: ['data-arole', 'composed'], on: role === 'composed', label: 'Music directors', count: n('composed') })}`), body: `${top.length ? '<div class="bubs" id="bubs" role="group" aria-label="Top artists"></div>' : ''}${rest.length ? '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>Songs</span><span>Years</span></div><div id="rows"></div></div>' : ''}` })}`;
   if (!all.length) { $('screen').querySelector('.scbody').innerHTML = '<div class="empty">No credits</div>'; return; }
   $('bubs')._data = { L, role, list: top.map((a) => ({ id: a.id, name: a.name, n: a[cat] })) };
   layoutBubbles();
@@ -122,15 +122,15 @@ export function renderArtist() {
   const favChip = favFilter('data-afav data-fk="afav-chip"', fav, nSel, showFav);
   // one box: identity (avatar, role, name, songs · years · ♥) → Favorites + Mood, Years → Play → rows (most viewed first)
   $('screen').innerHTML = `<div><button class="linkbtn plain" data-place="artists">${ICON_L(16)}Artists</button></div>
-    ${selCard(pageTint(sc.mood, fav, PAGEC.artists), `${titleBand({ pic: `<div class="avatar">${esc(initials(a.name))}</div>`, role: role === 'sung' ? 'Singer' : 'Music director', t: a.name,
+    ${box({ color: pageTint(sc.mood, fav, PAGEC.artists), head: `${titleBand({ pic: `<div class="avatar">${esc(initials(a.name))}</div>`, role: role === 'sung' ? 'Singer' : 'Music director', t: a.name,
       sub: `${nSongs(d.base.length)} · ${yearSpan(d.base)}${favMeta}` })}
     ${narrowBar(L, {
       lead: favChip,
       moods: { sel: sc.mood, count: (m) => inScope(m, sc.era) },
       eras: { sel: sc.era, count: (e) => inScope(sc.mood, e) },
     })}
-    ${playRow(songs.length)}`, // the chosen years show on their chip, the artist's span under the name (user, 2026-12-08)
-      `<div class="rows">${songsHead(sc.mood === 'all')}<div id="rows"></div></div>`, { peek: peekAt('lift', role === 'sung' ? 'singer' : 'composer') })}`;
+    ${playRow(songs.length)}`, body: // the chosen years show on their chip, the artist's span under the name (user, 2026-12-08)
+      `<div class="rows">${songsHead(sc.mood === 'all')}<div id="rows"></div></div>`, peek: sticker(role === 'sung' ? 'singer' : 'composer', 'lift') })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), groupedRows(songs, d.grouped, (s, i) => listenRow(s, i, i + 1, sc.mood === 'all')), `artist|${S.lang}|${id}|${role}|${sc.mood}|${sc.era}|${fav}|${songs.length}`);
 }

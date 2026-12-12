@@ -2,10 +2,11 @@ import { $, ACCENT, cap, esc, moodColor, thumb } from '../util.js';
 import { S } from '../state.js';
 import { dayKeyOf, historyDays, historyView, listenedLabel } from '../core/history.js';
 import { NATIVE } from '../router.js';
-import { credit, favFilter, filmYear, moodCell, moodKeys, moodName, moreBack, moreBtn, mountRows, peekAt, playRow, selCard, setView, title, titleBand } from '../lists.js';
+import { credit, favFilter, filmYear, moodCell, moodKeys, moodName, moreBack, moreBtn, mountRows, playRow, setView, sticker, title } from '../lists.js';
 import { FAVC, LISTEN, favBtn, isFav } from '../favorites.js';
 import { nSongs } from './home.js';
 import { chip, chipBand, chipRow, divider } from '../ui/chip.js';
+import { box, titleBand } from '../ui/box.js';
 
 
 /** History (listener-data.md §9, option A): the songs you heard in the last 7 local days, from any device. */
@@ -73,7 +74,7 @@ export function renderHistory() {
   const head = `${titleBand({ t: title(S.hday ? histDayTitle(S.hday) : 'Last 7 days', langPart(k)), tag: 'h2', meta: `${nPlays(v.rows.length)} · ${nSongs(v.queue.length)}` })}
     <div class="hwk" role="group" aria-label="Days" data-band>${all}${cols}</div>${chipRow('Narrow', chips)}${playRow(v.queue.length)}`;
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">History</h1><span class="htot">${listenedLabel(v.total.heardS)}</span></div>${langChips(v.langs)}
-    ${selCard(sel.mood !== 'all' || sel.fav ? color : null, head, '<div class="rows" id="rows"></div>', { attrs: ' aria-label="Plays"', peek: peekAt('half', 'history') })}`;
+    ${box({ color: sel.mood !== 'all' || sel.fav ? color : null, head: head, body: '<div class="rows" id="rows"></div>', label: 'Plays', peek: sticker('history', 'half') })}`;
   if (!v.rows.length) return; // an empty week: empty columns and "0 plays", nothing more
   const yesterday = dayKeyOf(new Date(new Date().setHours(0, 0, 0, 0) - 1));
   const entries = [];

@@ -62,7 +62,6 @@
     /* Home */
     --home-gap: 40px;                /* gap between Home sections */
     --home-h2: 28px;                 /* Home section headings */
-    --box-h2: 30px;                  /* box headings (the title above a list box) */
     --tile-title: 30px;              /* Home tile title */
     --era-title: 34px;               /* Eras tile title */
     --tile-count: 15px;              /* tile count line */
@@ -75,6 +74,23 @@
     /* Rows */
     --row-title: 16px;               /* song title */
     --row-sub: 14px;                 /* second line (film · year, credits) and views */
+    /* Box (ui/box.css) */
+    --box-r: 20px;                   /* box corners (the header's inner corners are 1 less) */
+    --box-gap: 14px;                 /* between a box header's parts, and the title band's and action row's wrapped lines */
+    --box-head-py: 18px;             /* box header padding, top and bottom */
+    --box-head-px: 22px;             /* box header padding, sides */
+    --band-id-gap: 18px;             /* between an identity's picture and its name */
+    --band-meta: 15px;               /* grey meta beside or under a box title, and after Play */
+    --avatar-text: 24px;             /* initials in the artist page avatar */
+    --act-btn-h: 52px;               /* Play, Shuffle, least height */
+    --act-btn-px: 26px;              /* Play padding, sides */
+    --act-btn-ghost-px: 22px;        /* Shuffle padding, sides */
+    --act-gap-x: 20px;               /* between the buttons and the meta after them */
+    --peek-x: -12px;                 /* sticker drawing, past the header's right edge */
+    --peek-y: -30px;                 /* sticker drawing, past its bottom edge */
+    --peek-top-x: -36px;             /* a sticker hung from the top-right corner ('top'), past the right edge */
+    --peek-top-y: -70px;             /* … above the top edge */
+    --peek-lift-y: -12px;            /* a raised sticker ('lift'), past the bottom edge */
     /* Box header */
     --band-title: 30px;              /* box title (title band) */
     --band-title-id: 34px;           /* box title beside a picture (artist, album) */

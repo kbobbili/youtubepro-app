@@ -1,9 +1,10 @@
 import { $, ACCENT, MOODC, PAGEC, compact, esc, initials, moodColor, thumb } from '../util.js';
 import { S, SECS, lang } from '../state.js';
 import { albumGains, markLabel, moveOf, nextToCross, recentClub, weeklyChart, windowChart } from '../core/charts.js';
-import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, peek, peekAt, playRow, selCard, setView, songsHead, title, titleBand } from '../lists.js';
+import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, playRow, setView, songsHead, sticker, title } from '../lists.js';
 import { favBtn, isFav } from '../favorites.js';
 import { chip, chipRow, divider } from '../ui/chip.js';
+import { actionRow, box, titleBand } from '../ui/box.js';
 
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
@@ -150,8 +151,7 @@ const chartRows = (d, head) => (d.songs.length
  *  → Play row with grey extras (`o.extra`) → rows (dashboard-list-box.md §5). */
 function chartSection(sec, d, o) {
   SECS[sec] = mkView({ list: d.songs, label: d.label, color: d.color, recipe: o.recipe });
-  return selCard(d.color, `${titleBand({ t: o.name, tag: 'h2' })}${o.filters ?? ''}${playRow(d.songs.length, o.extra ?? '', o.shuffle !== false)}`, o.body ?? chartRows(d, o.head),
-    { cls: 'csec', attrs: ` data-sec="${sec}" aria-label="${esc(o.name)}"`, peek: o.peek && peekAt(o.peekAt ?? '', o.peek) });
+  return box({ color: d.color, head: `${titleBand({ t: o.name, tag: 'h2' })}${o.filters ?? ''}${playRow(d.songs.length, o.extra ?? '', o.shuffle !== false)}`, body: o.body ?? chartRows(d, o.head), cls: 'csec', sec, label: o.name, peek: o.peek && sticker(o.peek, o.peekAt ?? '') });
 }
 
 /** The Charts page, or with `only` ('week' | 'albums') just that box: a Home tile's own page (charts-weekly.md §5),
@@ -186,9 +186,7 @@ export function renderCharts(only = null, back = '') {
   const ac = albumChart(L, sc.alb);
   const albChips = chipRow('Top 10', `${chip({ attrs: ['data-calb', 'week'], on: sc.alb !== 'q', label: 'This week' })}${chip({ attrs: ['data-calb', 'q'], on: sc.alb === 'q', label: 'Last 3 months' })}`);
   const aspan = ac.basis === 'q' ? qspan : span;
-  if (!only || only === 'albums') html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${aspan ? `<div class="actrow prow" data-band><span class="pmeta">${aspan}</span></div>` : ''}`,
-    ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${{ week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>',
-    { cls: 'csec', attrs: ' data-sec="albums" aria-label="Top 10 Albums"', peek: peek('albums') });
+  if (!only || only === 'albums') html += box({ color: PAGEC.albums, head: `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${actionRow({ meta: aspan })}`, body: ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${{ week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>', cls: 'csec', sec: 'albums', label: 'Top 10 Albums', peek: sticker('albums') });
 
   if (only) { $('screen').innerHTML = html; return; }
   // Milestones: this week's crossings and the next to cross, or the Recent 1B club.
@@ -211,13 +209,11 @@ export function renderCharts(only = null, back = '') {
   const win = sc.win === '12m' ? L.catSongs.filter((s) => s.releaseDate >= from) : L.catSongs;
   const aera = sc.win === '12m' ? `${from.slice(0, 4)}-${today.toISOString().slice(0, 4)}` : '';
   const arts = tallyArtists(L, win, sc.role).sort((a, b) => b.views - a.views).slice(0, CHART_ARTISTS);
-  html += selCard(null, `${titleBand({ t: 'Artists on top', tag: 'h2' })}
-    ${chipRow('Artists', `${chip({ attrs: ['data-crole', 'sung'], on: sc.role === 'sung', label: 'Singers' })}${chip({ attrs: ['data-crole', 'composed'], on: sc.role === 'composed', label: 'Music directors' })}${divider()}${chip({ attrs: ['data-cwin', 'all'], on: sc.win !== '12m', label: 'All years' })}${chip({ attrs: ['data-cwin', '12m'], on: sc.win === '12m', label: 'Last 12 months' })}`)}`,
-    `${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
+  html += box({ color: null, head: `${titleBand({ t: 'Artists on top', tag: 'h2' })}
+    ${chipRow('Artists', `${chip({ attrs: ['data-crole', 'sung'], on: sc.role === 'sung', label: 'Singers' })}${chip({ attrs: ['data-crole', 'composed'], on: sc.role === 'composed', label: 'Music directors' })}${divider()}${chip({ attrs: ['data-cwin', 'all'], on: sc.win !== '12m', label: 'All years' })}${chip({ attrs: ['data-cwin', '12m'], on: sc.win === '12m', label: 'Last 12 months' })}`)}`, body: `${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
       ${arts.map((a, i) => `<div class="row g-cart" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"><span class="n num">${i + 1}</span><span class="avatar sm">${esc(initials(a.name))}</span>
         <div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>
-        <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}`,
-    { cls: 'csec', attrs: ' aria-label="Artists on top"' });
+        <span class="sec num" style="text-align:right">${a.songs} songs</span><span class="vw">${compact(a.views)}</span></div>`).join('')}</div>` : '<div class="empty">No credits</div>'}`, cls: 'csec', label: 'Artists on top' });
 
   // Mood through the years: share of Party / Romantic / Soulful in the mood playlists, per film year.
   const lists = Object.fromEntries(CHART_MOODS.map((m) => [m, L.lists.find((l) => l.key === m)?.songs ?? []]));
@@ -234,6 +230,6 @@ export function renderCharts(only = null, back = '') {
     chart = `<div class="mchart"><div class="mcols" role="group" aria-label="Mood share by film year">${cols}</div></div>`; // the colour key sits in the header
   }
   const mkey = `<div class="mkey" aria-hidden="true">${CHART_MOODS.map((m) => `<span><span class="dot" style="background:${moodColor(m)};width:10px;height:10px"></span>${moodName(m)}</span>`).join('')}</div>`;
-  html += selCard(null, `${titleBand({ t: 'Mood through the years', tag: 'h2', meta: myears.length ? `${myears[0].y}–${myears[myears.length - 1].y}` : '' })}${myears.length ? mkey : ''}`, chart, { cls: 'csec', attrs: ' aria-label="Mood through the years"' });
+  html += box({ color: null, head: `${titleBand({ t: 'Mood through the years', tag: 'h2', meta: myears.length ? `${myears[0].y}–${myears[myears.length - 1].y}` : '' })}${myears.length ? mkey : ''}`, body: chart, cls: 'csec', label: 'Mood through the years' });
   $('screen').innerHTML = html;
 }

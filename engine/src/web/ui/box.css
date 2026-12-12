@@ -1,0 +1,33 @@
+  /* The box (p4c-shared-components.md §3.1, ui/box.js; dashboard-list-box.md): one per list, its header tinted with
+     the colour of what it holds (--c; neutral when it holds none): title band → chip rows → action row, a sticker
+     peeking from its edge. Base rules only, tokens only; loaded before shell.css, phone rules stay in phone.css. */
+  .selcard { --c: var(--neutral); display: flex; flex-direction: column; min-width: 0; background: var(--rail); border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: var(--box-r); }
+  .schead { display: flex; flex-direction: column; gap: var(--box-gap); padding: var(--box-head-py) var(--box-head-px); background: color-mix(in srgb, var(--c) 10%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); border-radius: calc(var(--box-r) - 1px) calc(var(--box-r) - 1px) 0 0; position: relative; isolation: isolate; }
+  .selcard.plain .schead { display: none; }
+  .scbody { padding: var(--space-5) var(--space-5) var(--space-6); min-width: 0; }
+  .selcard.plain .scbody { padding: var(--space-7); }
+  .schead .narrow, .schead .actrow { padding: 0; border: 0; }
+  /* The sticker: a picture in the header's colour (--c), rising from its bottom-right edge behind the content. Drawn in
+     currentColor, so a new page or mood colour carries over by itself. */
+  .peek { position: absolute; top: 0; right: 0; bottom: 0; width: var(--peek-w); overflow: hidden; border-top-right-radius: calc(var(--box-r) - 1px); z-index: -1; pointer-events: none; color: var(--c); }
+  .peek svg { position: absolute; right: var(--peek-x); bottom: var(--peek-y); width: var(--peek-w); height: calc(var(--peek-w) * 2 / 3); }
+  .peek.top svg { top: var(--peek-top-y); right: var(--peek-top-x); bottom: auto; overflow: visible; } /* the drawing runs past its box; the header still clips it */
+  .peek.lift svg { bottom: var(--peek-lift-y); }
+  /* The title band: the box's name with meta beside it, or an identity (picture, role, name, line under it). */
+  .tband { display: flex; align-items: baseline; gap: var(--space-3) var(--box-gap); flex-wrap: wrap; min-width: 0; }
+  .tband :is(h1, h2) { margin: 0; font: 600 var(--band-title)/1.2 var(--head); letter-spacing: 0; display: inline-flex; align-items: center; gap: var(--space-6); overflow-wrap: anywhere; }
+  .tband :is(h1, h2) svg { flex: none; }
+  .tband .tmeta { color: var(--sec); font-size: var(--band-meta); }
+  .tband.ident { align-items: center; gap: var(--band-id-gap); flex-wrap: nowrap; }
+  .tband.ident .tbx { min-width: 0; }
+  .tband.ident :is(h1, h2) { font-size: var(--band-title-id); line-height: 1.15; }
+  .tband .avatar { width: var(--avatar); height: var(--avatar); font-size: var(--avatar-text); }
+  .tband .role { font-size: var(--text-md); color: var(--sec); text-transform: uppercase; letter-spacing: .06em; }
+  .tband.ident .meta { color: var(--sec); font-size: var(--band-meta); }
+  /* The action row: Play and Shuffle, then grey meta; directly above the first row. */
+  .actrow { display: flex; align-items: center; gap: var(--box-gap) var(--space-8); flex-wrap: wrap; padding: var(--space-7) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .actrow .acts { display: flex; gap: var(--space-6); }
+  .actrow .btn { min-height: var(--act-btn-h); font-size: var(--text-lg); padding: 0 var(--act-btn-px); gap: var(--space-5); }
+  .actrow .btn.ghost { padding: 0 var(--act-btn-ghost-px); }
+  .actrow.prow { gap: var(--space-6) var(--act-gap-x); }
+  .prow .pmeta { color: var(--sec); font-size: var(--band-meta); display: flex; gap: var(--space-3) var(--space-6); flex-wrap: wrap; align-items: baseline; }
