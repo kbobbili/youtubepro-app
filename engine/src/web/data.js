@@ -1,7 +1,7 @@
 import { $, cap } from './util.js';
 import { ME, P, Q, S, setME, setVidIndex, vidIndex } from './state.js';
 import { loadGate } from './core/mood.js';
-import { moveLegacyQueue, personReload } from './core/person.js';
+import { moveLegacyQueue, pageIdentity, personReload } from './core/person.js';
 import { renderBrowse, savePage } from './router.js';
 import { albumKey } from './lists.js';
 import { LISTEN, syncFavs } from './favorites.js';
@@ -22,11 +22,17 @@ export async function load(kind = load.done ? 'poll' : 'open') {
     // matching answer carries just the clock, Health's server line and the listener's data.
     // Who is signed in comes first (sharing-phase-3-per-person.md §6.2): nothing in storage is read, adopted or sent
     // until it is known, and the saved queue and outbox are this person's.
+    // The page answer says who it is for (p2-instant-open.md slice 1); /api/me only when it could not tell.
     if (!ME) {
-      const m = await fetch('/api/me', { cache: 'no-store' });
-      if (m.status === 401) { signedOut(); return; }
-      if (!m.ok) throw new Error(await m.text());
-      setME((await m.json()).person);
+      const id = pageIdentity(document.getElementById('mz-me')?.textContent);
+      if (id.kind === 'signed-out') { signedOut(); return; }
+      if (id.kind === 'person') setME(id.person);
+      else {
+        const m = await fetch('/api/me', { cache: 'no-store' });
+        if (m.status === 401) { signedOut(); return; }
+        if (!m.ok) throw new Error(await m.text());
+        setME((await m.json()).person);
+      }
       LISTEN.setPerson(ME.id, ME.role === 'owner');
       if (ME.role === 'owner') moveLegacyQueue(localStorage, ME.id);
       pf.step('me');

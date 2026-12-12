@@ -14,7 +14,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 |---|---|---|---|
 | P0 | Measure a slow open, end to end | Knowing where the 10 s goes | ✓ 2026-12-11 |
 | P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
-| P2 | Show the app at once, from the last catalog | The empty screen | ○ |
+| P2 | Show the app at once, from the last catalog | The empty screen | ◐ scope cut 2026-12-11 (`p2-instant-open.md`); slice 1 (identity in the page) built |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
 | P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ○ |
@@ -246,6 +246,12 @@ its full-or-`same` answers. So:
   and the page version.
 
 ### P2 — Show the app at once, from the last catalog
+
+> **Scope revised 2026-12-11 (owner-approved): the work plan is `p2-instant-open.md`, which replaces the design below.**
+> After P1 and P4a an open already takes 1.0–1.1 s, so P2 is cut to: identity in the page (no `/api/me`), a stored
+> catalog copy only (never personal data; the network never waits for it), a Home outline, and measurement. Dropped:
+> the Home snapshot, stored personal data, and drawing Home before `/api/state`. The text below is the original design,
+> kept for its reasoning.
 
 **Goal:** a repeat open draws Home in about a second; a first open shows the frame at once. The screen is never
 blank, and never shows another person's data.

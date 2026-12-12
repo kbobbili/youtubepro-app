@@ -12,7 +12,8 @@ export const reloaded = (() => { try { return JSON.parse(sessionStorage.getItem(
 export function start1() {
 localStorage.removeItem('mc.place'); // the old "last tab while a queue is kept" rule
 }
-/** Who is signed in (sharing-phase-2-login.md §5.2), from /api/me: { id, name, role }. Owner-only things (Health, People,
+/** Who is signed in (sharing-phase-2-login.md §5.2): { id, role } from the page answer, or { id, name, role } from /api/me
+ *  when the page could not tell (p2-instant-open.md slice 1). Owner-only things (Health, People,
  *  mood corrections) show for the owner alone; the server refuses them to listeners whatever the page shows (§6.2). */
 export let ME = null;
 export function setME(v) { ME = v; }

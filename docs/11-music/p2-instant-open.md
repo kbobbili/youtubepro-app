@@ -1,8 +1,7 @@
 # P2 — Show the app at once: the work
 
-**Status:** draft for owner review, 2026-12-11. Revised the same day after four rounds of review (Codex, Claude; §8),
-the last of which cut it back to what a family app needs. Not built. Once approved, `performance-optimizations.md` §2
-P2 is rewritten to this scope and points here.
+**Status:** approved 2026-12-11 (owner); slice 1 built 2026-12-11. Revised the same day after four rounds of review (Codex, Claude; §8),
+the last of which cut it back to what a family app needs. `performance-optimizations.md` §2 P2 points here.
 
 Parent plan: `performance-optimizations.md` (P2, §3). Rules it keeps: `sharing-phase-3-per-person.md` §6.2 (the person
 is known before anything stored is read), `p4a-module-split.md` (module rules, start-up order), ADR-035 (no framework,
@@ -301,3 +300,11 @@ two isolation rules (§5) already make unnecessary.
 | Budget, outline flicker, page-version cost, doc comments | Claude | §1 note, the assumption behind the target, slice 3 design check, §5 release row, slice 1 doc comments |
 | Deferred writes can undo clears; other tabs can recreate a copy | Codex | First handled with a per-tab clear counter, write cancelling and a cross-tab clear mark; **removed in round 4**: the next open deletes any leftover unread |
 | Too much machinery for this app | Claude (round 4) | **Removed:** the cross-tab clear mark, the per-tab counter and write cancelling (now one check before writing), the clear inside the person-change step (it stays synchronous, as today), and a late copy cancelling a running download (`hit-late`, `AbortController`). Their tests went too: the old-tab late write, slow storage, `hit-late`, the timing gap on the Speed card, and the 50 ms gate (replaced by "no slower than storage off"). Two writes in a fixed order became one all-or-nothing write |
+
+## 9. Built
+
+**Slice 1 (2026-12-11).** As planned. The shell carries an `<!--mz:me-->` mark that the page route replaces per request
+(`identityBlock`, `pageWithIdentity` in `dashboard.ts`); the page reads it with `pageIdentity` (`core/person.js`).
+- Route and parser tests: `engine/test/music-page-identity.test.ts`.
+- Browser check (`page-check.mjs` §6): signed in → Home with no `/api/me`; signed out → the gate, no API call; unknown
+  → `/api/me`, then Home. Passed on the dev server, with the P4a checks at both sizes.

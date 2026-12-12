@@ -230,7 +230,7 @@ export function makeListener(o) {
   }
 
   const api = {
-    /** The signed-in person (from /api/me), before anything in storage is touched; set once per page. */
+    /** The signed-in person (from the page answer, or /api/me), before anything in storage is touched; set once per page. */
     setPerson(id, owner) {
       if (me || !id) return;
       me = { id, owner: !!owner };

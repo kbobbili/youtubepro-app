@@ -6,7 +6,8 @@
 // Playwright is a tool here, not a project dependency (owner, 2026-12-11). Once, anywhere outside the repo:
 //   npm i --prefix <dir> playwright
 // Then, with the dev server running (pnpm music dev) and a fresh dev sign-in link's token:
-//   PLAYWRIGHT_DIR=<dir> node engine/scripts/page-check.mjs --invite <token> [--base http://localhost:4174] [--headed]
+//   PLAYWRIGHT_DIR=<dir> node engine/scripts/page-check.mjs --invite=<token> [--base http://localhost:4174] [--headed]
+// (`--invite=<token>` with the equals sign: a token can start with '-'.)
 // It drives the installed Edge (channel msedge), so no browser download is needed; --chrome <exe> picks another.
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -160,6 +161,40 @@ for (const persistent of [false, true]) {
   }
   report('release', w);
   await ctx.close();
+}
+
+// 6. Identity in the page (p2-instant-open.md slice 1): a signed-in open needs no /api/me; a signed-out page shows the
+// gate with no API call; an "unknown" page falls back to /api/me and opens as before.
+console.log('\nidentity in the page');
+{
+  const apiCalls = (page) => { const seen = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.origin === origin && u.pathname.startsWith('/api/')) seen.push(u.pathname); }); return seen; };
+  const cases = [
+    ['signed in', storageState, null],
+    ['signed out', undefined, null],
+    ['unknown', storageState, (body) => body.replace(/<script id="mz-me" type="application\/json">[^<]*<\/script>/, '<script id="mz-me" type="application/json">{"unknown":true}</script>')],
+  ];
+  for (const [name, state, rewrite] of cases) {
+    const ctx = await browser.newContext({ ...SIZES.desktop, ...(state ? { storageState: state } : {}) });
+    const page = await ctx.newPage();
+    const w = watch(page, `identity ${name}`);
+    const seen = apiCalls(page);
+    if (rewrite) await page.route(`${BASE}/`, async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, body: rewrite(await res.text()) }); });
+    await page.goto(`${BASE}/`);
+    if (name === 'signed out') {
+      await page.waitForTimeout(1500);
+      const gate = await page.locator('#gate').isVisible();
+      if (gate && seen.length === 0) ok('signed out: the gate at once, no API call'); else fail('identity', `signed out: gate ${gate}, API calls ${seen.join(', ') || 'none'}`);
+    } else {
+      const r = await w.painted();
+      const me = seen.includes('/api/me'), state = seen.includes('/api/state');
+      if (!r) fail('identity', `${name}: Home never painted`);
+      else if (name === 'signed in' && !me && state) ok(`signed in: Home painted with no /api/me (${seen.join(', ')})`);
+      else if (name === 'unknown' && me && state) ok('unknown: falls back to /api/me, then opens as before');
+      else fail('identity', `${name}: API calls ${seen.join(', ')}`);
+    }
+    report(`identity ${name}`, w);
+    await ctx.close();
+  }
 }
 
 await browser.close();

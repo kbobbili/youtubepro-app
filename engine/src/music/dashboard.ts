@@ -985,6 +985,20 @@ export function catalogTag(data: DashboardData): string {
 
 /** Where the shell names its version (in every asset address); the server writes it in when serving. */
 const PAGE_VERSION_MARK = '__MZ_PAGE_VERSION__';
+/** Where the shell's identity block goes, written per request (p2-instant-open.md slice 1). */
+const IDENTITY_MARK = '<!--mz:me-->';
+/** Who the page is for, as the page answer says it (p2-instant-open.md slice 1): a person, signed out, or unknown (the
+ *  server cannot tell: sign-in unavailable, an error, an invite link). The page asks /api/me only when unknown. */
+export type PageIdentity = { person: { id: string; role: string } } | { person: null } | { unknown: true };
+/** The identity as a JSON data block the browser does not run; `<` is escaped so no value can end the element. */
+export function identityBlock(id: PageIdentity): string {
+  return `<script id="mz-me" type="application/json">${JSON.stringify(id).replace(/</g, '\\u003c')}</script>`;
+}
+/** The shell with this request's identity written in; a shell without the mark (tests) is served as it is. */
+export function pageWithIdentity(body: Buffer, id: PageIdentity): Buffer {
+  const text = body.toString('utf8');
+  return text.includes(IDENTITY_MARK) ? Buffer.from(text.replace(IDENTITY_MARK, identityBlock(id))) : body;
+}
 /** Where the shell's stylesheet and module preload links go, written from PAGE_FILES. */
 const ASSETS_MARK = '<!--mz:assets-->';
 /** One served file of the set, compressed up front in production (§1: once at start). */
@@ -1183,7 +1197,18 @@ export function serveDashboard(o: {
       }
       if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
         // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
-        const out = encodeBody(page().body, req.headers['accept-encoding']);
+        // The page says who it is for (p2-instant-open.md slice 1), from the cookie on this same request, so the page
+        // needs no /api/me. Invite links and a server that cannot tell say "unknown", and the page asks /api/me.
+        let id: PageIdentity = { unknown: true };
+        if (url.pathname === '/' && user && sessions) {
+          try {
+            const token = readSessionCookie(req.headers.cookie, cookie);
+            const r = sessions.resolve(token);
+            if (r?.renewed && token) res.setHeader('set-cookie', sessionCookie(token, cookie));
+            id = r ? { person: { id: r.session.person.id, role: r.session.person.role } } : { person: null };
+          } catch (e) { o.log(`dashboard: page identity unknown: ${(e as Error).message}`); }
+        }
+        const out = encodeBody(pageWithIdentity(page().body, id), req.headers['accept-encoding']);
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding',
           ...(url.pathname !== '/' ? { 'x-robots-tag': 'noindex' } : {}),
