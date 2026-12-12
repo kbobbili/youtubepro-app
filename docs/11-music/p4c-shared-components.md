@@ -1,8 +1,8 @@
 # P4c — Shared components: the work
 
-**Status:** slices 0–3 built 2026-12-12 (box, chips, list rows; see Built at the end); the owner stopped P4c there
-the same day. Slices 4–8 (tiles, menu and sheet, `lists.js` tidy, player/rail styles, the TV token sweep) wait for
-Moviez: each is extracted when Moviez needs it. Proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
+**Status:** slices 0–3 built 2026-12-12 (box, chips, list rows; see Built at the end). **How the rest is done
+changed the same day (§0.1): no capture per step, one full proof at the end of the whole plan.** Next: slice 4
+(tiles), in a new session from §0. Proposed 2026-12-12; revised the same day after three rounds of review (§13). Phase P4c of
 `performance-optimizations.md` (§2 P4c); framework-free per ADR-035. Comes after P4b (tokens and size blocks, in
 production 2026-12-12); P6 (the TV) and Moviez build on it. Both reviews support the three recommendations in §9; the
 owner confirms them before slice 0.
@@ -21,12 +21,32 @@ every row the work touches (§7.1). Moviez starts from this folder and a short n
   asking the owner (slice 9).
 - **Capture tool:** `engine/scripts/page-check.mjs --session --capture --compare`, set up as `p4b-tokens-sizes.md` §13
   says. Playwright stays a tool outside the repo.
-- **Branch:** a new branch from `main` once P4b is merged (`muzic-perf-p4c`), unless the owner says otherwise. One
-  commit per slice step (§10), each message saying what its diff showed.
+- **Branch:** `muzic-perf-p4c` (branched from `muzic-perf-p0`, as P4b isn't merged into `main`); slices 0–3 are on it.
+  One commit per slice step (§10).
+- **Picking up after slice 3:** read §0.1 (pace) and Built (end of this file) first; continue at slice 4. The capture
+  to compare against at the end is a fresh one of the slice 3 commit (`297c2cd`): take it before slice 4's first edit.
+  The capture needs a dev owner session file (`p4b-tokens-sizes.md` §13), kept outside the repo.
 - **Mark progress** in `performance-optimizations.md`'s table (P4c ◐ when slice 0 starts, ✓ at exit) and add a
   "Built" section here at the end, as P4b's §13 does.
-- **Stop and ask the owner** if a step can't reach an empty diff without a visible change, or if anything here turns
+- **Stop and ask the owner** if the end capture can't reach an empty diff without a visible change, or if anything here turns
   out wrong against the code. Don't widen the scope to get past it.
+
+### 0.1 Working pace (owner, 2026-12-12)
+
+Slices 0–2 and 3a were each proven step by step, and the plan was taking longer than building the app. So, for
+everything after slice 3a:
+
+- **One proof at the end of the whole plan.** The "nothing changed" capture at all 7 viewports runs once, in slice 9,
+  not after every step or slice. If it shows a difference, the per-step commits say where to look. This replaces the
+  per-step rule in §7.1 and §10.
+- **Bigger steps.** Do a slice's callers in one pass (as 3b–3g were), not one caller group per round.
+- **Still per slice:** the component tests (`music-ui`, `music-page-modules`, `music-page-assets`,
+  `music-css-tokens`), a commit per step, and a **stop and report to the owner at the end of every slice**.
+- **Still careful where it matters:** the cascade check of §5.1 (which later rules match an element before a rule
+  moves earlier) is done when moving rules, since a capture at the end is a poor place to find which move broke what.
+- **The capture tool, faster:** every viewport runs at once, screenshots only with `--shots`, a wait for the player's
+  synopsis, and Health's live table rows ignored. A capture takes about 3 minutes.
+- **The full engine test suite** runs in slice 9 (it has timing tests that fail without P4c; see P4b).
 
 ## 1. Where things stand after P4b
 
@@ -274,8 +294,9 @@ The token check's counts only go down from here. For each rule a slice touches:
 
 ### 7.1 The capture, extended first
 
-Every step: two clean "before" captures that match each other, the edit, an "after" capture, an empty compare at all
-five web and phone viewports and the two TV ones (`?screen=tv` at 1920×1080 and 960×540), pseudo-elements and states
+**From slice 3b on, this runs once, at the end of the plan (§0.1).** As first planned, every step: two clean "before"
+captures that match each other, the edit, an "after" capture, an empty compare at all five web and phone viewports and
+the two TV ones (`?screen=tv` at 1920×1080 and 960×540), pseudo-elements and states
 included (`p4b-tokens-sizes.md` §7).
 
 **Today's capture misses rows this work changes.** It opens Search with no query, never opens Favorites or the Daily
@@ -374,8 +395,8 @@ The plan assumes the recommendation in each case; both reviews agreed with all t
 
 ## 10. Work, in slices
 
-Each step ends with its capture diff empty at every viewport, engine tests green, the token counts lowered, and a
-commit.
+Each step ends with the component tests green, the token counts lowered, and a commit; each slice ends with a stop for
+the owner. The capture diff at every viewport is checked once, in slice 9 (§0.1).
 
 | # | Slice | Steps |
 |---|---|---|
@@ -388,7 +409,7 @@ commit.
 | 6 | `lists.js` tidy | what is left of `lists.js` is Muzic's list data, scope and recipes; split only if a clear seam shows, otherwise left |
 | 7 | Player, rail, tabs look | `ui/player.css`, `ui/nav.css` base rules on tokens (decision 1); their phone rules stay in `phone.css`; no code change |
 | 8 | TV-shown pages | what is left in `pages.css`, `home-people.css`, `phone.css`, `shell.css` for Home, Mixer, Search, Albums, Artists, Charts and History, converted where §5.3 allows; one commit per file. Health and People untouched |
-| 9 | Close | journeys (§7.4); browser acceptance check; the Moviez note (§8); docs; ask before restarting production; a phone and laptop look on production and the 0.7 s open measured |
+| 9 | Close | the one full capture against slice 3a's (§0.1), the full engine test suite; journeys (§7.4); browser acceptance check; the Moviez note (§8); docs; ask before restarting production; a phone and laptop look on production and the 0.7 s open measured |
 
 **Order:** 0 → 1 → 2 → 3 → 4, since a box holds chips and rows, and Home's tiles sit in sections that use the box
 header style. 5, 6 and 7 are independent of each other after 4. 8 comes last because every earlier slice moves rules
@@ -479,8 +500,8 @@ and `dashboard-home.md` to the components that now draw them.
   heart and mood button out of the tab order, hostile titles escaped).
 - **Focus fix (3a′):** `fkey()` reads `data-album`, so focus stays on an album row across the 60-second poll. Not yet
   checked by hand on a device.
-- **Proof, changed by the owner mid-way:** per-step captures (slices 0–2, 3a) became one capture for 3b–3g; nothing
-  changed on screen at the 7 viewports. The capture now runs every viewport at once, takes screenshots only with
+- **Proof, changed by the owner mid-way (§0.1):** per-step captures (slices 0–2, 3a), then one capture for 3b–3g;
+  nothing changed on screen at the 7 viewports. From here, one capture at the end of the plan. The capture now runs every viewport at once, takes screenshots only with
   `--shots`, waits for the player's synopsis, and ignores rows Health's live tables gain or lose.
 - **Found on the way:** `.row .rk2`'s 18 px white place lost to `.row .n`; it now writes what was drawn. Dead rules
   removed: `.schead > h2` (and `--box-h2`), `.row .rk`, `.g-years`.
@@ -488,4 +509,4 @@ and `dashboard-home.md` to the components that now draw them.
   blocks (a root override at those widths would have changed `.g-listen.wide`, which doesn't shrink at 1000 px). The
   other grids (Charts, Albums, Artists, History, Favorites, Daily Mix, queue) keep their literals in their page files
   until the TV token sweep.
-- **Not done:** slices 4–9 (above); the production restart, which needs the owner.
+- **Not done yet:** slices 4–9; the production restart, which needs the owner.
