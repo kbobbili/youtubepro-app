@@ -487,11 +487,14 @@ export function latestRanking<S>(store: Store, language: string, year: number): 
  * nothing. `latest` is the newest snapshot of any state (for the year's status). The JioSaavn tags step matches against
  * the same songs (jiosaavn-tags.md §5.2), so a tag never points at a song the listener cannot open.
  */
-export function shownRankings<S>(store: Store, language: string, firstYear: number, lastYear: number): { year: number; latest?: RankingSnapshot<S>; shown?: RankingSnapshot<S> }[] {
-  const complete = new Map(latestCompleteRankings<S>(store, language).map((r) => [r.year, r]));
+export function shownRankings<S>(store: Store, language: string, firstYear: number, lastYear: number, completeList?: RankingSnapshot<S>[]): { year: number; latest?: RankingSnapshot<S>; shown?: RankingSnapshot<S> }[] {
+  const complete = new Map((completeList ?? latestCompleteRankings<S>(store, language)).map((r) => [r.year, r]));
+  // The latest snapshot of each year by version alone; one that is also the latest complete is not read twice (P1a).
+  const versions = new Map((store.db.prepare('SELECT year, MAX(version) AS v FROM music_rankings WHERE language = ? GROUP BY year').all(language) as { year: number; v: number }[]).map((r) => [r.year, r.v]));
   const out: { year: number; latest?: RankingSnapshot<S>; shown?: RankingSnapshot<S> }[] = [];
   for (let year = lastYear; year >= firstYear; year--) {
-    const latest = latestRanking<S>(store, language, year);
+    const c = complete.get(year), v = versions.get(year);
+    const latest = v === undefined ? undefined : c && c.version === v ? c : latestRanking<S>(store, language, year);
     out.push({ year, latest, shown: complete.get(year) ?? latest });
   }
   return out;

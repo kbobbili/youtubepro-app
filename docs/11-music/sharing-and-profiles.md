@@ -179,6 +179,10 @@ catalog is built against the start of the hour (views per day otherwise change e
 version an hour: at most one full download an hour per device, plus whenever the weekly run or a mood correction
 changes it. Answers over 1 KB are Brotli (quality 5) or gzip by `Accept-Encoding`.
 
+**Superseded 2026-12-11 by ADR-036** (performance P1): the catalog is built in a worker and served apart from the
+person's data, as `/api/state` (small, per request) and `/api/catalog?v=<etag>` (stored bytes). `/api/data` stays only
+for pages opened before that change.
+
 | Measured (Hindi + Telugu, 2026-12-09) | Before | After |
 | ------------------------------------- | ------ | ----- |
 | First load | 7.35 MB | 0.94 MB (Brotli) |

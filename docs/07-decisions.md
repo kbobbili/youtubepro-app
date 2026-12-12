@@ -297,6 +297,47 @@ doesn't solve. shadcn targets mouse-and-keyboard websites and would replace Muzi
 mostly a size block plus a few arrangements, not a second interface. If Moviez ever needs much more interactivity, a
 small no-build library (Preact with `htm`, or Lit) is weighed first, by a new ADR.
 
+## ADR-036 — Muzic's data: the catalog built in a worker, served apart from the person (`/api/state` + `/api/catalog`)
+**Decision (2026-12-11, P1 of `11-music/performance-optimizations.md`):** the server builds the catalog in a
+`worker_threads` worker, never in a request, and keeps one generation at a time: per role (owner, listener) its version
+(`etag`) and its bytes as JSON, Brotli and gzip, plus a small person kit (the Daily Mix pools, songs by key, Claude's mood
+per song). A generation is swapped in in one step; requests see the old one or the new one, never a mix. The page asks
+for two things:
+
+| Request | Holds | Cache |
+|---|---|---|
+| `GET /api/state` | `etag` (the catalog this answer belongs to), `page` (the page version served), `generatedAt` (the real clock), `person`, `user` (per language: favorites, Daily Mix, Recent, plays), and for the owner `server` (Health's line) | `no-store`, built per request |
+| `GET /api/catalog?v=<etag>` | the catalog of the session's role plus its `etag`; nothing personal | `no-store`, stored bytes by `Accept-Encoding` |
+
+- The page calls `/api/state`; if `etag` is the catalog it holds, it applies the personal data and is done. Otherwise
+  it fetches `/api/catalog?v=<etag>` and applies the catalog and the personal data together, never one without the
+  other.
+- The role comes from the session, never the URL. A `v` that is not the current version for that role (a swap since
+  `/api/state`, or the other role's version) is **409**; the page starts over from `/api/state`, at most three tries,
+  keeping what it shows meanwhile.
+- **Rebuilds:** the hour turns (the catalog is built against the start of the hour); the engine database changed
+  (`PRAGMA data_version` on a reader that stays open, checked on every `/api/state` and once a minute); a config file
+  changed (modification time); a mood correction. A trigger during a build gives exactly one more build. A failed build
+  keeps the last good generation; with none yet after a start, `/api/state` answers 503 and the page retries.
+- **Waits:** only the first `/api/state` after a start (no generation yet) and a person's reload right after their own
+  mood correction (it waits for the rebuild that correction started, at most 30 s).
+- **One writer:** the worker opens both databases read-only. It reconciles mood corrections in memory to build; the main
+  thread writes the same moves, and everyone's favorites reconcile, to `user.db` before the swap, so no one's favorites
+  are read against a catalog they weren't reconciled with.
+- **Page version:** the server writes a hash of the page file into the page it serves and names the version it serves
+  in every `/api/state`. A page that sees another version reloads itself at a quiet moment (hidden, or not playing; at
+  most once a minute), so later protocol changes need no transition of their own.
+- **Pages from before this change:** `/api/data` keeps its contract (full, or `same` against `?have=`) from the current
+  generation: the same `etag`, no build; a full answer splices the person's fields into the stored JSON and compresses
+  off the main thread. Removed one release after the server log shows no `/api/data` calls for a week.
+**Why:** the build (0.5–0.9 s warm, several seconds with cold caches or throttling) ran synchronously in every
+`/api/data`, polls included, and blocked every other request meanwhile. It was 70–95% of a phone open (§3 of the plan).
+The catalog can't be cached as one answer because it was mixed with per-person fields.
+**Consequences:** `/api/state` answers in ~6 ms and `/api/catalog` in ~5 ms on production's catalog (from 1.2–2 s);
+taking in a generation blocks the main thread 20–30 ms. The catalog stays out of the browser's HTTP cache (`no-store`):
+a URL-keyed cache could hand the owner's catalog to a listener on a shared browser; P2's device copy is IndexedDB keyed
+by person. Supersedes the one-endpoint design of `11-music/sharing-and-profiles.md` §5.1.
+
 ## Open decisions
 These are unresolved questions, not replacements for accepted ADRs or the current architecture. In particular, ADR-007 and `05-architecture.md` currently assign queue generation and persistent watch state to the engine; a client-owned alternative would require an explicit decision.
 

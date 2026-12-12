@@ -298,6 +298,57 @@ export function playsCutoff(now: string): string {
   return new Date(Date.parse(now) - PLAYS_KEPT_DAYS * DAY_MS).toISOString();
 }
 
+/** Stored mood corrections, newest first (one language, or all). Also read by the catalog worker on its own read-only
+ *  connection (performance-optimizations.md P1). */
+export function readCorrections(db: DatabaseSync, language?: string): MoodCorrection[] {
+  const rows = (language
+    ? db.prepare('SELECT * FROM mood_corrections WHERE language = ? ORDER BY corrected_at DESC, song_key').all(language)
+    : db.prepare('SELECT * FROM mood_corrections ORDER BY corrected_at DESC, song_key').all()) as { language: string; tmdb_id: number; song_key: string; video_id: string; mood: string; corrected_at: string }[];
+  return rows.map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, mood: r.mood, correctedAt: r.corrected_at }));
+}
+
+/** The moves `reconcileCorrections` makes (A.3), worked out without writing: each correction whose song now plays
+ *  another video, or whose key is gone but whose video plays under another key. */
+export function correctionsPlan(list: MoodCorrection[], songs: PlayableSong[]): { c: MoodCorrection; to: PlayableSong }[] {
+  const byKey = new Map(songs.map((s) => [`${s.tmdbId}\u0000${s.songKey}`, s]));
+  const byVideo = new Map(songs.map((s) => [s.videoId, s]));
+  const plan: { c: MoodCorrection; to: PlayableSong }[] = [];
+  for (const c of list) {
+    const same = byKey.get(`${c.tmdbId}\u0000${c.songKey}`);
+    if (same) { if (same.videoId !== c.videoId) plan.push({ c, to: same }); continue; }
+    const moved = byVideo.get(c.videoId);
+    if (moved) plan.push({ c, to: moved });
+  }
+  return plan;
+}
+
+/**
+ * One language's corrections as `reconcileCorrections` would leave them, in memory: the catalog worker builds with
+ * these while the main thread writes the same moves to user.db before the new catalog is served (P1). Same order as
+ * `corrections()`.
+ */
+export function reconciledCorrections(list: MoodCorrection[], songs: PlayableSong[]): MoodCorrection[] {
+  const plan = correctionsPlan(list, songs);
+  if (!plan.length) return list;
+  const k = (tmdbId: number, songKey: string) => `${tmdbId}\u0000${songKey}`;
+  const rows = new Map(list.map((c) => [k(c.tmdbId, c.songKey), { ...c }]));
+  for (const { c, to } of plan) {
+    const from = k(c.tmdbId, c.songKey), into = k(to.tmdbId, to.songKey);
+    const target = from === into ? undefined : rows.get(into);
+    if (target) {
+      if (c.correctedAt > target.correctedAt) Object.assign(target, { mood: c.mood, correctedAt: c.correctedAt });
+      target.videoId = to.videoId;
+      rows.delete(from);
+    } else {
+      const row = rows.get(from);
+      if (!row) continue;
+      rows.delete(from);
+      rows.set(into, { ...row, tmdbId: to.tmdbId, songKey: to.songKey, videoId: to.videoId });
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.correctedAt.localeCompare(a.correctedAt) || (a.songKey < b.songKey ? -1 : a.songKey > b.songKey ? 1 : 0));
+}
+
 export class UserStore {
   readonly db: DatabaseSync;
   /** People, devices and invites (sharing-phase-2-login.md §3), on the same database and clock. */
@@ -413,10 +464,7 @@ export class UserStore {
   // ---- Mood corrections (mood-corrections-and-tag-moods.md A) ----------------------------------------------------
 
   corrections(language?: string): MoodCorrection[] {
-    const rows = (language
-      ? this.db.prepare('SELECT * FROM mood_corrections WHERE language = ? ORDER BY corrected_at DESC, song_key').all(language)
-      : this.db.prepare('SELECT * FROM mood_corrections ORDER BY corrected_at DESC, song_key').all()) as { language: string; tmdb_id: number; song_key: string; video_id: string; mood: string; corrected_at: string }[];
-    return rows.map((r) => ({ language: r.language, tmdbId: r.tmdb_id, songKey: r.song_key, videoId: r.video_id, mood: r.mood, correctedAt: r.corrected_at }));
+    return readCorrections(this.db, language);
   }
 
   /** Set a song's mood. Setting it again replaces the mood and the time. Returns the stored correction. */
@@ -449,15 +497,7 @@ export class UserStore {
    * unused. Writes only when something changed. Returns the moves made.
    */
   reconcileCorrections(language: string, songs: PlayableSong[]): number {
-    const byKey = new Map(songs.map((s) => [`${s.tmdbId}\u0000${s.songKey}`, s]));
-    const byVideo = new Map(songs.map((s) => [s.videoId, s]));
-    const plan: { c: MoodCorrection; to: PlayableSong }[] = [];
-    for (const c of this.corrections(language)) {
-      const same = byKey.get(`${c.tmdbId}\u0000${c.songKey}`);
-      if (same) { if (same.videoId !== c.videoId) plan.push({ c, to: same }); continue; }
-      const moved = byVideo.get(c.videoId);
-      if (moved) plan.push({ c, to: moved });
-    }
+    const plan = correctionsPlan(this.corrections(language), songs);
     if (!plan.length) return 0;
     this.beforeWrite();
     this.tx(() => {

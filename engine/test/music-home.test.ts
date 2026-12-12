@@ -4,7 +4,7 @@ import path from 'node:path';
 import { personOf, seedPerson, seedSession } from './music-auth-helpers.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadMusicConfig } from '../src/music/config.ts';
-import { allowedOrigins, checkFavoriteWrite, dashboardData, homeRanges, mixPools, newAlbums, serveDashboard, userData, type DashLanguage, type NewAlbumSong } from '../src/music/dashboard.ts';
+import { allowedOrigins, checkFavoriteWrite, dashboardData, homeRanges, mixPools, newAlbums, personKit, serveDashboard, userData, type DashLanguage, type NewAlbumSong } from '../src/music/dashboard.ts';
 import type { Reading } from '../src/music/views.ts';
 import { makeDailyMix, seeded, type MixSong } from '../src/music/daily-mix.ts';
 import type { RankedSong } from '../src/music/rank.ts';
@@ -186,16 +186,16 @@ describe('Daily Mix on the server: once per language per day, frozen', () => {
   it('made on first request, the same on reload and on a second device, a new one the next day without yesterday’s new or all-time songs', () => {
     const s = store(), u = new UserStore(':memory:'), pid = personOf(u).personId;
     const d = dashboardData(s, conf, NOW, { dailyBudgetUnits: 10_000 });
-    const first = userData(u, pid, d, '2026-12-06', seeded(1));
-    const again = userData(u, pid, d, '2026-12-06', seeded(99)); // another device, another random source: the stored mix
+    const first = userData(u, pid, personKit(d), '2026-12-06', seeded(1));
+    const again = userData(u, pid, personKit(d), '2026-12-06', seeded(99)); // another device, another random source: the stored mix
     expect(again.hindi!.dailyMix).toEqual(first.hindi!.dailyMix);
     expect(first.hindi!.dailyMix!.songs).toHaveLength(50);
     expect(first.telugu!.dailyMix!.songs.length).toBe(30); // a small pool still yields a (shorter) mix
     // The weekly run changes the catalog mid-day: today's mix is unchanged.
     s.db.prepare('DELETE FROM music_rankings WHERE language = ? AND year = ?').run('hindi', 2015);
     const changed = dashboardData(s, conf, NOW, { dailyBudgetUnits: 10_000 });
-    expect(userData(u, pid, changed, '2026-12-06').hindi!.dailyMix).toEqual(first.hindi!.dailyMix);
-    const next = userData(u, pid, d, addDays('2026-12-06', 1), seeded(2)).hindi!.dailyMix!;
+    expect(userData(u, pid, personKit(changed), '2026-12-06').hindi!.dailyMix).toEqual(first.hindi!.dailyMix);
+    const next = userData(u, pid, personKit(d), addDays('2026-12-06', 1), seeded(2)).hindi!.dailyMix!;
     const y = new Set(first.hindi!.dailyMix!.songs.map((e) => e.songKey));
     expect(next.date).toBe('2026-12-07');
     expect(next.songs.filter((e) => y.has(e.songKey))).toEqual([]); // 60 new + 150 all-time candidates: room to avoid all of yesterday
@@ -218,15 +218,15 @@ describe('Daily Mix on the server: once per language per day, frozen', () => {
     const s = store(), u = new UserStore(':memory:'), a = personOf(u), b = personOf(u, 'listener');
     const d = dashboardData(s, conf, NOW, { dailyBudgetUnits: 10_000 });
     for (const x of d.languages[0]!.years.find((y) => y.year === 2015)!.songs.slice(0, 20)) a.addFavorite({ language: 'hindi', tmdbId: x.tmdbId, songKey: x.songKey, videoId: x.videoId }, NOW);
-    const mixA = userData(u, a.personId, d, '2026-12-06', seeded(1)).hindi!.dailyMix!;
-    const mixB = userData(u, b.personId, d, '2026-12-06', seeded(1)).hindi!.dailyMix!; // same random source: only the person differs
+    const mixA = userData(u, a.personId, personKit(d), '2026-12-06', seeded(1)).hindi!.dailyMix!;
+    const mixB = userData(u, b.personId, personKit(d), '2026-12-06', seeded(1)).hindi!.dailyMix!; // same random source: only the person differs
     expect(mixB.songs).toHaveLength(50); // B has no favorites: their share goes to New hits
     expect(mixB.songs.some((e) => e.source === 'favorite')).toBe(false);
     expect(mixA.songs.some((e) => e.source === 'favorite')).toBe(true); // A's favorites feed A's mix only
     expect(mixA).not.toEqual(mixB);
     expect(a.dailyMix('hindi', '2026-12-06')!.map((e) => e.songKey)).toEqual(mixA.songs.map((e) => e.songKey));
     expect(b.dailyMix('hindi', '2026-12-06')!.map((e) => e.songKey)).toEqual(mixB.songs.map((e) => e.songKey));
-    expect(userData(u, b.personId, d, '2026-12-06', seeded(42)).hindi!.dailyMix).toEqual(mixB); // B's phone after B's laptop
+    expect(userData(u, b.personId, personKit(d), '2026-12-06', seeded(42)).hindi!.dailyMix).toEqual(mixB); // B's phone after B's laptop
   });
 });
 

@@ -332,18 +332,21 @@ describe('owner rules (slice 4)', () => {
     } finally { await s.close(); }
   });
 
-  it('every /api/data answer carries Server-Timing and logs its steps, full and same (performance P0)', async () => {
+  it('no request builds the catalog: one logged build; /api/data (pages from before P1) answers full and same from it, with Server-Timing (performance P0, P1)', async () => {
     const s = await startServer();
     try {
       const full = await fetch(`${s.base}/api/data`, { headers: { cookie: s.cookie } });
       const steps = (full.headers.get('server-timing') ?? '').split(', ').map((x) => x.split(';')[0]);
-      for (const k of ['build', 'user', 'tag', 'json', 'compress']) expect(steps).toContain(k);
-      expect(full.headers.get('server-timing')).toMatch(/^build;dur=\d+\.\d/);
+      for (const k of ['user', 'compress']) expect(steps).toContain(k);
+      expect(steps).not.toContain('build');
       const { etag } = await full.json() as { etag: string };
       const same = await fetch(`${s.base}/api/data?have=${etag}`, { headers: { cookie: s.cookie } });
-      expect(same.headers.get('server-timing')).toContain('build;dur=');
+      expect(same.headers.get('server-timing')).toContain('user;dur=');
+      const builds = s.logs.filter((l) => l.startsWith('dashboard: catalog built '));
+      expect(builds).toHaveLength(1);
+      expect(builds[0]).toMatch(/^dashboard: catalog built \(start\) in \d+ ms \(build \d+.*\) · main thread \d+ ms \(kit \d+, reconcile \d+\) · build: .* · owner \d+ KB → \d+ KB br/);
       const lines = s.logs.filter((l) => l.startsWith('dashboard: /api/data '));
-      expect(lines[0]).toMatch(/^dashboard: \/api\/data owner full \d+ ms \(.*\) · build: .* · user: .* · \d+ KB/);
+      expect(lines[0]).toMatch(/^dashboard: \/api\/data owner full \d+ ms \(.*\) · \d+ KB → \d+ KB (br|gzip) \(a page from before P1\)/);
       expect(lines[1]).toMatch(/^dashboard: \/api\/data owner same \d+ ms/);
     } finally { await s.close(); }
   });

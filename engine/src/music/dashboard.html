@@ -1720,7 +1720,8 @@ const ICON_SHUF = '<svg class="shic" width="20" height="20" viewBox="0 0 24 24" 
 const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 
 // =====================================================================================================================
-// Data: /api/data (read-only), polled every 60 s; derives songs with credits and catalog membership
+// Data: /api/state (the person's side) and, when it changed, /api/catalog; polled every 60 s; derives songs with
+// credits and catalog membership
 // =====================================================================================================================
 /** Requests take seconds and can overlap (a slow poll): only the newest one may update the screens. A saved mood
  *  correction also advances the counter, so a load started before it cannot put the old mood back (A.6). */
@@ -1741,29 +1742,43 @@ async function load(kind = load.done ? 'poll' : 'open') {
       pf.step('me');
     }
     if (personChanged.on) return;
-    const have = S.data?.etag;
-    const r = await fetch(have ? `/api/data?have=${encodeURIComponent(have)}` : '/api/data', { cache: 'no-store' });
-    if (r.status === 401) { signedOut(); return; }
-    if (!r.ok) throw new Error(await r.text());
-    pf.step('wait');
-    const text = await r.text();
-    pf.step('download');
-    let d = JSON.parse(text);
-    pf.step('parse');
+    // The person's side first (performance-optimizations.md P1): `etag` names the catalog it belongs to. Only when ours
+    // is another does the catalog come too, and the two are applied together, never one without the other. A 409 means
+    // the catalog changed between the two calls: the pair starts over (three tries; until then the screen keeps what
+    // it has, and the next poll tries again).
+    let st, cat = null;
+    for (let tries = 1; ; tries++) {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      if (r.status === 401) { signedOut(); return; }
+      if (!r.ok) throw new Error(await r.text());
+      st = await r.json();
+      if (!loadGate.current(seq)) return;
+      // Every answer names whose data it is; another person's is never applied (the browser changed person, §6.2).
+      if (st.person !== ME.id) { personChanged(); return; }
+      if (S.data?.etag === st.etag) { pf.step('wait'); break; }
+      pf.step('state');
+      const c = await fetch(`/api/catalog?v=${encodeURIComponent(st.etag)}`, { cache: 'no-store' });
+      if (c.status === 401) { signedOut(); return; }
+      if (c.status === 409 && tries < 3) continue;
+      if (!c.ok) throw new Error((await c.text()) || `catalog ${c.status}`);
+      pf.step('wait');
+      const text = await c.text();
+      pf.step('download');
+      cat = JSON.parse(text);
+      pf.step('parse');
+      break;
+    }
     if (!loadGate.current(seq)) return;
-    // Every answer names whose data it is; another person's is never applied (the browser changed person, §6.2).
-    if (d.person !== ME.id) { personChanged(); return; }
-    if (d.same) {
-      if (!S.data || S.data.etag !== d.etag) throw new Error('catalog changed under the poll'); // the next load asks in full
-      const cur = S.data;
-      cur.generatedAt = d.generatedAt; cur.server = d.server; cur.user = d.user;
-      for (const L of cur.languages) L.user = d.user?.[L.language] ?? { favorites: [], dailyMix: null };
-      d = cur;
-    } else {
+    const d = cat ?? S.data;
+    d.generatedAt = st.generatedAt; d.server = st.server; d.user = st.user; d.person = st.person;
+    if (cat) {
       derive(d);
       S.data = d;
       pf.step('derive');
+    } else {
+      for (const L of d.languages) L.user = d.user?.[L.language] ?? { favorites: [], dailyMix: null };
     }
+    pageVersionCheck(st.page);
     LISTEN.applyLoad(d.user, d.languages.map((L) => L.language), listenToken); // also sends what is waiting
     syncFavs();
     load.okAt = Date.now();
@@ -1772,7 +1787,7 @@ async function load(kind = load.done ? 'poll' : 'open') {
     if (!S.lang || !d.languages.some((l) => l.language === S.lang)) S.lang = d.languages[0]?.language;
     renderBrowse(true);
     pf.step('render');
-    pf.done(!!d.same);
+    pf.done(!cat);
     if (!load.done) { load.done = true; restoreQueue(); }
   } catch (e) {
     if (!loadGate.current(seq)) return;
@@ -1789,6 +1804,29 @@ async function load(kind = load.done ? 'poll' : 'open') {
     if (!document.hidden) load.retry = setTimeout(() => load(), 5000);
   }
 }
+/** This page's version, written in by the server (performance-optimizations.md P1). */
+const PAGE_VERSION = '__MZ_PAGE_VERSION__';
+const SS_PAGE_RELOAD = 'mz.pageReload';
+/**
+ * The server serves a newer page than this one (a deploy while this tab stayed open): reload at a quiet moment, hidden
+ * or not playing, so the page and the server always speak the same protocol. At most one reload a minute.
+ */
+function pageVersionCheck(v) {
+  if (!v || v === PAGE_VERSION || PAGE_VERSION.startsWith('__')) return;
+  pageVersionCheck.stale = true;
+  pageReloadIfQuiet();
+}
+function pageReloadIfQuiet() {
+  if (!pageVersionCheck.stale || (!document.hidden && P.playing) || personChanged.on) return;
+  let last = 0;
+  try { last = Number(sessionStorage.getItem(SS_PAGE_RELOAD)) || 0; } catch { /* storage off */ }
+  if (Date.now() - last < 60_000) return;
+  try { sessionStorage.setItem(SS_PAGE_RELOAD, String(Date.now())); } catch { /* storage off */ }
+  if (Q.items.length) saveQueue();
+  savePage();
+  location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pageReloadIfQuiet(); });
 const LOAD_QUIET_MS = 10 * 60_000;
 const POLL_MS = 60_000;
 /** The page is shown again: time away does not count as failing; refresh once the network is back (a phone waking
@@ -1804,7 +1842,7 @@ function loadOnReturn() {
 }
 /**
  * Where an open's time goes (performance-optimizations.md P0). Opens and returns to the page are timed step by step;
- * background polls are not. Each record joins the browser's own timings for the page and /api/data, and the server's
+ * background polls are not. Each record joins the browser's own timings for the page and /api/state or /api/catalog, and the server's
  * steps (Server-Timing). The last few stay on this device for Health's Speed card, and go to the console.
  */
 const PERF = {
@@ -1831,7 +1869,7 @@ const PERF = {
       const nav = performance.getEntriesByType('navigation')[0], script = performance.getEntriesByName('mz:script')[0];
       if (nav) rec.page = { connect: ms(nav.connectEnd - nav.startTime), firstByte: ms(nav.responseStart - nav.startTime), downloaded: ms(nav.responseEnd - nav.startTime), script: script ? ms(script.startTime) : null, ready: ms(nav.domInteractive - nav.startTime), kb: ms((nav.transferSize || 0) / 1000) };
     }
-    const res = performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/data')).pop();
+    const res = performance.getEntriesByType('resource').filter((e) => e.name.includes(same ? '/api/state' : '/api/catalog')).pop();
     if (res) {
       rec.data = { server: ms(res.responseStart - res.requestStart), download: ms(res.responseEnd - res.responseStart), kb: ms((res.transferSize || res.encodedBodySize) / 1000), mb: Math.round(res.decodedBodySize / 1e5) / 10 };
       rec.server = Object.fromEntries((res.serverTiming ?? []).map((x) => [x.name, ms(x.duration)]));
@@ -1860,7 +1898,7 @@ function norm(d, L, s, year) {
  *  after it began. */
 const loadGate = { seq: 0, begin() { return ++this.seq; }, current(n) { return n === this.seq; }, written() { this.seq++; } };
 /**
- * A saved correction, applied to /api/data as the server would send it (A.6): the song (by key, else video) takes its
+ * A saved correction, applied to the catalog as the server would send it (A.6): the song (by key, else video) takes its
  * new mood in the year songs and every collection, and moves from its old mood playlist to the new one, in that list's
  * order (newest year, then views). This Year keeps it. Returns whether anything changed. The page re-derives from this,
  * then reloads; the queue and playback are untouched.
@@ -1919,7 +1957,7 @@ const personReload = (lastReloadMs, nowMs) => (lastReloadMs && nowMs - lastReloa
 /** The reload guard's memory: when this tab last reloaded for a change of person. */
 const SS_PERSON_RELOAD = 'mz.personReload';
 /**
- * The person-change step (§6.2): an /api/data answer named another person, or a write was refused with 409. Stop
+ * The person-change step (§6.2): an /api/state answer named another person, or a write was refused with 409. Stop
  * writing and polling, keep the outbox as it is (stamped with this person), save the queue under this person, pause,
  * and reload: the reloaded page is the cookie's person and ignores this one's items. A second change within a minute
  * shows the load error instead (a server bug must not loop the page); the next poll after that tries again.
@@ -1946,7 +1984,7 @@ function personChanged() {
 /* listener-core:begin (engine/test/music-listener-page.test.ts runs this block on its own: no DOM, no globals) */
 /**
  * The listener layer (listener-data.md §5): Favorites and Recent as one pattern. Per language it holds the server's
- * latest snapshot (from /api/data) and this tab's unsaved overlay; the pages read snapshot merged with overlay, so a
+ * latest snapshot (from /api/state) and this tab's unsaved overlay; the pages read snapshot merged with overlay, so a
  * refresh replaces the snapshot but never drops an unsaved change.
  *
  * - An acknowledgment moves the record into the snapshot before it leaves the overlay, so a saved change never
@@ -2187,7 +2225,7 @@ function makeListener(o) {
     halt() { halted = true; persist(); },
     /** A refresh begins: the counter it will compare against when it lands. */
     beginLoad: () => ackSeq,
-    /** A refresh landed: `users` is /api/data's `user` block (language → { favorites, recent }). */
+    /** A refresh landed: `users` is /api/state's `user` block (language → { favorites, recent }). */
     applyLoad(users, languages, token) {
       snap.clear();
       for (const l of languages) {
@@ -2634,7 +2672,7 @@ function derive(d) {
       if (n.songKey && !L.byKey.has(n.songKey)) L.byKey.set(n.songKey, n);
     }
     L.user = d.user?.[L.language] ?? { favorites: [], dailyMix: null };
-    // "In the catalog" (spec §5): in at least one collection of the language returned by /api/data.
+    // "In the catalog" (spec §5): in at least one collection of the language in the catalog.
     L.cat = new Set(L.collections.flatMap((c) => c.songs.map((s) => s.videoId)));
     for (const n of L.all) n.inCat = L.cat.has(n.videoId);
     L.lists = L.collections.map((c) => ({
@@ -4610,7 +4648,7 @@ function renderHealth() {
     const parts = (r) => [
       ...(r.page ? [`page ${sec(r.page.downloaded)}`, `script ${sec(r.page.script ?? r.page.ready)}`] : []),
       ...Object.entries(r.steps).map(([k, v]) => `${k} ${sec(v)}`),
-      ...(r.server ? [`server ${Object.entries(r.server).map(([k, v]) => `${k} ${v}`).join(' ')}`] : []),
+      ...(r.server && Object.keys(r.server).length ? [`server ${Object.entries(r.server).map(([k, v]) => `${k} ${v}`).join(' ')}`] : []),
       ...(r.data ? [`${r.data.kb.toLocaleString('en')} KB → ${r.data.mb} MB`] : []),
     ].join(' · ');
     const slow = runs[0].kind === 'open' && runs[0].sinceStart > 3000;

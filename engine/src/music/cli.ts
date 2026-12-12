@@ -172,6 +172,8 @@ function devOrigin(): string | undefined {
   return u.origin;
 }
 const devDir = path.join(dataDir, 'dev');
+/** The config files the server's catalog is built from: an edit rebuilds it (performance-optimizations.md P1). */
+const musicConfigFiles = [path.join(root, 'config', 'music.yaml'), path.join(root, 'config', 'collections.yaml')];
 const devStartedAt = new Date().toISOString();
 
 /** True when something already listens on the port on this machine. */
@@ -528,6 +530,7 @@ async function main(argv: string[]): Promise<number> {
       const server = serveDashboard({
         dbFile, userDbFile, backupDir: prodBackups, cfg: () => loadMusicConfig(root),
         dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port, tmdb, tailscaleOrigin, log, pageAtStart: true,
+        buildAtStart: true, configFiles: musicConfigFiles,
         server: () => ({ startedAt, startsLast7Days: startsWithin7Days(readStarts(startsFile), new Date().toISOString()), backup: readBackupStatus(stateDir) }),
       });
       // Once per local day, checked hourly (and 5 minutes after start). A push takes a few seconds and blocks the
@@ -581,6 +584,7 @@ async function main(argv: string[]): Promise<number> {
         dailyBudgetUnits: loadCollections(root).publishing.dailyBudgetUnits, port,
         tmdb: token ? liveTransport(10_000, { authorization: `Bearer ${token}` }) : null,
         log: (l) => console.log(`${new Date().toTimeString().slice(0, 8)} ${l}`), cookieName: DEV_COOKIE, tailscaleOrigin: devOrigin(),
+        buildAtStart: true, configFiles: musicConfigFiles,
         server: () => ({ startedAt: devStartedAt, startsLast7Days: 0, backup: null }),
       });
       return await new Promise<number>((resolve) => {

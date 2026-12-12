@@ -13,7 +13,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | Phase | What | Fixes | Status |
 |---|---|---|---|
 | P0 | Measure a slow open, end to end | Knowing where the 10 s goes | ✓ 2026-12-11 |
-| P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ○ |
+| P1 | Build the catalog once, off the server's thread | Server time per open and per poll | ✓ 2026-12-11 |
 | P2 | Show the app at once, from the last catalog | The empty screen | ○ |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ○ |
@@ -229,6 +229,22 @@ its full-or-`same` answers. So:
   - an old page, still open across the deploy, keeps polling `/api/data` and works, then moves to the new page when
     it reloads itself.
 
+**Built 2026-12-11 (ADR-036).**
+- **P1a:** the build reads each track list once (credits had parsed every album twice), stops reading each year's
+  ranking twice, normalizes each artist name once, and the worker's read-only connection keeps a 64 MB page cache
+  (lookups ~3× faster than a fresh connection's 2 MB). Same output, byte for byte: the etag on a copy of production's
+  catalog didn't change. Warm build ~0.9 → ~0.45–0.6 s. Still far from ~100 ms with hashing and compression, so P1b.
+- **P1b:** `catalog-worker.ts` (started by `catalog-worker.mjs`, which registers tsx so the worker loads the server's
+  TypeScript under tsx, plain Node and vitest alike) and `catalog-cache.ts` (the generation, triggers, waits). The
+  person kit travels v8-serialized, so taking it in is measured. The services build at start; tests build on the first
+  request that needs the catalog.
+- **Left as is:** Health's per-language counts (~85 ms of the worker's build, owner only) would need indexes on the
+  engine database (a `pnpm migrate`); not worth it once the build is off the main thread.
+- **Tests:** `engine/test/music-catalog.test.ts` covers every exit test above but the phone ones: one more build per
+  trigger, a failed build, polls during a 2 s build (5–21 ms), writes during a slow build holding a read on user.db
+  (10–26 ms), 409 across roles and across a swap, `/api/state` per person, the mood reload, `/api/data` for old pages,
+  and the page version.
+
 ### P2 — Show the app at once, from the last catalog
 
 **Goal:** a repeat open draws Home in about a second; a first open shows the frame at once. The screen is never
@@ -419,12 +435,19 @@ Only what P0 or P6 points at:
 | 2026-12-11 | Laptop, timing script via a temporary scheduled task | Build, 4 runs | 2.2–2.6 s per build (0.7–0.9 s from a terminal): throttling of task-started processes |
 | 2026-12-11 | Laptop, same test after `powercfg` exemption, 3 passes | Build | 0.75–2.3 s (most 1.3–1.8 s) vs 0.9–1.3 s from a terminal at the same time (laptop busier): gap down from ~3× to ~1.4×; confirm on production |
 | 2026-12-11 | Owner's phone over Funnel, production after the exemption | From closed | **3.1 s** (was 5.6): page 1.3, script 1.4, wait 1.1 (build 0.74, compress 0.12), download 0.3, phone work ≤ 0.2 |
+| 2026-12-11 | Laptop, copy of production's catalog, best of 8 | Build after P1a | 0.89 → 0.58 s on one connection kept open (credits 357 → 236, health 203 → 95, views 117 → 43, rankings 91 → 38 ms); same etag |
+| 2026-12-11 | Laptop, worker on production's catalog, 4 builds | A generation (P1b) | ~1.0 s in the worker (build 0.43–0.54, compress 0.35, tag 0.09, json 0.08, kit 0.02); main thread 21–32 ms (kit 11–23, reconcile 9–14); longest event-loop stall 58 ms |
+| 2026-12-11 | Laptop, dev server on production's catalog (curl) | Requests after P1 | `/api/state` 6–7 ms (one 24); `/api/catalog` 4–6 ms (925 KB br, 1.1 MB gzip); `/api/data` same 10 ms, full 160 ms (compressed off the main thread) |
+| 2026-12-11 | Production after `pnpm music prod` (server log) | First requests after P1 | Catalog built at start in 1.8 s (main thread 25 ms); an old page's `/api/data` poll got `same` from it (the etag carried over); a new page's open: `/api/state` 14 ms, `/api/catalog` 1 ms |
+| 2026-12-11 | Owner's phone over Funnel, production after P1 | From closed | **2.2 s** (was 3.1): page 1.3, script 1.4, me 0.1, state 0.1, wait 0.1, download 0.3, derive 0.1, render 0.1, paint 0.1. The server's share is gone; the page fetch through Funnel is now most of it |
 
 **What the instruments show (P0):** the server log has one line per `/api/data` (`dashboard: /api/data owner full … · build: … · user: …`),
 each answer carries `Server-Timing`, and Health's **Speed · this device** card keeps the last 10 opens and returns
 on that device (also in the console as `Muzic speed`).
 
-**So far:** the build is the largest server step, and `credits` (credit lookups) plus owner-only `health` are most
+**After P1 (2026-12-11):** no request builds; deployed the same day. A cold phone open is 2.2 s, never blank over 3 s, so P2 stays after P4a. What's left is mostly getting the page through Funnel (~1.3 s): P4a's cached, versioned files are the lever.
+
+**So far (P0):** the build is the largest server step, and `credits` (credit lookups) plus owner-only `health` are most
 of it, a P1a target. Listener data is small, so Codex's concern is measured and minor. A cold file cache can
 quadruple the build.
 

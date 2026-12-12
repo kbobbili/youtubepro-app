@@ -33,14 +33,13 @@ export interface SongCredits {
  * JioSaavn music-director identities by normalized name, so TMDB-only names join them. TMDB's full names
  * ("Pritam Chakraborty") also map when the JioSaavn name is a leading part of them and is unique.
  */
-function musicArtistsByName(store: Store, language: string): { get(name: string): Artist | undefined } {
+function musicArtistsByName(albums: Iterable<TracklistRow['tracks']>, n: (s: string) => string): { get(name: string): Artist | undefined } {
   const counts = new Map<string, Map<string, { a: Artist; n: number }>>();
-  const rows = store.db.prepare(`SELECT tracks_json FROM music_tracklists WHERE language = ? AND verification IN ('composer_match','exact_year')`).all(language) as { tracks_json: string }[];
-  for (const r of rows) {
-    for (const tr of JSON.parse(r.tracks_json) as TracklistRow['tracks']) {
+  for (const tracks of albums) {
+    for (const tr of tracks) {
       for (const x of tr.artists ?? []) {
         if (x.role !== 'music') continue;
-        const k = norm(x.name);
+        const k = n(x.name);
         const ids = counts.get(k) ?? new Map();
         const e = ids.get(x.id) ?? { a: saavnArtist(x), n: 0 };
         e.n++;
@@ -63,9 +62,9 @@ function musicArtistsByName(store: Store, language: string): { get(name: string)
 const NONE: SongCredits = { singers: [], composers: [], lyricists: [], source: 'none' };
 
 /** Track title variants that a song name may match: exact, and without a trailing "(…)" / "- …" qualifier. */
-function titleKeys(title: string): string[] {
+function titleKeys(title: string, n: (s: string) => string = norm): string[] {
   const base = title.replace(/\s*[([].*?[)\]]\s*$/, '').replace(/\s+-\s+.*$/, '');
-  return [...new Set([norm(title), norm(base)].filter(Boolean))];
+  return [...new Set([n(title), n(base)].filter(Boolean))];
 }
 
 const saavnArtist = (a: { id: string; name: string }): Artist => ({ id: `saavn:${a.id}`, name: a.name });
@@ -79,15 +78,22 @@ export function creditsIndex(store: Store, language: string, songs: { key: strin
   const ids = [...new Set(songs.map((s) => s.tmdbId))];
   const tracksByFilm = new Map<number, Map<string, SongCredits>>();
   const composersByFilm = new Map<number, Artist[]>();
-  const trackRow = store.db.prepare(`SELECT tracks_json FROM music_tracklists WHERE language = ? AND tmdb_id = ? AND verification IN ('composer_match','exact_year')`);
+  // Names repeat across thousands of tracks: normalize each once (performance-optimizations.md P1a).
+  const normed = new Map<string, string>();
+  const n = (x: string): string => { let v = normed.get(x); if (v === undefined) normed.set(x, (v = norm(x))); return v; };
+  // Every verified album of the language, read and parsed once: the name index needs them all, the songs their own.
+  const albums = new Map<number, TracklistRow['tracks']>();
+  for (const r of store.db.prepare(`SELECT tmdb_id, tracks_json FROM music_tracklists WHERE language = ? AND verification IN ('composer_match','exact_year')`).all(language) as { tmdb_id: number; tracks_json: string }[]) {
+    albums.set(r.tmdb_id, JSON.parse(r.tracks_json) as TracklistRow['tracks']);
+  }
   const filmRow = store.db.prepare('SELECT composers_json FROM music_films WHERE language = ? AND tmdb_id = ?');
-  const byName = musicArtistsByName(store, language);
-  const saavnByName = (n: string): Artist | undefined => byName.get(norm(n));
+  const byName = musicArtistsByName(albums.values(), n);
+  const saavnByName = (name: string): Artist | undefined => byName.get(n(name));
   for (const id of ids) {
-    const t = trackRow.get(language, id) as { tracks_json: string } | undefined;
-    if (t) {
+    const tracks = albums.get(id);
+    if (tracks) {
       const m = new Map<string, SongCredits>();
-      for (const tr of JSON.parse(t.tracks_json) as TracklistRow['tracks']) {
+      for (const tr of tracks) {
         if (!tr.artists?.length) continue;
         const by = (role: string) => uniq(tr.artists!.filter((a) => a.role === role).map(saavnArtist));
         const composers = by('music');
@@ -96,20 +102,20 @@ export function creditsIndex(store: Store, language: string, songs: { key: strin
         const allSingers = by('singer');
         const others = allSingers.filter((a) => !composers.some((c) => c.id === a.id));
         const c: SongCredits = { singers: others.length ? others : allSingers, composers, lyricists: by('lyricist'), source: 'track' };
-        for (const k of titleKeys(tr.title)) if (!m.has(k)) m.set(k, c);
+        for (const k of titleKeys(tr.title, n)) if (!m.has(k)) m.set(k, c);
       }
       tracksByFilm.set(id, m);
     }
     // Fallback music director: the album's own music credits when the film has a verified album (a song missing from
     // it, e.g. a promotional single), else TMDB's composers, mapped to a JioSaavn artist of the same name when one exists.
     const albumComposers = uniq([...(tracksByFilm.get(id)?.values() ?? [])].flatMap((c) => c.composers));
-    const f = filmRow.get(language, id) as { composers_json: string } | undefined;
-    composersByFilm.set(id, albumComposers.length ? albumComposers : (f ? (JSON.parse(f.composers_json) as string[]) : []).map((n) => saavnByName(n) ?? { id: `name:${norm(n)}`, name: n }));
+    const f = albumComposers.length ? undefined : filmRow.get(language, id) as { composers_json: string } | undefined;
+    composersByFilm.set(id, albumComposers.length ? albumComposers : (f ? (JSON.parse(f.composers_json) as string[]) : []).map((x) => saavnByName(x) ?? { id: `name:${n(x)}`, name: x }));
   }
 
   const out = new Map<string, SongCredits>();
   for (const s of songs) {
-    const fromTrack = titleKeys(s.song).map((k) => tracksByFilm.get(s.tmdbId)?.get(k)).find(Boolean);
+    const fromTrack = titleKeys(s.song, n).map((k) => tracksByFilm.get(s.tmdbId)?.get(k)).find(Boolean);
     const filmComposers = composersByFilm.get(s.tmdbId) ?? [];
     if (fromTrack) out.set(s.key, fromTrack.composers.length ? fromTrack : { ...fromTrack, composers: filmComposers });
     else out.set(s.key, filmComposers.length ? { ...NONE, composers: filmComposers, source: 'film' } : NONE);

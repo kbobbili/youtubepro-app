@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { quotaDay, unitsUsedOn } from '../quota.ts';
 import { Store } from '../store.ts';
@@ -11,6 +12,7 @@ import { tagMembers, tagRefreshRows, tagWarnings, type TagRefreshRow } from './t
 import { anniversary, buildCatalog, correctedMood, moodCorrections, type CatalogCollection, type CatalogSong, type RankedSong } from './rank.ts';
 import { latestCompleteRankings, shownRankings, type RankingSnapshot } from './store.ts';
 import { creditsIndex, type SongCredits } from './credits.ts';
+import { CatalogCache, type Generation } from './catalog-cache.ts';
 import { fetchOverview } from './sources/tmdb.ts';
 import type { Transport } from '../http.ts';
 import { freshCycle, latestCycle, newHits, trending, viewHistory, weekGains, weekly, type NewHits, type Reading, type Trending, type WeekGains } from './views.ts';
@@ -21,8 +23,9 @@ import { adminRequest, isOwnerOnly, listenerView } from './admin.ts';
 import { addDays, localDay, PLAYS_SENT_DAYS, playsCutoff, UserStore, type Favorite, type MixEntry, type MoodCorrection, type Play, type PlayableSong, type RecentQueue } from './user-store.ts';
 
 /**
- * Muzic's server (`pnpm music prod` restarts the service; `pnpm music dev` runs a dev copy). Serves one page and a JSON endpoint built from the live database on
- * every request, so playlists appear as the backfill curates years. Never writes the engine database and never takes a
+ * Muzic's server (`pnpm music prod` restarts the service; `pnpm music dev` runs a dev copy). Serves one page, the
+ * person's data per request (/api/state) and the catalog as stored bytes (/api/catalog), rebuilt in a worker whenever
+ * the live database changes (ADR-036), so playlists appear as the backfill curates years. Never writes the engine database and never takes a
  * lock: SQLite WAL lets it read while a music run writes. Its only writes go to its own store, `data/prod/user.db`
  * (favorites, the stored Daily Mix, mood corrections, Recent and plays; dashboard-home.md §6.3, listener-data.md). Listens on 127.0.0.1 only.
  */
@@ -412,7 +415,7 @@ export function dashboardData(store: Store, cfg: MusicConfig, now: string, o: { 
     const complete = tm('rankings', () => latestCompleteRankings<RankedSong>(store, language));
     const completeByYear = new Map(complete.map((r) => [r.year, r]));
     // Browse what the catalog uses; else the incomplete one.
-    const shownByYear = tm('rankings', () => new Map(shownRankings<RankedSong>(store, language, first, thisYear).map((y) => [y.year, y])));
+    const shownByYear = tm('rankings', () => new Map(shownRankings<RankedSong>(store, language, first, thisYear, complete).map((y) => [y.year, y])));
     const credits = tm('credits', () => creditsIndex(store, language, [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? [])));
     // Mood corrections: reconciled against the playable songs first (as favorites are), then applied everywhere below.
     const shownSongsAll = [...shownByYear.values()].flatMap((y) => y.shown?.songs ?? []);
@@ -627,41 +630,58 @@ export interface DashUser {
 /** Number of top songs per mood in All-time hits (Home) and the Daily Mix's all-time pool. */
 export const ALL_TIME_PER_MOOD = 50;
 
-/** The three Daily Mix pools for a language, from the songs the dashboard plays now (§5.1). */
-export function mixPools(L: DashLanguage, favorites: Omit<Favorite, 'language'>[]): { newHits: MixSong[]; favorites: MixSong[]; allTime: MixSong[] } {
-  const byVideo = new Map<string, DashSong>(), byKey = new Map<string, DashSong>();
+/**
+ * What one language's per-person data needs from a catalog (performance-optimizations.md P1): the Daily Mix's New hits
+ * and all-time pools, and every playable song by `tmdbId\u0000songKey` for the favorites pool. Small next to the
+ * catalog, so the catalog worker sends this to the main thread instead of the catalog itself.
+ */
+export interface KitLanguage { language: string; newHits: MixSong[]; allTime: MixSong[]; byKey: Map<string, MixSong> }
+/** Every language's kit, Claude's published mood per `language|songKey` (for /api/mood), and the catalog's clock. */
+export interface PersonKit { generatedAt: string; languages: KitLanguage[]; claudeMoods: Map<string, string> }
+
+/** A language's kit (§5.1): the songs the dashboard plays now. */
+export function mixKit(L: DashLanguage): KitLanguage {
+  const byVideo = new Map<string, DashSong>(), byKey = new Map<string, MixSong>();
+  const mix = (s: DashSong): MixSong => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId, film: s.film, views: s.views });
   for (const y of L.years) for (const s of y.songs) {
     if (!byVideo.has(s.videoId)) byVideo.set(s.videoId, s);
     const k = `${s.tmdbId}\u0000${s.songKey}`;
-    if (!byKey.has(k)) byKey.set(k, s);
+    if (!byKey.has(k)) byKey.set(k, mix(s));
   }
-  const mix = (s: DashSong): MixSong => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId, film: s.film, views: s.views });
   const songsOf = (c: CatalogCollection) => [...new Map(c.songs.map((x) => [x.videoId, byVideo.get(x.videoId)])).values()].filter((x): x is DashSong => !!x);
   const thisYear = L.collections.find((c) => c.kind === 'this_year');
   const allTime = L.collections.filter((c) => c.kind === 'mood')
     .flatMap((c) => songsOf(c).sort((a, b) => b.views - a.views || a.songKey.localeCompare(b.songKey)).slice(0, ALL_TIME_PER_MOOD));
-  return {
-    newHits: thisYear ? songsOf(thisYear).map(mix) : [],
-    favorites: favorites.map((f) => byKey.get(`${f.tmdbId}\u0000${f.songKey}`)).filter((x): x is DashSong => !!x).map(mix),
-    allTime: allTime.map(mix),
-  };
+  return { language: L.language, newHits: thisYear ? songsOf(thisYear).map(mix) : [], allTime: allTime.map(mix), byKey };
+}
+
+/** The kit of a whole catalog. */
+export function personKit(data: DashboardData): PersonKit {
+  const claudeMoods = new Map<string, string>();
+  for (const L of data.languages) for (const y of L.years) for (const s of y.songs) claudeMoods.set(`${L.language}|${s.songKey}`, s.claudeMood);
+  return { generatedAt: data.generatedAt, languages: data.languages.map(mixKit), claudeMoods };
+}
+
+/** The three Daily Mix pools for a language, from the songs the dashboard plays now (§5.1). */
+export function mixPools(L: DashLanguage | KitLanguage, favorites: Omit<Favorite, 'language'>[]): { newHits: MixSong[]; favorites: MixSong[]; allTime: MixSong[] } {
+  const k = 'byKey' in L ? L : mixKit(L);
+  return { newHits: k.newHits, favorites: favorites.map((f) => k.byKey.get(`${f.tmdbId}\u0000${f.songKey}`)).filter((x): x is MixSong => !!x), allTime: k.allTime };
 }
 
 /**
- * One person's favorites (everyone's kept matched to today's songs first), Recent, plays and today's Daily Mix for
- * every language (sharing-phase-3-per-person.md §5). The mix is made the first time that person asks on a day, from
- * their yesterday's mix and today's pools (their favorites), and stored in one transaction; later requests, from any of
- * their devices, read the stored copy, even after the weekly run changes the catalog that day. Throws for an unknown or
- * removed person.
+ * One person's favorites, Recent, plays and today's Daily Mix for every language (sharing-phase-3-per-person.md §5).
+ * Everyone's favorites are kept matched to the catalog once per catalog, before it is served (P1), not here. The mix is
+ * made the first time that person asks on a day, from their yesterday's mix and today's pools (their favorites), and
+ * stored in one transaction; later requests, from any of their devices, read the stored copy, even after the weekly run
+ * changes the catalog that day. `at` (default the kit's clock) dates the plays window. Throws for an unknown or removed
+ * person.
  */
-export function userData(user: UserStore, personId: string, data: DashboardData, today: string, random?: () => number, timings?: Timings): Record<string, DashUser> {
+export function userData(user: UserStore, personId: string, kit: PersonKit, today: string, random?: () => number, timings?: Timings, at = kit.generatedAt): Record<string, DashUser> {
   const tm = <T>(name: string, fn: () => T): T => timed(timings, name, fn);
   const out: Record<string, DashUser> = {};
-  const playsSince = new Date(Date.parse(data.generatedAt) - PLAYS_SENT_DAYS * 86_400_000).toISOString();
+  const playsSince = new Date(Date.parse(at) - PLAYS_SENT_DAYS * 86_400_000).toISOString();
   const mine = user.of(personId);
-  for (const L of data.languages) {
-    const playable = tm('playable', () => L.years.flatMap((y) => y.songs.map((s) => ({ tmdbId: s.tmdbId, songKey: s.songKey, videoId: s.videoId }))));
-    tm('reconcile', () => user.reconcileAll(L.language, playable));
+  for (const L of kit.languages) {
     const favorites = tm('reads', () => mine.favorites(L.language).map(({ language: _l, ...f }) => f));
     let mix = tm('reads', () => mine.dailyMix(L.language, today));
     if (!mix) {
@@ -947,6 +967,17 @@ export function catalogTag(data: DashboardData): string {
   return createHash('sha256').update(JSON.stringify({ ...data, generatedAt: '' })).digest('base64url').slice(0, 22);
 }
 
+/** Where the page names its own version; the server writes it in when serving (P1's page-version reload). */
+const PAGE_VERSION_MARK = '__MZ_PAGE_VERSION__';
+/** The page as served and its version: a hash of its file (any edit is a new version), written in where the page
+ *  names it. A page without the mark (tests) is served as it is. */
+export function versionedPage(file: Buffer): { body: Buffer; version: string } {
+  const version = createHash('sha256').update(file).digest('base64url').slice(0, 12);
+  const i = file.indexOf(PAGE_VERSION_MARK);
+  return { body: i < 0 ? file : Buffer.concat([file.subarray(0, i), Buffer.from(version), file.subarray(i + PAGE_VERSION_MARK.length)]), version };
+}
+const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
+
 /** What Health shows about the server itself (§4): up since, and how often it started in the last 7 days. */
 export interface DashServer {
   startedAt: string;
@@ -966,7 +997,7 @@ export function serveDashboard(o: {
   /** null: no user.db backups (the dev server, whose user.db is a throwaway copy of production's). */
   dbFile: string; userDbFile: string; backupDir: string | null; cfg: () => MusicConfig; dailyBudgetUnits: number; port: number;
   tmdb: Transport | null; tailscaleOrigin?: string; log: (line: string) => void;
-  /** Health's server line (§4); read on every /api/data. */
+  /** Health's server line (§4); read on every owner /api/state. */
   server?: () => DashServer;
   /** The clock for sessions, invites and renewals (tests run a year in a second). */
   now?: () => Date;
@@ -977,10 +1008,18 @@ export function serveDashboard(o: {
   pageAtStart?: boolean;
   /** The page file (tests); default dashboard.html beside this module. */
   pageFile?: string;
+  /** Config files whose change rebuilds the catalog (performance-optimizations.md P1); none in tests. */
+  configFiles?: string[];
+  /** Tests: every catalog build takes this long (P1's concurrency tests). */
+  buildDelayMs?: number;
+  /** Build the catalog at once (the services); otherwise on the first request that needs it (tests). */
+  buildAtStart?: boolean;
 }): http.Server {
   const cookie = o.cookieName ?? COOKIE;
   const pageFile = o.pageFile ?? PAGE;
-  const pageCopy = o.pageAtStart ? fs.readFileSync(pageFile) : null;
+  const pageCopy = o.pageAtStart ? versionedPage(fs.readFileSync(pageFile)) : null;
+  /** The page as served, with its version written in; production keeps the copy from the start. */
+  const page = () => pageCopy ?? versionedPage(fs.readFileSync(pageFile));
   const overview = filmOverviews(o.tmdb, o.log);
   const clock = o.now ?? (() => new Date());
   const user = openUserStore(o.userDbFile, o.backupDir, o.log, clock);
@@ -1022,18 +1061,60 @@ export function serveDashboard(o: {
     send(res, c.status, { error: c.error });
   };
   const writeReq = (req: http.IncomingMessage, body: string): WriteRequest => ({ method: req.method ?? '', contentType: req.headers['content-type'], origin: req.headers.origin, body });
-  // Claude's published mood per song, from the latest /api/data: a POST naming it removes the correction (A.3), and a
-  // reply can name the song's mood after a reset. The page always reloads afterwards, so this only needs to be recent.
-  const claudeMoods = new Map<string, string>(); // language|songKey → published mood
-  const corrections = user ? (language: string, playable: PlayableSong[]) => {
-    try {
-      user.reconcileCorrections(language, playable);
-      return user.corrections(language);
-    } catch (err) {
-      o.log(`dashboard: mood corrections failed (${(err as Error).message})`);
-      return [];
+  // The catalog (performance-optimizations.md P1): built in a worker, one generation at a time. Before a generation is
+  // served, this thread writes the reconciles it was built with, so a person's favorites are never read against a
+  // catalog they were not reconciled with, and only this thread writes user.db.
+  const cache = new CatalogCache({
+    dbFile: o.dbFile, userDbFile: user ? o.userDbFile : null, cfg: o.cfg, dailyBudgetUnits: o.dailyBudgetUnits, log: o.log,
+    configFiles: o.configFiles, buildDelayMs: o.buildDelayMs, buildAtStart: o.buildAtStart,
+    reconcile: (playable) => {
+      if (!user) return;
+      for (const [language, songs] of Object.entries(playable)) {
+        try {
+          user.reconcileCorrections(language, songs);
+          user.reconcileAll(language, songs);
+        } catch (err) {
+          o.log(`dashboard: reconcile ${language} failed (${(err as Error).message})`);
+        }
+      }
+    },
+  });
+  /** A person's reload right after their own mood correction waits for the rebuild it started (the build's number). */
+  const moodWaits = new Map<string, number>();
+  const MOOD_WAIT_MS = 30_000;
+  /**
+   * What every answer about the catalog shares (P1): wait for the first build after a start, or for this person's own
+   * mood rebuild; then their data from the generation's person kit. Null when no catalog could be built (a 503).
+   */
+  const personal = async (me: Session, t: Timings): Promise<{ gen: Generation; role: 'owner' | 'listener'; body: Record<string, unknown> } | null> => {
+    cache.check();
+    const w0 = performance.now();
+    const wait = moodWaits.get(me.person.id);
+    if (wait !== undefined) {
+      await Promise.race([cache.until(wait), new Promise((r) => setTimeout(r, MOOD_WAIT_MS).unref())]);
+      if (moodWaits.get(me.person.id) === wait) moodWaits.delete(me.person.id);
     }
-  } : undefined;
+    const gen = await cache.ready();
+    if (performance.now() - w0 >= 1) t.set('wait', performance.now() - w0);
+    if (!gen) return null;
+    const role = me.person.role === 'owner' ? 'owner' : 'listener';
+    const at = new Date().toISOString();
+    let users: Record<string, DashUser> = {};
+    if (user) {
+      try {
+        users = timed(t, 'user', () => userData(user, me.person.id, gen.kit, localDay(), undefined, undefined, at));
+      } catch (err) {
+        o.log(`dashboard: user data failed (${(err as Error).message})`);
+      }
+    }
+    // Whose data this is, in every answer (sharing-phase-3-per-person.md §6.2): the page compares it with the person it
+    // loaded as before applying anything. A listener gets no server line (phase 2 §6.1).
+    const base = role === 'owner' ? o.server?.() ?? null : undefined;
+    const server = base === undefined ? {} : { server: base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null };
+    return { gen, role, body: { generatedAt: at, ...server, person: me.person.id, user: users } };
+  };
+  const timing = (t: Timings) => ({ 'server-timing': [...t].map(([k, ms]) => `${k};dur=${ms.toFixed(1)}`).join(', ') });
+  const kb = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.round(n / 1000)} KB`;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
@@ -1052,7 +1133,7 @@ export function serveDashboard(o: {
       }
       if (url.pathname === '/' || INVITE_PATH.test(url.pathname)) {
         // An invite link is the same page; its script redeems the token (§2.2). Never cached, never indexed.
-        const out = encodeBody(pageCopy ?? fs.readFileSync(pageFile), req.headers['accept-encoding']);
+        const out = encodeBody(page().body, req.headers['accept-encoding']);
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', vary: 'Accept-Encoding',
           ...(url.pathname !== '/' ? { 'x-robots-tag': 'noindex' } : {}),
@@ -1063,53 +1144,59 @@ export function serveDashboard(o: {
         const a = installAsset(url.pathname)!;
         res.writeHead(200, { 'content-type': a.type, 'cache-control': a.cache });
         res.end(a.body());
-      } else if (url.pathname === '/api/data') {
-        // Where an answer's time goes (performance-optimizations.md P0): the top steps go out as Server-Timing, so the
-        // page can show them beside its own; the build's and listener data's sections go to the log.
+      } else if (url.pathname === '/api/state') {
+        // The person's side of an open or a poll (P1): small, built per request, never cached. `etag` names the catalog
+        // this answer belongs to; the page fetches /api/catalog only when it holds another one, and applies both together.
+        const t0 = performance.now(), t: Timings = new Map(), m = me!;
+        void personal(m, t).then((p) => {
+          if (!p) { send(res, 503, { error: 'the catalog is not ready' }); return; }
+          send(res, 200, { etag: p.gen[p.role].etag, page: page().version, ...p.body }, t);
+          o.log(`dashboard: /api/state ${p.role} ${Math.round(performance.now() - t0)} ms${t.size ? ` (${formatTimings(t)})` : ''}`);
+        }).catch(writeFailed(res, 'state'));
+      } else if (url.pathname === '/api/catalog') {
+        // The catalog of the session's role, as stored bytes (P1): no build, no personal data. The role comes from the
+        // session, never the URL; a version that is not the current one for that role (a swap since /api/state, or the
+        // other role's) is 409, and the page starts over from /api/state.
         const t0 = performance.now();
-        const top: Timings = new Map(), build: Timings = new Map(), mine: Timings = new Map();
-        const store = new Store(o.dbFile);
-        try {
-          // Built against the start of the hour, so the catalog (views per day ticks every second) keeps one version an
-          // hour and polls between can skip it (sharing-and-profiles.md §5.1); the clock it reports is the real one.
-          const real = Date.now();
-          const data = timed(top, 'build', () => dashboardData(store, o.cfg(), new Date(real - (real % 3_600_000)).toISOString(), { dailyBudgetUnits: o.dailyBudgetUnits, corrections, timings: build }));
-          data.generatedAt = new Date(real).toISOString();
-          for (const L of data.languages) for (const y of L.years) for (const s of y.songs) claudeMoods.set(`${L.language}|${s.songKey}`, s.claudeMood);
-          let users: Record<string, DashUser> = {};
-          if (user) {
-            try {
-              users = timed(top, 'user', () => userData(user, me!.person.id, data, localDay(), undefined, mine));
-            } catch (err) {
-              o.log(`dashboard: user data failed (${(err as Error).message})`);
-            }
-          }
-          // Whose data this is, in every answer (sharing-phase-3-per-person.md §6.2): the page compares it with the person it
-          // loaded as before applying anything.
-          const person = me!.person.id;
-          // The catalog only when the page's copy is out of date (sharing-and-profiles.md §5.1). A listener gets no Health
-          // data (phase 2 §6.1), and the version is of what each role is sent, so the two never match each other.
-          const owner = me!.person.role === 'owner';
-          let same: boolean, sent: ReturnType<typeof send>;
-          if (owner) {
-            const etag = timed(top, 'tag', () => catalogTag(data)), base = o.server?.() ?? null;
-            const server = base ? { ...base, failedSignInsToday: limiter.failedSignInsToday() } : null;
-            same = url.searchParams.get('have') === etag;
-            sent = same ? send(res, 200, { same: true, etag, generatedAt: data.generatedAt, server, person, user: users }, top)
-              : send(res, 200, { ...data, etag, server, person, user: users }, top);
-          } else {
-            const view = timed(top, 'view', () => listenerView(data)), etag = timed(top, 'tag', () => catalogTag(view as DashboardData));
-            same = url.searchParams.get('have') === etag;
-            sent = same ? send(res, 200, { same: true, etag, generatedAt: data.generatedAt, person, user: users }, top)
-              : send(res, 200, { ...view, etag, person, user: users }, top);
-          }
-          const kb = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.round(n / 1000)} KB`;
-          o.log(`dashboard: /api/data ${owner ? 'owner' : 'listener'} ${same ? 'same' : 'full'} ${Math.round(performance.now() - t0)} ms (${formatTimings(top)})`
-            + ` · build: ${formatTimings(build)} · user: ${formatTimings(mine) || '-'}`
-            + ` · ${kb(sent.raw)}${sent.encoding ? ` → ${kb(sent.sent)} ${sent.encoding}` : ''}`);
-        } finally {
-          store.close();
+        const gen = cache.current(), role = me!.person.role === 'owner' ? 'owner' : 'listener';
+        const r = gen?.[role];
+        if (!r || url.searchParams.get('v') !== r.etag) {
+          o.log(`dashboard: /api/catalog ${role} 409 (asked ${url.searchParams.get('v') ?? '-'}, current ${r?.etag ?? 'none'})`);
+          send(res, 409, { error: 'catalog changed' });
+          return;
         }
+        const enc = pickEncoding(req.headers['accept-encoding']);
+        const body = enc === 'br' ? r.br : enc === 'gzip' ? r.gzip : r.raw;
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...(enc ? { 'content-encoding': enc } : {}) });
+        res.end(body);
+        o.log(`dashboard: /api/catalog ${role} ${Math.round(performance.now() - t0)} ms · ${kb(r.raw.length)}${enc ? ` → ${kb(body.length)} ${enc}` : ''}`);
+      } else if (url.pathname === '/api/data') {
+        // Pages opened before P1 (sharing-and-profiles.md §5.1), until they reload: the same answers as before, from the
+        // current generation. Its etag is the catalog's version, so a `have=` poll is answered without a build; a full
+        // answer splices the person's fields into the stored JSON (a repeated key: the last, the real clock, wins) and is
+        // compressed off this thread. Remove one release after the log shows no calls for a week (P1).
+        const t0 = performance.now(), t: Timings = new Map(), m = me!;
+        void personal(m, t).then(async (p) => {
+          if (!p) { send(res, 503, { error: 'the catalog is not ready' }); return; }
+          const r = p.gen[p.role];
+          const same = url.searchParams.get('have') === r.etag;
+          let sent: { raw: number; sent: number; encoding: string | null };
+          if (same) sent = send(res, 200, { same: true, etag: r.etag, ...p.body }, t);
+          else {
+            const extra = JSON.stringify(p.body);
+            const raw = Buffer.concat([r.raw.subarray(0, r.raw.lastIndexOf(0x7d)), Buffer.from(`,${extra.slice(1)}`)]);
+            const enc = pickEncoding(req.headers['accept-encoding']);
+            const c0 = performance.now();
+            const body = enc === 'br' ? await brotli(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+              : enc === 'gzip' ? await gzip(raw, { level: 6 }) : raw;
+            t.set('compress', performance.now() - c0);
+            res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Accept-Encoding', ...timing(t), ...(enc ? { 'content-encoding': enc } : {}) });
+            res.end(body);
+            sent = { raw: raw.length, sent: body.length, encoding: enc };
+          }
+          o.log(`dashboard: /api/data ${p.role} ${same ? 'same' : 'full'} ${Math.round(performance.now() - t0)} ms${t.size ? ` (${formatTimings(t)})` : ''}`
+            + ` · ${kb(sent.raw)}${sent.encoding ? ` → ${kb(sent.sent)} ${sent.encoding}` : ''} (a page from before P1)`);
+        }).catch(writeFailed(res, 'data'));
       } else if (url.pathname === '/api/auth/redeem') {
         // Sign in with an invite (§2.2, §5.1). The page's script posts here; a GET of /i/<token> never consumes it.
         void readBody(req).then((body) => {
@@ -1173,14 +1260,14 @@ export function serveDashboard(o: {
           if (!c.ok) { refuse(res, req, 'mood', c); return; }
           if (!user) { send(res, 503, { error: 'mood corrections are unavailable' }); return; }
           const w = c.write;
-          const claude = claudeMoods.get(`${w.language}|${w.songKey}`) ?? null;
-          if (w.op === 'set' && w.mood !== claude) {
-            user.setCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId, mood: w.mood! }, new Date().toISOString());
-            send(res, 200, { mood: w.mood, corrected: true });
-          } else {
-            user.removeCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId || undefined });
-            send(res, 200, { mood: claude, corrected: false });
-          }
+          // Claude's published mood, from the current catalog: a POST naming it removes the correction (A.3), and a
+          // reply can name the song's mood after a reset.
+          const claude = cache.current()?.kit.claudeMoods.get(`${w.language}|${w.songKey}`) ?? null;
+          if (w.op === 'set' && w.mood !== claude) user.setCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId, mood: w.mood! }, new Date().toISOString());
+          else user.removeCorrection({ language: w.language, tmdbId: w.tmdbId, songKey: w.songKey, videoId: w.videoId || undefined });
+          // The page reloads next; that reload waits for this rebuild, so the correction shows (P1).
+          moodWaits.set(me!.person.id, cache.trigger('mood'));
+          send(res, 200, w.op === 'set' && w.mood !== claude ? { mood: w.mood, corrected: true } : { mood: claude, corrected: false });
         }).catch(writeFailed(res, 'mood'));
       } else if (url.pathname === '/api/recent') {
         void readBody(req).then((body) => {
@@ -1218,6 +1305,12 @@ export function serveDashboard(o: {
     }
   });
   server.on('close', () => { clearInterval(daily); user?.close(); });
+  // Closing finishes once the catalog worker has exited too, so nothing keeps the database files open afterwards.
+  const closeHttp = server.close.bind(server);
+  server.close = ((done?: (err?: Error) => void) => {
+    closeHttp((err) => { void cache.close().then(() => done?.(err)); });
+    return server;
+  }) as typeof server.close;
   server.listen(o.port, '127.0.0.1', () => o.log(`Music dashboard: http://localhost:${o.port}${o.tailscaleOrigin ? `; writes also from ${o.tailscaleOrigin}` : ''}`));
   return server;
 }

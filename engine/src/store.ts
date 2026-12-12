@@ -577,10 +577,17 @@ export class Store {
    * scheduled jobs fail closed until `pnpm migrate` (backup, migrate, verify under the engine lock) runs.
    * In-memory databases (tests) are always migrated.
    */
-  constructor(file: string) {
-    if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-    this.db = new DatabaseSync(file);
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  constructor(file: string, o: { readOnly?: boolean } = {}) {
+    if (o.readOnly) {
+      // A reader that stays open (Muzic's catalog worker, performance-optimizations.md P1): it can never write, and its
+      // 64 MB page cache keeps the catalog's rows in memory between builds (lookups ~3× faster than the default 2 MB).
+      this.db = new DatabaseSync(file, { readOnly: true });
+      this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA cache_size = -65536;');
+    } else {
+      if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+      this.db = new DatabaseSync(file);
+      this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+    }
     if (file === ':memory:') migrate(this.db);
     else if (userVersion(this.db) !== MIGRATIONS.length) {
       const v = userVersion(this.db);

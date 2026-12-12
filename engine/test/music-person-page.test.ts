@@ -259,13 +259,14 @@ describe('page: the saved queue (§6.2, third review §15.11)', () => {
     expect(store.getItem(person.LEGACY_QUEUE)).toBeNull();
   });
 
-  it("the page wires it as planned: the person before storage, the queue key per person, every /api/data answer checked", () => {
+  it("the page wires it as planned: the person before storage, the queue key per person, every /api/state answer checked before anything is applied or the catalog asked for (P1)", () => {
     const load = html.slice(html.indexOf('async function load('), html.indexOf('const LOAD_QUIET_MS'));
     const at = (s: string) => { const i = load.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i; };
-    expect(at('LISTEN.setPerson(ME.id')).toBeLessThan(at("fetch(have ? `/api/data"));
+    expect(at('LISTEN.setPerson(ME.id')).toBeLessThan(at("fetch('/api/state'"));
     expect(at("if (ME.role === 'owner') moveLegacyQueue(localStorage, ME.id)")).toBeLessThan(at('restoreQueue()'));
-    expect(at('if (d.person !== ME.id) { personChanged(); return; }')).toBeLessThan(at('LISTEN.applyLoad('));
-    expect(at('if (d.person !== ME.id)')).toBeLessThan(at('if (d.same)'));
+    expect(at('if (st.person !== ME.id) { personChanged(); return; }')).toBeLessThan(at('LISTEN.applyLoad('));
+    expect(at('if (st.person !== ME.id)')).toBeLessThan(at('if (S.data?.etag === st.etag)'));
+    expect(at('if (st.person !== ME.id)')).toBeLessThan(at('fetch(`/api/catalog'));
     expect(html).toContain('localStorage.setItem(queueKeyOf(ME.id)');
     expect(html).toContain('localStorage.getItem(queueKeyOf(ME.id))');
     expect(html).not.toMatch(/LS\.queue|getItem\('mc\.queue'\)/);
