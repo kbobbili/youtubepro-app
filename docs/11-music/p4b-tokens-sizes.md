@@ -304,8 +304,8 @@ phone block now sets role tokens), ADR-029 and ADR-031 pointers, the TV marker i
 
 ## 13. Built
 
-**Slices 0–3 done (2026-12-12), one commit each (slice 3: one per CSS file); slices 4–6 remain.** Every diff was
-empty at all five web and phone viewports.
+**Slices 0–4 done (2026-12-12), one commit each (slice 3: one per CSS file, slice 4: one per group); slices 5–6
+remain.** Every diff was empty at all five web and phone viewports.
 
 - **Slice 0, capture:** `page-check.mjs --capture / --compare / --session` (§7.1). 17 states per web viewport, 18 on
   the phone portrait (More sheet). Two clean captures match once the compare allows for three things that change
@@ -322,10 +322,20 @@ empty at all five web and phone viewports.
 - **Slice 3, colours:** 72 distinct values became role tokens in `tokens.css` ("Colours by role"). Identical values
   reuse an existing name (`--accent`, `--ok`, `--raised`, `--line`, `--this_year`). Where one value has several
   roles there are several names (white: `--on-video`, `--knob`, `--shine`).
+- **Slice 4, role tokens** (`p4b-slice4-role-tokens.md`, commits 4a–4d): 20 role sizes in `tokens.css` ("Role
+  sizes": Home, Rows, Box header, Menus) at their laptop values; PHONE SIZES sets them with the old formulas and
+  floors. 16 `--ph-*` names are gone (12 shared, 4 split into two tokens each); the 22 phone-only sizes keep `--ph-*`.
+  No token moved to group C. Phone size rules deleted whole: `#menu button`, `.home`, `.hsh h2`, `.htile .tc`,
+  `.hart` / `.hart .c`, `.schead > h2`, `.row .play`, `.row :is(.sub, .cr, .vw)`; others lost only their size.
+  Two captures were not empty at first, both trap 3: Charts' artist list went 14 → 16 px on the phone because
+  `.row .an2` had been outranked (it only repeated `.row .play`, so it was deleted), and phone `h1` box titles went
+  20 → 30 px because `body.phone h1` outranks the base `.tband` rule (the phone title rules stay and read
+  `--band-title` / `--band-title-id`). `artists.js` reads `--bub-r` / `--bub-gap` with no fallbacks. Knob check at
+  `--ph-k: 0`: no phone difference. Counts after slice 4: px 22 / 147 / 296 / 472 / 267 / 373.
 - **Not caused by P4b:** `music-admin-view.test.ts` ("GET /api/admin/people/<id>/activity") times out on the commit
   before P4b too. Three timing tests fail only when the whole suite runs in parallel.
 
-**To continue (slice 4):** Playwright in a scratch folder (`npm i --prefix <dir> playwright`). A session file comes
+**To continue (slice 5):** the capture set-up below still applies. Playwright in a scratch folder (`npm i --prefix <dir> playwright`). A session file comes
 from one `--invite=<token> --session=<file>` run (a dev owner token: `pnpm music dev --invite owner`, or
 `UserStore(...).people.inviteOwner('Dev owner')` on `data/dev/user.db` while the dev server runs). Then for each
 capture:
