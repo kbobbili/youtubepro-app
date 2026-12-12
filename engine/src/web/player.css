@@ -2,7 +2,7 @@
   /* Three zones: song left, transport centred over the progress line, queue label and buttons right. A click anywhere
      outside the buttons and the progress line opens the player. */
   #mini { position: sticky; bottom: 0; margin-top: auto; z-index: 5; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 520px) minmax(0, 1fr); align-items: center; gap: 24px; cursor: pointer; transition: background .15s; }
-  #mini:hover { background: #1C1F27; }
+  #mini:hover { background: var(--mini-hover); }
   #mini .mleft { display: flex; align-items: center; gap: 12px; min-width: 0; }
   #mini .mtxt { min-width: 0; }
   #mini .mmid { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
@@ -26,25 +26,25 @@
   .prog .fill { width: 0; height: 100%; border-radius: 2px; background: var(--c, var(--accent)); }
 
   /* ---- Player (full window; two states) ---- */
-  #player { position: fixed; inset: 0; z-index: 50; background: #000; color: var(--text); overflow: hidden; }
+  #player { position: fixed; inset: 0; z-index: 50; background: var(--video-bg); color: var(--text); overflow: hidden; }
   #player.off { visibility: hidden; pointer-events: none; } /* stays mounted so playback continues behind the mini bar */
   /* Video preview: with the player closed, the same player box floats above the mini bar. Resized in place, never
      moved in the DOM (moving the YouTube iframe reloads it). Laptop only; hidden from the ✕ or the bar's toggle. */
   #pipBar { display: none; }
-  body.has-mini.pip:not(.phone):not(.side) #player.off { visibility: visible; pointer-events: auto; inset: auto 24px calc(var(--mini-h, 65px) + 16px) auto; width: 320px; height: 180px; z-index: 35; border-radius: 12px; border: 1px solid var(--line2); box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+  body.has-mini.pip:not(.phone):not(.side) #player.off { visibility: visible; pointer-events: auto; inset: auto 24px calc(var(--mini-h, 65px) + 16px) auto; width: 320px; height: 180px; z-index: 35; border-radius: 12px; border: 1px solid var(--line2); box-shadow: 0 12px 32px var(--shadow-deep); }
   body.has-mini.pip:not(.phone):not(.side) #player.off > :not(#pVideo, #pipBar) { display: none; }
   body.has-mini.pip:not(.phone):not(.side) #player.off #pVideo { transition: none; }
   /* Preview and column controls, shown on hover: expand and ✕ on top, transport in the middle, progress at the bottom.
      A click on the video itself, away from the controls, opens the player too (2026-12-08, user). */
   body.has-mini.pip:not(.phone):not(.side) #player.off #pipBar,
-  body.side.has-mini #player.off #pipBar { display: flex; flex-direction: column; justify-content: space-between; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0) 40%, rgba(0,0,0,0) 60%, rgba(0,0,0,.6)); opacity: 0; transition: opacity .15s; pointer-events: none; }
+  body.side.has-mini #player.off #pipBar { display: flex; flex-direction: column; justify-content: space-between; position: absolute; inset: 0; background: linear-gradient(var(--video-fade-top), var(--video-fade-0) 40%, var(--video-fade-0) 60%, var(--video-fade-mid)); opacity: 0; transition: opacity .15s; pointer-events: none; }
   body.has-mini.pip:not(.phone):not(.side) #player.off:hover #pipBar,
   body.side.has-mini #player.off:hover #pipBar,
   body.has-mini.pip:not(.phone):not(.side) #player.off.vshow #pipBar,
   body.side.has-mini #player.off.vshow #pipBar { opacity: 1; }
   #pipBar .pipTop { display: flex; align-items: center; gap: 8px; padding: 8px; }
   /* Speaker top left (column) or beside expand (preview); its slider slides out on hover. */
-  #pipBar .pvol { display: flex; align-items: center; height: 36px; border-radius: 999px; background: rgba(0,0,0,.45); margin-right: auto; pointer-events: auto; }
+  #pipBar .pvol { display: flex; align-items: center; height: 36px; border-radius: 999px; background: var(--video-bar); margin-right: auto; pointer-events: auto; }
   #pipBar .pvol .circ { background: none; }
   #pipBar .pvol .vrange { width: 0; opacity: 0; transition: width .15s, opacity .15s, margin .15s; }
   #pipBar .pvol:is(:hover, :focus-within) .vrange, #player.vshow #pipBar .pvol .vrange { width: 84px; opacity: 1; margin-right: 14px; }
@@ -52,9 +52,9 @@
   body.has-mini.pip:not(.phone):not(.side) #pipOpen { order: -1; }
   #pipBar .pipMid { display: flex; justify-content: center; align-items: center; gap: 16px; }
   #pipBar button, #pipBar .prog { pointer-events: auto; }
-  #pipBar .circ { width: 36px; height: 36px; background: rgba(0,0,0,.45); }
+  #pipBar .circ { width: 36px; height: 36px; background: var(--video-bar); }
   #pipBar .circ.solid { width: 48px; height: 48px; background: var(--text); color: var(--bg); }
-  #pipBar .prog { flex: none; margin: 0 12px 12px; background: rgba(255,255,255,.3); }
+  #pipBar .prog { flex: none; margin: 0 12px 12px; background: var(--pip-prog); }
   /* Wide windows: a Now playing column on the right. The player box docks over its video slot (same box, moved by CSS);
      the column shows the queue, or the song's album when the page already lists the queue. */
   #side { display: none; }
@@ -68,12 +68,12 @@
   #side { isolation: isolate; overflow: hidden; }
   /* Ambient glow: the playing video's thumbnail, blurred, behind the column (changes with each song). */
   #side::before { content: ""; position: absolute; inset: -80px; z-index: -1; background: var(--sbg, none) center / cover; filter: blur(70px) saturate(1.3); opacity: .3; }
-  #side::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(18,19,24,.2), rgba(18,19,24,.8)); }
+  #side::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--side-fade-top), var(--side-fade-end)); }
   #side .sfacts { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; display: flex; flex-direction: column; gap: 18px; }
   #side .schips { display: flex; flex-wrap: wrap; gap: 8px; }
-  #side .schip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.07); font-size: 13px; font-weight: 600; }
+  #side .schip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--glass-faint); font-size: 13px; font-weight: 600; }
   #side .schip.moodb { margin: 0; color: var(--text); }
-  #side .scredits { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; padding: 16px 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); }
+  #side .scredits { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 20px; padding: 16px 0; border-top: 1px solid var(--glass-line); border-bottom: 1px solid var(--glass-line); }
   #side .scredits .wide { grid-column: 1 / -1; }
   #side .sk { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
   #side .sv { font-size: 14px; line-height: 1.45; }
@@ -82,11 +82,11 @@
   #side .sfilm { display: flex; flex-direction: column; gap: 6px; }
   #side .sfilm .fname { font: 600 17px var(--head); }
   #side .sfilm .fmeta { font-size: 13px; color: var(--sec); }
-  #side .sfilm p { margin: 6px 0 0; font-size: 14px; line-height: 1.65; color: #C9CCD3; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+  #side .sfilm p { margin: 6px 0 0; font-size: 14px; line-height: 1.65; color: var(--text-soft); display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
   #side .sfilm p:empty { display: none; }
   #side .sacts { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
   #side .sacts .btn.ghost { min-height: 38px; padding: 0 16px; font-size: 14px; }
-  #side .svid { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; flex: none; }
+  #side .svid { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--video-bg); flex: none; }
   #side .st1 { font: 600 22px/1.25 var(--head); }
   #side .st2 { color: var(--sec); font-size: 14px; margin-top: 2px; }
   #side .slabel { font: 600 14px var(--body); color: var(--text); white-space: nowrap; }
@@ -105,7 +105,7 @@
   #side .sitem { position: relative; }
   #side .sitem .srow { width: 100%; box-sizing: border-box; padding-right: 48px; }
   #side .sitem .fav { position: absolute; right: 4px; top: 0; bottom: 0; margin: auto 0; }
-  #side .srow.on { background: #1E2027; }
+  #side .srow.on { background: var(--row-on); }
   #side .srow.on b { color: var(--c, var(--accent)); }
   #side .srow .n { color: var(--dim); font-size: 12px; text-align: right; }
   #side .srow .th { width: 56px; height: 32px; }
@@ -124,42 +124,42 @@
   #pShield { position: absolute; inset: 0; }
   /* Before a song starts (loading, cued, between songs) YouTube draws its own big play button over the video; the
      song's thumbnail covers it. Never while paused (user, 2026-12-06). hqdefault is 4:3 with the 16:9 picture in its middle, so cover crops to it. */
-  #pPoster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; display: none; }
+  #pPoster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--video-bg); display: none; }
   body.vcover #pPoster { display: block; }
   /* One control deck (dashboard-player.md §3.1): the video fills the window; on top only ⌄ Back over a light fade; at
      the bottom title and queue chip, the scrubber, three zones (time, centred transport, volume and full screen), then
      the Up next strip. --qc is the playing song's mood colour (never the list's: the player follows the song on every device, user 2026-12-07), --pos / --buf the play head and buffered part (0–1), set from script. */
   #player { --qc: var(--accent); --pos: 0; --buf: 0; }
-  #pTop { position: absolute; left: 0; right: 0; top: 0; padding: 20px 32px 64px; display: flex; align-items: center; gap: 16px; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; transition: opacity .3s; }
+  #pTop { position: absolute; left: 0; right: 0; top: 0; padding: 20px 32px 64px; display: flex; align-items: center; gap: 16px; background: linear-gradient(var(--video-fade-top), var(--video-fade-0)); pointer-events: none; transition: opacity .3s; }
   #pTop > * { pointer-events: auto; }
-  #pBack { background: rgba(0,0,0,.35); }
+  #pBack { background: var(--video-btn); }
   #pTitle { font: 600 26px var(--head); }
-  #pSub { color: #C9CCD3; font-size: 14px; margin-top: 2px; }
+  #pSub { color: var(--text-soft); font-size: 14px; margin-top: 2px; }
   #pTop .ptxt { flex: 1; min-width: 0; display: none; }
   #player.list #pTop .ptxt { display: block; }
-  #pBottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 140px 32px 24px; display: flex; flex-direction: column; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.6) 30%, rgba(0,0,0,.92) 70%); pointer-events: none; transition: opacity .3s; }
+  #pBottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 140px 32px 24px; display: flex; flex-direction: column; background: linear-gradient(var(--video-fade-0), var(--video-fade-mid) 30%, var(--video-fade-end) 70%); pointer-events: none; transition: opacity .3s; }
   #pBottom > * { pointer-events: auto; }
   .dhead { display: flex; align-items: flex-end; gap: 24px; }
   .dtxt { flex: 1; min-width: 0; }
   #dTitle { font: 700 34px/1.1 var(--head); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #dSub { color: #C9CCD3; font-size: 16px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .qchip { display: inline-flex; align-items: center; gap: 10px; flex: none; min-height: 44px; padding: 0 14px 0 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--qc) 45%, transparent); background: rgba(255,255,255,.12); color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; max-width: 46%; }
-  .qchip:hover { background: rgba(255,255,255,.18); }
+  #dSub { color: var(--text-soft); font-size: 16px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qchip { display: inline-flex; align-items: center; gap: 10px; flex: none; min-height: 44px; padding: 0 14px 0 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--qc) 45%, transparent); background: var(--glass); color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; max-width: 46%; }
+  .qchip:hover { background: var(--glass-hover); }
   .qchip .dot { width: 9px; height: 9px; }
   .qchip [data-qname] { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .qchip [data-qpos] { color: #C9CCD3; font-weight: 500; }
+  .qchip [data-qpos] { color: var(--text-soft); font-weight: 500; }
   .qchip.small { display: none; min-height: 40px; padding: 0 12px; gap: 7px; font-size: 13px; }
   /* Scrubber: 6 px track (10 px under the pointer), buffered part lighter, filled part in the queue's colour, white
      knob; a 44 px tall hit area. Shared by the deck and the phone overlay. */
   .scrub { position: relative; height: 44px; display: flex; align-items: center; cursor: pointer; touch-action: none; margin-top: 6px; --hx: 0; }
-  .scrub .track { position: relative; flex: 1; height: 6px; border-radius: 5px; background: rgba(255,255,255,.22); transition: height .12s; }
+  .scrub .track { position: relative; flex: 1; height: 6px; border-radius: 5px; background: var(--track); transition: height .12s; }
   .scrub .buf, .scrub .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
-  .scrub .buf { width: calc(var(--buf) * 100%); background: rgba(255,255,255,.28); }
+  .scrub .buf { width: calc(var(--buf) * 100%); background: var(--track-buf); }
   .scrub .fill { width: calc(var(--pos) * 100%); background: var(--qc); }
-  .scrub .knob { position: absolute; left: calc(var(--pos) * 100%); top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--qc) 35%, transparent); }
+  .scrub .knob { position: absolute; left: calc(var(--pos) * 100%); top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--knob); box-shadow: 0 0 0 4px color-mix(in srgb, var(--qc) 35%, transparent); }
   .scrub .htime, .scrub .hmark { position: absolute; left: calc(var(--hx) * 100%); display: none; pointer-events: none; }
   .scrub .htime { bottom: calc(50% + 14px); transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 14px; font-weight: 700; border-radius: 8px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
-  .scrub .hmark { top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff; }
+  .scrub .hmark { top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--knob); }
   body:not(.phone) .scrub:is(:hover, .drag) .track { height: 10px; }
   body:not(.phone) .scrub:is(:hover, .drag) :is(.htime, .hmark) { display: block; }
   body:not(.phone) .scrub:is(:hover, .drag) .knob { width: 18px; height: 18px; margin: -9px 0 0 -9px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--qc) 35%, transparent); }
@@ -169,7 +169,7 @@
   /* Three zones: time left, transport truly centred, volume and full screen right. */
   .dzones { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; }
   .dtime { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .dtime b { font-weight: 600; } .dtime span { color: #9EA3AD; }
+  .dtime b { font-weight: 600; } .dtime span { color: var(--meta-dim); }
   .ptrans { display: flex; align-items: center; gap: 18px; }
   #pBottom .ptrans .circ { width: 48px; height: 48px; background: transparent; }
   #pBottom .ptrans .circ.solid { width: 60px; height: 60px; background: var(--text); color: var(--bg); }
@@ -180,31 +180,31 @@
   /* Volume controls (dashboard-player-polish.md §4.2): the deck, the bar and the video overlay show one level. */
   .vmute.lo .ic-vol2, .vmute.off .ic-vol2 { display: none; } .vmute.lo .ic-vol1 { display: block; } .vmute.off .ic-vol0 { display: block; }
   .vrange { -webkit-appearance: none; appearance: none; width: 88px; height: 24px; margin: 0; background: transparent; cursor: pointer; --v: 100%; }
-  .vrange::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), rgba(255,255,255,.25) var(--v)); }
-  .vrange::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), rgba(255,255,255,.25) var(--v)); }
-  .vrange::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; border: 0; }
-  .vrange::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+  .vrange::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), var(--vol-track) var(--v)); }
+  .vrange::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--v), var(--vol-track) var(--v)); }
+  .vrange::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: var(--knob); border: 0; }
+  .vrange::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--knob); border: 0; }
   #pFs2 { margin-left: 8px; }
-  .dsep { height: 1px; background: rgba(255,255,255,.12); margin: 18px 0 16px; }
+  .dsep { height: 1px; background: var(--glass); margin: 18px 0 16px; }
   /* Up next: equal tiles from one song back (the playing tile second; first at the queue's start, the last tiles at its
      end); a ring and a Playing badge on the playing tile; arrows outside the tiles page the window. */
   .swrap { display: flex; align-items: center; gap: 12px; }
-  .sarrow { flex: none; width: 40px; height: 40px; background: rgba(255,255,255,.1); }
+  .sarrow { flex: none; width: 40px; height: 40px; background: var(--glass-soft); }
   .sarrow:disabled { visibility: hidden; }
   .strip { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--tiles, 6), minmax(0, 1fr)); gap: 14px; }
-  .sitem { min-width: 0; background: none; border: 0; padding: 0; color: #D5D8DE; text-align: left; border-radius: 10px; }
+  .sitem { min-width: 0; background: none; border: 0; padding: 0; color: var(--strip-cap); text-align: left; border-radius: 10px; }
   .sitem .sth { position: relative; display: block; }
   .sitem img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 10px; background: var(--line2); }
   .sitem .cap { display: block; font-size: 14px; font-weight: 500; margin-top: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sitem .cap i { font-style: normal; color: #9EA3AD; font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .sitem .cap i { font-style: normal; color: var(--meta-dim); font-variant-numeric: tabular-nums; margin-right: 6px; }
   .sitem.cur img { outline: 3px solid var(--qc); outline-offset: 3px; }
-  .sitem.cur .cap { font-weight: 700; color: #fff; }
-  .sitem .badge { position: absolute; left: 8px; bottom: 8px; display: none; align-items: center; gap: 6px; background: var(--qc); color: #14100F; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; }
+  .sitem.cur .cap { font-weight: 700; color: var(--on-video); }
+  .sitem .badge { position: absolute; left: 8px; bottom: 8px; display: none; align-items: center; gap: 6px; background: var(--qc); color: var(--on-badge); font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; }
   .sitem.cur .badge { display: inline-flex; }
   .sitem.past { opacity: .45; }
   .sitem.past:hover, .sitem.past:focus-visible { opacity: .8; }
   /* Idle: the deck hides; a 3 px progress line in the queue's colour stays on the video's bottom edge (every size). */
-  #pLine { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.2); pointer-events: none; display: none; }
+  #pLine { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--glass-line2); pointer-events: none; display: none; }
   #pLine > div { height: 100%; width: calc(var(--pos) * 100%); background: var(--qc); }
   #player.idle:not(.off):not(.list) #pLine { display: block; }
   #player.idle #pTop, #player.idle #pBottom { opacity: 0; pointer-events: none; }
@@ -248,13 +248,13 @@
   .lleft #lMeta { white-space: nowrap; }
   .ltrans { grid-column: 2; display: flex; align-items: center; gap: 14px; }
   #lClose { grid-column: 3; justify-self: end; }
-  .lhead .circ { background: #1F2229; }
+  .lhead .circ { background: var(--surface-btn); }
   .lhead .circ.solid { background: var(--text); width: 48px; height: 48px; }
   .lhead h2 { margin: 0; font: 600 24px var(--head); }
   .lrows { flex: 1; overflow-y: auto; margin: 0 28px 20px; padding: 8px 10px; background: var(--rail); border: 1px solid var(--line); border-radius: 20px; }
-  #pMsg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,.82); font: 600 20px var(--head); }
-  #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; background: #2C2F38; color: var(--text); border-radius: 10px; padding: 10px 16px; font-size: 13px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
-  #menu { position: fixed; z-index: 40; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: 0 10px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+  #pMsg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--video-msg); font: 600 20px var(--head); }
+  #toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; background: var(--surface-hi); color: var(--text); border-radius: 10px; padding: 10px 16px; font-size: 13px; box-shadow: 0 8px 30px var(--shadow-mid); }
+  #menu { position: fixed; z-index: 40; background: var(--raised); border: 1px solid var(--line2); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: 0 10px 40px var(--shadow-mid); display: flex; flex-direction: column; }
   #menu button { background: none; border: 0; text-align: left; padding: 8px 12px; min-height: 40px; border-radius: 8px; color: var(--text); display: flex; flex-direction: column; }
   #menu button:hover, #menu button:focus-visible { background: var(--sel); }
   #menu small { color: var(--dim); font-size: 12px; }
@@ -285,7 +285,7 @@
     .lrows { margin: 0 18px 16px; }
     #mini { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) auto; }
     #mini .mvol { margin-right: 0; }
-    #mini .vpop { display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: 44px; height: 140px; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.55); z-index: 9; }
+    #mini .vpop { display: none; position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: 44px; height: 140px; background: var(--raised); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 12px 32px var(--shadow-deep); z-index: 9; }
     #mini .vpop::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; } /* keeps hover across the gap */
     #mini .mvol:is(:hover, :focus-within) .vpop { display: block; }
     #mini:has(.mvol:is(:hover, :focus-within)) { z-index: 36; } /* the open slider above the video preview */
