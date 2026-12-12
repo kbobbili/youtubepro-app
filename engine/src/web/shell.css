@@ -7,14 +7,14 @@
   #rail:has(#rfoot[hidden]) { padding-bottom: 22px; }
   body.rail-open #rail { width: 280px; padding-left: 14px; padding-right: 14px; }
   body:not(.rail-open) #rail { cursor: pointer; }
-  #scrim { position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.45); display: none; }
+  #scrim { position: fixed; inset: 0; z-index: 29; background: var(--scrim); display: none; }
   #rail .lbl { display: none; white-space: nowrap; }
   body.rail-open #rail .lbl { display: inline; }
   .brand { display: flex; align-items: center; gap: 12px; padding: 0 7px; min-height: 46px; font: 700 28px var(--head); letter-spacing: .015em; white-space: nowrap; } /* Option A lockup: 38 px round badge, 28 px name (dashboard-install.md §3.2) */
   body.rail-open .brand { padding: 0 6px; }
   .brand .lbl { flex: 1; }
   /* The z every family name shares, in the badge's gradient (dashboard-install.md §3.2). */
-  .brand .z, .pname .z { color: #FF7A59; display: inline-block; line-height: 1; background: linear-gradient(170deg, #FFC48F 32%, #FA6E4E 54%, #C93F55 80%); /* the ruby end is 40% softer than the badge's */ /* runs down the letter, with the stops over the lowercase z itself (about 30–80% of the em box); a single glyph is too narrow for a diagonal fade */ -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .brand .z, .pname .z { color: var(--accent); display: inline-block; line-height: 1; background: linear-gradient(170deg, var(--brand-1) 32%, var(--brand-2) 54%, var(--brand-3) 80%); /* the ruby end is 40% softer than the badge's */ /* runs down the letter, with the stops over the lowercase z itself (about 30–80% of the em box); a single glyph is too narrow for a diagonal fade */ -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
   .places { display: flex; flex-direction: column; gap: 4px; }
   .places button { display: flex; align-items: center; gap: 14px; padding: 0 13px; border-radius: 10px; border: 0; background: none; color: var(--sec); font-size: 15px; font-weight: 500; min-height: 48px; text-align: left; white-space: nowrap; }
   .places button > svg { flex: none; width: 22px; }
@@ -109,7 +109,7 @@
   body.phone .peek.sun svg { bottom: -2px; overflow: visible; } /* Daily Mix on phones: most of the sun clears the edge (the drawing runs past its view box; the header still clips it) */
   body.phone .peek.top svg { top: -42px; right: -22px; }
   .peek .hole { fill: var(--bg); fill-opacity: .8; }
-  .peek .shine { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 3; stroke-linecap: round; }
+  .peek .shine { fill: none; stroke: var(--shine); stroke-opacity: .35; stroke-width: 3; stroke-linecap: round; }
   /* The list box (dashboard-list-box.md §4): title band → chip rows → Play row, all in the tinted header. */
   .tband { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; min-width: 0; }
   .tband :is(h1, h2) { margin: 0; font: 600 30px/1.2 var(--head); letter-spacing: 0; display: inline-flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
@@ -124,7 +124,7 @@
   .actrow.prow { gap: 12px 20px; }
   .prow .pmeta { color: var(--sec); font-size: 15px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; }
   .ndiv { flex: none; width: 1px; height: 28px; background: var(--line2); margin: 0 4px; align-self: center; }
-  .mkey { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; color: #C9CCD3; }
+  .mkey { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; color: var(--text-soft); }
   .mkey > span { display: inline-flex; align-items: center; gap: 8px; }
   /* Search's Artists and Albums boxes: "Show all N" under the first 5 rows (dashboard-fixes-2026-12-10.md F4/F5). */
   .showall { display: block; margin: 10px 0 4px; font-size: 14px; }
