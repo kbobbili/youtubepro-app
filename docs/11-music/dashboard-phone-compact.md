@@ -63,6 +63,11 @@ compact size, and moves between them:
 is `--ph-k: 0.5`. `0` is not a full return to today: the fixed changes stay at every setting (11 px short labels,
 the 44 px landscape chip, reserved tap room) and so do the context touches (§4). Each variable keeps its floor (§2) through `max()`, so no setting of the knob breaks a floor.
 
+**Since P4b (2026-12-12):** a size the laptop also draws is a role token (`--chip-h`, `--row-title`, `--home-h2` …): its
+laptop value is in `tokens.css` ("Role sizes"), and the PHONE SIZES line sets the phone's with the same formula and
+floor. Sizes only the phone draws keep their `--ph-*` names. The knob and overrides work the same for both kinds
+(`p4b-slice4-role-tokens.md`).
+
 **Per-item overrides.** Any variable can be set to a plain value (`--ph-tile: 140px;`), which takes it off the knob,
 so "bigger Home tiles, everything else as is" is one line.
 

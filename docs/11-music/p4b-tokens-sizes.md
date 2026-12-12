@@ -304,8 +304,8 @@ phone block now sets role tokens), ADR-029 and ADR-031 pointers, the TV marker i
 
 ## 13. Built
 
-**Slices 0–4 done (2026-12-12), one commit each (slice 3: one per CSS file, slice 4: one per group); slices 5–6
-remain.** Every diff was empty at all five web and phone viewports.
+**P4b done (2026-12-12): slices 0–6, one commit each (slice 3: one per CSS file, slice 4: one per group).** Every
+diff was empty at all five web and phone viewports. Production restart pending (owner).
 
 - **Slice 0, capture:** `page-check.mjs --capture / --compare / --session` (§7.1). 17 states per web viewport, 18 on
   the phone portrait (More sheet). Two clean captures match once the compare allows for three things that change
@@ -332,10 +332,24 @@ remain.** Every diff was empty at all five web and phone viewports.
   20 → 30 px because `body.phone h1` outranks the base `.tband` rule (the phone title rules stay and read
   `--band-title` / `--band-title-id`). `artists.js` reads `--bub-r` / `--bub-gap` with no fallbacks. Knob check at
   `--ph-k: 0`: no phone difference. Counts after slice 4: px 22 / 147 / 296 / 472 / 267 / 373.
+- **Slice 5, checks:** the browser acceptance check passes (laptop and phone; release mid-open, identity in the page,
+  stored copy). Scripted journeys pass: D-pad (first arrow places focus, arrows move it and keep it on screen, Enter
+  opens, Back returns), the ⋯ menu, a mood list sets the page glow and starting it saves to Recent, and on the phone a
+  song tap plays minimised, the mini bar opens the player, Back minimises it, More opens. `?screen=tv` captured at
+  1920×1080 and 960×540: designed sizes, focus ring shown. The final tree still compared empty with 4d.
+  Note for the check: the acceptance check's "B signs in" step replaces the saved `--session` device, so sign in again
+  after it.
+- **Found, not caused by P4b:** on the laptop, Back from an album (or a Home tile's list) lands at the top of Albums
+  (or Home) in a scripted run; the phone keeps its place. The pre-P4b page files give the same result. To check by
+  hand (`dashboard-scroll-return.md`); it may be the script.
+- **Slice 6, docs:** `performance-optimizations.md` (P4b ✓, built note, §3 row), `dashboard-phone-compact.md` §3,
+  ADR-029/031 notes and the TV marker in ADR-035, `kapps-platform.md` §6, and a "how to resize a screen" note at the
+  top of `sizes.css`.
 - **Not caused by P4b:** `music-admin-view.test.ts` ("GET /api/admin/people/<id>/activity") times out on the commit
   before P4b too. Three timing tests fail only when the whole suite runs in parallel.
 
-**To continue (slice 5):** the capture set-up below still applies. Playwright in a scratch folder (`npm i --prefix <dir> playwright`). A session file comes
+**Capture set-up, for P4c:** P4c rebuilds pages from components with no change on screen, so the same before/after
+capture proves each page. Playwright in a scratch folder (`npm i --prefix <dir> playwright`). A session file comes
 from one `--invite=<token> --session=<file>` run (a dev owner token: `pnpm music dev --invite owner`, or
 `UserStore(...).people.inviteOwner('Dev owner')` on `data/dev/user.db` while the dev server runs). Then for each
 capture:

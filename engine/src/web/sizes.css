@@ -1,3 +1,9 @@
+  /* How to resize a screen (p4b-tokens-sizes.md): each screen has one block below, picked by the body class layout.js
+     sets (body.web, body.phone, body.tv). Laptop or TV a little bigger or smaller: change its knob (--web-k, --tv-k),
+     which zooms the page content. The phone: change --ph-k, or one line of PHONE SIZES. A size the laptop shares with
+     the phone is a role token: its laptop value is in tokens.css ("Role sizes"), its phone value here. Never scale a
+     role token inside the web or TV block: the zoom already does, and it would count twice. */
+
   /* ==== WEB SIZES: edit here (ADR-031) ================================================================
      body.web: laptops, desktops, tablets and touch laptops (not phones, not the TV; layout.js sets the class). The
      page content (search bar, language switch, tiles, boxes, lists, chips) draws at --web-k of its designed size; 0.9

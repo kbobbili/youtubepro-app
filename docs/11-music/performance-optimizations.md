@@ -17,7 +17,7 @@ Mark a phase ✓ when its exit check has passed, ◐ while in progress, ○ unti
 | P2 | Show the app at once, from the last catalog | The empty screen | ✓ 2026-12-11, in production; scope cut (`p2-instant-open.md`): identity in the page, stored catalog copy, frame timing; phone open 1.0–1.2 → 0.7 s |
 | P3 | Send less catalog | Download and parse on phones and the TV | ○ |
 | P4a | Split `dashboard.html` into modules, no change in behaviour | Maintenance, caching, a short page shell | ✓ 2026-12-11, in production; phone open 2.2 → 1.0–1.1 s (`p4a-module-split.md` §11) |
-| P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ◐ slices in `p4b-tokens-sizes.md` |
+| P4b | Tokens and one size block per screen (web, phone, TV) | Scaling to every screen from one place | ✓ 2026-12-12 (`p4b-tokens-sizes.md` §13); nothing changed on screen; production restart pending |
 | P4c | Shared components (box, row, tile, chip, player, rail/tabs) | Moviez built from the same parts | ○ |
 | P5 | Lighter drawing where measured | Scrolling and animation on weak devices | ○ |
 | P6 | Check on the TV (WebView shell) | The TV feel, before `/muzic/` and Moviez | ○ |
@@ -412,6 +412,13 @@ Details and slices: `p4b-tokens-sizes.md`.
 unchanged (computed styles and screenshots before and after each slice, at the standard sizes);
 `?screen=tv` draws the TV size block in a desktop browser.
 
+**Built 2026-12-12.** Every CSS colour reads a role token; sizes the laptop and phone share are 20 role tokens
+(`tokens.css` "Role sizes", set for the phone in PHONE SIZES); `--ph-*` now means phone-only. One screen class
+(`body.web` / `body.phone` / `body.tv`, `KappsTV/1` or `?screen=tv`), TV SIZES as the `--tv-k` zoom. Every slice's
+before/after diff was empty at five web and phone viewports, and at `--ph-k: 0`; the token check guards the counts
+(`music-css-tokens.test.ts`). The browser acceptance check passes; D-pad, phone and player journeys checked
+(scripted); `?screen=tv` screenshots at 1920×1080 and 960×540. Details: `p4b-tokens-sizes.md` §13.
+
 #### P4c — Shared components
 
 - **Components are small render functions** in plain modules: given data, they return markup (the page's existing
@@ -474,6 +481,7 @@ Only what P0 or P6 points at:
 | 2026-12-11 | Owner's phone over Funnel, production after P4a | From closed, 3 opens | **1.4 s** first open after the release (page 0.4, script 0.6), then **1.1 s and 1.0 s** from the cache (page 0.2–0.3, script 0.3–0.4); me, state, wait 0.1 each, download 0.3, phone work ≤ 0.2. Was 2.2 s (page 1.3, script 1.4) |
 | 2026-12-11 | Owner's phone (Firefox, Android) over Funnel, dev server, storage bench (P2 slice 2 step 1) | Store and read back the 7.3 MB owner catalog | Cold read (description + catalog): **IndexedDB Blob 26 ms** (4 + 22), Cache API 97 ms (63 + 34), IndexedDB string 119 ms (23 + 96); warm 20 / 32 / 66 ms. Write 61–133 ms. Download of the same catalog 381–624 ms, parse 25–36 ms. Laptop (Edge): every option 17–28 ms. **Go, IndexedDB Blob** |
 | 2026-12-11 | Owner's phone over Funnel, dev server, P2 slices 1–2 | Two opens from closed | **0.7 s from the stored copy** (`stored copy hit`; page 0.3, script 0.4, me 0.0, state 0.1, stored 0.1 parse + derive, render and paint ≤ 0.05; 20 KB downloaded). The open before it, with no copy yet: 0.9 s (download 0.3 s, 925 KB), and it stored the copy. `/api/me` gone (me 0.0) |
+| 2026-12-12 | Laptop, dev server, Edge (P4b browser check) | Opens after P4b | Phone size: Home painted 436 ms, reopened 262 ms; stored-copy reopen 497 ms. CSS only, no speed change expected |
 | 2026-12-11 | Owner's phone over Funnel, **production** after P2 slices 1–2 | From closed | **0.7 s**, `stored copy hit` (page 0.3, script 0.4, me 0.0, state 0.1, stored 0.1, paint 0.1; 33 KB downloaded). Same phone, production, earlier the same day: 1.0–1.2 s with the 925 KB download |
 
 **What the instruments show (P0):** the server log has one line per `/api/data` (`dashboard: /api/data owner full … · build: … · user: …`),

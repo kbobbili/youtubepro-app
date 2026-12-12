@@ -170,7 +170,8 @@ queue heading reads "Up next", and mood words in box titles take their mood colo
 **Why:** phone pages showed about 5 songs at a time where music apps show 8–10; the owner wants to tune the result by
 living with it, without code changes. Canvas: https://claude.ai/artifact/ULRSZcQWrwMRiCyci3BvTX.
 **Consequences:** new phone styles read the `--ph-*` variables rather than fixed pixels; the web and TV layouts keep
-their sizes. Go to list now also minimises an open player. Device pass on both phones pending. Details and build notes:
+their sizes. (Since P4b, 2026-12-12: sizes the laptop shares are role tokens set in the same block; `--ph-*` is
+phone-only. `11-music/p4b-tokens-sizes.md`.) Go to list now also minimises an open player. Device pass on both phones pending. Details and build notes:
 `11-music/dashboard-phone-compact.md`.
 
 ## ADR-030 — Music dashboard: Years joins the Mixer; a Search tab on phones; Back in the box title
@@ -195,7 +196,9 @@ more tiles and rows rather than wider margins. One knob, `--web-k` in the `WEB S
 is the original), scales the content container with CSS `zoom`.
 **Why:** the owner finds the laptop pages oversized but likes the players as they are; a uniform scale keeps every
 approved proportion, where the phone needed per-element sizes and tap floors (ADR-029).
-**Consequences:** phones (`body.phone`) and the TV (no fine pointer) are unaffected. Code that turns a screen
+**Consequences:** phones (`body.phone`) and the TV are unaffected. (Since P4b, 2026-12-12: the block keys on
+`body.web`, which tablets and touch laptops get too; the TV is `body.tv`, from `KappsTV/1` in the WebView's user agent
+or `?screen=tv`, with its own `--tv-k` zoom.) Code that turns a screen
 measurement inside the content into a scroll offset divides by the content's zoom (`wrapZoom()`): Home row arrows and
 Recent's paging do. New code of that kind must too.
 
@@ -296,6 +299,9 @@ doesn't solve. shadcn targets mouse-and-keyboard websites and would replace Muzi
 **Consequences:** new styles use tokens, never fixed pixels; new UI is built from the shared components; the TV is
 mostly a size block plus a few arrangements, not a second interface. If Moviez ever needs much more interactivity, a
 small no-build library (Preact with `htm`, or Lit) is weighed first, by a new ADR.
+**Built so far (2026-12-12):** P4a (modules) and P4b (tokens and size blocks). The TV marker is decided: the WebView
+shell appends `KappsTV/1` to its user agent and `layout.js` then sets `body.tv` for the page's life (`?screen=tv` does
+the same in a desktop browser, `?screen=auto` clears it). P4c (shared components) is next.
 
 ## ADR-036 — Muzic's data: the catalog built in a worker, served apart from the person (`/api/state` + `/api/catalog`)
 **Decision (2026-12-11, P1 of `11-music/performance-optimizations.md`):** the server builds the catalog in a

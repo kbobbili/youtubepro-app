@@ -138,7 +138,9 @@ The media-library project (`MYWS/media-library`, a static Telugu/Hindi movie sit
 ## 6. TV
 
 - **Option B:** the same pages in an Android TV WebView shell, with a TV layout mode (like `body.phone`) where a page
-  needs it. A native app only if the WebView fails the go/no-go in `12-tv-app/tv-version-updates.md` §7.3.
+  needs it. **Built (P4b, 2026-12-12):** the shell appends `KappsTV/1` to its user agent, which gives the page
+  `body.tv` and the TV SIZES zoom `--tv-k` (1 = designed sizes; P6 tunes it). `?screen=tv` tests it in a desktop
+  browser. A native app only if the WebView fails the go/no-go in `12-tv-app/tv-version-updates.md` §7.3.
 - **Shell:** start from media-library's `android/` shell (about 765 lines of Kotlin, no app logic): full screen, real
   key events, HTML5 full-screen video, autoplay allowed, only the app's own origin inside the WebView. Point its one
   origin setting at the Funnel address; the TV signs in with a pairing code and needs no Tailscale.
