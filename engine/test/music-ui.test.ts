@@ -112,3 +112,22 @@ describe('songrow.js: the assembled Muzic song row', () => {
     expect(h).toContain(`>${esc(HOSTILE)}</button>`);
   });
 });
+
+describe('ui/tile.js (§4: a tile is one stop, a row of tiles one band)', () => {
+  it('each tile is one focusable button with an escaped label; the row is a band', async () => {
+    const { tile, circle, card, tileRow, circleRow, cardPages, section } = await import('../src/web/ui/tile.js');
+    const t = tile({ size: 'big', attrs: 'data-home="x"', color: '#fff', label: HOSTILE, pic: 'u', title: HOSTILE, lines: [HOSTILE] });
+    expect(focusable(t)).toHaveLength(1);
+    expect(t).not.toContain('<img src=x');
+    for (const h of [tile({ size: 'big', framed: true, attrs: 'data-album="a"', label: 'A', pic: 'u', title: 'A', lines: ['1', { t: 'm', cls: 'mu' }] }),
+      tile({ size: 'era', attrs: 'data-hera="e"', label: 'E', title: 'E', tag: 'T', stack: ['u', 'v'] }),
+      circle({ attrs: 'data-artist="a"', color: '#fff', label: 'A', initials: 'A', name: 'A', line: '1' }),
+      card({ attrs: 'data-recent="r"', color: '#fff', label: 'R', pics: ['u'], title: 'R', line: 'x' })]) expect(focusable(h)).toHaveLength(1);
+    expect(tileRow('c5', [t])).toMatch(/^<div class="hrow c5" role="group" data-band>/);
+    expect(circleRow(['x'])).toMatch(/data-band>/);
+    expect(cardPages(['a', 'b', 'c', 'd', 'e'], 4).match(/class="rgrid"/g)).toHaveLength(2);
+    // The scroll arrows are mouse targets only: no focus stop in a section's header.
+    expect(focusable(section('S', '', 'body'))).toHaveLength(0);
+    expect(tileRow('c5', [])).toBe('');
+  });
+});

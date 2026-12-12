@@ -1,0 +1,78 @@
+  /* Tiles (p4c-shared-components.md §3.4, ui/tile.js; dashboard-home.md §4): sections of one line each, rows of tiles,
+     round tiles and short cards that scroll sideways. --c is the tile colour; its tint and border mix it into the
+     background like the box. Base rules only, tokens only; loaded before shell.css. How many tiles a row shows, the
+     shared band and the phone rules stay in home-people.css. */
+  .hsect { display: flex; flex-direction: column; gap: var(--space-7); min-width: 0; }
+  .hsh { display: flex; align-items: baseline; gap: var(--tile-head-gap); }
+  .hsh h2 { margin: 0; font: 700 var(--home-h2)/1.1 var(--head); letter-spacing: -.02em; }
+  .hsh .m { font-size: var(--tile-head-meta); color: var(--sec); }
+  /* Every Home row is one line: --n tiles in view, the rest scroll sideways (‹ › in the section header when a row
+     overflows; the D-pad scrolls by moving focus). Padding keeps the focus ring inside the scroller. */
+  .hrow { --n: 3; --g: var(--tile-gap); display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--n) - 1) * var(--g)) / var(--n)); gap: var(--g); min-width: 0; }
+  .hrow, .harts { overflow-x: auto; scrollbar-width: none; padding: var(--space-2); margin: calc(-1 * var(--space-2)); scroll-padding: var(--space-2); scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+  .hrow::-webkit-scrollbar { display: none; }
+  .hrow > *, .harts > * { scroll-snap-align: start; }
+  /* The 40 px buttons overhang the ~31 px title line instead of growing the header, so a row with ‹ › (Recent) starts
+     level with its neighbour without them (Made for you). */
+  .hscroll { margin-left: auto; align-self: center; display: flex; gap: var(--space-4); margin-block: calc(-1 * var(--space-3)); }
+  .hscroll[hidden] { display: none; }
+  .hsb { width: var(--tile-arrow); height: var(--tile-arrow); border-radius: 50%; border: 1px solid var(--line2); background: var(--raised); color: var(--text); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .hsb:hover:not(:disabled) { background: var(--surface-hi); }
+  .hsb:disabled { opacity: .35; cursor: default; }
+  .htile { --c: var(--accent); --tb: color-mix(in srgb, var(--c) 10%, var(--bg)); position: relative; text-align: left; border: 1px solid color-mix(in srgb, var(--c) 26%, var(--bg)); background: var(--tb); color: var(--text); border-radius: var(--tile-r); padding: var(--tile-py) var(--tile-px); display: flex; flex-direction: column; gap: var(--space-2); overflow: hidden; min-width: 0; }
+  .htile:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--bg)); }
+  .htile .tl { font: 700 var(--tile-title)/1.05 var(--head); letter-spacing: -.02em; color: var(--c); display: flex; align-items: center; gap: var(--space-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .htile .tl svg { flex: none; }
+  .htile .tc { font-size: var(--tile-count); color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* List tiles (Made for you, New hits, Moods, All-time hits): the top song's thumbnail fills the tile and the tile's
+     colour rises from the bottom behind the title (option B2, boards HomeTilesB / HomeTilesBMobile, user 2026-12-06).
+     A tile with no songs (Favorites at 0) keeps the plain coloured card. */
+  .htile.pic { padding: 0; justify-content: flex-end; }
+  .htile .hero { position: absolute; inset: 0; background: var(--line2); }
+  .htile .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .htile .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--tb) 10%, color-mix(in srgb, var(--tb) 72%, transparent) 40%, transparent 72%); }
+  .htile .tx { position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .htile.pic .tx { padding: 0 var(--tile-pic-pad) var(--tile-pic-pad) var(--tile-pic-pad-l); }
+  .htile.pic .tl { text-shadow: var(--tile-title-shadow); }
+  .htile.pic .tc { color: var(--on-pic-sub); text-shadow: var(--tile-count-shadow); }
+  .htile.big { height: var(--tile-big-h); }
+  .htile.mid { height: var(--tile-mid-h); }
+  .htile.mid .tl { font-size: var(--tile-title-mid); }
+  .htile.pic.mid .tx { padding: 0 var(--space-7) var(--space-7) var(--tile-pic-pad); }
+  .htile.era { height: var(--tile-era-h); }
+  .htile.era .tl { font-size: var(--era-title); color: var(--text); }
+  .htile.era .md { display: flex; align-items: center; gap: var(--space-4); font-weight: 600; font-size: var(--text-lg); color: var(--c); }
+  .htile.era .md .dot { background: var(--c); width: var(--tile-dot); height: var(--tile-dot); }
+  .htile.era .st { position: absolute; right: var(--tile-stack-x); bottom: var(--tile-stack-y); display: flex; gap: var(--space-3); transform: rotate(-8deg); }
+  .htile.era .st img { width: var(--tile-stack-w); height: var(--tile-stack-h); object-fit: cover; border-radius: var(--tile-stack-r); display: block; background: var(--line2); }
+  /* New albums: one film per tile, its top song's thumbnail, the film, then music director · songs. */
+  .htile.alb { background: var(--panel); border-color: var(--line2); padding: var(--tile-alb-pad) var(--tile-alb-pad) var(--space-7); gap: var(--space-1); }
+  /* As tall as the Made for you and New hits tiles (user, 2026-12-06): the thumbnail takes what the three one-line
+     text lines leave (film, songs, music director), cropped from 16:9 at the sides, as on phones. */
+  .htile.alb:hover { border-color: var(--sec); }
+  .htile.alb .th { flex: 1 1 0; min-height: 0; display: block; position: relative; width: 100%; border-radius: var(--tile-alb-th-r); overflow: hidden; background: var(--line2); margin-bottom: var(--space-5); }
+  .htile.alb .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .htile.alb .tl { flex: none; display: block; font-size: var(--tile-alb-title); line-height: 1.2; color: var(--text); }
+  .htile.alb .tc { flex: none; }
+  .htile.alb .tc.mu { color: var(--sec); }
+  /* Recent: up to three pages of a 2 × 2 grid, one page in view; ‹ › and the D-pad move between pages. */
+  .rpages { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: var(--tile-gap); overflow-x: auto; scrollbar-width: none; padding: var(--space-2); margin: calc(-1 * var(--space-2)); scroll-padding: var(--space-2); scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+  .rpages::-webkit-scrollbar { display: none; }
+  .rpages > .rgrid { scroll-snap-align: start; align-content: start; }
+  .rgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: var(--recent-h); gap: var(--space-6); }
+  .rcard { --c: var(--sec); display: flex; align-items: center; gap: var(--card-gap); text-align: left; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--card-r); padding: var(--space-6); min-width: 0; color: var(--text); }
+  .rcard:hover { border-color: var(--c); }
+  .rcard .rth { position: relative; flex: none; width: var(--recent-th); height: var(--recent-th); border-radius: var(--radius-lg); overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; background: var(--line2); }
+  .rcard .rth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rcard .rth.one img { grid-column: 1 / 3; grid-row: 1 / 3; }
+  .rcard .rp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--card-play); height: var(--card-play); border-radius: 50%; background: var(--c); color: var(--on-chip); display: flex; align-items: center; justify-content: center; }
+  .rcard .rtx { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .rcard .rtx b { font: 700 var(--card-title)/1.15 var(--head); letter-spacing: -.01em; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rcard .rtx span { font-size: var(--text-base); color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .harts { display: flex; justify-content: space-between; gap: var(--space-7); overflow-x: auto; scrollbar-width: none; padding: var(--space-2); margin: calc(-1 * var(--space-2)); }
+  .harts::-webkit-scrollbar { display: none; }
+  .hart { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); background: transparent; border: 0; color: var(--text); padding: 0; flex: none; width: var(--artist-circle); border-radius: var(--circle-r); }
+  .hart .c { width: var(--artist-circle); height: var(--artist-circle); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line2); background: color-mix(in srgb, var(--c) 16%, var(--bg)); color: var(--c); font: 700 calc(var(--artist-circle) * .3125) var(--head); letter-spacing: -.02em; }
+  .hart:hover .c { border-color: var(--c); }
+  .hart .n { font-weight: 600; font-size: var(--text-lg); max-width: var(--artist-circle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hart .k { font-size: var(--text-base); color: var(--sec); margin-top: calc(-1 * var(--space-3)); }

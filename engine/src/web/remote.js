@@ -2,7 +2,8 @@ import { $ } from './util.js';
 import { P, Q, S } from './state.js';
 import { clearSearch, holdY, navBack, renderBrowse, saveY, startFocused } from './router.js';
 import { mountMore, viewOf } from './lists.js';
-import { backHome, wrapZoom } from './pages/home.js';
+import { backHome } from './pages/home.js';
+import { zoomOf } from './ui/tile.js';
 import { closeMenu, openMenu } from './menu.js';
 import { activity, closeList, closePlayer, muteToggle, openList, pageStrip, seekBy, step, toggle, volBy } from './player.js';
 import { qT } from './events.js';
@@ -59,7 +60,7 @@ export function focusEl(el, scroll = true) {
   else host.scrollIntoView({ block: 'nearest' });
   // Recent's pages snap whole: bring the focused card's page into view, not just the card.
   const page = el.closest('.rpages > .rgrid');
-  if (page) { const r = page.parentElement; r.scrollTo({ left: r.scrollLeft + (page.getBoundingClientRect().left - r.getBoundingClientRect().left) / wrapZoom() - 4, behavior: 'smooth' }); }
+  if (page) { const r = page.parentElement; r.scrollTo({ left: r.scrollLeft + (page.getBoundingClientRect().left - r.getBoundingClientRect().left) / zoomOf($('main').querySelector('.wrap')) - 4, behavior: 'smooth' }); }
 }
 
 /** The nearest focusable in a direction. Vertical moves go to the nearest line first (so a wide row never jumps

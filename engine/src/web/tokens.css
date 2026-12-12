@@ -71,6 +71,36 @@
     --peek-w: 210px;                 /* peek stickers in box headers, wide (drawn 2:3 tall) */
     --bub-r: 110px;                  /* Artists: largest bubble's radius at most (artists.js reads it: keep a plain value) */
     --bub-gap: .35;                  /* Artists: space between bubbles, packing units (artists.js reads it) */
+    /* Tiles (ui/tile.css): laptop sizes; the phone's own sizes stay in home-people.css */
+    --tile-head-gap: 14px;           /* between a section's heading, its meta and the arrows */
+    --tile-head-meta: 15px;          /* a section heading's grey meta */
+    --tile-gap: 20px;                /* between tiles in a row, and between card pages */
+    --tile-arrow: 40px;              /* a row's ‹ › scroll buttons, round */
+    --tile-r: 20px;                  /* tile corners */
+    --tile-py: 20px;                 /* plain tile padding, top and bottom */
+    --tile-px: 22px;                 /* plain tile padding, sides */
+    --tile-pic-pad: 18px;            /* text over a tile's picture, from the edges */
+    --tile-pic-pad-l: 20px;          /* … from the left edge of a big tile */
+    --tile-title-shadow: 0 1px 12px var(--pic-shadow);    /* tile title over its picture */
+    --tile-count-shadow: 0 1px 8px var(--pic-shadow-deep); /* count line over the picture */
+    --tile-big-h: 236px;             /* big tile height */
+    --tile-mid-h: 196px;             /* mid tile height */
+    --tile-title-mid: 26px;          /* mid tile title */
+    --tile-era-h: 150px;             /* picture-stack tile height */
+    --tile-dot: 9px;                 /* the dot before a stack tile's tag line */
+    --tile-stack-w: 96px;            /* a stacked picture, 16:9 */
+    --tile-stack-h: 54px;
+    --tile-stack-r: 6px;             /* its corners */
+    --tile-stack-x: -18px;           /* the stack, past the tile's right edge */
+    --tile-stack-y: -14px;           /* … past its bottom edge */
+    --tile-alb-pad: 14px;            /* framed tile padding, top and sides */
+    --tile-alb-th-r: 10px;           /* framed tile picture corners */
+    --tile-alb-title: 22px;          /* framed tile title */
+    --card-gap: 14px;                /* a card's picture and text */
+    --card-r: 16px;                  /* card corners */
+    --card-play: 34px;               /* the play mark on a card's pictures, round */
+    --card-title: 19px;              /* card title */
+    --circle-r: 16px;                /* a round tile's focus corners */
     /* Rows (ui/row.css): columns at full width, then at 1000 px and below (-md) and 720 px and below (-sm) */
     --row-title: 16px;               /* song title */
     --row-sub: 14px;                 /* second line (film · year, credits) and views */

@@ -7,10 +7,11 @@ import { FAVC, favData, favMood } from '../favorites.js';
 import { HOME_CHARTS, albumChart, renderCharts, weekChart } from './charts.js';
 import { isPhone } from '../layout.js';
 import { fkey, memo } from '../remote.js';
-import { ICON_HEART_FILL, ICON_L, ICON_PLAY, ICON_R } from '../ui/icons.js';
+import { ICON_HEART_FILL, ICON_L } from '../ui/icons.js';
+import { card, cardPages, circle, circleRow, section, scroller, tile as tileHtml, tileRow, wire } from '../ui/tile.js';
 import { chip, chipRow, divider } from '../ui/chip.js';
 import { box, titleBand } from '../ui/box.js';
-import { row, rowList } from '../ui/row.js';
+import { rowList } from '../ui/row.js';
 import { songRow } from '../songrow.js';
 
 
@@ -112,47 +113,10 @@ function homeArtists(L, n = 8) {
 const homeEras = (L) => L.home.eras;
 const ART_COLORS = ['#F0719B', '#F5A524', '#5DB7F0', '#FF7A59', '#A6D84A', '#C69CF4', '#5DD3C0', '#E6C08A'];
 
-/** ‹ › for a Home row that is wider than the page (web; phones swipe). Mouse targets only: the D-pad scrolls a row by
- *  moving focus along it, and the buttons never take a focus stop. Shown only while the row overflows. */
-const HSCROLL = `<span class="hscroll" hidden><button class="hsb" data-hscroll="-1" tabindex="-1" aria-label="Scroll left">${ICON_L(18, true)}</button><button class="hsb" data-hscroll="1" tabindex="-1" aria-label="Scroll right">${ICON_R(18, true)}</button></span>`;
-const hScroller = (sec) => sec.querySelector('.hrow, .harts, .rpages');
-/** The page content's scale (WEB SIZES): screen measurements inside it divide by this to become its own CSS pixels. */
-export const wrapZoom = () => parseFloat(getComputedStyle($('main').querySelector('.wrap')).zoom) || 1;
-let homeRO = null;
-function syncHScroll(sec) {
-  const r = hScroller(sec), box = sec.querySelector('.hscroll');
-  if (!r || !box) return;
-  const over = r.scrollWidth > r.clientWidth + 1;
-  box.hidden = !over;
-  if (!over) return;
-  const [l, rt] = box.querySelectorAll('.hsb');
-  l.disabled = r.scrollLeft <= 1;
-  rt.disabled = r.scrollLeft + r.clientWidth >= r.scrollWidth - 1;
-}
-/** Scroll a row by the tiles in view (whole tiles: the row snaps to a tile's start). */
-export function pageHRow(sec, dir) {
-  const r = hScroller(sec), first = r?.firstElementChild;
-  if (!r || !first) return;
-  const step = first.getBoundingClientRect().width / wrapZoom() + parseFloat(getComputedStyle(r).columnGap || '0');
-  r.scrollBy({ left: dir * Math.max(step, Math.floor((r.clientWidth + 1) / step) * step), behavior: 'smooth' });
-}
-function watchHomeRows() {
-  homeRO?.disconnect();
-  const secs = [...$('screen').querySelectorAll('.home .hsect')];
-  homeRO = new ResizeObserver(() => secs.forEach(syncHScroll));
-  for (const sec of secs) {
-    const r = hScroller(sec);
-    if (!r) continue;
-    r.addEventListener('scroll', () => syncHScroll(sec), { passive: true });
-    homeRO.observe(r);
-    syncHScroll(sec);
-  }
-}
-
 export function renderHome() {
   if (S.home) { renderHomePage(); return; }
   // A redraw (the 60 s poll, a heart) keeps each row where it was scrolled.
-  const kept = new Map([...$('screen').querySelectorAll('.home .hsect')].map((sec) => [sec.getAttribute('aria-label'), hScroller(sec)?.scrollLeft ?? 0]));
+  const kept = new Map([...$('screen').querySelectorAll('.home .hsect')].map((sec) => [sec.getAttribute('aria-label'), scroller(sec)?.scrollLeft ?? 0]));
   const L = lang(), moods = moodKeys(L);
   setView({});
   // One picture per tile (dashboard-home.md §7.1): the list's highest song whose film no tile drawn before it on Home
@@ -160,10 +124,7 @@ export function renderHome() {
   // An empty list (Favorites at 0) keeps the plain card.
   const picFilms = new Set();
   const pic = (songs) => { const s = songs.find((x) => !picFilms.has(x.tmdbId)) ?? songs[0]; if (s) picFilms.add(s.tmdbId); return s; };
-  const tile = (o) => { const p = pic(o.songs); return `<button class="htile ${o.size}${p ? ' pic' : ''}" data-home="${esc(o.key)}" style="--c:${o.c}" aria-label="${esc(o.aria ?? `${o.title}, ${o.count}`)}">
-    ${p ? `<span class="hero" aria-hidden="true"><img loading="lazy" src="${thumbUrl(p.videoId)}" alt=""></span>` : ''}<span class="tx"><span class="tl">${o.icon ?? ''}${esc(o.title)}</span><span class="tc">${esc(o.count)}</span></span></button>`; };
-  const section = (name, meta, body) => (body ? `<section class="hsect" aria-label="${esc(name)}"><div class="hsh"><h2>${esc(name)}</h2>${meta ? `<span class="m">${esc(meta)}</span>` : ''}${HSCROLL}</div>${body}</section>` : '');
-  const row = (cls, tiles) => (tiles.length ? `<div class="hrow ${cls}" role="group" data-band>${tiles.join('')}</div>` : '');
+  const tile = (o) => { const p = pic(o.songs); return tileHtml({ size: o.size, attrs: `data-home="${esc(o.key)}"`, color: o.c, label: o.aria ?? `${o.title}, ${o.count}`, pic: p && thumbUrl(p.videoId), title: o.title, icon: o.icon, lines: [o.count] }); };
   const listTiles = (kind, size) => moods.map((m) => ({ m, d: homeData(L, `${kind}:${m}`) })).filter((x) => x.d?.songs.length)
     .map(({ m, d }) => tile({ key: `${kind}:${m}`, size, c: moodColor(m), title: moodName(m), count: nSongs(d.songs.length), songs: d.songs }));
   const tagTiles = () => TAGS.map((t) => ({ t, d: homeData(L, `tag:${t}`) })).filter((x) => x.d?.songs.length) // a tag with no songs hides its tile
@@ -182,49 +143,42 @@ export function renderHome() {
   // 2026-12-08). The picture is the chart's #1: the song, or the album's most viewed other song (never the same frame
   // twice). A tap opens the box on This week.
   const wk = weekChart(L, false), a1 = albumChart(L).rows[0]?.a;
-  const chartTile = (sec, c, t, sub, p) => { picFilms.add(p.tmdbId); return `<button class="htile big pic" data-hchart="${sec}" style="--c:${c}" aria-label="${esc(`${t} ${sub}`)}">
-    <span class="hero" aria-hidden="true"><img loading="lazy" src="${thumbUrl(p.videoId)}" alt=""></span><span class="tx"><span class="tl">${esc(t)}</span><span class="tc">${esc(sub)}</span></span></button>`; };
+  const chartTile = (sec, c, t, sub, p) => { picFilms.add(p.tmdbId); return tileHtml({ size: 'big', attrs: `data-hchart="${sec}"`, color: c, label: `${t} ${sub}`, pic: thumbUrl(p.videoId), title: t, lines: [sub] }); };
   const charts = [wk.songs[0] && chartTile('week', ACCENT, 'Top 25', 'Songs this week', wk.songs[0]), a1 && chartTile('albums', PAGEC.albums, 'Top 10', 'Albums this week', [...a1.songs].sort(byViews).find((x) => x.videoId !== wk.songs[0]?.videoId) ?? a1.songs[0])].filter(Boolean);
 
   const eraTiles = homeEras(L).flatMap((e) => moods.map((m) => {
     const ml = L.lists.find((l) => l.key === m), songs = (ml?.songs ?? []).filter((s) => s.year >= e.from && s.year <= e.to).sort(byViews);
     if (!songs.length) return '';
-    return `<button class="htile era" data-hera="${esc(m)}|${e.from}-${e.to}" style="--c:${moodColor(m)}" aria-label="${esc(`${e.label}, ${moodName(m)}`)}">
-      <span class="tl">${esc(e.label)}</span><span class="md"><span class="dot"></span>${esc(moodName(m))}</span>
-      <span class="st" aria-hidden="true">${mosaic(songs, 2).map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}</span></button>`;
+    return tileHtml({ size: 'era', attrs: `data-hera="${esc(m)}|${e.from}-${e.to}"`, color: moodColor(m), label: `${e.label}, ${moodName(m)}`, title: e.label, tag: moodName(m), stack: mosaic(songs, 2).map((s) => thumbUrl(s.videoId)) });
   })).filter(Boolean);
 
-  const arts = homeArtists(L).map((a, i) => `<button class="hart" data-artist="${esc(a.id)}" data-role="${a.role}" style="--c:${ART_COLORS[i % ART_COLORS.length]}" aria-label="${esc(`${a.name}, ${nSongs(a.songs)}`)}">
-    <span class="c" aria-hidden="true">${esc(initials(a.name))}</span><span class="n">${esc(a.name)}</span><span class="k">${nSongs(a.songs)}</span></button>`);
+  const arts = homeArtists(L).map((a, i) => circle({ attrs: `data-artist="${esc(a.id)}" data-role="${a.role}"`, color: ART_COLORS[i % ART_COLORS.length], label: `${a.name}, ${nSongs(a.songs)}`, initials: initials(a.name), name: a.name, line: nSongs(a.songs) }));
 
   // New albums: the server's order (home-new-albums.md); each tile is the album page's own album, so counts match.
   const albums = (L.newAlbums ?? []).map((k) => L.albums.get(k)).filter(Boolean).map((a) => {
     const m = albumMusic(a), n = nSongs(a.songs.length);
-    return `<button class="htile big alb" data-album="${esc(a.key)}" aria-label="${esc(`${a.film}, ${n}${m ? `, ${m}` : ''}`)}">
-      <span class="th"><img loading="lazy" src="${thumbUrl(a.songs[0].videoId)}" alt=""></span><span class="tl">${esc(a.film)}</span><span class="tc">${n}</span>${m ? `<span class="tc mu">${esc(m)}</span>` : ''}</button>`;
+    return tileHtml({ size: 'big', framed: true, attrs: `data-album="${esc(a.key)}"`, label: `${a.film}, ${n}${m ? `, ${m}` : ''}`, pic: thumbUrl(a.songs[0].videoId), title: a.film, lines: [n, ...(m ? [{ t: m, cls: 'mu' }] : [])] });
   });
 
   // Recent: the last queues started in this language, each with its songs' thumbnails (one for an album).
   const recent = recentOf(S.lang).slice(0, RECENT_MAX).map((r) => {
     const q = fromRecipe(r), one = r.kind === 'album', pics = q ? mosaic(q.songs, one ? 1 : 4) : [];
     const sub = { listen: 'Mixer', year: 'Years', artist: 'Artist', album: 'Album', search: 'Search', chart: 'Charts', home: 'Home', era: 'Home', fav: 'Favorites' }[r.kind] ?? '';
-    return `<button class="rcard" data-recent="${esc(r.rkey)}" style="--c:${esc(r.color || moodColor('all'))}" aria-label="${esc(`${r.label}${r.shuffle ? ', Shuffle' : ''}`)}">
-      <span class="rth${one ? ' one' : ''}" aria-hidden="true">${pics.map((s) => `<img loading="lazy" src="${thumbUrl(s.videoId)}" alt="">`).join('')}<span class="rp">${ICON_PLAY}</span></span>
-      <span class="rtx"><b>${esc(r.label)}</b><span>${sub}${r.shuffle ? ' · Shuffle' : ''}</span></span></button>`;
+    return card({ attrs: `data-recent="${esc(r.rkey)}"`, color: r.color || moodColor('all'), label: `${r.label}${r.shuffle ? ', Shuffle' : ''}`, pics: pics.map((s) => thumbUrl(s.videoId)), one, title: r.label, line: `${sub}${r.shuffle ? ' · Shuffle' : ''}` });
   });
 
   $('screen').innerHTML = `<div class="home"><h1 class="vh">Home</h1>
-    ${recent.length ? `<div class="hband">${section('Made for you', '', row('c2', made))}${section('Recent', '', `<div class="rpages" role="group" data-band>${Array.from({ length: Math.ceil(recent.length / RECENT_PAGE) }, (_, p) => `<div class="rgrid">${recent.slice(p * RECENT_PAGE, (p + 1) * RECENT_PAGE).join('')}</div>`).join('')}</div>`)}</div>` : section('Made for you', '', row('c5', made))}
-    ${section(HOME_CHARTS, '', row('c5', charts))}
-    ${section('New hits', 'Last 12 months', row('c5', listTiles('new', 'big')))}
-    ${section('New albums', 'Last 6 months', row('c5', albums))}
-    ${section('Moods', span(L.home.moods), row('c6', [...listTiles('mood', 'mid'), ...moodTagTiles()]))}
-    ${section('Eras', '', row('side', eraTiles))}
-    ${section('Artists', '', arts.length ? `<div class="harts" role="group" data-band>${arts.join('')}</div>` : '')}
-    ${section('All-time hits', '', row('c6', [...listTiles('all', 'mid'), ...tagTiles()]))}
+    ${recent.length ? `<div class="hband">${section('Made for you', '', tileRow('c2', made))}${section('Recent', '', cardPages(recent, RECENT_PAGE))}</div>` : section('Made for you', '', tileRow('c5', made))}
+    ${section(HOME_CHARTS, '', tileRow('c5', charts))}
+    ${section('New hits', 'Last 12 months', tileRow('c5', listTiles('new', 'big')))}
+    ${section('New albums', 'Last 6 months', tileRow('c5', albums))}
+    ${section('Moods', span(L.home.moods), tileRow('c6', [...listTiles('mood', 'mid'), ...moodTagTiles()]))}
+    ${section('Eras', '', tileRow('side', eraTiles))}
+    ${section('Artists', '', circleRow(arts))}
+    ${section('All-time hits', '', tileRow('c6', [...listTiles('all', 'mid'), ...tagTiles()]))}
   </div>`;
-  for (const sec of $('screen').querySelectorAll('.home .hsect')) { const x = kept.get(sec.getAttribute('aria-label')); if (x) hScroller(sec).scrollLeft = x; }
-  watchHomeRows();
+  for (const sec of $('screen').querySelectorAll('.home .hsect')) { const x = kept.get(sec.getAttribute('aria-label')); if (x) scroller(sec).scrollLeft = x; }
+  wire($('screen'));
 }
 
 /** Home's own pages: a tile's list, Favorites, the Daily Mix. Back returns to Home. */

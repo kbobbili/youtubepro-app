@@ -4,7 +4,8 @@ import { clearSearch, go, nav, openListen, openQueuePage, openYear, renderBrowse
 import { lastTab, mixerData, playRecipe, recentOf, saveScope, viewOf } from './lists.js';
 import { showAllMatches } from './pages/search.js';
 import { favSong, heartBurst, isFav, toggleFav } from './favorites.js';
-import { backHome, homeFrom, openChartBox, openHome, pageHRow } from './pages/home.js';
+import { backHome, homeFrom, openChartBox, openHome } from './pages/home.js';
+import { pageRow } from './ui/tile.js';
 import { closeMenu, menuFrom, menuSong, moodSongOf, openMenu, openMoodMenu, setMood } from './menu.js';
 import { closeList, closePlayer, openList, openPlayer, playAt, startQueue, step, toggle } from './player.js';
 import { openMore, portraitPlayer, setLastNav, toggleFs } from './layout.js';
@@ -38,7 +39,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   const hs = t.closest('[data-hscroll]');
-  if (hs) { pageHRow(hs.closest('.hsect'), Number(hs.dataset.hscroll)); return; }
+  if (hs) { pageRow(hs.closest('.hsect'), Number(hs.dataset.hscroll), $('main').querySelector('.wrap')); return; }
   const hc = t.closest('#screen [data-hchart]');
   if (hc) { openChartBox(hc.dataset.hchart); return; }
   const hm = t.closest('[data-home],[data-hera],[data-favmood],[data-hkey],[data-eramood]');
