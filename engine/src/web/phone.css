@@ -66,9 +66,8 @@
   body.phone .schead { --pad: 12px; padding: var(--ph-box-py) 12px; gap: 12px; border-radius: 17px 17px 0 0; }
   body.phone .scbody { --pad: 12px; padding: 4px 12px 8px; }
   body.phone .selcard.plain .scbody { padding: 10px 8px; }
-  body.phone .schead > h2 { font-size: var(--ph-h2); }
-  body.phone .peek { width: var(--ph-peek); border-top-right-radius: 17px; }
-  body.phone .peek svg { right: -10px; bottom: -20px; width: var(--ph-peek); height: calc(var(--ph-peek) * 2 / 3); }
+  body.phone .peek { border-top-right-radius: 17px; }
+  body.phone .peek svg { right: -10px; bottom: -20px; }
   /* Action row: title and count, Shuffle as an icon, Play N. */
   body.phone .actrow { flex-wrap: nowrap; gap: 10px; }
   body.phone .actrow .acts { flex: none; gap: 8px; }

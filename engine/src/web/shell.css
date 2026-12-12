@@ -95,12 +95,12 @@
   .scbody { padding: 10px 10px 12px; min-width: 0; }
   .selcard.plain .scbody { padding: 16px; }
   .schead .narrow, .schead .actrow { padding: 0; border: 0; }
-  .schead > h2 { margin: 0; font: 600 30px/1.2 var(--head); }
+  .schead > h2 { margin: 0; font: 600 var(--box-h2)/1.2 var(--head); }
   /* Peek stickers (dashboard-peek-art.md): a picture in the header's colour (--c), rising from its bottom-right edge
      behind the content. Drawn in currentColor, so a new page or mood colour carries over by itself. */
   .schead { position: relative; isolation: isolate; }
-  .peek { position: absolute; top: 0; right: 0; bottom: 0; width: 210px; overflow: hidden; border-top-right-radius: 19px; z-index: -1; pointer-events: none; color: var(--c); }
-  .peek svg { position: absolute; right: -12px; bottom: -30px; width: 210px; height: 140px; }
+  .peek { position: absolute; top: 0; right: 0; bottom: 0; width: var(--peek-w); overflow: hidden; border-top-right-radius: 19px; z-index: -1; pointer-events: none; color: var(--c); }
+  .peek svg { position: absolute; right: -12px; bottom: -30px; width: var(--peek-w); height: calc(var(--peek-w) * 2 / 3); }
   .peek.top svg { top: -70px; right: -36px; bottom: auto; overflow: visible; } /* the drawing runs past its box; the header still clips it */
   .peek.lift svg { bottom: -12px; } /* Album page: more of the CD shows */
   body.phone .peek.lift svg { bottom: -10px; }

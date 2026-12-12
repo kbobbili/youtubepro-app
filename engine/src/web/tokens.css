@@ -59,6 +59,19 @@
      what they size. The value here is the laptop's designed size; PHONE SIZES (sizes.css) sets the phone's from the
      --ph-k knob. Nothing scales them: the web and TV blocks zoom the page content instead. */
   :root {
+    /* Home */
+    --home-gap: 40px;                /* gap between Home sections */
+    --home-h2: 28px;                 /* Home section headings */
+    --box-h2: 30px;                  /* box headings (the title above a list box) */
+    --tile-title: 30px;              /* Home tile title */
+    --era-title: 34px;               /* Eras tile title */
+    --tile-count: 15px;              /* tile count line */
+    --recent-h: 112px;               /* Recent cards, height */
+    --recent-th: 86px;               /* Recent card picture, square */
+    --artist-circle: 128px;          /* Home artist circles */
+    --peek-w: 210px;                 /* peek stickers in box headers, wide (drawn 2:3 tall) */
+    --bub-r: 110px;                  /* Artists: largest bubble's radius at most (artists.js reads it: keep a plain value) */
+    --bub-gap: .35;                  /* Artists: space between bubbles, packing units (artists.js reads it) */
     /* Menus */
     --menu-row: 40px;                /* ⋯ menu rows, least height */
   }

@@ -16,7 +16,8 @@
   body.tv .wrap { zoom: var(--tv-k); }
 
   /* ==== PHONE SIZES: edit here (dashboard-phone-compact.md §3) ==========================================================
-     Every phone size lives in this block (body.phone only: laptops, desktops and the TV keep their own). Edit a line,
+     Every phone size lives in this block (body.phone only: laptops, desktops and the TV keep their own). It sets the
+     role tokens the laptop shares (tokens.css holds their laptop values) and the phone-only --ph-* sizes. Edit a line,
      save, reload the page: no rebuild, no restart.
      --ph-k slides every size between today's look (0) and the approved compact size (1): 0.5 is halfway back, 1.2
      smaller still. Each line reads "today - (today - compact) * k"; change either number to retune that size on the
@@ -37,17 +38,18 @@
     --menu-row: max(44px, calc(48px - (48px - 44px) * var(--ph-k)));   /* ⋯ menu rows: 48 → 44 */
     --ph-sheet-row: max(44px, calc(60px - (60px - 48px) * var(--ph-k)));  /* More sheet rows: 60 → 48 */
     /* Home */
-    --ph-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));         /* Home section headings: 22 → 18 */
-    --ph-home-gap: calc(26px - (26px - 18px) * var(--ph-k));              /* gap between Home sections: 26 → 18 */
+    --home-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));       /* Home section headings: 22 → 18 */
+    --box-h2: max(14px, calc(22px - (22px - 18px) * var(--ph-k)));        /* box headings: 22 → 18 */
+    --home-gap: calc(26px - (26px - 18px) * var(--ph-k));                 /* gap between Home sections: 26 → 18 */
     --ph-tile: calc(150px - (150px - 132px) * var(--ph-k));               /* Home tiles, square: 150 → 132 */
-    --ph-tile-t: max(14px, calc(21px - (21px - 17px) * var(--ph-k)));     /* tile title: 21 → 17 (Eras tiles 5 more) */
-    --ph-tile-c: max(12px, calc(13px - (13px - 12px) * var(--ph-k)));     /* tile count line: 13 → 12 */
-    --ph-recent: calc(56px - (56px - 46px) * var(--ph-k));                /* Recent cards, tall: 56 → 46 */
+    --tile-title: max(14px, calc(21px - (21px - 17px) * var(--ph-k)));    /* tile title: 21 → 17 */
+    --era-title: calc(var(--tile-title) + 5px);                            /* Eras tile title: 5 more */
+    --tile-count: max(12px, calc(13px - (13px - 12px) * var(--ph-k)));    /* tile count line: 13 → 12 */
+    --recent-h: calc(56px - (56px - 46px) * var(--ph-k));                 /* Recent cards, tall: 56 → 46 */
+    --recent-th: calc(56px - (56px - 46px) * var(--ph-k));                /* Recent card picture, square: 56 → 46 */
     --ph-recent-t: max(12px, calc(14px - (14px - 12.5px) * var(--ph-k))); /* Recent card text: 14 → 12.5 */
-    --ph-artist: calc(96px - (96px - 80px) * var(--ph-k));                /* Home artist circles: 96 → 80 */
-    --ph-peek: calc(130px - (130px - 112px) * var(--ph-k));               /* peek stickers in box headers, wide: 130 → 112 */
-    --ph-bub-r: calc(110px - (110px - 96px) * var(--ph-k));               /* Artists: largest bubble's radius at most: 110 → 96 */
-    --ph-bub-gap: .35;                                                     /* Artists: space between bubbles (packing units) */
+    --artist-circle: calc(96px - (96px - 80px) * var(--ph-k));            /* Home artist circles: 96 → 80 */
+    --peek-w: calc(130px - (130px - 112px) * var(--ph-k));                /* peek stickers in box headers, wide: 130 → 112 */
     /* Rows */
     --ph-th: max(80px, calc(96px - (96px - 80px) * var(--ph-k)));         /* song row thumbnail width, 16:9: 96 → 80 */
     --ph-th-hist: max(80px, calc(88px - (88px - 80px) * var(--ph-k)));    /* History row thumbnail width: 88 → 80 */

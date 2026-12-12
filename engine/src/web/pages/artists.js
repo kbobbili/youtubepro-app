@@ -36,8 +36,8 @@ let bubPack = { key: '', out: null };
 function packBubbles(list, width) {
   // A narrow box gets a flatter size range (base 8, not 4), so its smallest bubbles still hold a name.
   const ax = Math.max(0.75, Math.min(1.9, width / 560)), base = width < 600 ? 8 : 4;
-  const cs = getComputedStyle($('bubs') ?? document.body); // PHONE SIZES (or the web defaults): radius cap and spacing
-  const capR = parseFloat(cs.getPropertyValue('--ph-bub-r')) || 110, gap = parseFloat(cs.getPropertyValue('--ph-bub-gap')) || 0.35, placed = [];
+  const cs = getComputedStyle($('bubs') ?? document.body); // tokens.css: radius cap and spacing, plain values parseFloat can read
+  const capR = parseFloat(cs.getPropertyValue('--bub-r')), gap = parseFloat(cs.getPropertyValue('--bub-gap')), placed = [];
   const key = `${width}|${capR}|${gap}|${list.map((a) => `${a.id}:${a.n}`).join(',')}`;
   if (bubPack.key === key) return bubPack.out;
   for (const a of list) {
