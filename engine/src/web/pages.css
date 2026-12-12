@@ -81,22 +81,12 @@
   .ghead.line { border-bottom: 1px solid var(--line); margin-bottom: 2px; }
   .sentinel { height: 1px; }
 
-  /* ---- Narrowing bar (mood × years) ---- */
-  .narrow { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--line); }
-  .nrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .chip .cn { opacity: .7; }
-  .chip:disabled { opacity: .4; cursor: default; }
-  .chip.open { border-color: var(--text); } /* Years, Albums: the era whose years show */
-  .chip.dashed { border-style: dashed; background: transparent; color: var(--sec); }
-  .chip.dashed[aria-pressed=true] { border-style: solid; }
+  /* ---- Narrowing bar (mood × years): chips and chip rows are ui/chip.css ---- */
   .esel { background: var(--raised); border: 1px solid var(--line2); border-radius: 10px; padding: 0 10px; min-height: 36px; }
   .linkbtn.plain { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 15px; min-height: 44px; }
 
 
   /* ---- Search ---- */
-  .chips { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); border-radius: 999px; padding: 0 16px; min-height: var(--chip-h); font-size: var(--chip-text); font-weight: 500; }
-  .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--on-chip); }
   .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--surface-hi); display: flex; align-items: center; justify-content: center; font: 600 22px var(--head); flex: none; }
   .avatar.sm { width: 36px; height: 36px; font-size: 13px; }
   .role { font-size: 13px; color: var(--dim); }

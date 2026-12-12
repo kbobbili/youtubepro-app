@@ -1,8 +1,9 @@
 import { $, ACCENT, MOODC, PAGEC, compact, esc, initials, moodColor, thumb } from '../util.js';
 import { S, SECS, lang } from '../state.js';
 import { albumGains, markLabel, moveOf, nextToCross, recentClub, weeklyChart, windowChart } from '../core/charts.js';
-import { CHIP_DIV, albumMusic, byViews, chip, chipRow, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, peek, peekAt, playRow, selCard, setView, songsHead, title, titleBand } from '../lists.js';
+import { albumMusic, byViews, credit, eraLabel, favCount, favFilter, favR, filmYear, inEra, mkView, moodCell, moodKeys, moodName, moreBack, moreBtn, peek, peekAt, playRow, selCard, setView, songsHead, title, titleBand } from '../lists.js';
 import { favBtn, isFav } from '../favorites.js';
+import { chip, chipRow, divider } from '../ui/chip.js';
 
 
 // ---- Charts (charts-health.md §3): listening charts; every song chart is a queue like any other list ----
@@ -170,7 +171,7 @@ export function renderCharts(only = null, back = '') {
   // short both rank the same weeks) · Biggest jumps (Trending), only when a song qualifies.
   const jumps = !!chartData(L, rc('trending'));
   if ((sc.top === 'jumps' && !jumps) || !['all', 'q', 'jumps'].includes(sc.top)) sc.top = 'all'; // 'year' (a dropped chip) may still be in a saved scope
-  const topChips = `${chip('data-ctop', 'all', sc.top === 'all', 'This week')}${chip('data-ctop', 'q', sc.top === 'q', 'Last 3 months')}${jumps ? chip('data-ctop', 'jumps', sc.top === 'jumps', 'Biggest jumps') : ''}`;
+  const topChips = `${chip({ attrs: ['data-ctop', 'all'], on: sc.top === 'all', label: 'This week' })}${chip({ attrs: ['data-ctop', 'q'], on: sc.top === 'q', label: 'Last 3 months' })}${jumps ? chip({ attrs: ['data-ctop', 'jumps'], on: sc.top === 'jumps', label: 'Biggest jumps' }) : ''}`;
   const topR = (fav) => (sc.top === 'jumps' ? rc('trending', fav) : rc('week', { ...(sc.top === 'q' ? { span: 'q' } : {}), ...fav }));
   const wr = topR(favR(sc.wfav)), wd = chartData(L, wr);
   const qspan = W.cycles.length ? `${esc(shortDay(W.from ?? W.since ?? W.cycles[0]))} – ${esc(shortDay(W.cycles[0]))}` : '';
@@ -183,7 +184,7 @@ export function renderCharts(only = null, back = '') {
 
   // Top 10 Albums: This week · Last 3 months; rows open the album; no Play row, as on Albums.
   const ac = albumChart(L, sc.alb);
-  const albChips = chipRow('Top 10', `${chip('data-calb', 'week', sc.alb !== 'q', 'This week')}${chip('data-calb', 'q', sc.alb === 'q', 'Last 3 months')}`);
+  const albChips = chipRow('Top 10', `${chip({ attrs: ['data-calb', 'week'], on: sc.alb !== 'q', label: 'This week' })}${chip({ attrs: ['data-calb', 'q'], on: sc.alb === 'q', label: 'Last 3 months' })}`);
   const aspan = ac.basis === 'q' ? qspan : span;
   if (!only || only === 'albums') html += selCard(PAGEC.albums, `${titleBand({ t: 'Top 10 Albums', tag: 'h2' })}${albChips}${aspan ? `<div class="actrow prow" data-band><span class="pmeta">${aspan}</span></div>` : ''}`,
     ac.rows.length ? `<div class="rows"><div class="rhead g-walb${ac.moves ? '' : ' nomv'}"><span>#</span>${ac.moves ? '<span></span>' : ''}<span></span><span>Album</span><span class="cr">Music</span><span style="text-align:right">${{ week: 'This week', q: 'Last 3 months' }[ac.basis] ?? 'Per day'}</span>${ac.moves ? '<span class="wk">Weeks</span>' : ''}</div>${ac.rows.map((x) => albumWeekRow(x, ac.moves)).join('')}</div>` : '<div class="empty">No albums</div>',
@@ -198,7 +199,7 @@ export function renderCharts(only = null, back = '') {
   const mrows = md.rows.map((x, i) => { const h = x.group && x.group !== last ? `<div class="ghead${last === null ? ' first' : ''}">${esc(x.group)}</div>` : ''; last = x.group ?? last; return h + mileRow(x, i); }).join('');
   html += chartSection('miles', md, {
     name: 'Milestones', peek: 'summit', recipe: mr,
-    filters: chipRow('Milestones', `${heart('m', sc.mfav, rc('miles', { mile: sc.mile }), anyCat)}${chip('data-cmile', 'week', sc.mile !== 'club', 'This week')}${club ? chip('data-cmile', 'club', sc.mile === 'club', 'Recent 1B club', club) : ''}`),
+    filters: chipRow('Milestones', `${heart('m', sc.mfav, rc('miles', { mile: sc.mile }), anyCat)}${chip({ attrs: ['data-cmile', 'week'], on: sc.mile !== 'club', label: 'This week' })}${club ? chip({ attrs: ['data-cmile', 'club'], on: sc.mile === 'club', label: 'Recent 1B club', count: club }) : ''}`),
     body: md.rows.length ? `<div class="rows">${mrows}</div>` : '<div class="empty">No songs</div>',
   });
 
@@ -211,7 +212,7 @@ export function renderCharts(only = null, back = '') {
   const aera = sc.win === '12m' ? `${from.slice(0, 4)}-${today.toISOString().slice(0, 4)}` : '';
   const arts = tallyArtists(L, win, sc.role).sort((a, b) => b.views - a.views).slice(0, CHART_ARTISTS);
   html += selCard(null, `${titleBand({ t: 'Artists on top', tag: 'h2' })}
-    ${chipRow('Artists', `${chip('data-crole', 'sung', sc.role === 'sung', 'Singers')}${chip('data-crole', 'composed', sc.role === 'composed', 'Music directors')}${CHIP_DIV}${chip('data-cwin', 'all', sc.win !== '12m', 'All years')}${chip('data-cwin', '12m', sc.win === '12m', 'Last 12 months')}`)}`,
+    ${chipRow('Artists', `${chip({ attrs: ['data-crole', 'sung'], on: sc.role === 'sung', label: 'Singers' })}${chip({ attrs: ['data-crole', 'composed'], on: sc.role === 'composed', label: 'Music directors' })}${divider()}${chip({ attrs: ['data-cwin', 'all'], on: sc.win !== '12m', label: 'All years' })}${chip({ attrs: ['data-cwin', '12m'], on: sc.win === '12m', label: 'Last 12 months' })}`)}`,
     `${arts.length ? `<div class="rows"><div class="rhead g-cart"><span>#</span><span></span><span>${sc.role === 'sung' ? 'Singer' : 'Music director'}</span><span style="text-align:right">Songs</span><span style="text-align:right">Views</span></div>
       ${arts.map((a, i) => `<div class="row g-cart" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}"><span class="n num">${i + 1}</span><span class="avatar sm">${esc(initials(a.name))}</span>
         <div class="tt"><button class="play" data-artist="${esc(a.id)}" data-role="${sc.role}" data-aera="${aera}">${esc(a.name)}</button></div>

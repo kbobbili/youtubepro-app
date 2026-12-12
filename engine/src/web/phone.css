@@ -52,7 +52,7 @@
   .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .mtx b { font-weight: 600; font-size: 16px; }
   .mtx small { font-size: 13px; color: var(--sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Chips: one sideways-scrolling row each, no labels. */
+  /* Chip (ui/chip.css): one sideways-scrolling row each, no labels. */
   body.phone .nrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: max(2px, calc((44px - var(--chip-h)) / 2)) var(--pad); }
   body.phone .nrow::-webkit-scrollbar { display: none; }
   body.phone .nrow > * { flex: none; }

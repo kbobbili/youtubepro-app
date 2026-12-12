@@ -1,6 +1,7 @@
 import { $, moodColor } from '../util.js';
 import { S, lang } from '../state.js';
-import { LAST12, chip, chipRow, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, groupedRows, listenRow, mixerData, mixerKey, moodKeys, moodName, mountRows, narrowBar, peek, playRow, saveScope, selCard, setView, songsHead, title, titleBand, titleMood } from '../lists.js';
+import { LAST12, eraBuckets, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, groupedRows, listenRow, mixerData, mixerKey, moodKeys, moodName, mountRows, narrowBar, peek, playRow, saveScope, selCard, setView, songsHead, title, titleBand, titleMood } from '../lists.js';
+import { chip, chipRow, chipRows } from '../ui/chip.js';
 
 
 // ---- Mixer (dashboard-mixer.md, dashboard-list-box.md §5.4): one box titled "Mixer · <years> · <mood>": ♥ + mood chips,
@@ -12,8 +13,7 @@ export function renderListen() {
   if (k.mood !== S.listen || k.era !== sc.era) { S.listen = k.mood; sc.era = k.era; saveScope(); }
   const mood = S.listen, fav = !!sc.fav;
   // A mood with nothing in the chosen years stays pressable: it opens on all years (the click handler).
-  const moodChips = ['all', ...moodKeys(L)].map((m) => chip('data-listen', m, m === mood, m === 'all' ? 'All moods' : moodName(m),
-    favOnly(mixerData(L, m, sc.era)?.songs ?? [], fav).length, m === 'all' ? null : moodColor(m)).replace(' disabled', '')).join('');
+  const moodChips = ['all', ...moodKeys(L)].map((m) => chip({ attrs: ['data-listen', m], on: m === mood, label: m === 'all' ? 'All moods' : moodName(m), count: favOnly(mixerData(L, m, sc.era)?.songs ?? [], fav).length, dot: m === 'all' ? null : moodColor(m), disabled: false })).join('');
   const d = mixerData(L, mood, sc.era);
   if (!d) { $('screen').innerHTML = `${selCard(null, titleBand({ t: 'Mixer' }), '<div class="empty">No playlists</div>')}`; return; }
   const songs = favOnly(d.songs, fav), color = favTint(d.color, fav);
@@ -36,11 +36,8 @@ export function renderListen() {
 export function yearChips(L, o) {
   const buckets = eraBuckets(L), inEra = (y, k) => { const [lo, hi] = eraRange(k); return y >= lo && y <= hi; };
   const open = o.era ?? buckets.find((b) => inEra(o.year, b.key))?.key;
-  const eras = buckets.map((b) => {
-    const c = chip(o.eraAttr, b.key, o.era === b.key, b.label, o.n(...eraRange(b.key)));
-    return b.key === open && o.era !== b.key ? c.replace('class="chip"', 'class="chip open"') : c;
-  }).join('');
+  const eras = buckets.map((b) => chip({ attrs: [o.eraAttr, b.key], on: o.era === b.key, label: b.label, count: o.n(...eraRange(b.key)), open: b.key === open && o.era !== b.key })).join('');
   const years = open ? L.years.map((y) => y.year).filter((y) => inEra(y, open)).sort((a, b) => b - a)
-    .map((y) => chip(o.yearAttr, y, !o.era && y === o.year, String(y), o.n(y, y))).join('') : '';
-  return `<div class="narrow" role="group" aria-label="Years"><div class="nrow" role="group" aria-label="Era" data-band>${eras}</div><div class="nrow" role="group" aria-label="Year" data-band>${years}</div></div>`;
+    .map((y) => chip({ attrs: [o.yearAttr, y], on: !o.era && y === o.year, label: String(y), count: o.n(y, y) })).join('') : '';
+  return chipRows([['Era', eras], ['Year', years]], 'Years');
 }

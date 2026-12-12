@@ -81,6 +81,16 @@
     --avatar: 72px;                  /* artist page avatar */
     --chip-h: 40px;                  /* chips as drawn, least height */
     --chip-text: 15px;               /* chip text */
+    --chip-div-h: 28px;              /* the line between two chip groups */
+    --step-btn: 56px;                /* stepper ◀ ▶, square */
+    --step-val: 34px;                /* stepper value */
+    --step-val-w: 120px;             /* stepper value, least width */
+    --step-btn-sm: 40px;             /* small stepper ◀ ▶ (From – to), square */
+    --step-btn-sm-r: 10px;           /* small stepper ◀ ▶ corners */
+    --step-val-sm: 15px;             /* small stepper value */
+    --step-val-sm-w: 44px;           /* small stepper value, least width */
+    --range-h: 48px;                 /* From – to box, least height */
+    --range-r: 14px;                 /* From – to box corners */
     /* Menus */
     --menu-row: 40px;                /* ⋯ menu rows, least height */
   }

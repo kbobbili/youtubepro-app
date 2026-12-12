@@ -2,9 +2,10 @@ import { $, ACCENT, cap, esc, moodColor, thumb } from '../util.js';
 import { S } from '../state.js';
 import { dayKeyOf, historyDays, historyView, listenedLabel } from '../core/history.js';
 import { NATIVE } from '../router.js';
-import { CHIP_DIV, chip, chipRow, credit, favFilter, filmYear, moodCell, moodKeys, moodName, moreBack, moreBtn, mountRows, peekAt, playRow, selCard, setView, title, titleBand } from '../lists.js';
+import { credit, favFilter, filmYear, moodCell, moodKeys, moodName, moreBack, moreBtn, mountRows, peekAt, playRow, selCard, setView, title, titleBand } from '../lists.js';
 import { FAVC, LISTEN, favBtn, isFav } from '../favorites.js';
 import { nSongs } from './home.js';
+import { chip, chipBand, chipRow, divider } from '../ui/chip.js';
 
 
 /** History (listener-data.md §9, option A): the songs you heard in the last 7 local days, from any device. */
@@ -34,7 +35,7 @@ function langChips(counts) {
   const ls = S.data.languages;
   if (ls.length < 2) return '';
   const all = ls.reduce((n, l) => n + (counts[l.language] ?? 0), 0);
-  return `<div class="plrow nrow" role="group" aria-label="Language" data-band>${chip('data-plang', 'all', S.plang === 'all', 'All', all)}${ls.map((l) => chip('data-plang', l.language, S.plang === l.language, NATIVE[l.language] ?? cap(l.language), counts[l.language] ?? 0)).join('')}</div>`;
+  return chipBand('Language', `${chip({ attrs: ['data-plang', 'all'], on: S.plang === 'all', label: 'All', count: all })}${ls.map((l) => chip({ attrs: ['data-plang', l.language], on: S.plang === l.language, label: NATIVE[l.language] ?? cap(l.language), count: counts[l.language] ?? 0 })).join('')}`, 'plrow');
 }
 export const histColor = (sel) => (sel.mood !== 'all' ? moodColor(sel.mood) : sel.fav ? FAVC : ACCENT);
 /** The page's numbers from the plays the listener layer holds (the server's, plus every tab's unsent ones). A play is
@@ -68,7 +69,7 @@ export function renderHistory() {
   // Shuffle; rows under day headers.
   const n = (m) => v.counts.mood[m] ?? 0;
   const heart = favFilter('data-ffav="history"', sel.fav, v.counts.fav, v.counts.anyFav);
-  const chips = `${heart}${heart ? CHIP_DIV : ''}${chip('data-nmood', 'all', sc.mood === 'all', 'Any mood', n('all'))}${moods.map((m) => chip('data-nmood', m, sc.mood === m, moodName(m), n(m), moodColor(m))).join('')}${CHIP_DIV}${chip('data-hrep', '1', sel.repeats, 'Played 2+ times', v.counts.repeats)}`;
+  const chips = `${heart}${heart ? divider() : ''}${chip({ attrs: ['data-nmood', 'all'], on: sc.mood === 'all', label: 'Any mood', count: n('all') })}${moods.map((m) => chip({ attrs: ['data-nmood', m], on: sc.mood === m, label: moodName(m), count: n(m), dot: moodColor(m) })).join('')}${divider()}${chip({ attrs: ['data-hrep', '1'], on: sel.repeats, label: 'Played 2+ times', count: v.counts.repeats })}`;
   const head = `${titleBand({ t: title(S.hday ? histDayTitle(S.hday) : 'Last 7 days', langPart(k)), tag: 'h2', meta: `${nPlays(v.rows.length)} · ${nSongs(v.queue.length)}` })}
     <div class="hwk" role="group" aria-label="Days" data-band>${all}${cols}</div>${chipRow('Narrow', chips)}${playRow(v.queue.length)}`;
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">History</h1><span class="htot">${listenedLabel(v.total.heardS)}</span></div>${langChips(v.langs)}

@@ -1,0 +1,23 @@
+  /* Chips (p4c-shared-components.md §3.2, ui/chip.js): base rules only, tokens only. Loaded after base.css and before
+     shell.css, so a page's own chip rules still come later; a chip's phone rules stay in phone.css ("Chip"). */
+  .narrow { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6) 0 0; border-top: 1px solid var(--line); }
+  .nrow { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: var(--space-4); border: 1px solid var(--line2); background: var(--panel); border-radius: var(--radius-pill); padding: 0 var(--space-7); min-height: var(--chip-h); font-size: var(--chip-text); font-weight: 500; }
+  .chip .cn { opacity: .7; }
+  .chip:disabled { opacity: .4; cursor: default; }
+  .chip.open { border-color: var(--text); } /* the group whose options show (an era with its years) */
+  .chip.dashed { border-style: dashed; background: transparent; color: var(--sec); }
+  .chip.dashed[aria-pressed=true] { border-style: solid; }
+  .chip[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--on-chip); }
+  .ndiv { flex: none; width: 1px; height: var(--chip-div-h); background: var(--line2); margin: 0 var(--space-2); align-self: center; }
+  /* Steppers: ◀ and ▶ are their own buttons (no edit mode); a pair of small ones makes a From – to range. */
+  .stepper { display: inline-flex; align-items: center; gap: var(--space-5); }
+  .sbtn { display: inline-flex; align-items: center; justify-content: center; width: var(--step-btn); height: var(--step-btn); border-radius: var(--radius-lg); background: var(--panel); border: 1px solid var(--line2); color: var(--text); flex: none; }
+  .sbtn:disabled { opacity: .35; cursor: default; }
+  .stepper .sval { font: 600 var(--step-val) var(--head); min-width: var(--step-val-w); text-align: center; font-variant-numeric: tabular-nums; }
+  .stepper.sm { gap: var(--space-3); }
+  .stepper.sm .sbtn { width: var(--step-btn-sm); height: var(--step-btn-sm); border-radius: var(--step-btn-sm-r); }
+  .stepper.sm .sval { font: 600 var(--step-val-sm) var(--body); min-width: var(--step-val-sm-w); }
+  .range { display: inline-flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-3) 0 var(--space-5); border: 1px solid var(--line2); border-radius: var(--range-r); min-height: var(--range-h); }
+  .range[aria-pressed=true] { border-color: var(--text); }
+  .range .to { color: var(--dim); }

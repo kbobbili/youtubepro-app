@@ -3,13 +3,14 @@ import { ME, PTABS, S, setME } from '../state.js';
 import { adminFavorites, adminListening, adminMatch, adminWeek, dayKeyOf, heardClock, listenedLabel, peopleWeek } from '../core/history.js';
 import { POLL_MS } from '../data.js';
 import { GLYPH, go, nav, navBack, renderBrowse } from '../router.js';
-import { albumKey, chip, moodName, moreBack, selCard, titleBand } from '../lists.js';
+import { albumKey, moodName, moreBack, selCard, titleBand } from '../lists.js';
 import { MON, WDAY, clockOf, dayDate, dayOfKey } from './history.js';
 import { nSongs } from './home.js';
 import { startQueue, toast } from '../player.js';
 import { isPhone } from '../layout.js';
 import { signedOut } from '../signin.js';
 import { ICON_L } from '../ui/icons.js';
+import { chip } from '../ui/chip.js';
 
 
 
@@ -242,7 +243,7 @@ function renderPerson(p) {
   const tabs = PTABS.map((t) => `<button class="ppl-tab" data-ptab="${t}" aria-pressed="${t === tab}">${cap(t)}</button>`).join('');
   let right = '', body = '';
   if (tab === 'listening') {
-    right = PRANGES.map((r) => chip('data-prange', r, PEOPLE.range === r, `${r} days`)).join('');
+    right = PRANGES.map((r) => chip({ attrs: ['data-prange', r], on: PEOPLE.range === r, label: `${r} days` })).join('');
     body = personListening(n);
   } else if (tab === 'history') {
     const day = S.pday === 'auto' ? (S.pweek ? null : dayKeyOf(Date.now())) : S.pday;

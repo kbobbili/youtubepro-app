@@ -561,10 +561,10 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web')
 // ---- The page's files (p4a-module-split.md): the shell (dashboard.html) and these, under /assets/<page version>/ ----
 
 /** The stylesheets, in cascade order (§3): the shell links them in this order. */
-export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'shell.css', 'pages.css', 'player.css', 'phone.css', 'home-people.css'] as const;
+export const PAGE_CSS = ['tokens.css', 'sizes.css', 'base.css', 'ui/chip.css', 'shell.css', 'pages.css', 'player.css', 'phone.css', 'home-people.css'] as const;
 /** The modules (§4); main.js starts the page. Each is preloaded from the shell, so the import graph downloads in one round. */
 export const PAGE_MODULES = [
-  'ui/html.js', 'ui/icons.js', 'util.js', 'state.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
+  'ui/html.js', 'ui/icons.js', 'ui/chip.js', 'util.js', 'state.js', 'core/mood.js', 'core/person.js', 'core/listener.js', 'core/listen.js', 'core/history.js', 'core/charts.js',
   'core/copy.js', 'stored.js', 'data.js', 'router.js', 'lists.js', 'pages/mixer.js', 'pages/search.js', 'pages/history.js', 'pages/albums.js', 'favorites.js',
   'pages/home.js', 'pages/artists.js', 'pages/charts.js', 'pages/health.js', 'menu.js', 'player.js', 'player-phone.js', 'events.js',
   'layout.js', 'remote.js', 'pages/people.js', 'signin.js', 'main.js',

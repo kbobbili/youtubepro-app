@@ -7,7 +7,8 @@ import { homeQueue } from './pages/home.js';
 import { chartData } from './pages/charts.js';
 import { moodBusy, moodK, moodNotSaved } from './menu.js';
 import { markPlaying, startQueue } from './player.js';
-import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_MORE, ICON_PLAY, ICON_R, ICON_SHUF } from './ui/icons.js';
+import { HEART_PATH, ICON_HEART_FILL, ICON_L, ICON_MORE, ICON_PLAY, ICON_SHUF } from './ui/icons.js';
+import { chip, chipRows, stepper } from './ui/chip.js';
 
 export const pageTint = (mood, fav, page) => favTint(tint(mood), fav) ?? page;
 
@@ -241,9 +242,6 @@ export function setView(o) {
 export const viewOf = (el) => SECS[el?.closest?.('[data-sec]')?.dataset.sec] ?? V;
 
 // ---- The narrowing bar: mood and years chips with counts, the same on every song list ----
-export function chip(attr, val, on, label, n, dot) {
-  return `<button class="chip" ${attr}="${esc(val)}" aria-pressed="${on}"${n === 0 && !on ? ' disabled' : ''}>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${esc(label)}${n !== undefined ? `<span class="cn">${n}</span>` : ''}</button>`;
-}
 /** The tab pages (phone bottom bar, More aside) and the one a More page's back arrow returns to: the last one shown. */
 export const TAB_PLACES = ['home', 'listen', 'search', 'albums'];
 export let lastTab = 'home';
@@ -253,17 +251,11 @@ const TAB_NAME = { home: 'Home', listen: 'Mixer', search: 'Search', albums: 'Alb
 /** A More page's way back on phones (its place has no tab): "‹ Home", the tab it was opened from, styled like a detail
  *  page's back link. Hidden on wider screens, where the rail lists every place. */
 export const moreBack = () => `<button class="linkbtn plain hback" data-moreback aria-label="Back to ${TAB_NAME[lastTab]}">${ICON_L(16)}${esc(TAB_NAME[lastTab])}</button>`;
-/** ◀ value ▶ with ◀ and ▶ as separate buttons (Right moves onto ▶, OK steps). `prev`/`next` are the attrs of each
- *  button, or null at the end of the range; `fk` names them so focus stays on the same button after the step. */
-function stepper(o) {
-  const b = (attr, fk, label, icon) => `<button class="sbtn" data-fk="${fk}" ${attr ?? 'disabled'} aria-label="${esc(label ?? '')}">${icon}</button>`;
-  return `<span class="stepper${o.sm ? ' sm' : ''}" role="group" aria-label="${esc(o.label)}">${b(o.prev, `${o.fk}-prev`, o.prevLabel, ICON_L(o.sm ? 14 : 22))}<span class="sval">${o.value}</span>${b(o.next, `${o.fk}-next`, o.nextLabel, ICON_R(o.sm ? 14 : 22))}</span>`;
-}
 export function narrowBar(L, o) {
   const rows = [];
   if (o.moods) {
     const { sel, count } = o.moods, attr = o.moods.attr ?? 'data-nmood', pre = o.moods.pre ?? '';
-    rows.push(['Mood', `${chip(attr, `${pre}all`, sel === 'all', 'Any mood', count('all'))}${(o.moods.keys ?? moodKeys(L)).map((m) => chip(attr, `${pre}${m}`, sel === m, moodName(m), count(m), moodColor(m))).join('')}`]);
+    rows.push(['Mood', `${chip({ attrs: [attr, `${pre}all`], on: sel === 'all', label: 'Any mood', count: count('all') })}${(o.moods.keys ?? moodKeys(L)).map((m) => chip({ attrs: [attr, `${pre}${m}`], on: sel === m, label: moodName(m), count: count(m), dot: moodColor(m) })).join('')}`]);
   }
   if (o.eras) {
     const { sel, count } = o.eras;
@@ -276,19 +268,19 @@ export function narrowBar(L, o) {
     const [f, t] = eraRange(sel) ?? [lo, hi];
     // "From – to" opens two year steppers in place of the chip (no dropdowns).
     const range = S.customOpen
-      ? `<span class="range" role="group" aria-label="From – to" aria-pressed="${custom}">${stepper({ sm: true, label: 'From', fk: 'era-from', value: f,
-          prev: f > lo ? 'data-erstep="from:-1"' : null, prevLabel: String(f - 1), next: f < hi ? 'data-erstep="from:1"' : null, nextLabel: String(f + 1) })}<span class="to">to</span>${stepper({ sm: true, label: 'To', fk: 'era-to', value: t,
+      ? `<span class="range" role="group" aria-label="From – to" aria-pressed="${custom}">${stepper({ small: true, label: 'From', fk: 'era-from', value: f,
+          prev: f > lo ? 'data-erstep="from:-1"' : null, prevLabel: String(f - 1), next: f < hi ? 'data-erstep="from:1"' : null, nextLabel: String(f + 1) })}<span class="to">to</span>${stepper({ small: true, label: 'To', fk: 'era-to', value: t,
           prev: t > lo ? 'data-erstep="to:-1"' : null, prevLabel: String(t - 1), next: t < hi ? 'data-erstep="to:1"' : null, nextLabel: String(t + 1) })}</span>`
-      : `<button class="chip dashed" data-ecustom aria-pressed="${custom}">${custom ? esc(eraLabel(L, sel)) : 'From – to'}</button>`;
-    const eraChip = (b) => { const c = chip('data-nera', b.key, sel === b.key, b.label, count(b.key)); return b === open && sel !== b.key ? c.replace('class="chip"', 'class="chip open"') : c; };
-    rows.push(['Years', `${o.eras.last12 ? chip('data-nera', LAST12, sel === LAST12, 'Last 12 months', count(LAST12)) : ''}${chip('data-nera', 'all', sel === 'all', 'All years', count('all'))}${buckets.map(eraChip).join('')}${range}`]);
+      : chip({ attrs: 'data-ecustom', on: custom, label: custom ? eraLabel(L, sel) : 'From – to', dashed: true });
+    const eraChip = (b) => chip({ attrs: ['data-nera', b.key], on: sel === b.key, label: b.label, count: count(b.key), open: b === open && sel !== b.key });
+    rows.push(['Years', `${o.eras.last12 ? chip({ attrs: ['data-nera', LAST12], on: sel === LAST12, label: 'Last 12 months', count: count(LAST12) }) : ''}${chip({ attrs: ['data-nera', 'all'], on: sel === 'all', label: 'All years', count: count('all') })}${buckets.map(eraChip).join('')}${range}`]);
     const [oa, oz] = open ? eraRange(open.key) : [0, 0];
-    if (open && oz > oa) rows.push(['Year', years.filter((y) => y >= oa && y <= oz).sort((a, b) => b - a).map((y) => chip('data-nera', `${y}-${y}`, sel === `${y}-${y}`, String(y), count(`${y}-${y}`))).join('')]);
+    if (open && oz > oa) rows.push(['Year', years.filter((y) => y >= oa && y <= oz).sort((a, b) => b - a).map((y) => chip({ attrs: ['data-nera', `${y}-${y}`], on: sel === `${y}-${y}`, label: String(y), count: count(`${y}-${y}`) })).join('')]);
   }
   if (o.lead) { if (rows.length) rows[0][1] = o.lead + rows[0][1]; else rows.push(['Favorites', o.lead]); }
   if (!rows.length) return '';
   if (o.extra && rows.length) rows[rows.length - 1][1] += `<span class="grow"></span>${o.extra}`;
-  return `<div class="narrow" role="group" aria-label="Narrow">${rows.map(([label, r]) => `<div class="nrow" role="group" aria-label="${label}" data-band>${r}</div>`).join('')}</div>`;
+  return chipRows(rows);
 }
 /** The list box's first band (dashboard-list-box.md §4): the list's name, with short meta beside it (under it on phones);
  *  or an identity (`pic`: the album picture or artist avatar, `role`, `sub` under the name). `icon` leads the name,
@@ -308,16 +300,12 @@ export function playRow(n, extra = '', shuffle = true) {
   const btns = n ? `<div class="acts"><button class="btn" data-act="play-all" data-entry>${ICON_PLAY}Play ${n}</button>${shuffle ? `<button class="btn ghost shuf" data-act="shuffle" aria-label="Shuffle">${ICON_SHUF}<span class="slbl">Shuffle</span></button>` : ''}</div>` : '';
   return btns || extra ? `<div class="actrow prow" data-band>${btns}${extra ? `<span class="pmeta">${extra}</span>` : ''}</div>` : '';
 }
-/** A thin divider between two chip groups in one row (moods | JioSaavn tags; role | window). */
-export const CHIP_DIV = '<span class="ndiv" aria-hidden="true"></span>';
-/** One chip row inside a box, for chips that are not the shared Mood / Years rows. */
-export const chipRow = (label, html) => `<div class="narrow" role="group" aria-label="Narrow"><div class="nrow" role="group" aria-label="${esc(label)}" data-band>${html}</div></div>`;
 /** The ♥ filter (first on the Artist page, now on every song list but Favorites and the Daily Mix): only the list's
  *  favorites. It leads the box's first chip row, shows once the page has a favorite (`any`) or while on, and counts the
  *  favorites the other chips select (`n`: Play N once pressed). `attr` says whose it is. */
 export function favFilter(attr, on, n, any) {
   if (!on && !any) return '';
-  return `<button class="chip afav" ${attr} aria-pressed="${on}" aria-label="Favorites, ${n}"${!on && !n ? ' disabled' : ''}>${ICON_HEART_FILL(16, on ? '#111216' : FAVC)}<span class="cn">${n}</span></button>`;
+  return chip({ attrs: attr, on, aria: `Favorites, ${n}`, count: n, icon: ICON_HEART_FILL(16, on ? '#111216' : FAVC), cls: 'afav' });
 }
 export const favOnly = (songs, fav) => (fav ? songs.filter(isFav) : songs);
 export const favCount = (songs) => songs.reduce((n, s) => n + (isFav(s) ? 1 : 0), 0);

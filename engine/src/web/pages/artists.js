@@ -1,10 +1,11 @@
 import { $, PAGEC, esc, initials, moodColor, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
-import { artistData, artistMoodOk, chip, chipRow, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, titleBand, yearsOf } from '../lists.js';
+import { artistData, artistMoodOk, favFilter, groupedRows, inEra, listenRow, moodKeys, moreBack, mountRows, narrowBar, pageTint, peekAt, playRow, selCard, setView, songsHead, titleBand, yearsOf } from '../lists.js';
 import { FAVC } from '../favorites.js';
 import { nSongs } from './home.js';
 import { isPhone } from '../layout.js';
 import { ICON_HEART_FILL, ICON_L } from '../ui/icons.js';
+import { chip, chipRow } from '../ui/chip.js';
 
 
 // ---- Artists (dashboard-artists.md): the top artists as drifting bubbles (size = catalog songs, ring = mood mix), then
@@ -93,7 +94,7 @@ export function renderArtists() {
   const top = all.slice(0, BUB_N()), rest = all.slice(top.length), mix = artistMoods(L, role);
   // One box: the role chips with counts → bubbles → rows for the rest; no Play row (dashboard-list-box.md §5.1)
   $('screen').innerHTML = `<div class="pghead">${moreBack()}<h1 class="vh">Artists</h1></div>
-    ${selCard(PAGEC.artists, chipRow('Role', `${chip('data-arole', 'sung', role === 'sung', 'Singers', n('sung'))}${chip('data-arole', 'composed', role === 'composed', 'Music directors', n('composed'))}`),
+    ${selCard(PAGEC.artists, chipRow('Role', `${chip({ attrs: ['data-arole', 'sung'], on: role === 'sung', label: 'Singers', count: n('sung') })}${chip({ attrs: ['data-arole', 'composed'], on: role === 'composed', label: 'Music directors', count: n('composed') })}`),
       `${top.length ? '<div class="bubs" id="bubs" role="group" aria-label="Top artists"></div>' : ''}${rest.length ? '<div class="rows"><div class="rhead g-artists"><span></span><span>Name</span><span>Songs</span><span>Years</span></div><div id="rows"></div></div>' : ''}`)}`;
   if (!all.length) { $('screen').querySelector('.scbody').innerHTML = '<div class="empty">No credits</div>'; return; }
   $('bubs')._data = { L, role, list: top.map((a) => ({ id: a.id, name: a.name, n: a[cat] })) };

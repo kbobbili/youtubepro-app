@@ -1,13 +1,14 @@
 import { $, ACCENT, PAGEC, TAGC, TAGS, TAG_NAME, compact, esc, initials, moodColor, thumb, thumbUrl, yearSpan } from '../util.js';
 import { S, lang } from '../state.js';
 import { clearSearch, nav, navBack } from '../router.js';
-import { CHIP_DIV, RECENT_MAX, RECENT_PAGE, albumMusic, byViews, chip, chipRow, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, peekAt, peekYears, playRow, recentOf, saveScope, selCard, setView, songsHead, tint, title, titleBand, titleMood } from '../lists.js';
+import { RECENT_MAX, RECENT_PAGE, albumMusic, byViews, credit, eraLabel, eraRange, favCount, favFilter, favName, favOnly, favR, favTint, filmYear, fromRecipe, groupedRows, listenRow, mixerData, moodKeys, moodName, moreBtn, mountRows, narrowBar, peekAt, peekYears, playRow, recentOf, saveScope, selCard, setView, songsHead, tint, title, titleBand, titleMood } from '../lists.js';
 import { searchOpen, setSearchOpen } from './search.js';
 import { FAVC, favBtn, favData, favMood } from '../favorites.js';
 import { HOME_CHARTS, albumChart, renderCharts, weekChart } from './charts.js';
 import { isPhone } from '../layout.js';
 import { fkey, memo } from '../remote.js';
 import { ICON_HEART_FILL, ICON_L, ICON_PLAY, ICON_R } from '../ui/icons.js';
+import { chip, chipRow, divider } from '../ui/chip.js';
 
 
 // =====================================================================================================================
@@ -241,16 +242,16 @@ function renderHomePage() {
   const tagKind = row === 'mood' ? 'moodtag' : row === 'all' ? 'tag' : null;
   const range = row === 'new' ? 'Last 12 months' : row === 'mood' ? span(L.home.moods) : ''; // All-time hits: no years (user, 2026-12-08)
   const n = (k) => favOnly(homeData(L, k)?.songs ?? [], fav).length;
-  const anyChip = row === 'new' || row === 'mood' || row === 'all' ? chip('data-hkey', `${row}:all`, h.key === `${row}:all`, 'Any mood', n(`${row}:all`)) : '';
-  const moodChips = anyChip + moodKeys(L).map((m) => chip('data-hkey', `${row}:${m}`, h.key === `${row}:${m}`, moodName(m), n(`${row}:${m}`), moodColor(m))).join('');
-  const tagChips = tagKind ? TAGS.filter((t) => homeData(L, `${tagKind}:${t}`)?.songs.length).map((t) => chip('data-hkey', `${tagKind}:${t}`, h.key === `${tagKind}:${t}`, TAG_NAME[t], n(`${tagKind}:${t}`), TAGC[t])).join('') : '';
+  const anyChip = row === 'new' || row === 'mood' || row === 'all' ? chip({ attrs: ['data-hkey', `${row}:all`], on: h.key === `${row}:all`, label: 'Any mood', count: n(`${row}:all`) }) : '';
+  const moodChips = anyChip + moodKeys(L).map((m) => chip({ attrs: ['data-hkey', `${row}:${m}`], on: h.key === `${row}:${m}`, label: moodName(m), count: n(`${row}:${m}`), dot: moodColor(m) })).join('');
+  const tagChips = tagKind ? TAGS.filter((t) => homeData(L, `${tagKind}:${t}`)?.songs.length).map((t) => chip({ attrs: ['data-hkey', `${tagKind}:${t}`], on: h.key === `${tagKind}:${t}`, label: TAG_NAME[t], count: n(`${tagKind}:${t}`), dot: TAGC[t] })).join('') : '';
   const name = { new: 'New hits', mood: 'Moods', all: 'All-time hits' }[row] ?? d.title;
   // The title names the chosen chip too ("Moods · Romantic", "All-time hits · Dance"); Any mood adds nothing.
   const sub = h.key.slice(kind.length + 1), picked = md ? null : titleMood(sub);
   // The ♥ shows once any list of this Home row holds a favorite, so it stays put as the chips change.
   const rowKeys = [...moodKeys(L).map((m) => `${row}:${m}`), ...(tagKind ? TAGS.map((t) => `${tagKind}:${t}`) : [])];
   const heart = favFilter('data-ffav="home"', fav, favCount(d.songs), rowKeys.some((k) => favCount(homeData(L, k)?.songs ?? []) > 0));
-  $('screen').innerHTML = `${back}${selCard(md ? favTint(null, fav) : d.color, `${titleBand({ t: name, mood: picked, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${CHIP_DIV}${tagChips}` : ''}`)}${playRow(songs.length)}`, // the years once, under the title (user, 2026-12-08)
+  $('screen').innerHTML = `${back}${selCard(md ? favTint(null, fav) : d.color, `${titleBand({ t: name, mood: picked, meta: esc(range) })}${chipRow('Mood', `${heart}${moodChips}${tagChips ? `${divider()}${tagChips}` : ''}`)}${playRow(songs.length)}`, // the years once, under the title (user, 2026-12-08)
     `<div class="rows">${songsHead(md)}<div id="rows"></div></div>`, { peek: row === 'new' ? peekAt('lift', 'newhits') : row === 'all' ? peekAt('lift', 'alltime') : row === 'mood' ? peekAt('lift', 'moods') : '' })}`;
   if (!songs.length) { $('rows').innerHTML = `<div class="empty">${fav ? 'No favorites' : 'No songs'}</div>`; return; }
   mountRows($('rows'), songs.map((s, i) => listenRow(s, i, i + 1, md)), `home|${S.lang}|${h.key}|${fav}|${songs.length}`);

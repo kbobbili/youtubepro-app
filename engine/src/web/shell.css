@@ -75,17 +75,6 @@
   .actrow .acts { display: flex; gap: 12px; }
   .actrow .btn { min-height: 52px; font-size: 16px; padding: 0 26px; gap: 10px; }
   .actrow .btn.ghost { padding: 0 22px; }
-  /* Year steppers: ◀ and ▶ are their own buttons (no edit mode). */
-  .stepper { display: inline-flex; align-items: center; gap: 10px; }
-  .sbtn { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line2); color: var(--text); flex: none; }
-  .sbtn:disabled { opacity: .35; cursor: default; }
-  .stepper .sval { font: 600 34px var(--head); min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
-  .stepper.sm { gap: 6px; }
-  .stepper.sm .sbtn { width: 40px; height: 40px; border-radius: 10px; }
-  .stepper.sm .sval { font: 600 15px var(--body); min-width: 44px; }
-  .range { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border: 1px solid var(--line2); border-radius: 14px; min-height: 48px; }
-  .range[aria-pressed=true] { border-color: var(--text); }
-  .range .to { color: var(--dim); }
 
   /* ---- Containers (dashboard-look.md §3.3, dashboard-list-box.md): one selection card per list, its header taking the
      colour of what it holds (--c; neutral when it holds no colour). ---- */
@@ -123,7 +112,6 @@
   .tband.ident .meta { color: var(--sec); font-size: 15px; }
   .actrow.prow { gap: 12px 20px; }
   .prow .pmeta { color: var(--sec); font-size: 15px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline; }
-  .ndiv { flex: none; width: 1px; height: 28px; background: var(--line2); margin: 0 4px; align-self: center; }
   .mkey { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; color: var(--text-soft); }
   .mkey > span { display: inline-flex; align-items: center; gap: 8px; }
   /* Search's Artists and Albums boxes: "Show all N" under the first 5 rows (dashboard-fixes-2026-12-10.md F4/F5). */
