@@ -24,7 +24,7 @@ export function fkey(el) {
   const row = el.classList.contains('play') && el.closest('.row');
   // Charts has one Play, Shuffle and row list per section, and a song can be in two sections: keys carry the section.
   const sec = el.closest('[data-sec]')?.dataset.sec, pre = sec ? `${sec}:` : '';
-  if (row) return `row:${pre}${row.dataset.v ?? row.dataset.artist ?? row.dataset.qi ?? ''}`;
+  if (row) return `row:${pre}${row.dataset.v ?? row.dataset.album ?? row.dataset.artist ?? row.dataset.qi ?? ''}`;
   const ds = Object.entries(el.dataset).map(([k, v]) => `${k}=${v}`).join('&');
   return ds ? `${pre}${el.tagName}?${ds}` : null;
 }
